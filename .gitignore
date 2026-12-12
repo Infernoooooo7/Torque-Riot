@@ -1,0 +1,18 @@
+# Godot
+.godot/
+*.import.tmp
+/android/
+export_credentials.cfg
+# Tooling and outputs
+tools/godot/
+builds/
+benchmarks/*.json
+screenshots/tmp/
+assets/raw/
+*.keystore
+# Python
+__pycache__/
+*.pyc
+# OS
+.DS_Store
+Thumbs.db

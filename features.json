@@ -1,0 +1,1066 @@
+[
+ {
+  "id": "M0-01",
+  "milestone": "M0",
+  "description": "Godot project imports headless",
+  "acceptance": "`godot --headless --import` exits 0 with no errors in output",
+  "test": "scripts/init.sh",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M0-02",
+  "milestone": "M0",
+  "description": "Project settings: Mobile renderer, Jolt physics, 60 Hz tick, ETC2/ASTC import",
+  "acceptance": "project.godot has rendering_method=mobile, physics_engine=Jolt Physics, physics_ticks_per_second=60, import_etc2_astc=true; read at runtime by test",
+  "test": "tests/unit/test_project_settings.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M0-03",
+  "milestone": "M0",
+  "description": "Headless test runner",
+  "acceptance": "scripts/run_tests.sh discovers tests/**/test_*.gd, runs >=3 passing tests, prints PASS/FAIL per test, exits non-zero when a fixture test fails (self-test)",
+  "test": "scripts/run_tests.sh && scripts/run_tests.sh --selftest-fail (must exit 1)",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M0-04",
+  "milestone": "M0",
+  "description": "License ledger check",
+  "acceptance": "License check passes on the repo and fails when an unledgered file is placed in assets/ (temp fixture)",
+  "test": "tests/unit/test_license_check.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M0-05",
+  "milestone": "M0",
+  "description": "Asset fetch script",
+  "acceptance": "tools/fetch_assets.py downloads 1 Poly Haven HDRI + 2 ambientCG PBR materials at 1K, skips existing files on re-run, verifies size/md5 where the API provides it, and writes a licenses.json entry per file",
+  "test": "python3 tools/fetch_assets.py --manifest assets/manifest.json (run twice; 2nd run downloads 0 files) then scripts/run_tests.sh",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M0-06",
+  "milestone": "M0",
+  "description": "CREDITS.md generated from ledger",
+  "acceptance": "tools/license_check_cli.gd --credits regenerates CREDITS.md; test asserts every ledger entry's asset name and author appear in it",
+  "test": "tests/unit/test_credits.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M0-07",
+  "milestone": "M0",
+  "description": "Tracking files and repo hygiene",
+  "acceptance": "CLAUDE.md (<60 lines), SPEC.md, DECISIONS.md, features.json (valid schema), claude-progress.md, MANUAL_TESTS.md exist; .gitignore excludes tools/godot, builds/, assets/raw/, .godot/",
+  "test": "tests/unit/test_repo_hygiene.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M0-08",
+  "milestone": "M0",
+  "description": "Android debug APK exports from CLI",
+  "acceptance": "scripts/export.sh android-debug produces builds/android/torque_riot-debug.apk containing lib/arm64-v8a/libgodot_android.so",
+  "test": "scripts/export.sh android-debug && unzip -l builds/android/torque_riot-debug.apk",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M0-09",
+  "milestone": "M0",
+  "description": "APK installs and launches on the owner's phone",
+  "acceptance": "Owner installs the debug APK; app opens in landscape without crashing",
+  "test": "MANUAL_TESTS.md#M0-09",
+  "verify": "manual",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M1-01",
+  "milestone": "M1",
+  "description": "Kart tuning resource",
+  "acceptance": "res://data/kart_tuning.tres exposes max_speed, accel curve, reverse_speed, turn-rate-vs-speed curve, extra_gravity, drag, grip, drift_grip, air_control, align_speed, boost tiers; controller reads only from it",
+  "test": "tests/unit/test_kart_tuning.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M1-02",
+  "milestone": "M1",
+  "description": "Fixed 60 Hz physics tick",
+  "acceptance": "Engine.physics_ticks_per_second == 60 at runtime and controller logic runs only in _physics_process",
+  "test": "tests/unit/test_project_settings.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M1-03",
+  "milestone": "M1",
+  "description": "Acceleration",
+  "acceptance": "Scripted full-throttle InputFrames reach >=90% of max_speed within tuning.time_to_90 seconds on flat ground, and tuning.time_to_90 <= 3.0 s",
+  "test": "tests/integration/test_kart_drive.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M1-04",
+  "milestone": "M1",
+  "description": "Steering",
+  "acceptance": "Holding steer right while driving changes heading clockwise; steer left counter-clockwise; zero steer keeps heading within 2 degrees over 3 s",
+  "test": "tests/integration/test_kart_drive.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M1-05",
+  "milestone": "M1",
+  "description": "Reverse",
+  "acceptance": "Throttle -1 from standstill moves the kart backwards and speed never exceeds reverse_speed",
+  "test": "tests/integration/test_kart_drive.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M1-06",
+  "milestone": "M1",
+  "description": "Drift boost",
+  "acceptance": "A tier-2 drift (held 1.6-2.4 s above min speed) released raises speed above max_speed for >=0.5 s",
+  "test": "tests/integration/test_kart_drift.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M1-07",
+  "milestone": "M1",
+  "description": "Drift rules",
+  "acceptance": "Drift direction locks to the initial steer sign; charge tiers trigger at ~0.8/1.6/2.4 s; drift below min speed does not start",
+  "test": "tests/integration/test_kart_drift.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M1-08",
+  "milestone": "M1",
+  "description": "Boost pads reuse boost",
+  "acceptance": "Driving over a boost pad applies the same boost function (speed > max_speed for the pad's tier duration)",
+  "test": "tests/integration/test_kart_drift.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M1-09",
+  "milestone": "M1",
+  "description": "Seam test",
+  "acceptance": "Driving straight across a grid of separate floor meshes keeps vertical jitter of the kart body below the threshold in kart_tuning (default 0.02 m)",
+  "test": "tests/integration/test_seam.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M1-10",
+  "milestone": "M1",
+  "description": "60 s bot drive never falls through floor",
+  "acceptance": "A bot drives the greybox arena for 60 s of physics time: kart y never below floor-0.5 m, no NaN positions, velocity never above max boost speed",
+  "test": "tests/integration/test_bot_drive.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M1-11",
+  "milestone": "M1",
+  "description": "Visual aligns to ground",
+  "acceptance": "On a 20-degree ramp the visual kart's up vector is within 5 degrees of the ramp normal after 0.5 s",
+  "test": "tests/integration/test_kart_visual.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M1-12",
+  "milestone": "M1",
+  "description": "Chase camera",
+  "acceptance": "Camera follows behind the kart, FOV rises with speed, look-back input points the camera backwards, spring arm keeps the camera in front of a wall placed behind the kart",
+  "test": "tests/integration/test_camera.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M1-13",
+  "milestone": "M1",
+  "description": "Keyboard + gamepad input map",
+  "acceptance": "Input actions (throttle, brake, steer_left/right, drift, fire, rear, look_back) exist with keyboard and joypad events; simulated action presses produce the expected InputFrame",
+  "test": "tests/unit/test_input_map.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M1-14",
+  "milestone": "M1",
+  "description": "Touch controls produce InputFrames",
+  "acceptance": "Simulated InputEventScreenTouch/Drag on the virtual stick, Fire, Drift and Rear produce the expected InputFrame values (steer, throttle, drift, fire, rear_modifier)",
+  "test": "tests/unit/test_touch_controls.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M1-15",
+  "milestone": "M1",
+  "description": "Touch layout sizing",
+  "acceptance": "Every touch control is >=48 dp and lies inside the display safe area for 3 test screen sizes",
+  "test": "tests/unit/test_touch_controls.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M1-16",
+  "milestone": "M1",
+  "description": "Greybox render screenshot",
+  "acceptance": "scripts/screenshot.sh captures the greybox arena with the kart (Xvfb + software Vulkan); image reviewed and described in evidence",
+  "test": "scripts/screenshot.sh greybox",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M1-17",
+  "milestone": "M1",
+  "description": "Driving feels good on the phone",
+  "acceptance": "Owner installs the M1 APK and drives with touch controls: accel, steer, drift tiers and boost feel responsive at 60 fps",
+  "test": "MANUAL_TESTS.md#M1-17",
+  "verify": "manual",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M2-01",
+  "milestone": "M2",
+  "description": "Network constants",
+  "acceptance": "Game port 47800 and discovery port 47801 defined once in src/net/net_constants.gd and used everywhere",
+  "test": "tests/unit/test_net_constants.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M2-02",
+  "milestone": "M2",
+  "description": "LAN test: host + 2 clients connect",
+  "acceptance": "scripts/run_lan_test.sh launches a headless host and 2 headless bot clients on 127.0.0.1; all connect within 5 s",
+  "test": "scripts/run_lan_test.sh",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M2-03",
+  "milestone": "M2",
+  "description": "Snapshot rate",
+  "acceptance": "Each client receives >=25 WorldSnapshots per second averaged over 5 s",
+  "test": "scripts/run_lan_test.sh",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M2-04",
+  "milestone": "M2",
+  "description": "Client input moves its kart on host",
+  "acceptance": "A client's scripted throttle InputFrames move that client's kart on the host by >5 m in 3 s; a client sending no input stays put",
+  "test": "scripts/run_lan_test.sh",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M2-05",
+  "milestone": "M2",
+  "description": "Host validates input",
+  "acceptance": "Host clamps out-of-range InputFrame values and ignores frames that claim another peer's kart (sender id check)",
+  "test": "tests/net/test_input_validation.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M2-06",
+  "milestone": "M2",
+  "description": "Stale snapshots dropped",
+  "acceptance": "Snapshots with tick <= last applied tick are ignored",
+  "test": "tests/unit/test_snapshot.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M2-07",
+  "milestone": "M2",
+  "description": "Snapshot interpolation",
+  "acceptance": "Remote karts use Hermite (pos+vel) interpolation with a configurable 50-150 ms buffer (default 100), slerped rotation, and never extrapolate more than 100 ms",
+  "test": "tests/unit/test_interpolator.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M2-08",
+  "milestone": "M2",
+  "description": "LAN discovery",
+  "acceptance": "Discovery test finds a host via broadcast on 127.0.0.1/loopback; beacon has game, version, host_name, port, players, max_players, mode; mismatched versions ignored; hosts expire after 3 s",
+  "test": "tests/net/test_discovery.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M2-09",
+  "milestone": "M2",
+  "description": "Join by IP",
+  "acceptance": "Client joins by explicit IP address without discovery (used by the LAN test)",
+  "test": "scripts/run_lan_test.sh",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M2-10",
+  "milestone": "M2",
+  "description": "Disconnect removes kart",
+  "acceptance": "Killing a client process removes its kart on the host and the other client within 3 s (or a bot takes over when that lobby option is on)",
+  "test": "scripts/run_lan_test.sh --scenario disconnect",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M2-11",
+  "milestone": "M2",
+  "description": "Host quit",
+  "acceptance": "When the host process exits, clients return to the main menu state with a message that says the host left",
+  "test": "tests/net/test_host_quit.gd (multi-process)",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M2-12",
+  "milestone": "M2",
+  "description": "Max 8 karts",
+  "acceptance": "Lobby holds at most 8 karts (host + clients + bots; a joining human replaces a bot). With the host plus 7 clients connected, an 8th client is refused with a 'lobby full' message and the others stay connected",
+  "test": "scripts/run_lan_test.sh --scenario full",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M2-13",
+  "milestone": "M2",
+  "description": "Late join into lobby",
+  "acceptance": "A client joining a lobby receives the current lobby state (players, mode, settings)",
+  "test": "scripts/run_lan_test.sh --scenario latejoin",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M2-14",
+  "milestone": "M2",
+  "description": "Headless dedicated host",
+  "acceptance": "`godot --headless -- --server` starts a host that accepts clients without a local kart",
+  "test": "scripts/run_lan_test.sh --dedicated",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M2-15",
+  "milestone": "M2",
+  "description": "Host/Join menu",
+  "acceptance": "Host/Join screen lists discovered hosts (name, players, ping) and always shows a Join-by-IP field; buttons call Net.host()/Net.join() (headless UI test)",
+  "test": "tests/integration/test_menu_net.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M2-16",
+  "milestone": "M2",
+  "description": "Android network permissions",
+  "acceptance": "Android export preset enables INTERNET, ACCESS_NETWORK_STATE, ACCESS_WIFI_STATE, CHANGE_WIFI_MULTICAST_STATE, VIBRATE",
+  "test": "tests/unit/test_export_presets.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M2-17",
+  "milestone": "M2",
+  "description": "No MultiplayerSynchronizer for kart transforms",
+  "acceptance": "No kart scene uses MultiplayerSynchronizer for position/rotation",
+  "test": "tests/unit/test_net_rules.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M2-18",
+  "milestone": "M2",
+  "description": "Phone + laptop LAN match",
+  "acceptance": "Owner hosts on the laptop (editor) and joins from the phone (discovery or IP); both drive and see each other smoothly",
+  "test": "MANUAL_TESTS.md#M2-18",
+  "verify": "manual",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M2-19",
+  "milestone": "M2",
+  "description": "Two-window local test documented",
+  "acceptance": "README (created minimal in M2) has exact steps to run host + client windows on one laptop",
+  "test": "MANUAL_TESTS.md#M2-19",
+  "verify": "manual",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M3-01",
+  "milestone": "M3",
+  "description": "Scrap Crates",
+  "acceptance": "Crates give a random weapon on pickup, respawn after ~10 s, use rarity weights with host-seeded RNG (same seed = same sequence; 10k-roll distribution within 3% of weights)",
+  "test": "tests/unit/test_crates.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M3-02",
+  "milestone": "M3",
+  "description": "Rivet Spitter (Flip-Fire)",
+  "acceptance": "Driven by InputFrames: forward burst emits hits in a forward cone; rear spray hits a kart behind, not one in front",
+  "test": "tests/unit/test_weapons.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M3-03",
+  "milestone": "M3",
+  "description": "Flare Rocket (Flip-Fire)",
+  "acceptance": "Driven by InputFrames: forward fire spawns a straight projectile with splash; rear fire spawns a decoy flare that diverts aimed/homing shots for 2 s",
+  "test": "tests/unit/test_weapons.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M3-04",
+  "milestone": "M3",
+  "description": "Mortar Pod (Flip-Fire)",
+  "acceptance": "Driven by InputFrames: forward fire spawns 3 arcing shells with telegraph decals at impact points before landing; rear fire drops 3 proximity mines behind",
+  "test": "tests/unit/test_weapons.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M3-05",
+  "milestone": "M3",
+  "description": "Bulwark Plate (Flip-Fire)",
+  "acceptance": "Driven by InputFrames: forward use gives a 5 s shield; ramming while shielded smashes; rear use gives a rear-only shield that reflects one projectile",
+  "test": "tests/unit/test_weapons.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M3-06",
+  "milestone": "M3",
+  "description": "Overdrive Cell (Flip-Fire)",
+  "acceptance": "Driven by InputFrames: forward use gives an instant tier-3 boost; rear use performs a sideways brake-dash dodge",
+  "test": "tests/unit/test_weapons.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M3-07",
+  "milestone": "M3",
+  "description": "Bait Crate (Flip-Fire)",
+  "acceptance": "Driven by InputFrames: forward use lobs a fake crate ahead that explodes on pickup; rear use drops the fake crate behind",
+  "test": "tests/unit/test_weapons.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M3-08",
+  "milestone": "M3",
+  "description": "Hull plates",
+  "acceptance": "First hit removes one plate + knockback; second hit smashes (+1 to attacker); Glass Hull option smashes on the first hit; plates restore on respawn",
+  "test": "tests/integration/test_hull.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M3-09",
+  "milestone": "M3",
+  "description": "Knockback event",
+  "acceptance": "Host applies impulse (victim-attacker).normalized()*k + up*k_up and an optional 0.5 s spin/stun; victim velocity direction matches within 15 degrees",
+  "test": "tests/integration/test_hull.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M3-10",
+  "milestone": "M3",
+  "description": "Respawn + spawn shield",
+  "acceptance": "Smashed kart respawns at 3 s with a 2 s shield that blocks hits; shield ends at 2 s",
+  "test": "tests/integration/test_respawn.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M3-11",
+  "milestone": "M3",
+  "description": "Scrap Brawl round",
+  "acceptance": "3-minute round ends on time (or score limit), winner = most smashes, results screen shows podium + awards",
+  "test": "tests/integration/test_scrap_brawl.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M3-12",
+  "milestone": "M3",
+  "description": "Kill feed + smash popup",
+  "acceptance": "Each smash adds a kill-feed entry and a 'SMASHED <name>!' popup for the attacker",
+  "test": "tests/integration/test_hud_events.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M3-13",
+  "milestone": "M3",
+  "description": "Juice parameters",
+  "acceptance": "Hitstop ~50 ms local only; shake <=120 ms only for attacker/victim; audio duck ~6 dB for ~500 ms on smash; haptic call on hit; particles pooled (pool never grows past cap)",
+  "test": "tests/unit/test_juice.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M3-14",
+  "milestone": "M3",
+  "description": "Simple bots",
+  "acceptance": "Bots seek crates, then targets, fire when aligned, avoid edges; in a 60 s 4-bot match bots pick up >=3 crates and land >=1 hit, none leave the arena",
+  "test": "tests/integration/test_bots.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M3-15",
+  "milestone": "M3",
+  "description": "Headless 8-bot match",
+  "acceptance": "Headless 8-bot 3-minute Scrap Brawl completes with a valid winner and zero script errors in the log",
+  "test": "tests/integration/test_full_match.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M3-16",
+  "milestone": "M3",
+  "description": "Networked smash consistency",
+  "acceptance": "LAN test: a smash event reaches both clients and all three processes report identical scores",
+  "test": "scripts/run_lan_test.sh --scenario smash",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M3-17",
+  "milestone": "M3",
+  "description": "Predictable projectiles",
+  "acceptance": "Weapon-fired event carries seed, origin, direction, tick; client-simulated projectile positions match the host's within 0.5 m",
+  "test": "tests/net/test_projectile_sync.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M3-18",
+  "milestone": "M3",
+  "description": "Combat feel on the phone",
+  "acceptance": "Owner plays a bot match on the phone: hits readable, juice not hiding hazards, touch Fire/Rear easy to use",
+  "test": "MANUAL_TESTS.md#M3-18",
+  "verify": "manual",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M4-01",
+  "milestone": "M4",
+  "description": "Slick Can (Flip-Fire)",
+  "acceptance": "Driven by InputFrames: forward lobs an oil patch ahead; rear drops oil behind",
+  "test": "tests/unit/test_weapons.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M4-02",
+  "milestone": "M4",
+  "description": "Tar Lobber (Flip-Fire)",
+  "acceptance": "Driven by InputFrames: forward lobs a tar slow zone ahead; rear drops tar behind",
+  "test": "tests/unit/test_weapons.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M4-03",
+  "milestone": "M4",
+  "description": "Magnet Pulse (Flip-Fire)",
+  "acceptance": "Driven by InputFrames: forward places a telegraphed 3 s vortex that pulls karts and projectiles then pops with knockback; rear drops the vortex behind",
+  "test": "tests/unit/test_weapons.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M4-04",
+  "milestone": "M4",
+  "description": "Tick Charge (Flip-Fire)",
+  "acceptance": "Driven by InputFrames: forward sticks a telegraphed 6 s timer bomb to the first kart hit; ramming passes it; explosion smashes the holder; rear drops a sticky trap; first kart to touch becomes holder",
+  "test": "tests/unit/test_weapons.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M4-05",
+  "milestone": "M4",
+  "description": "Wreck Echo",
+  "acceptance": "After a smash the victim drives a ghost for 3 s; touching the killer steals exactly 1 point, only once per death",
+  "test": "tests/integration/test_wreck_echo.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M4-06",
+  "milestone": "M4",
+  "description": "Bounty Crown",
+  "acceptance": "Crown follows the score leader instantly, no crown on ties, smashing the crowned kart gives +2",
+  "test": "tests/integration/test_bounty_crown.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M4-07",
+  "milestone": "M4",
+  "description": "Surface Shots",
+  "acceptance": "Oil lowers grip, tar lowers speed, boost strips boost (incl. Overdrive rear strip); all zones expire at 8 s; zone lifetime owned by host; clients spawn/remove decals on events",
+  "test": "tests/integration/test_surface_shots.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M4-08",
+  "milestone": "M4",
+  "description": "Harbor Shifts",
+  "acceptance": "Every 45 s a random enabled Shift is announced 5 s ahead (banner + audio event), applies its effect (Fog Bank, Rain Squall grip drop, Crane Drop crush zone smashes karts inside, Blackout lights off 12 s) and fully reverts; disabled Shifts never fire",
+  "test": "tests/integration/test_harbor_shifts.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M4-09",
+  "milestone": "M4",
+  "description": "Crew Brawl",
+  "acceptance": "2-4 teams, friendly fire off, team score = sum of members, team colors from colorblind-safe palette",
+  "test": "tests/integration/test_crew_brawl.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M4-10",
+  "milestone": "M4",
+  "description": "Beacon Hold",
+  "acceptance": "Each player has a personal countdown (default 60 s) that ticks down only while holding; holder is 15% slower and marked; any hit drops the beacon; first to zero wins, else lowest remaining when time runs out",
+  "test": "tests/integration/test_beacon_hold.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M4-11",
+  "milestone": "M4",
+  "description": "Lobby config",
+  "acceptance": "Time limit, score limit, lives (0 = unlimited; out of lives = spectate; last kart/team standing wins), per-weapon toggles, per-Shift toggles, Glass Hull and bot count are synced to clients and change match behaviour",
+  "test": "tests/integration/test_lobby_config.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M4-12",
+  "milestone": "M4",
+  "description": "Every mode over LAN",
+  "acceptance": "Each MVP mode runs a full headless bot match through the LAN harness with identical final scores on all processes",
+  "test": "scripts/run_lan_test.sh --scenario modes",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M4-13",
+  "milestone": "M4",
+  "description": "Own-kart prediction decision",
+  "acceptance": "DECISIONS.md records whether client prediction was added and why; if added, a test shows reconciliation keeps client/host position error < 0.3 m under 50 ms simulated latency",
+  "test": "tests/net/test_prediction.gd (if added)",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M5-01",
+  "milestone": "M5",
+  "description": "Art direction + UI style docs",
+  "acceptance": "docs/ART_DIRECTION.md and docs/UI_STYLE.md exist with palette, material, lighting, VFX color-meaning, typography, tokens, motion rules",
+  "test": "tests/unit/test_repo_hygiene.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M5-02",
+  "milestone": "M5",
+  "description": "Mobile renderer feature audit",
+  "acceptance": "DECISIONS.md has a 'Mobile renderer audit' section listing each SPEC \u00a78.1 effect with supported/replacement",
+  "test": "tests/unit/test_repo_hygiene.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M5-03",
+  "milestone": "M5",
+  "description": "Harbor arena built from ledgered assets",
+  "acceptance": "Arena uses Kenney/Poly Haven/ambientCG assets; license check passes with zero unledgered files",
+  "test": "tests/unit/test_license_check.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M5-04",
+  "milestone": "M5",
+  "description": "GraphicsSettings presets",
+  "acceptance": "LOW/MEDIUM/HIGH/ULTRA + custom apply the values in data/graphics_presets.tres at runtime and persist to user://settings.cfg",
+  "test": "tests/unit/test_graphics_settings.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M5-05",
+  "milestone": "M5",
+  "description": "Wet-world shader",
+  "acceptance": "Asphalt shader exposes wetness; Rain Squall raises it and it returns after the Shift",
+  "test": "tests/integration/test_harbor_shifts.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M5-06",
+  "milestone": "M5",
+  "description": "Lighting, sky, fog, rain",
+  "acceptance": "HDRI sky, moonlight, floodlights, reflection probes, lightmap (baked or editor steps documented), height fog, fog cards, rain particles present and scaled per preset",
+  "test": "tests/integration/test_arena_lighting.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M5-07",
+  "milestone": "M5",
+  "description": "Audio mix",
+  "acceptance": "Audio autoload has buses Master, Music, SFX, UI, Announcer, Ambience; engine pitch follows RPM; positional 3D sources; music intensity rises in last 30 s",
+  "test": "tests/unit/test_audio.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M5-08",
+  "milestone": "M5",
+  "description": "Benchmark mode",
+  "acceptance": "--benchmark (laptop/CLI) and the hidden Settings entry run a 60 s bot match + camera path and write user://benchmarks/<preset>.json with avg_fps, low1_fps, frame_ms_p99, draw_calls_avg, device, preset",
+  "test": "godot --headless -- --benchmark --preset medium (Linux, structure only)",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M5-09",
+  "milestone": "M5",
+  "description": "Debug overlay",
+  "acceptance": "F3 / three-finger tap toggles an overlay with FPS, frame time and draw calls",
+  "test": "tests/unit/test_debug_overlay.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M5-10",
+  "milestone": "M5",
+  "description": "Container screenshots of each preset",
+  "acceptance": "scripts/screenshot.sh renders each preset (Xvfb + software Vulkan) to screenshots/; each reviewed and described in evidence",
+  "test": "scripts/screenshot.sh presets",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M5-11",
+  "milestone": "M5",
+  "description": "Phone look check",
+  "acceptance": "Owner reviews the game on the phone on each preset and confirms it looks like the reference screenshots",
+  "test": "MANUAL_TESTS.md#M5-11",
+  "verify": "manual",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M5-12",
+  "milestone": "M5",
+  "description": "MEDIUM hits 60 fps on the owner's flagship",
+  "acceptance": "Phone hosts a MEDIUM benchmark (host + 7 bots): avg >= 58 fps and frame_ms_p99 <= 20 ms. If not met, numbers + what was cut are reported and the owner decides",
+  "test": "MANUAL_TESTS.md#M5-12",
+  "verify": "manual",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M5-13",
+  "milestone": "M5",
+  "description": "APK size budget",
+  "acceptance": "Release APK <= 250 MB",
+  "test": "scripts/export.sh android-release && stat",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M5-14",
+  "milestone": "M5",
+  "description": "In-house realistic kart and harbor models",
+  "acceptance": "Scrap kart (with detachable hull plates, wheels, headlights), gantry crane, container and floodlight tower are generated by project scripts (tools/models/) into .glb with LODs, ledgered as license 'original'; container screenshots reviewed",
+  "test": "tools/models build + scripts/screenshot.sh models",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M6-01",
+  "milestone": "M6",
+  "description": "Single theme",
+  "acceptance": "All UI uses res://ui/theme.tres; no add_theme_*_override calls outside an allowlist",
+  "test": "tests/unit/test_ui_rules.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M6-02",
+  "milestone": "M6",
+  "description": "All screens load",
+  "acceptance": "Title, main menu, host/join, lobby, garage, settings, credits, pause, results scenes instantiate headless without errors and have focus neighbors set",
+  "test": "tests/integration/test_screens.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M6-03",
+  "milestone": "M6",
+  "description": "Settings",
+  "acceptance": "Graphics (preset + advanced, render scale, FPS cap), audio bus volumes and touch layout editor (move/resize/opacity/left-handed) save to user:// and load back",
+  "test": "tests/integration/test_settings.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M6-04",
+  "milestone": "M6",
+  "description": "Accessibility options",
+  "acceptance": "Colorblind-safe team palettes, UI scale, shake and flash sliders, announcer captions, hold-vs-toggle for Drift and Rear all exist and take effect",
+  "test": "tests/integration/test_accessibility.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M6-05",
+  "milestone": "M6",
+  "description": "Garage",
+  "acceptance": "Paint, decal, horn and driver name changes persist to user:// and show on the kart in matches",
+  "test": "tests/integration/test_garage.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M6-06",
+  "milestone": "M6",
+  "description": "Credits screen",
+  "acceptance": "Credits screen lists every entry from CREDITS.md",
+  "test": "tests/integration/test_screens.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M6-07",
+  "milestone": "M6",
+  "description": "Better bots",
+  "acceptance": "M6 bots score more smashes than M3 bots over 5 seeded headless matches (mean)",
+  "test": "tests/integration/test_bots.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M6-08",
+  "milestone": "M6",
+  "description": "Release APK",
+  "acceptance": "scripts/export.sh android-release produces a signed release APK",
+  "test": "scripts/export.sh android-release",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M6-09",
+  "milestone": "M6",
+  "description": "Exported build passes LAN test",
+  "acceptance": "A Linux headless export of the project runs scripts/run_lan_test.sh successfully (dedicated host/test build only)",
+  "test": "scripts/export.sh linux-server && scripts/run_lan_test.sh --binary builds/linux/torque_riot_server.x86_64",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M6-10",
+  "milestone": "M6",
+  "description": "README + LAN troubleshooting",
+  "acceptance": "README covers how to play, host, join, install the APK; docs/LAN_TROUBLESHOOTING.md covers hotspot, client isolation, finding IPs, Windows firewall",
+  "test": "tests/unit/test_repo_hygiene.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M6-11",
+  "milestone": "M6",
+  "description": "Menus look and flow well on the phone",
+  "acceptance": "Owner checks every screen on the phone: readable, touch targets comfortable, transitions 150-250 ms",
+  "test": "MANUAL_TESTS.md#M6-11",
+  "verify": "manual",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M6-12",
+  "milestone": "M6",
+  "description": "Reviewer play-through",
+  "acceptance": "Fresh-context reviewer subagent walks the feature list; every non-optional auto entry is passes:true with evidence; owner confirms manual entries and flips this one",
+  "test": "reviewer report in claude-progress.md",
+  "verify": "manual",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "M6-S1",
+  "milestone": "M6",
+  "description": "Bolt Rush (stretch mode)",
+  "acceptance": "collect bolts; getting hit drops half; headless bot match completes with a valid winner",
+  "test": "tests/integration/test_stretch_modes.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": "",
+  "optional": true
+ },
+ {
+  "id": "M6-S2",
+  "milestone": "M6",
+  "description": "Last Engine Running (stretch mode)",
+  "acceptance": "3 lives then spectate; last kart wins; headless bot match completes with a valid winner",
+  "test": "tests/integration/test_stretch_modes.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": "",
+  "optional": true
+ },
+ {
+  "id": "M6-S3",
+  "milestone": "M6",
+  "description": "Upgrade Ladder (stretch mode)",
+  "acceptance": "each smash advances the weapon; first smash with the last weapon wins; headless bot match completes with a valid winner",
+  "test": "tests/integration/test_stretch_modes.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": "",
+  "optional": true
+ },
+ {
+  "id": "M6-S4",
+  "milestone": "M6",
+  "description": "Tick Tock (stretch mode)",
+  "acceptance": "permanent Tick Charge hot potato; headless bot match completes with a valid winner",
+  "test": "tests/integration/test_stretch_modes.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": "",
+  "optional": true
+ }
+]

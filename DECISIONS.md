@@ -1,0 +1,25 @@
+# Decisions
+
+One line per notable decision: date — decision — reason.
+
+- 2026-12-12 — Ship target is Android only (owner); no Windows/Linux/iOS release builds — owner wants a mobile game; Linux headless kept for tests and `--server`.
+- 2026-12-12 — Mobile renderer for all presets instead of Forward+ — Forward+ is too heavy for phones; desktop-only effects get mobile replacements (SPEC §8.1).
+- 2026-12-12 — Performance baseline = MEDIUM at 60 fps with 8 karts on the owner's Android flagship — replaces the GTX 1650 laptop baseline.
+- 2026-12-12 — Touch controls: left floating stick + Fire/Drift/Rear toggle/Look back (owner); layout editor replaces keyboard rebinding.
+- 2026-12-12 — Android APK built from M1 onward (brief had exports at M6) — the owner needs to feel driving on the phone early.
+- 2026-12-12 — Godot 4.7.2-stable — latest 4.7 maintenance release on 2026-12-12.
+- 2026-12-12 — 2-plate hull default, Glass Hull as lobby option (owner).
+- 2026-12-12 — Announcer is text-only callouts — avoids TTS voice-license uncertainty.
+- 2026-12-12 — Quaternius skipped — host unreachable from the dev container; Kenney + Poly Haven + ambientCG cover needs.
+- 2026-12-12 — Own minimal GDScript test runner instead of GUT — no external addon, fully CLI-driven.
+- 2026-12-12 — License check + credits in GDScript, asset fetch in Python — owner can run the check on the laptop without Python; fetching only happens in dev.
+- 2026-12-12 — Screenshots rendered in-container with Xvfb + mesa lavapipe — verified Forward+/Mobile render works; FPS from it is not meaningful.
+- 2026-12-12 — Tick Charge rear = sticky trap dropped behind; Bait Crate forward = lobbed ahead — brief gave only one use for these; every weapon needs Flip-Fire.
+- 2026-12-12 — M3 weapons: Rivet Spitter, Flare Rocket, Mortar Pod, Bulwark Plate, Overdrive Cell, Bait Crate; zone-based ones (Slick Can, Tar Lobber, Magnet Pulse, Tick Charge) in M4 with Surface Shots.
+- 2026-12-12 — features.json adds `verify` (auto/manual) and `optional` (stretch modes) fields; `passes` may be "needs_manual_check" — makes manual items explicit.
+- 2026-12-12 — Linux headless export added at M6 only to satisfy "exported build runs the LAN test".
+- 2026-12-12 — Milestones don't wait for owner manual results; reported results are handled at the start of the next session (tuning loop) — avoids idle sessions.
+- 2026-12-12 — Mode rules: Beacon Hold personal 60 s countdowns; Wreck Echo/Crown points in Scrap & Crew Brawl only; lives 0 = unlimited; cap = 8 karts incl. host and bots — filled gaps found by the builder check (SPEC §6).
+- 2026-12-12 — Phone perf bar: avg ≥ 58 fps and p99 ≤ 20 ms with the phone hosting 7 bots — "≥ 60 avg" fails under a 60 Hz vsync cap.
+- 2026-12-12 — Karts, cranes, containers, floodlight towers built in-house by tools/models/ scripts, ledgered as `original` (owner) — CC0 libraries lack realistic scrap karts/cranes.
+- 2026-12-12 — Owner's test phone: OnePlus 15R (high-refresh display) — performance bar set against it; FPS cap offers 30/60/120.
