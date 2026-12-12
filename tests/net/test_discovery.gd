@@ -1,0 +1,58 @@
+extends TestCase
+## M2-08: a beacon is found over loopback/broadcast; payload fields; version filter; 3 s expiry.
+
+func after_each() -> void:
+	Discovery.stop_beacon()
+	Discovery.stop_listening()
+
+func _wait_real(seconds: float, until: Callable = Callable()) -> void:
+	var end := Time.get_ticks_msec() + int(seconds * 1000.0)
+	while Time.get_ticks_msec() < end:
+		if until.is_valid() and until.call():
+			return
+		await get_tree().process_frame
+
+func test_finds_host_via_beacon() -> void:
+	assert_eq(Discovery.start_listening(), OK, "listener bound to discovery port")
+	Discovery.start_beacon(NetConstants.GAME_PORT, Net)
+	await _wait_real(3.0, func() -> bool: return not Discovery.hosts.is_empty())
+	assert_false(Discovery.hosts.is_empty(), "host heard")
+	if Discovery.hosts.is_empty():
+		return
+	var h: Dictionary = Discovery.hosts.values()[0]
+	assert_eq(h["port"], NetConstants.GAME_PORT)
+	assert_eq(h["max_players"], NetConstants.MAX_KARTS)
+	assert_eq(h["version"], NetConstants.PROTOCOL_VERSION)
+	assert_true(str(h["ip"]).is_valid_ip_address(), "sender ip recorded")
+	await _wait_real(3.0, func() -> bool: return int(Discovery.hosts.values()[0].get("ping_ms", -1)) >= 0)
+	assert_true(int(Discovery.hosts.values()[0]["ping_ms"]) >= 0, "ping measured")
+
+func test_beacon_payload_fields() -> void:
+	Discovery.start_beacon(NetConstants.GAME_PORT, Net)
+	var p := Discovery.beacon_payload()
+	for k in ["game", "version", "host_name", "port", "players", "max_players", "mode"]:
+		assert_true(p.has(k), k)
+	assert_eq(p["game"], "torque_riot")
+
+func test_mismatched_version_ignored() -> void:
+	var good := {"game": "torque_riot", "version": NetConstants.PROTOCOL_VERSION, "host_name": "a", "port": 47800,
+		"players": 1, "max_players": 8, "mode": "x"}
+	assert_false(Discovery.parse_beacon(JSON.stringify(good), "10.0.0.2").is_empty())
+	var bad := good.duplicate()
+	bad["version"] = "tr-net-0"
+	assert_true(Discovery.parse_beacon(JSON.stringify(bad), "10.0.0.2").is_empty())
+	var other := good.duplicate()
+	other["game"] = "something_else"
+	assert_true(Discovery.parse_beacon(JSON.stringify(other), "10.0.0.2").is_empty())
+	assert_true(Discovery.parse_beacon("not json", "10.0.0.2").is_empty())
+
+func test_host_expires_after_3s() -> void:
+	Discovery.start_listening()
+	Discovery.start_beacon(NetConstants.GAME_PORT, Net)
+	await _wait_real(3.0, func() -> bool: return not Discovery.hosts.is_empty())
+	assert_false(Discovery.hosts.is_empty())
+	Discovery.stop_beacon()
+	await _wait_real(2.0)
+	assert_false(Discovery.hosts.is_empty(), "still listed 2 s after the last beacon")
+	await _wait_real(2.5, func() -> bool: return Discovery.hosts.is_empty())
+	assert_true(Discovery.hosts.is_empty(), "gone after 3 s silence")

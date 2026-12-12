@@ -1,0 +1,277 @@
+extends Node
+## Autoload "Net": ENet connection, lobby and every RPC endpoint (SPEC §10). Host-authoritative
+## listen server: the host is peer 1 and simulates; clients send InputFrames and render snapshots.
+## All RPCs live on this node (same path on every peer); match logic is in MatchSession.
+
+signal state_changed(state: int)
+signal lobby_changed
+signal join_refused(reason: String)
+signal host_left(reason: String)
+signal connection_failed(reason: String)
+signal match_started
+signal match_ended
+
+enum State { OFFLINE, HOSTING, CONNECTING, IN_LOBBY, IN_MATCH }
+
+const MATCH_SCENE := preload("res://src/net/match_session.gd")
+## ENet peer timeouts (ms): drop a silent peer within ~2.5 s instead of ENet's 30 s default.
+const PEER_TIMEOUT_MIN_MS := 1000
+const PEER_TIMEOUT_MAX_MS := 2500
+
+var state: int = State.OFFLINE
+var dedicated: bool = false
+var local_name: String = "Driver"
+var players: Dictionary = {}  ## peer id -> {"name": String}
+var settings: Dictionary = {"mode": "scrap_brawl", "bots": 0, "bot_takeover": false}
+var last_message: String = ""  ## shown by menus after a disconnect/refusal
+var session: MatchSession = null
+var host_ip: String = ""
+
+var _refused: bool = false
+var _connect_deadline: float = 0.0
+
+func _ready() -> void:
+	multiplayer.peer_connected.connect(_on_peer_connected)
+	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
+	multiplayer.connected_to_server.connect(_on_connected_to_server)
+	multiplayer.connection_failed.connect(_on_connection_failed)
+	multiplayer.server_disconnected.connect(_on_server_disconnected)
+
+func is_host() -> bool:
+	return state != State.OFFLINE and multiplayer.has_multiplayer_peer() and multiplayer.is_server()
+
+func is_online() -> bool:
+	return state != State.OFFLINE
+
+func human_count() -> int:
+	return players.size()
+
+# ---------------------------------------------------------------- host / join / leave
+
+func host(port: int = NetConstants.GAME_PORT, p_dedicated: bool = false) -> Error:
+	leave("")
+	var peer := ENetMultiplayerPeer.new()
+	var err := peer.create_server(port, NetConstants.MAX_CLIENT_CONNECTIONS)
+	if err != OK:
+		last_message = "Couldn't host on port %d (is another game already hosting on this device?)" % port
+		return err
+	multiplayer.multiplayer_peer = peer
+	dedicated = p_dedicated
+	players.clear()
+	if not dedicated:
+		players[1] = {"name": local_name}
+	last_message = ""
+	_set_state(State.HOSTING)
+	Discovery.start_beacon(port, self)
+	lobby_changed.emit()
+	return OK
+
+func join(ip: String, port: int = NetConstants.GAME_PORT) -> Error:
+	leave("")
+	var addr := ip.strip_edges()
+	if not addr.is_valid_ip_address():
+		last_message = "\"%s\" isn't an IP address. Ask the host for the IP shown on their screen (like 192.168.1.20)." % addr
+		connection_failed.emit(last_message)
+		return ERR_INVALID_PARAMETER
+	var peer := ENetMultiplayerPeer.new()
+	var err := peer.create_client(addr, port)
+	if err != OK:
+		last_message = "Couldn't start connecting to %s." % addr
+		connection_failed.emit(last_message)
+		return err
+	multiplayer.multiplayer_peer = peer
+	host_ip = addr
+	_refused = false
+	last_message = ""
+	_connect_deadline = Time.get_ticks_msec() / 1000.0 + NetConstants.CONNECT_TIMEOUT_S
+	_set_state(State.CONNECTING)
+	return OK
+
+## Close everything and go back to OFFLINE. `message` is kept for the menu to show.
+func leave(message: String = "") -> void:
+	Discovery.stop_beacon()
+	_end_session()
+	if multiplayer.has_multiplayer_peer():
+		multiplayer.multiplayer_peer.close()
+		multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	players.clear()
+	dedicated = false
+	if not message.is_empty():
+		last_message = message
+	if state != State.OFFLINE:
+		_set_state(State.OFFLINE)
+
+func _process(_delta: float) -> void:
+	if state == State.CONNECTING and Time.get_ticks_msec() / 1000.0 > _connect_deadline:
+		_fail_connect()
+
+# ---------------------------------------------------------------- lobby
+
+func set_setting(key: String, value: Variant) -> void:
+	if not is_host():
+		return
+	settings[key] = value
+	_lobby_state.rpc(players, settings)
+	lobby_changed.emit()
+
+func start_match() -> void:
+	if not is_host() or state == State.IN_MATCH:
+		return
+	_start_match.rpc(settings)
+	_begin_session(true)
+
+func end_match() -> void:
+	if is_host():
+		_end_match.rpc()
+	_end_session()
+	if state == State.IN_MATCH:
+		_set_state(State.HOSTING if is_host() else State.IN_LOBBY)
+	match_ended.emit()
+
+# ---------------------------------------------------------------- connection callbacks
+
+func _on_peer_connected(id: int) -> void:
+	if not multiplayer.is_server():
+		return
+	var enet := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	if enet != null:
+		var p := enet.get_peer(id)
+		if p != null:
+			p.set_timeout(0, PEER_TIMEOUT_MIN_MS, PEER_TIMEOUT_MAX_MS)
+
+func _on_peer_disconnected(id: int) -> void:
+	if not multiplayer.is_server():
+		return
+	if players.erase(id):
+		if session != null:
+			session.on_peer_left(id)
+		_lobby_state.rpc(players, settings)
+		lobby_changed.emit()
+
+func _on_connected_to_server() -> void:
+	var enet := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	if enet != null:
+		var p := enet.get_peer(1)
+		if p != null:
+			p.set_timeout(0, PEER_TIMEOUT_MIN_MS, PEER_TIMEOUT_MAX_MS)
+	_hello.rpc_id(1, local_name, NetConstants.PROTOCOL_VERSION)
+
+func _on_connection_failed() -> void:
+	_fail_connect()
+
+func _fail_connect() -> void:
+	var msg := ("Couldn't reach a host at %s. Check you're on the same Wi-Fi or hotspot, the host is in its "
+		+ "lobby, and the IP is right. Guest Wi-Fi often blocks players from seeing each other.") % host_ip
+	leave(msg)
+	connection_failed.emit(msg)
+
+func _on_server_disconnected() -> void:
+	if _refused:
+		return
+	var msg := "The host left the match. You're back at the menu."
+	leave(msg)
+	host_left.emit(msg)
+
+# ---------------------------------------------------------------- RPCs: lobby
+
+@rpc("any_peer", "call_remote", "reliable")
+func _hello(player_name: String, version: String) -> void:
+	if not multiplayer.is_server():
+		return
+	var id := multiplayer.get_remote_sender_id()
+	if version != NetConstants.PROTOCOL_VERSION:
+		_refuse(id, "This host runs a different game version (%s, you have %s). Install the same build on both devices." % [version, NetConstants.PROTOCOL_VERSION])
+		return
+	if state == State.IN_MATCH:
+		_refuse(id, "A match is in progress. Join when the host is back in the lobby.")
+		return
+	if players.size() >= NetConstants.MAX_KARTS:
+		_refuse(id, "Lobby full (%d/%d players)." % [players.size(), NetConstants.MAX_KARTS])
+		return
+	players[id] = {"name": player_name.left(24)}
+	_lobby_state.rpc(players, settings)
+	lobby_changed.emit()
+
+func _refuse(id: int, reason: String) -> void:
+	_refused_rpc.rpc_id(id, reason)
+	await get_tree().create_timer(NetConstants.REFUSE_DISCONNECT_DELAY_S).timeout
+	if multiplayer.has_multiplayer_peer() and multiplayer.is_server():
+		(multiplayer.multiplayer_peer as ENetMultiplayerPeer).disconnect_peer(id)
+
+@rpc("authority", "call_remote", "reliable")
+func _refused_rpc(reason: String) -> void:
+	_refused = true
+	leave(reason)
+	join_refused.emit(reason)
+
+@rpc("authority", "call_remote", "reliable")
+func _lobby_state(p_players: Dictionary, p_settings: Dictionary) -> void:
+	players = p_players
+	settings = p_settings
+	if state == State.CONNECTING:
+		_set_state(State.IN_LOBBY)
+	lobby_changed.emit()
+
+@rpc("authority", "call_remote", "reliable")
+func _start_match(p_settings: Dictionary) -> void:
+	settings = p_settings
+	_begin_session(false)
+
+@rpc("authority", "call_remote", "reliable")
+func _end_match() -> void:
+	end_match()
+
+# ---------------------------------------------------------------- RPCs: match (forwarded to session)
+
+@rpc("authority", "call_remote", "reliable")
+func _spawn_kart(kart_id: int, owner_peer: int, kart_name: String, pos: Vector3, heading: float) -> void:
+	if session != null:
+		session.client_spawn(kart_id, owner_peer, kart_name, pos, heading)
+
+@rpc("authority", "call_remote", "reliable")
+func _despawn_kart(kart_id: int) -> void:
+	if session != null:
+		session.client_despawn(kart_id)
+
+@rpc("authority", "call_remote", "unreliable_ordered", 1)
+func _snapshot(data: PackedByteArray) -> void:
+	if session != null:
+		session.client_snapshot(data)
+
+@rpc("any_peer", "call_remote", "unreliable_ordered", 2)
+func _kart_input(kart_id: int, frame: Array) -> void:
+	if session != null and multiplayer.is_server():
+		session.host_receive_input(multiplayer.get_remote_sender_id(), kart_id, frame)
+
+## Called by MatchSession (host) to replicate.
+func broadcast_spawn(kart_id: int, owner_peer: int, kart_name: String, pos: Vector3, heading: float) -> void:
+	_spawn_kart.rpc(kart_id, owner_peer, kart_name, pos, heading)
+
+func broadcast_despawn(kart_id: int) -> void:
+	_despawn_kart.rpc(kart_id)
+
+func broadcast_snapshot(data: PackedByteArray) -> void:
+	_snapshot.rpc(data)
+
+func send_input(kart_id: int, frame: InputFrame) -> void:
+	_kart_input.rpc_id(1, kart_id, frame.to_array())
+
+# ---------------------------------------------------------------- session
+
+func _begin_session(as_host: bool) -> void:
+	_end_session()
+	session = MATCH_SCENE.new()
+	session.name = "Match"
+	get_tree().root.add_child(session)
+	session.setup(as_host, settings)
+	_set_state(State.IN_MATCH)
+	match_started.emit()
+
+func _end_session() -> void:
+	if session != null:
+		session.queue_free()
+		session = null
+
+func _set_state(s: int) -> void:
+	state = s
+	state_changed.emit(s)

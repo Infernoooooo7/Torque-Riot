@@ -27,6 +27,9 @@ var stun_time: float = 0.0
 var grounded: bool = false
 var ground_normal: Vector3 = UP
 
+## Remote karts (clients) don't simulate: they show host state from snapshots (SPEC §10).
+var remote: bool = false
+var _remote_velocity: Vector3 = Vector3.ZERO
 var _input: InputFrame = InputFrame.new()
 var _gravity: float = 9.8
 var _probe_params: PhysicsShapeQueryParameters3D
@@ -42,6 +45,9 @@ func _ready() -> void:
 	ball.mass = tuning.ball_mass
 	ball.top_level = true
 	ball.global_position = global_position + UP * tuning.ball_radius
+	if remote:
+		ball.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+		ball.freeze = true
 	heading = global_rotation.y
 	visual.setup(self)
 
@@ -54,9 +60,36 @@ func get_input() -> InputFrame:
 func forward_dir() -> Vector3:
 	return Vector3(-sin(heading), 0.0, -cos(heading))
 
+## World velocity (host: physics; remote: from snapshots).
+func get_velocity() -> Vector3:
+	return _remote_velocity if remote else ball.linear_velocity
+
 ## Signed speed along the heading, m/s.
 func get_speed() -> float:
-	return _horizontal(ball.linear_velocity).dot(forward_dir())
+	return _horizontal(get_velocity()).dot(forward_dir())
+
+## Remote karts: apply an interpolated host state.
+func apply_remote_state(pos: Vector3, velocity: Vector3, rot: Quaternion, flags: int) -> void:
+	ball.global_position = pos + UP * tuning.ball_radius
+	_remote_velocity = velocity
+	heading = rot.get_euler().y
+	drift_dir = 0
+	if flags & Snapshot.F_DRIFTING:
+		drift_dir = 1 if flags & Snapshot.F_DRIFT_RIGHT else -1
+	drift_tier = (flags >> Snapshot.F_DRIFT_TIER_SHIFT) & 3
+	boost_time = 1.0 if flags & Snapshot.F_BOOSTING else 0.0
+	stun_time = 1.0 if flags & Snapshot.F_STUNNED else 0.0
+
+## Host-side state for snapshots.
+func to_state(id: int, last_seq: int) -> Snapshot.KartState:
+	var k := Snapshot.KartState.new()
+	k.id = id
+	k.position = get_kart_position()
+	k.rotation = Quaternion(UP, heading)
+	k.velocity = ball.linear_velocity
+	k.flags = Snapshot.flags_for(self)
+	k.last_input_seq = last_seq
+	return k
 
 func get_heading() -> float:
 	return heading
@@ -96,6 +129,8 @@ func apply_knockback(velocity_change: Vector3, stun: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	_probe_ground()
+	if remote:
+		return
 	var t := tuning
 	var input := _input if stun_time <= 0.0 else InputFrame.new()
 	stun_time = maxf(0.0, stun_time - delta)
