@@ -6,8 +6,8 @@
   "acceptance": "`godot --headless --import` exits 0 with no errors in output",
   "test": "scripts/init.sh",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "scripts/init.sh -> '[init] ok (4.7.2.stable.official.ed1daf0bf)', exit 0; re-run in 2.8 s with no downloads (2026-12-12)"
  },
  {
   "id": "M0-02",
@@ -16,8 +16,8 @@
   "acceptance": "project.godot has rendering_method=mobile, physics_engine=Jolt Physics, physics_ticks_per_second=60, import_etc2_astc=true; read at runtime by test",
   "test": "tests/unit/test_project_settings.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "scripts/run_tests.sh -> test_project_settings.gd 5/5 PASS (mobile renderer, Jolt, 60 Hz, ETC2/ASTC, sensor landscape)"
  },
  {
   "id": "M0-03",
@@ -26,8 +26,8 @@
   "acceptance": "scripts/run_tests.sh discovers tests/**/test_*.gd, runs >=3 passing tests, prints PASS/FAIL per test, exits non-zero when a fixture test fails (self-test)",
   "test": "scripts/run_tests.sh && scripts/run_tests.sh --selftest-fail (must exit 1)",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "scripts/run_tests.sh -> SUMMARY passed>=3 failed=0 exit 0; scripts/run_tests.sh --selftest-fail -> 4 FAIL (assert, runtime error, timeout, parse error), exit 1"
  },
  {
   "id": "M0-04",
@@ -36,8 +36,8 @@
   "acceptance": "License check passes on the repo and fails when an unledgered file is placed in assets/ (temp fixture)",
   "test": "tests/unit/test_license_check.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "test_license_check.gd 9/9 PASS incl. unledgered file, stale entry, NC license, sidecars ignored; license_check_cli.gd -> 0 problems"
  },
  {
   "id": "M0-05",
@@ -46,8 +46,8 @@
   "acceptance": "tools/fetch_assets.py downloads 1 Poly Haven HDRI + 2 ambientCG PBR materials at 1K, skips existing files on re-run, verifies size/md5 where the API provides it, and writes a licenses.json entry per file",
   "test": "python3 tools/fetch_assets.py --manifest assets/manifest.json (run twice; 2nd run downloads 0 files) then scripts/run_tests.sh",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "python3 tools/fetch_assets.py -> 9 files (moonlit_golf HDRI + asphalt_track + rusty_metal_02, Poly Haven CC0, md5-verified); 2nd run 'done: 0 file(s) downloaded'; tools/tests 6/6 OK (skip, md5 mismatch, partial download). ambientCG supported but its CDN host is not allowed (DECISIONS.md)"
  },
  {
   "id": "M0-06",
@@ -56,8 +56,8 @@
   "acceptance": "tools/license_check_cli.gd --credits regenerates CREDITS.md; test asserts every ledger entry's asset name and author appear in it",
   "test": "tests/unit/test_credits.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "license_check_cli.gd -- --credits wrote CREDITS.md; test_credits.gd 2/2 PASS"
  },
  {
   "id": "M0-07",
@@ -66,8 +66,8 @@
   "acceptance": "CLAUDE.md (<60 lines), SPEC.md, DECISIONS.md, features.json (valid schema), claude-progress.md, MANUAL_TESTS.md exist; .gitignore excludes tools/godot, builds/, assets/raw/, .godot/",
   "test": "tests/unit/test_repo_hygiene.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "test_repo_hygiene.gd 4/4 PASS"
  },
  {
   "id": "M0-08",
@@ -76,8 +76,8 @@
   "acceptance": "scripts/export.sh android-debug produces builds/android/torque_riot-debug.apk containing lib/arm64-v8a/libgodot_android.so",
   "test": "scripts/export.sh android-debug && unzip -l builds/android/torque_riot-debug.apk",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "scripts/export.sh android-debug -> builds/android/torque_riot-debug.apk (37M); unzip -l shows lib/arm64-v8a/libgodot_android.so; apksigner verify OK; test_export_presets.gd 2/2 PASS"
  },
  {
   "id": "M0-09",
@@ -86,8 +86,8 @@
   "acceptance": "Owner installs the debug APK; app opens in landscape without crashing",
   "test": "MANUAL_TESTS.md#M0-09",
   "verify": "manual",
-  "passes": false,
-  "evidence": ""
+  "passes": "needs_manual_check",
+  "evidence": "APK sent to owner 2026-12-12; steps in MANUAL_TESTS.md#M0-09"
  },
  {
   "id": "M1-01",

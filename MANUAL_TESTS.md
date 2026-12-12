@@ -8,7 +8,11 @@ Steps are added as each milestone delivers the feature. Report results in chat a
 - Phone: allow installing apps from unknown sources for the app you download the APK with.
 
 ## M0-09 — APK installs and launches
-(steps added in M0)
+1. Download `torque_riot-debug.apk` from the Claude app message (M0) on the OnePlus 15R.
+2. Open it; allow "install unknown apps" for that app if Android asks; tap Install.
+3. Launch "Torque Riot".
+4. Pass if: it opens in landscape full screen, shows orange "TORQUE RIOT / build 0.0.1 · mobile /
+   <your phone model>" on a dark background, and doesn't crash for 30 s (rotate the phone too).
 
 ## M1-17 — Driving feel on the phone
 (steps added in M1)
