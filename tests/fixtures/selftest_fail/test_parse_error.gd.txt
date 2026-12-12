@@ -1,0 +1,4 @@
+extends TestCase
+## Fixture (copied to user:// as .gd at runtime): must FAIL (parse error).
+func test_bad() -> void
+	var x := 
