@@ -1,0 +1,25 @@
+class_name NetConstants
+extends RefCounted
+## Every networking constant lives here (SPEC §10).
+
+const GAME_PORT := 47800  ## ENet UDP
+const DISCOVERY_PORT := 47801  ## UDP broadcast beacons
+const PING_PORT := 47802  ## UDP ping replies for the host list
+const PROTOCOL_VERSION := "tr-net-1"
+const GAME_ID := "torque_riot"
+const MAX_KARTS := 8  ## host + clients + bots
+const MAX_CLIENT_CONNECTIONS := 8  ## one spare so a 9th human can be told "lobby full"
+const TICK_RATE := 60
+const SNAPSHOT_EVERY_TICKS := 2  ## 60 / 2 = 30 Hz
+const INTERP_DELAY_MS := 100.0
+const INTERP_DELAY_MIN_MS := 50.0
+const INTERP_DELAY_MAX_MS := 150.0
+const MAX_EXTRAPOLATION_MS := 100.0
+const INPUT_TIMEOUT_TICKS := 30  ## host uses a neutral input if a client is silent this long
+const BEACON_INTERVAL_S := 1.0
+const HOST_EXPIRY_S := 3.0
+const CONNECT_TIMEOUT_S := 5.0
+const REFUSE_DISCONNECT_DELAY_S := 0.5
+
+static func tick_to_ms(tick: int) -> float:
+	return tick * 1000.0 / TICK_RATE
