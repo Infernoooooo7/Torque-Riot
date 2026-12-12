@@ -36,10 +36,10 @@ class Truncating(io.BytesIO):
         return data
 
 
-def _zip_bytes(slug):
+def _zip_bytes(slug, maps=("Color", "NormalGL", "NormalDX", "Roughness", "AmbientOcclusion", "Displacement")):
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as z:
-        for suffix in ["Color", "NormalGL", "NormalDX", "Roughness", "AmbientOcclusion", "Displacement"]:
+        for suffix in maps:
             z.writestr(f"{slug}_1K-JPG_{suffix}.jpg", b"jpg-" + suffix.encode())
         z.writestr(f"{slug}.png", b"preview")
     return buf.getvalue()
@@ -163,6 +163,48 @@ class FetchTests(unittest.TestCase):
         e = self.ledger()[0]
         self.assertEqual(e["path"], f"assets/textures/{slug}/")
         self.assertEqual(e["author"], "A B")
+
+    def test_date_fetched_preserved_when_skipped(self):
+        item = {"source": "polyhaven", "slug": "night_test", "kind": "hdri", "res": "1k"}
+        fetch_assets.Fetcher(self.root, opener=FakeOpener(ph_routes()), today="2026-12-12").fetch(item)
+        fetch_assets.Fetcher(self.root, opener=FakeOpener(ph_routes()), today="2027-01-01").fetch(item)
+        self.assertEqual(self.ledger()[0]["date_fetched"], "2026-12-12")
+
+    def test_existing_file_with_wrong_md5_redownloaded(self):
+        item = {"source": "polyhaven", "slug": "night_test", "kind": "hdri", "res": "1k"}
+        fetch_assets.Fetcher(self.root, opener=FakeOpener(ph_routes()), today="2026-12-12").fetch(item)
+        dest = self.root / "assets" / "hdri" / "night_test_1k.hdr"
+        dest.write_bytes(b"X" * len(HDR))  # same size, corrupt content
+        f = fetch_assets.Fetcher(self.root, opener=FakeOpener(ph_routes()), today="2026-12-12")
+        f.fetch(item)
+        self.assertEqual(f.downloaded, 1)
+        self.assertEqual(dest.read_bytes(), HDR)
+
+    def _acg_routes(self, slug, data):
+        zip_url = f"https://ambientcg.com/get?file={slug}_1K-JPG.zip"
+        api = f"https://ambientcg.com/api/v3/assets?id={slug}&include=downloads"
+        return {api: json.dumps({"assets": [{"id": slug, "downloads": [
+            {"attributes": "1K-JPG", "extension": "zip", "url": zip_url, "size": len(data)}]}]}).encode(),
+            zip_url: data}
+
+    def test_ambientcg_without_ao_is_ok(self):
+        slug = "NoAO001"
+        data = _zip_bytes(slug, maps=("Color", "NormalGL", "Roughness"))
+        f = fetch_assets.Fetcher(self.root, opener=FakeOpener(self._acg_routes(slug, data)), today="2026-12-12")
+        f.fetch({"source": "ambientcg", "slug": slug, "kind": "material", "res": "1k"})
+        out = self.root / "assets" / "textures" / slug
+        self.assertEqual(len(list(out.iterdir())), 3)
+        self.assertIn("no AO", self.ledger()[0]["modifications"])
+
+    def test_ambientcg_missing_required_map_leaves_nothing(self):
+        slug = "NoNormal001"
+        data = _zip_bytes(slug, maps=("Color", "Roughness", "AmbientOcclusion"))
+        f = fetch_assets.Fetcher(self.root, opener=FakeOpener(self._acg_routes(slug, data)), today="2026-12-12")
+        with self.assertRaises(fetch_assets.FetchError):
+            f.fetch({"source": "ambientcg", "slug": slug, "kind": "material", "res": "1k"})
+        out = self.root / "assets" / "textures" / slug
+        self.assertFalse(out.exists() and any(out.iterdir()))
+        self.assertEqual(self.ledger(), [])
 
 
 if __name__ == "__main__":

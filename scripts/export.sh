@@ -6,6 +6,7 @@ GODOT="${GODOT:-$ROOT/tools/godot/Godot_v4.7.2-stable_linux.x86_64}"
 TARGET="${1:-android-debug}"
 mkdir -p "$ROOT/builds/android"
 LOG="$(mktemp)"
+rm -f "$ROOT/builds/android/torque_riot-debug.apk" "$ROOT/builds/android/torque_riot-release.apk"
 case "$TARGET" in
   android-debug)
     OUT="$ROOT/builds/android/torque_riot-debug.apk"

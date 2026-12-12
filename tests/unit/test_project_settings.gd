@@ -9,9 +9,12 @@ func test_jolt_physics() -> void:
 
 func test_physics_tick_60() -> void:
 	assert_eq(Engine.physics_ticks_per_second, 60)
+	# 60 is also Godot's default; require it to be pinned explicitly in project.godot.
+	assert_true(FileAccess.get_file_as_string("res://project.godot").contains("common/physics_ticks_per_second=60"))
 
 func test_etc2_astc_import() -> void:
 	assert_true(ProjectSettings.get_setting("rendering/textures/vram_compression/import_etc2_astc"))
 
 func test_landscape_sensor_orientation() -> void:
-	assert_eq(ProjectSettings.get_setting("display/window/handheld/orientation"), 6)
+	assert_eq(ProjectSettings.get_setting("display/window/handheld/orientation"),
+		DisplayServer.SCREEN_SENSOR_LANDSCAPE)

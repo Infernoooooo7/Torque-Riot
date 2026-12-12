@@ -27,7 +27,7 @@
   "test": "scripts/run_tests.sh && scripts/run_tests.sh --selftest-fail (must exit 1)",
   "verify": "auto",
   "passes": true,
-  "evidence": "scripts/run_tests.sh -> SUMMARY passed>=3 failed=0 exit 0; scripts/run_tests.sh --selftest-fail -> 4 FAIL (assert, runtime error, timeout, parse error), exit 1"
+  "evidence": "scripts/run_tests.sh -> SUMMARY failed=0 exit 0; scripts/run_tests.sh --selftest-fail -> 'SELFTEST OK', 7/7 fixtures FAIL by name (assert, runtime error, timeout, parse error, not-TestCase, no tests, _ready error), exit 1 (after M0 review fixes)"
  },
  {
   "id": "M0-04",
@@ -37,7 +37,7 @@
   "test": "tests/unit/test_license_check.gd",
   "verify": "auto",
   "passes": true,
-  "evidence": "test_license_check.gd 9/9 PASS incl. unledgered file, stale entry, NC license, sidecars ignored; license_check_cli.gd -> 0 problems"
+  "evidence": "test_license_check.gd 12/12 PASS (unledgered, stale, NC, unknown, royalty-free terms, real vs orphan sidecars, nested manifest names, malformed/duplicate entries); license_check_cli.gd -> 0 problems"
  },
  {
   "id": "M0-05",
@@ -46,8 +46,8 @@
   "acceptance": "tools/fetch_assets.py downloads 1 Poly Haven HDRI + 2 ambientCG PBR materials at 1K, skips existing files on re-run, verifies size/md5 where the API provides it, and writes a licenses.json entry per file",
   "test": "python3 tools/fetch_assets.py --manifest assets/manifest.json (run twice; 2nd run downloads 0 files) then scripts/run_tests.sh",
   "verify": "auto",
-  "passes": true,
-  "evidence": "python3 tools/fetch_assets.py -> 9 files (moonlit_golf HDRI + asphalt_track + rusty_metal_02, Poly Haven CC0, md5-verified); 2nd run 'done: 0 file(s) downloaded'; tools/tests 6/6 OK (skip, md5 mismatch, partial download). ambientCG supported but its CDN host is not allowed (DECISIONS.md)"
+  "passes": false,
+  "evidence": "PARTIAL: fetch works for Poly Haven (moonlit_golf HDRI + asphalt_track + rusty_metal_02, md5-verified, 2nd run downloads 0, tools/tests 10/10 OK). Acceptance asks for 2 ambientCG materials: ambientCG zips are served from acg-download.struffelproductions.com, which the environment blocks; ambientCG path only tested offline. Needs owner: allow that host, or accept Poly Haven materials."
  },
  {
   "id": "M0-06",
@@ -77,7 +77,7 @@
   "test": "scripts/export.sh android-debug && unzip -l builds/android/torque_riot-debug.apk",
   "verify": "auto",
   "passes": true,
-  "evidence": "scripts/export.sh android-debug -> builds/android/torque_riot-debug.apk (37M); unzip -l shows lib/arm64-v8a/libgodot_android.so; apksigner verify OK; test_export_presets.gd 2/2 PASS"
+  "evidence": "scripts/export.sh android-debug -> builds/android/torque_riot-debug.apk (37M); unzip -l shows lib/arm64-v8a/libgodot_android.so; apksigner verify OK; test_export_presets.gd 2/2 PASS; re-exported after orientation fix (SCREEN_SENSOR_LANDSCAPE=4)"
  },
  {
   "id": "M0-09",

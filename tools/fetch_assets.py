@@ -28,10 +28,19 @@ CHUNK = 1 << 16
 # ambientCG map suffix -> our map name. NormalGL is the OpenGL convention Godot expects.
 POLYHAVEN_MAPS = {"Diffuse": "albedo", "nor_gl": "normal", "Rough": "roughness", "AO": "ao"}
 AMBIENTCG_MAPS = {"Color": "albedo", "NormalGL": "normal", "Roughness": "roughness", "AmbientOcclusion": "ao"}
+AMBIENTCG_OPTIONAL = {"ao"}
 
 
 class FetchError(RuntimeError):
     pass
+
+
+def _md5_file(path: Path) -> str:
+    h = hashlib.md5()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(CHUNK), b""):
+            h.update(chunk)
+    return h.hexdigest()
 
 
 class Fetcher:
@@ -42,6 +51,7 @@ class Fetcher:
         self.today = today or datetime.date.today().isoformat()
         self.dry_run = dry_run
         self.downloaded = 0
+        self._downloaded_at_item_start = 0
         self.ledger_path = self.root / "assets" / "licenses.json"
 
     # ---------- HTTP ----------
@@ -54,7 +64,8 @@ class Fetcher:
 
     def download(self, url: str, dest: Path, size: int | None = None, md5: str | None = None) -> bool:
         """Download url to dest unless it already exists. Returns True if a download happened."""
-        if dest.exists() and (size is None or dest.stat().st_size == size):
+        if dest.exists() and (size is None or dest.stat().st_size == size) and \
+                (md5 is None or _md5_file(dest) == md5):
             return False
         if self.dry_run:
             print(f"[dry-run] would download {url} -> {dest}")
@@ -101,14 +112,20 @@ class Fetcher:
         if self.dry_run:
             return
         data = self._load_ledger()
+        old = next((e for e in data["entries"] if e.get("path") == entry["path"]), None)
+        if old is not None and self.downloaded == self._downloaded_at_item_start:
+            entry = {**entry, "date_fetched": old.get("date_fetched", entry["date_fetched"])}
         entries = [e for e in data["entries"] if e.get("path") != entry["path"]]
         entries.append(entry)
         entries.sort(key=lambda e: e["path"])
         data["entries"] = entries
-        self.ledger_path.write_text(json.dumps(data, indent=2) + "\n")
+        tmp = self.ledger_path.with_name(self.ledger_path.name + ".tmp")
+        tmp.write_text(json.dumps(data, indent=2) + "\n")
+        tmp.replace(self.ledger_path)
 
     # ---------- sources ----------
     def fetch(self, item: dict) -> None:
+        self._downloaded_at_item_start = self.downloaded
         source, kind = item["source"], item["kind"]
         res = item.get("res", "1k").lower()
         if source == "polyhaven" and kind == "hdri":
@@ -175,11 +192,13 @@ class Fetcher:
             raise FetchError(f"ambientcg {slug}: no {want} download")
         out_dir = self.root / "assets" / "textures" / slug
         targets = {name: out_dir / f"{slug}_{res}_{name}.jpg" for name in AMBIENTCG_MAPS.values()}
-        if not all(t.exists() for t in targets.values()):
+        required = [t for n, t in targets.items() if n not in AMBIENTCG_OPTIONAL]
+        if not all(t.exists() for t in required):
             zip_path = self.root / "assets" / "raw" / f"{slug}_{want}.zip"
             self.download(dl["url"], zip_path, dl.get("size"))
             if not self.dry_run:
                 self._extract_maps(zip_path, targets)
+        has_ao = targets["ao"].exists()
         self.upsert_entry({
             "path": f"assets/textures/{slug}/",
             "name": slug,
@@ -188,23 +207,28 @@ class Fetcher:
             "author": "Lennart Demes (ambientCG)",
             "license": "CC0-1.0",
             "date_fetched": self.today,
-            "modifications": "maps renamed (Color->albedo, NormalGL->normal, Roughness, AmbientOcclusion->ao); others dropped",
+            "modifications": "maps renamed (Color->albedo, NormalGL->normal, Roughness, AmbientOcclusion->ao); others dropped"
+                             + ("" if has_ao else "; no AO map in source"),
         })
 
     def _extract_maps(self, zip_path: Path, targets: dict) -> None:
+        """Extract all wanted maps or none: required maps missing -> nothing is written."""
+        found = {}
         with zipfile.ZipFile(zip_path) as z:
             for member in z.namelist():
                 stem = Path(member).stem
                 for suffix, name in AMBIENTCG_MAPS.items():
                     if stem.endswith("_" + suffix):
-                        dest = targets[name]
-                        dest.parent.mkdir(parents=True, exist_ok=True)
-                        part = dest.with_name(dest.name + ".part")
-                        part.write_bytes(z.read(member))
-                        part.replace(dest)
-        missing = [str(t) for t in targets.values() if not t.exists()]
+                        found[name] = z.read(member)
+        missing = [n for n in targets if n not in found and n not in AMBIENTCG_OPTIONAL]
         if missing:
             raise FetchError(f"{zip_path.name}: missing maps {missing}")
+        for name, data in found.items():
+            dest = targets[name]
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            part = dest.with_name(dest.name + ".part")
+            part.write_bytes(data)
+            part.replace(dest)
 
 
 def main(argv: list[str]) -> int:

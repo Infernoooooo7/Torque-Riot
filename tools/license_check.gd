@@ -7,8 +7,8 @@ extends RefCounted
 
 const REQUIRED_KEYS: PackedStringArray = ["path", "source", "url", "author", "license", "date_fetched", "modifications"]
 const ALLOWED_LICENSES: PackedStringArray = ["CC0-1.0", "CC0", "MIT", "OFL-1.1", "original", "royalty-free"]
-const IGNORED_FILES: PackedStringArray = ["licenses.json", "manifest.json", ".gdignore"]
-const IGNORED_SUFFIXES: PackedStringArray = [".import", ".uid"]
+const TOP_LEVEL_IGNORED: PackedStringArray = ["licenses.json", "manifest.json"]
+const SIDECAR_SUFFIXES: PackedStringArray = [".import", ".uid"]
 const IGNORED_DIRS: PackedStringArray = ["raw"]
 
 static func find_problems(assets_dir: String, ledger_path: String) -> PackedStringArray:
@@ -17,7 +17,16 @@ static func find_problems(assets_dir: String, ledger_path: String) -> PackedStri
 	var entries := _load_entries(ledger_path, problems)
 	var files := _list_files(assets_dir, base)
 	var covered: Dictionary = {}
-	for e: Dictionary in entries:
+	var seen_paths: Dictionary = {}
+	for raw: Variant in entries:
+		if not raw is Dictionary:
+			problems.append("ledger entry is not an object: %s" % str(raw))
+			continue
+		var e: Dictionary = raw
+		if seen_paths.has(str(e.get("path", ""))):
+			problems.append("%s: duplicate ledger entry" % str(e.get("path")))
+			continue
+		seen_paths[str(e.get("path", ""))] = true
 		var missing: PackedStringArray = []
 		for k in REQUIRED_KEYS:
 			if not e.has(k) or str(e[k]).strip_edges().is_empty():
@@ -50,7 +59,10 @@ static func credits_markdown(ledger_path: String) -> String:
 		"Torque Riot uses the following assets. Generated from assets/licenses.json — do not edit by hand.", ""]
 	if entries.is_empty():
 		lines.append("_No third-party assets yet._")
-	for e: Dictionary in entries:
+	for raw: Variant in entries:
+		if not raw is Dictionary:
+			continue
+		var e: Dictionary = raw
 		lines.append("- **%s** by %s — %s — %s (%s)" % [str(e.get("name", e.get("path", "?"))),
 			str(e.get("author", "?")), str(e.get("license", "?")), str(e.get("source", "?")), str(e.get("url", "?"))])
 	return "\n".join(lines) + "\n"
@@ -75,14 +87,17 @@ static func _list_files(dir_path: String, base: String) -> PackedStringArray:
 		if dir_path.get_base_dir() == base and IGNORED_DIRS.has(sub):
 			continue
 		out.append_array(_list_files(dir_path.path_join(sub), base))
-	for f in dir.get_files():
-		if IGNORED_FILES.has(f) or _has_ignored_suffix(f):
+	var at_top := dir_path.get_base_dir() == base
+	var names := dir.get_files()
+	for f in names:
+		if f == ".gdignore" or (at_top and TOP_LEVEL_IGNORED.has(f)) or _is_sidecar(f, names):
 			continue
 		out.append(dir_path.path_join(f).trim_prefix(base).trim_prefix("/"))
 	return out
 
-static func _has_ignored_suffix(file_name: String) -> bool:
-	for suffix in IGNORED_SUFFIXES:
-		if file_name.ends_with(suffix):
+## Godot sidecars ("x.png.import", "x.gd.uid") are ignored only when the file they describe exists.
+static func _is_sidecar(file_name: String, siblings: PackedStringArray) -> bool:
+	for suffix in SIDECAR_SUFFIXES:
+		if file_name.ends_with(suffix) and siblings.has(file_name.trim_suffix(suffix)):
 			return true
 	return false

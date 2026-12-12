@@ -57,13 +57,34 @@ func test_royalty_free_needs_terms() -> void:
 	assert_eq(LicenseCheck.find_problems(FIX + "/assets", FIX + "/assets/licenses.json").size(), 1)
 
 func test_sidecars_and_raw_ignored() -> void:
+	_write(FIX + "/assets/textures/a.png", "x")
 	_write(FIX + "/assets/textures/a.png.import", "x")
 	_write(FIX + "/assets/textures/a.gd.uid", "x")
+	_write(FIX + "/assets/textures/a.gd", "x")
 	_write(FIX + "/assets/raw/pack.zip", "x")
 	_write(FIX + "/assets/manifest.json", "{}")
-	_write_ledger([])
+	_write_ledger([_entry("assets/textures/a.png", "CC0-1.0"), _entry("assets/textures/a.gd", "MIT")])
 	var problems := LicenseCheck.find_problems(FIX + "/assets", FIX + "/assets/licenses.json")
 	assert_eq(problems.size(), 0, "; ".join(problems))
+
+func test_nested_manifest_and_ledger_names_not_ignored() -> void:
+	_write(FIX + "/assets/textures/metal/manifest.json", "{}")
+	_write(FIX + "/assets/models/licenses.json", "{}")
+	_write_ledger([])
+	assert_eq(LicenseCheck.find_problems(FIX + "/assets", FIX + "/assets/licenses.json").size(), 2)
+
+func test_orphan_sidecars_not_ignored() -> void:
+	_write(FIX + "/assets/models/model.import", "x")
+	_write(FIX + "/assets/audio/foo.ogg.uid", "x")
+	_write_ledger([])
+	assert_eq(LicenseCheck.find_problems(FIX + "/assets", FIX + "/assets/licenses.json").size(), 2)
+
+func test_malformed_and_duplicate_entries_fail() -> void:
+	_write(FIX + "/assets/textures/a.png", "x")
+	_write(FIX + "/assets/licenses.json", JSON.stringify({"entries": ["oops",
+		_entry("assets/textures/a.png", "CC0-1.0"), _entry("assets/textures/a.png", "CC0-1.0")]}))
+	var problems := LicenseCheck.find_problems(FIX + "/assets", FIX + "/assets/licenses.json")
+	assert_eq(problems.size(), 2, str(problems))
 
 func test_missing_ledger_fails() -> void:
 	var problems := LicenseCheck.find_problems(FIX + "/assets", FIX + "/assets/licenses.json")

@@ -19,6 +19,8 @@ func _ready() -> void:
 		if opts["filter"] != "" and not path.contains(opts["filter"]):
 			continue
 		await _run_file(path, opts["timeout"])
+	await get_tree().process_frame
+	_check_stray_errors("after last test")
 	print("SUMMARY passed=%d failed=%d" % [_passed, _failed])
 	OS.remove_logger(_capture)
 	get_tree().quit(1 if (_failed > 0 or _passed == 0) else 0)
@@ -77,11 +79,11 @@ func _report(name: String, problems: PackedStringArray) -> void:
 		print("FAIL ", name, ": ", "; ".join(problems))
 
 func _run_file(path: String, timeout: float) -> void:
-	_capture.take()
+	_check_stray_errors("before " + path)
 	var script: GDScript = load(path) as GDScript
 	var load_errors := _capture.take()
-	if script == null or not script.can_instantiate():
-		load_errors.insert(0, "script failed to load")
+	if script == null or not script.can_instantiate() or not load_errors.is_empty():
+		load_errors.insert(0, "script failed to load cleanly")
 		_report(path, load_errors)
 		return
 	var methods: PackedStringArray = []
@@ -89,29 +91,42 @@ func _run_file(path: String, timeout: float) -> void:
 		var mname: String = m["name"]
 		if mname.begins_with("test_") and not methods.has(mname):
 			methods.append(mname)
+	if methods.is_empty():
+		_report(path, ["no test_* methods found"])
+		return
 	for mname in methods:
-		var t: Node = script.new()
-		if not t is TestCase:
+		var obj: Object = script.new()
+		if not obj is TestCase:
 			_report(path, ["test script does not extend TestCase"])
-			t.free()
+			if obj is Node:
+				(obj as Node).free()
 			return
+		var t := obj as TestCase
 		add_child(t)
-		_capture.take()
 		var state := {"done": false}
 		_invoke(t, mname, state)
 		var start := Time.get_ticks_msec()
 		while not state["done"] and (Time.get_ticks_msec() - start) < int(timeout * 1000.0):
 			await get_tree().process_frame
-		var tc := t as TestCase
-		var problems: PackedStringArray = tc._failures.duplicate()
+		var problems: PackedStringArray = t._failures.duplicate()
 		if not state["done"]:
 			problems.append("timed out after %.1f s" % timeout)
-		var errors := _capture.take()
-		if errors.size() > tc._allowed_errors:
-			problems.append("engine errors: " + " | ".join(errors))
-		_report("%s::%s" % [path.trim_prefix("res://"), mname], problems)
+		var allowed := t._allowed_errors
 		remove_child(t)
 		t.queue_free()
+		# Let deferred calls and frees run so their errors are charged to this test.
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var errors := _capture.take()
+		if errors.size() > allowed:
+			problems.append("engine errors: " + " | ".join(errors))
+		_report("%s::%s" % [path.trim_prefix("res://"), mname], problems)
+
+## Errors logged outside any test (e.g. late deferred work) still fail the run.
+func _check_stray_errors(where: String) -> void:
+	var stray := _capture.take()
+	if not stray.is_empty():
+		_report("(errors outside tests, %s)" % where, stray)
 
 func _invoke(t: TestCase, mname: String, state: Dictionary) -> void:
 	await t.before_each()
