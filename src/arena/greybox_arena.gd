@@ -7,9 +7,10 @@ extends Node3D
 @export var tiles: int = 10
 @export var tile_size: float = 8.0
 @export var wall_height: float = 2.5
+## Lap that crosses the west ramp (heading -Z at x=-20) and the boost strip (heading +X at z=-20).
 @export var bot_waypoints: PackedVector3Array = PackedVector3Array([
-	Vector3(-26, 0, -26), Vector3(0, 0, -30), Vector3(26, 0, -26), Vector3(30, 0, 0),
-	Vector3(26, 0, 26), Vector3(0, 0, 30), Vector3(-26, 0, 26), Vector3(-30, 0, 0)])
+	Vector3(-20, 0, 16), Vector3(-20, 0, 2), Vector3(-20, 0, -24), Vector3(-6, 0, -20), Vector3(8, 0, -20),
+	Vector3(28, 0, -26), Vector3(30, 0, 14), Vector3(16, 0, 28), Vector3(-6, 0, 30), Vector3(-26, 0, 26)])
 @export var spawn_points: PackedVector3Array = PackedVector3Array([
 	Vector3(0, 0, 18), Vector3(-6, 0, 18), Vector3(6, 0, 18), Vector3(-12, 0, 18),
 	Vector3(12, 0, 18), Vector3(0, 0, 24), Vector3(-6, 0, 24), Vector3(6, 0, 24)])
@@ -32,8 +33,8 @@ func _ready() -> void:
 			[Vector3(12, 1.3, -10), 90.0], [Vector3(0, 1.3, 0), 45.0], [Vector3(0, 3.9, 0), 45.0]]:
 		ArenaBuilder.box(self, Vector3(6.1, 2.6, 2.44),
 			Transform3D(Basis(Vector3.UP, deg_to_rad(spec[1])), spec[0]), metal, "Container")
-	ArenaBuilder.ramp(self, Vector3(-20, 0, -8), 5.0, 8.0, 14.0, concrete)
-	ArenaBuilder.ramp(self, Vector3(20, 0, 8), 5.0, 8.0, 14.0, concrete).rotate_y(PI)
+	ArenaBuilder.ramp(self, Vector3(-20, 0, -8), 8.0, 8.0, 14.0, concrete)
+	ArenaBuilder.ramp(self, Vector3(20, 0, 8), 8.0, 8.0, 14.0, concrete).rotate_y(PI)
 	var pad := BoostPad.new()
 	pad.tier = 2
 	pad.position = Vector3(0, 0, -20)

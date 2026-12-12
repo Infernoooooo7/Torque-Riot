@@ -10,7 +10,6 @@ signal drift_ended(tier: int)
 signal boost_started(tier: int)
 
 const UP := Vector3.UP
-const STEER_DEADZONE := 0.25
 const MIN_GROUND_DOT := 0.5  ## cos(60°): steeper surfaces are walls
 const WORLD_MASK := 1
 const PROBE_RADIUS_FRACTION := 0.6
@@ -33,6 +32,7 @@ var _remote_velocity: Vector3 = Vector3.ZERO
 var _input: InputFrame = InputFrame.new()
 var _gravity: float = 9.8
 var _probe_params: PhysicsShapeQueryParameters3D
+var _no_stick_time: float = 0.0
 
 @onready var ball: RigidBody3D = $Ball
 @onready var visual: KartVisual = $Visual
@@ -116,8 +116,11 @@ func apply_boost(tier: int) -> void:
 	var impulse := tuning.boost_impulse[tier - 1]
 	var v := ball.linear_velocity
 	var fwd := forward_dir()
-	# Boost always lifts at least to top speed + impulse (a drift bleeds speed; release must still pay off).
-	var new_speed := minf(maxf(v.dot(fwd), tuning.max_speed) + impulse, maxf(prev_cap, tuning.speed_cap(boost_tier)))
+	# Moving forward: lift at least to top speed + impulse (release must always pay off).
+	# Rolling backwards: just add the impulse (no instant flip from reverse to full forward speed).
+	var fwd_now := v.dot(fwd)
+	var base := maxf(fwd_now, tuning.max_speed) if fwd_now >= 0.0 else fwd_now
+	var new_speed := minf(base + impulse, maxf(prev_cap, tuning.speed_cap(boost_tier)))
 	ball.linear_velocity = v + fwd * (new_speed - v.dot(fwd))
 	boost_started.emit(tier)
 
@@ -125,6 +128,7 @@ func apply_boost(tier: int) -> void:
 func apply_knockback(velocity_change: Vector3, stun: float) -> void:
 	ball.linear_velocity += velocity_change
 	stun_time = maxf(stun_time, stun)
+	_no_stick_time = tuning.knockback_air_time
 	_end_drift(false)
 
 func _physics_process(delta: float) -> void:
@@ -151,7 +155,7 @@ func _physics_process(delta: float) -> void:
 	if is_drifting():
 		var into := clampf(input.steer * drift_dir, -1.0, 1.0)
 		turn_deg = drift_dir * lerpf(t.drift_turn_min, t.drift_turn_max, (into + 1.0) * 0.5)
-		turn_deg *= minf(1.0, speed_ratio * 2.0)
+		turn_deg *= minf(1.0, speed_ratio / t.drift_full_turn_speed_ratio)
 	else:
 		turn_deg = t.turn_rate_curve.sample(minf(speed_ratio, 1.0)) * input.steer
 		if fwd_speed < -0.5:
@@ -178,7 +182,7 @@ func _physics_process(delta: float) -> void:
 		if fwd_speed > 0.5:
 			dv -= fwd * minf(t.brake_decel * -throttle * delta, fwd_speed) * control
 		elif fwd_speed > -t.reverse_speed:
-			var a_rev := t.accel * 0.6 * -throttle * control
+			var a_rev := t.accel * t.reverse_accel_factor * -throttle * control
 			dv -= fwd * minf(a_rev * delta, t.reverse_speed + fwd_speed)
 	elif grounded:
 		dv -= fwd * fwd_speed * minf(1.0, t.coast_drag * delta)
@@ -205,7 +209,8 @@ func _physics_process(delta: float) -> void:
 	var new_v := v + dv
 	# Stick to the ground: a grounded kart never moves away from the surface (removes the small
 	# hops contact solving can produce at floor seams). Ramp launches keep their along-ramp velocity.
-	if grounded:
+	_no_stick_time = maxf(0.0, _no_stick_time - delta)
+	if grounded and _no_stick_time <= 0.0:
 		var away := new_v.dot(ground_normal)
 		if away > 0.0:
 			new_v -= ground_normal * away
@@ -216,7 +221,7 @@ func _physics_process(delta: float) -> void:
 func _update_drift(input: InputFrame, fwd_speed: float, delta: float) -> void:
 	var t := tuning
 	if not is_drifting():
-		if input.drift and grounded and absf(input.steer) >= STEER_DEADZONE and fwd_speed >= t.drift_min_speed:
+		if input.drift and grounded and absf(input.steer) >= t.steer_deadzone and fwd_speed >= t.drift_min_speed:
 			drift_dir = 1 if input.steer > 0.0 else -1
 			drift_time = 0.0
 			drift_tier = 0
@@ -225,7 +230,7 @@ func _update_drift(input: InputFrame, fwd_speed: float, delta: float) -> void:
 	if not input.drift:
 		_end_drift(true)
 		return
-	if fwd_speed < t.drift_min_speed * 0.5:
+	if fwd_speed < t.drift_cancel_speed:
 		_end_drift(false)
 		return
 	drift_time += delta

@@ -1,0 +1,152 @@
+class_name LanTestAgent
+extends Node
+## Headless automation role for the multi-process LAN test (scripts/run_lan_test.sh) and the
+## `--server` dedicated host. Drives the game only through Net/InputFrames and writes a JSON report.
+## Args (after --): --lan-role=host|client --name=N --ip=A --port=P --expect=N --start-after=S
+## --duration=S --script=gas|idle|circle --result=path --server --bots=N --set-at=S:key=value
+
+var role: String = "client"
+var opts: Dictionary = {}
+var report: Dictionary = {"events": [], "positions": [], "lobby": [], "snap_ticks_by_second": {}}
+var _t_start_ms: int = 0
+var _match_start_ms: int = -1
+var _hosting_ms: int = -1
+var _done: bool = false
+var _sample_timer: float = 0.0
+var _set_done: bool = false
+
+static func parse_args(args: PackedStringArray) -> Dictionary:
+	var o := {}
+	for a in args:
+		if a.begins_with("--") and a.contains("="):
+			var kv := a.substr(2).split("=", true, 1)
+			o[kv[0]] = kv[1]
+		elif a.begins_with("--"):
+			o[a.substr(2)] = "1"
+	return o
+
+func _ready() -> void:
+	opts = parse_args(OS.get_cmdline_user_args())
+	role = str(opts.get("lan-role", "host" if opts.has("server") else "client"))
+	report["role"] = role
+	report["name"] = str(opts.get("name", role))
+	Net.local_name = report["name"]
+	_t_start_ms = Time.get_ticks_msec()
+	Net.lobby_changed.connect(_on_lobby)
+	Net.join_refused.connect(func(r: String) -> void: _event("refused", {"message": r}); _finish())
+	Net.host_left.connect(func(r: String) -> void:
+		_event("host_left", {"message": r, "state": Net.state}); _finish())
+	Net.connection_failed.connect(func(r: String) -> void: _event("connection_failed", {"message": r}); _finish())
+	Net.match_started.connect(_on_match_started)
+	var port := int(opts.get("port", NetConstants.GAME_PORT))
+	if role == "host":
+		Net.settings["bots"] = int(opts.get("bots", 0))
+		var err := Net.host(port, opts.has("server"))
+		_event("hosted", {"error": err, "dedicated": opts.has("server")})
+		_hosting_ms = Time.get_ticks_msec()
+		if err != OK:
+			_finish()
+	else:
+		var err := Net.join(str(opts.get("ip", "127.0.0.1")), port)
+		_event("joining", {"error": err})
+
+func _event(kind: String, data: Dictionary = {}) -> void:
+	var e := {"kind": kind, "unix_ms": int(Time.get_unix_time_from_system() * 1000.0),
+		"t_ms": Time.get_ticks_msec() - _t_start_ms}
+	e.merge(data)
+	report["events"].append(e)
+
+func _on_lobby() -> void:
+	var names: Array = []
+	for p: int in Net.players:
+		names.append(str(Net.players[p]["name"]))
+	names.sort()
+	report["lobby"].append({"t_ms": Time.get_ticks_msec() - _t_start_ms, "players": names,
+		"settings": Net.settings.duplicate(), "state": Net.state})
+	if role == "client" and not report.has("connected_ms") and Net.state == Net.State.IN_LOBBY:
+		report["connected_ms"] = Time.get_ticks_msec() - _t_start_ms
+		_event("connected")
+
+func _on_match_started() -> void:
+	_match_start_ms = Time.get_ticks_msec()
+	_event("match_started")
+	var s := Net.session
+	s.kart_spawned.connect(func(id: int) -> void: _event("kart_spawned", {"kart_id": id, "owner": s.owners.get(id, -1)}))
+	s.kart_removed.connect(func(id: int) -> void: _event("kart_removed", {"kart_id": id}))
+	s.snapshot_received.connect(_on_snapshot)
+	s.input_source = _scripted_input
+	for id: int in s.karts:
+		_event("kart_spawned", {"kart_id": id, "owner": s.owners.get(id, -1)})
+
+func _on_snapshot(_tick: int) -> void:
+	var sec := str((Time.get_ticks_msec() - _match_start_ms) / 1000)
+	var b: Dictionary = report["snap_ticks_by_second"]
+	b[sec] = int(b.get(sec, 0)) + 1
+
+## The local driver's input in the test: still an InputFrame, just scripted.
+func _scripted_input(tick: int) -> InputFrame:
+	var f := InputFrame.new()
+	f.tick = tick
+	f.seq = tick
+	match str(opts.get("script", "idle")):
+		"gas":
+			f.throttle = 1.0
+		"circle":
+			f.throttle = 1.0
+			f.steer = 0.6
+	return f
+
+func _physics_process(delta: float) -> void:
+	if _done:
+		return
+	var now := Time.get_ticks_msec()
+	if role == "host" and Net.state == Net.State.HOSTING:
+		var start_after := float(opts.get("start-after", "0"))
+		var expect := int(opts.get("expect", "1"))
+		if opts.has("set-at") and not _set_done:
+			var spec := str(opts["set-at"]).split(":", true, 1)
+			if (now - _hosting_ms) / 1000.0 >= float(spec[0]):
+				var kv := spec[1].split("=")
+				Net.set_setting(kv[0], int(kv[1]) if kv[1].is_valid_int() else kv[1])
+				_set_done = true
+				_event("setting_changed", {"key": kv[0], "value": kv[1]})
+		if Net.human_count() >= expect and (now - _hosting_ms) / 1000.0 >= start_after:
+			Net.start_match()
+	if _match_start_ms >= 0:
+		_sample_timer -= delta
+		if _sample_timer <= 0.0:
+			_sample_timer = 0.5
+			_sample_positions()
+		if (now - _match_start_ms) / 1000.0 >= float(opts.get("duration", "10")):
+			_finish()
+	elif (now - _t_start_ms) / 1000.0 > float(opts.get("timeout", "60")):
+		_event("timeout")
+		_finish()
+
+func _sample_positions() -> void:
+	var s := Net.session
+	if s == null:
+		return
+	var karts := {}
+	for id: int in s.karts:
+		var p := (s.karts[id] as Kart).get_kart_position()
+		karts[str(id)] = {"x": p.x, "y": p.y, "z": p.z, "owner": s.owners.get(id, -1)}
+	report["positions"].append({"t_ms": Time.get_ticks_msec() - _match_start_ms, "karts": karts})
+
+func _finish() -> void:
+	if _done:
+		return
+	_done = true
+	report["final_state"] = Net.state
+	report["last_message"] = Net.last_message
+	report["local_kart_id"] = Net.session.local_kart_id if Net.session != null else -1
+	report["peer_id"] = multiplayer.get_unique_id() if multiplayer.has_multiplayer_peer() else 0
+	var path := str(opts.get("result", ""))
+	if not path.is_empty():
+		var f := FileAccess.open(path, FileAccess.WRITE)
+		f.store_string(JSON.stringify(report, "  "))
+		f.close()
+	print("LAN_AGENT %s done: %d events" % [role, report["events"].size()])
+	await get_tree().create_timer(0.3).timeout
+	Net.leave("")
+	get_tree().quit(0)

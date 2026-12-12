@@ -17,6 +17,8 @@ extends Resource
 @export var turn_rate_curve: Curve  ## x = |speed| / max_speed, y = turn rate in deg/s at full steer
 @export var grip: float  ## 1/s, how fast lateral velocity is removed
 @export var air_control: float  ## 0..1 multiplier on steering and accel while airborne
+@export var steer_deadzone: float  ## |steer| needed to start a drift
+@export var reverse_accel_factor: float  ## reverse accel as a fraction of accel
 
 @export_group("Drift")
 @export var drift_min_speed: float  ## m/s
@@ -25,12 +27,16 @@ extends Resource
 @export var drift_turn_max: float  ## deg/s with steer held into the drift
 @export var drift_visual_angle: float  ## deg yaw offset of the visual kart (15–30)
 @export var drift_tiers: PackedFloat32Array  ## s of charge for tier 1, 2, 3
+@export var drift_full_turn_speed_ratio: float  ## speed/max_speed at which drift turn rate is full
+@export var drift_cancel_speed: float  ## m/s: a drift below this ends without boost
+@export var drift_max_slip: float  ## deg: max angle between heading and travel while drifting (test bound)
 
 @export_group("Boost")
 @export var boost_speed_bonus: PackedFloat32Array  ## m/s added to max_speed per tier
 @export var boost_duration: PackedFloat32Array  ## s per tier (0.5–1.5)
 @export var boost_impulse: PackedFloat32Array  ## m/s instant forward velocity per tier
 @export var hard_speed_cap: float  ## m/s absolute clamp on ball velocity
+@export var knockback_air_time: float  ## s after a knockback during which ground-stick is off
 
 @export_group("Body")
 @export var ball_radius: float  ## m

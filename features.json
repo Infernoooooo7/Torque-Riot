@@ -97,7 +97,7 @@
   "test": "tests/unit/test_kart_tuning.gd",
   "verify": "auto",
   "passes": true,
-  "evidence": "scripts/run_tests.sh -> SUMMARY passed=65 failed=0 (2026-12-12); test_kart_tuning.gd 2/2 PASS (all fields present; tiers 0.8/1.6/2.4, extra_gravity 2.5, drift yaw 22\u00b0, boosts 0.6/1.0/1.4 s, time_to_90 2.0)"
+  "evidence": "scripts/run_tests.sh -> SUMMARY passed=91 failed=0 (2026-12-12, after M1 review fixes); test_kart_tuning.gd 2/2 PASS (all fields present; tiers 0.8/1.6/2.4, extra_gravity 2.5, drift yaw 22\u00b0, boosts 0.6/1.0/1.4 s, time_to_90 2.0)"
  },
  {
   "id": "M1-02",
@@ -107,7 +107,7 @@
   "test": "tests/unit/test_project_settings.gd",
   "verify": "auto",
   "passes": true,
-  "evidence": "scripts/run_tests.sh -> SUMMARY passed=65 failed=0 (2026-12-12); test_project_settings.gd::test_physics_tick_60 PASS (runtime 60 and pinned in project.godot); kart logic only in _physics_process"
+  "evidence": "scripts/run_tests.sh -> SUMMARY passed=91 failed=0 (2026-12-12, after M1 review fixes); test_project_settings.gd::test_physics_tick_60 PASS (runtime 60 and pinned in project.godot); kart logic only in _physics_process"
  },
  {
   "id": "M1-03",
@@ -117,7 +117,7 @@
   "test": "tests/integration/test_kart_drive.gd",
   "verify": "auto",
   "passes": true,
-  "evidence": "scripts/run_tests.sh -> SUMMARY passed=65 failed=0 (2026-12-12); test_kart_drive.gd::test_reaches_90_percent_within_time_to_90 PASS (time_to_90=2.0 s <= 3.0)"
+  "evidence": "scripts/run_tests.sh -> SUMMARY passed=91 failed=0 (2026-12-12, after M1 review fixes); test_kart_drive.gd::test_reaches_90_percent_within_time_to_90 PASS (time_to_90=2.0 s <= 3.0)"
  },
  {
   "id": "M1-04",
@@ -127,7 +127,7 @@
   "test": "tests/integration/test_kart_drive.gd",
   "verify": "auto",
   "passes": true,
-  "evidence": "scripts/run_tests.sh -> SUMMARY passed=65 failed=0 (2026-12-12); test_kart_drive.gd steer right/left/zero + standstill-no-spin PASS"
+  "evidence": "scripts/run_tests.sh -> SUMMARY passed=91 failed=0 (2026-12-12, after M1 review fixes); test_kart_drive.gd steer right/left/zero + standstill-no-spin PASS"
  },
  {
   "id": "M1-05",
@@ -137,7 +137,7 @@
   "test": "tests/integration/test_kart_drive.gd",
   "verify": "auto",
   "passes": true,
-  "evidence": "scripts/run_tests.sh -> SUMMARY passed=65 failed=0 (2026-12-12); test_kart_drive.gd::test_reverse_moves_backwards_capped PASS"
+  "evidence": "scripts/run_tests.sh -> SUMMARY passed=91 failed=0 (2026-12-12, after M1 review fixes); test_kart_drive.gd::test_reverse_moves_backwards_capped PASS"
  },
  {
   "id": "M1-06",
@@ -147,7 +147,7 @@
   "test": "tests/integration/test_kart_drift.gd",
   "verify": "auto",
   "passes": true,
-  "evidence": "scripts/run_tests.sh -> SUMMARY passed=65 failed=0 (2026-12-12); test_kart_drift.gd::test_tier2_release_boosts_above_max_for_half_second PASS (>=30 ticks above max)"
+  "evidence": "scripts/run_tests.sh -> SUMMARY passed=91 failed=0 (2026-12-12, after M1 review fixes); test_kart_drift.gd::test_tier2_release_boosts_above_max_for_half_second PASS (>=30 ticks above max); drift retuned after review: slip angle < 35\u00b0 (test_drift_slip_angle_bounded), knockback keeps its upward push (test_knockback_lifts_kart)"
  },
  {
   "id": "M1-07",
@@ -157,7 +157,7 @@
   "test": "tests/integration/test_kart_drift.gd",
   "verify": "auto",
   "passes": true,
-  "evidence": "scripts/run_tests.sh -> SUMMARY passed=65 failed=0 (2026-12-12); test_kart_drift.gd tiers within \u00b12 ticks of 48/96/144, direction lock, no drift below min speed or straight PASS"
+  "evidence": "scripts/run_tests.sh -> SUMMARY passed=91 failed=0 (2026-12-12, after M1 review fixes); test_kart_drift.gd tiers within \u00b12 ticks of 48/96/144, direction lock, no drift below min speed or straight PASS"
  },
  {
   "id": "M1-08",
@@ -167,7 +167,7 @@
   "test": "tests/integration/test_kart_drift.gd",
   "verify": "auto",
   "passes": true,
-  "evidence": "scripts/run_tests.sh -> SUMMARY passed=65 failed=0 (2026-12-12); test_kart_drift.gd::test_boost_pad_uses_boost PASS (pad fires apply_boost(2) once, speed > max)"
+  "evidence": "scripts/run_tests.sh -> passed=91 failed=0; test_kart_drift.gd: pad fires apply_boost(2) once and speed stays above max for >= 90% of the tier-2 duration; two tier-3 pads never exceed the tier-3 cap; reversing onto a pad changes speed by < impulse+1 in one tick"
  },
  {
   "id": "M1-09",
@@ -177,7 +177,7 @@
   "test": "tests/integration/test_seam.gd",
   "verify": "auto",
   "passes": true,
-  "evidence": "scripts/run_tests.sh -> SUMMARY passed=65 failed=0 (2026-12-12); test_seam.gd PASS: 3x60 grid of 2 m tiles, 180 ticks at >90% max speed, ball+visual jitter 0.0000 m (< 0.02). Fix recorded in DECISIONS.md"
+  "evidence": "scripts/run_tests.sh -> SUMMARY passed=91 failed=0 (2026-12-12, after M1 review fixes); test_seam.gd PASS: 3x60 grid of 2 m tiles, 180 ticks at >90% max speed, ball+visual jitter 0.0000 m (< 0.02). Fix recorded in DECISIONS.md"
  },
  {
   "id": "M1-10",
@@ -187,7 +187,7 @@
   "test": "tests/integration/test_bot_drive.gd",
   "verify": "auto",
   "passes": true,
-  "evidence": "scripts/run_tests.sh -> SUMMARY passed=65 failed=0 (2026-12-12); test_bot_drive.gd PASS: 3600 ticks in greybox arena, lowest y > -0.5, no NaN, top speed < boosted cap, >= 8 waypoints (full lap)"
+  "evidence": "scripts/run_tests.sh -> passed=91 failed=0; test_bot_drive.gd: 3600 ticks, full lap incl. west ramp (airborne > 5 ticks, max height ~1.98 m) and the boost strip (>=1 boost), lowest y > -0.5, no NaN, speed < boosted cap"
  },
  {
   "id": "M1-11",
@@ -197,7 +197,7 @@
   "test": "tests/integration/test_kart_visual.gd",
   "verify": "auto",
   "passes": true,
-  "evidence": "scripts/run_tests.sh -> SUMMARY passed=65 failed=0 (2026-12-12); test_kart_visual.gd PASS: up within 5\u00b0 of 20\u00b0 ramp normal after 0.5 s, holds on slope, lands upright after a ramp jump"
+  "evidence": "scripts/run_tests.sh -> SUMMARY passed=91 failed=0 (2026-12-12, after M1 review fixes); test_kart_visual.gd PASS: up within 5\u00b0 of 20\u00b0 ramp normal after 0.5 s, holds on slope, lands upright after a ramp jump"
  },
  {
   "id": "M1-12",
@@ -207,7 +207,7 @@
   "test": "tests/integration/test_camera.gd",
   "verify": "auto",
   "passes": true,
-  "evidence": "scripts/run_tests.sh -> SUMMARY passed=65 failed=0 (2026-12-12); test_camera.gd 4/4 PASS (behind+above, FOV kick, look-back, spring arm in front of wall); mutation (look-back disabled) made it FAIL"
+  "evidence": "scripts/run_tests.sh -> SUMMARY passed=91 failed=0 (2026-12-12, after M1 review fixes); test_camera.gd 4/4 PASS (behind+above, FOV kick, look-back, spring arm in front of wall); mutation (look-back disabled) made it FAIL"
  },
  {
   "id": "M1-13",
@@ -217,7 +217,7 @@
   "test": "tests/unit/test_input_map.gd",
   "verify": "auto",
   "passes": true,
-  "evidence": "scripts/run_tests.sh -> SUMMARY passed=65 failed=0 (2026-12-12); test_input_map.gd 7/7 PASS"
+  "evidence": "scripts/run_tests.sh -> SUMMARY passed=91 failed=0 (2026-12-12, after M1 review fixes); test_input_map.gd 7/7 PASS"
  },
  {
   "id": "M1-14",
@@ -227,7 +227,7 @@
   "test": "tests/unit/test_touch_controls.gd",
   "verify": "auto",
   "passes": true,
-  "evidence": "scripts/run_tests.sh -> SUMMARY passed=65 failed=0 (2026-12-12); test_touch_controls.gd stick/multitouch/drift/look-back/rear-toggle PASS"
+  "evidence": "scripts/run_tests.sh -> passed=91 failed=0; test_touch_controls.gd stick/multitouch/drift/look-back/rear-toggle/deadzone PASS, plus test_real_input_path via Viewport.push_input -> TouchControls._input"
  },
  {
   "id": "M1-15",
@@ -237,7 +237,7 @@
   "test": "tests/unit/test_touch_controls.gd",
   "verify": "auto",
   "passes": true,
-  "evidence": "scripts/run_tests.sh -> SUMMARY passed=65 failed=0 (2026-12-12); test_touch_controls.gd::test_layout_min_size_and_safe_area PASS (3 screens x 3 UI scales, >=48 dp, inside safe area, no overlap)"
+  "evidence": "scripts/run_tests.sh -> SUMMARY passed=91 failed=0 (2026-12-12, after M1 review fixes); test_touch_controls.gd::test_layout_min_size_and_safe_area PASS (3 screens x 3 UI scales, >=48 dp, inside safe area, no overlap)"
  },
  {
   "id": "M1-16",

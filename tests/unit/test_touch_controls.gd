@@ -101,3 +101,32 @@ func test_touch_outside_controls_ignored() -> void:
 	_touch(6, Vector2(1200, 50), true)
 	var f := _frame()
 	assert_eq(f.to_array(), InputFrame.new().to_array())
+
+func test_stick_deadzone() -> void:
+	var c: Vector2 = (_tc.rects["stick_zone"] as Rect2).get_center()
+	var radius: float = _tc.rects["stick_radius"]
+	_touch(0, c, true)
+	_drag(0, c + Vector2(radius * 0.08, -radius * 0.08))
+	var f := _frame()
+	assert_eq(f.throttle, 0.0, "resting thumb reads as zero")
+	assert_eq(f.steer, 0.0)
+	_drag(0, c + Vector2(0, -radius))
+	assert_near(_frame().throttle, 1.0, 0.001, "full deflection still reaches 1")
+
+func test_real_input_path() -> void:
+	# Through Viewport.push_input -> TouchControls._input (as on device), not handle_event() directly.
+	var fire: Vector2 = (_tc.rects["fire"] as Rect2).get_center()
+	var e := InputEventScreenTouch.new()
+	e.index = 0
+	e.position = fire
+	e.pressed = true
+	get_viewport().push_input(e, true)  # viewport-local coords (headless window is 0x0)
+	await get_tree().process_frame
+	assert_true(_frame().fire, "fire pressed via the viewport input path")
+	var up := InputEventScreenTouch.new()
+	up.index = 0
+	up.position = fire
+	up.pressed = false
+	get_viewport().push_input(up, true)
+	await get_tree().process_frame
+	assert_false(_frame().fire)

@@ -18,6 +18,7 @@ func setup(kart: Kart) -> void:
 	top_level = true
 	_build_placeholder()
 	global_transform = Transform3D(Basis(Vector3.UP, kart.heading), kart.get_kart_position())
+	reset_physics_interpolation()
 
 ## The rotation the visual is steering towards this tick (exposed for tests).
 func target_basis() -> Basis:

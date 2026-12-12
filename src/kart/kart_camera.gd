@@ -37,6 +37,7 @@ func _snap() -> void:
 		return
 	global_position = _pivot_position()
 	_arm.rotation = Vector3(_pitch(), _desired_yaw(), 0.0)
+	reset_physics_interpolation()
 
 func _pivot_position() -> Vector3:
 	return target.get_kart_position() + Vector3.UP * target.tuning.cam_look_height

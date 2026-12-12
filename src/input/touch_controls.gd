@@ -13,6 +13,8 @@ const SIZE_DP := {"fire": 104.0, "drift": 84.0, "rear": 64.0, "look_back": 56.0}
 const MARGIN_DP := 20.0
 const GAP_DP := 14.0
 const STICK_RADIUS_DP := 64.0
+const STICK_DEADZONE := 0.15  ## fraction of the stick radius that reads as zero
+const SAFE_AREA_POLL_S := 0.5  ## re-check the safe area (180° rotation moves the notch without a resize)
 const STICK_ZONE_WIDTH := 0.45  ## fraction of the safe area, left side
 const STICK_ZONE_TOP := 0.3  ## stick zone starts this far down the safe area
 const LABELS := {"fire": "FIRE", "drift": "DRIFT", "rear": "REAR", "look_back": "BACK"}
@@ -30,6 +32,8 @@ var _stick_vec: Vector2 = Vector2.ZERO  ## -1..1 each axis, y up = forward
 var _button_touch: Dictionary = {}  ## touch index -> button name
 var _rear_armed: bool = false
 var _fire_seen: bool = false
+var _last_safe: Rect2i
+var _safe_poll: float = 0.0
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -37,32 +41,46 @@ func _ready() -> void:
 	resized.connect(relayout)
 	relayout()
 
+func _process(delta: float) -> void:
+	_safe_poll -= delta
+	if _safe_poll <= 0.0:
+		_safe_poll = SAFE_AREA_POLL_S
+		var safe := DisplayServer.get_display_safe_area()
+		if safe != _last_safe:
+			relayout()
+
 ## Should touch controls show on this device?
 static func wanted() -> bool:
 	return DisplayServer.is_touchscreen_available() or OS.has_feature("mobile")
 
 func relayout() -> void:
 	var vp := get_viewport_rect().size if is_inside_tree() else size
+	_last_safe = DisplayServer.get_display_safe_area()
 	rects = compute_layout(vp, safe_rect(vp), viewport_dpi(vp), ui_scale)
 	layout_changed.emit()
 	queue_redraw()
 
-## Display safe area converted to viewport coordinates (notches, rounded corners).
+## Display safe area converted to viewport coordinates (notches, rounded corners). The safe area is
+## in screen pixels; the window may not start at the screen origin or cover the whole screen.
 static func safe_rect(viewport_size: Vector2) -> Rect2:
-	var screen := Vector2(DisplayServer.screen_get_size())
+	var win_pos := Vector2(DisplayServer.window_get_position())
+	var win_size := Vector2(DisplayServer.window_get_size())
 	var safe := Rect2(DisplayServer.get_display_safe_area())
-	if screen.x <= 0.0 or screen.y <= 0.0 or safe.size.x <= 0.0:
+	if win_size.x <= 0.0 or win_size.y <= 0.0 or safe.size.x <= 0.0:
 		return Rect2(Vector2.ZERO, viewport_size)
-	var k := viewport_size / screen
-	return Rect2(safe.position * k, safe.size * k)
+	var local := Rect2(safe.position - win_pos, safe.size).intersection(Rect2(Vector2.ZERO, win_size))
+	if local.size.x <= 0.0 or local.size.y <= 0.0:
+		return Rect2(Vector2.ZERO, viewport_size)
+	var k := viewport_size / win_size
+	return Rect2(local.position * k, local.size * k)
 
 ## Screen DPI expressed in viewport units: with canvas_items stretch the HUD is drawn at the base
 ## resolution and scaled to the screen, so physical DPI must be scaled by viewport/screen size.
 static func viewport_dpi(viewport_size: Vector2) -> float:
 	var dpi := float(DisplayServer.screen_get_dpi())
-	var screen := Vector2(DisplayServer.screen_get_size())
-	if screen.x > 0.0 and viewport_size.x > 0.0:
-		dpi *= viewport_size.x / screen.x
+	var win := Vector2(DisplayServer.window_get_size())
+	if win.x > 0.0 and viewport_size.x > 0.0:
+		dpi *= viewport_size.x / win.x
 	return dpi
 
 static func dp_to_px(dp: float, dpi: float, scale: float) -> float:
@@ -149,9 +167,13 @@ func _touch(index: int, pos: Vector2, pressed: bool) -> bool:
 func _update_stick(pos: Vector2) -> void:
 	var r: float = rects.get("stick_radius", 64.0)
 	var off := (pos - _stick_center) / r
-	if off.length() > 1.0:
-		off = off.normalized()
-	_stick_vec = Vector2(off.x, -off.y)
+	var mag := minf(off.length(), 1.0)
+	if mag < STICK_DEADZONE:
+		_stick_vec = Vector2.ZERO
+	else:
+		# Rescale so output starts at 0 just outside the deadzone and reaches 1 at the rim.
+		var scaled := off.normalized() * ((mag - STICK_DEADZONE) / (1.0 - STICK_DEADZONE))
+		_stick_vec = Vector2(scaled.x, -scaled.y)
 	queue_redraw()
 
 func is_pressed(button: String) -> bool:
