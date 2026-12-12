@@ -9,6 +9,10 @@ run/main_scene="res://src/main/boot.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
 config/icon="res://icon.svg"
 
+[autoload]
+
+Controls="*res://src/input/controls.gd"
+
 [display]
 
 window/handheld/orientation=4

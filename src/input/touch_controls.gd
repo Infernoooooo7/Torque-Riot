@@ -1,0 +1,182 @@
+class_name TouchControls
+extends Control
+## On-screen touch controls (SPEC §3): floating left-thumb stick (x = steer, y = throttle) and
+## right-side Fire / Drift / Rear (toggle) / Look-back buttons. Multi-touch aware. Sizes in dp,
+## laid out inside the display safe area. Placeholder drawing until the UI theme lands (M6).
+
+signal layout_changed
+
+const BASE_DPI := 160.0
+const MIN_TARGET_DP := 48.0
+## Control sizes and spacing in dp (density-independent pixels).
+const SIZE_DP := {"fire": 104.0, "drift": 84.0, "rear": 64.0, "look_back": 56.0}
+const MARGIN_DP := 20.0
+const GAP_DP := 14.0
+const STICK_RADIUS_DP := 64.0
+const STICK_ZONE_WIDTH := 0.45  ## fraction of the safe area, left side
+const STICK_ZONE_TOP := 0.3  ## stick zone starts this far down the safe area
+const COLOR_IDLE := Color(1, 1, 1, 0.22)
+const COLOR_ACTIVE := Color(1.0, 0.55, 0.15, 0.55)
+const COLOR_ARMED := Color(0.2, 0.9, 1.0, 0.55)
+
+var ui_scale: float = 1.0
+var rear_toggle_mode: bool = true  ## false = Rear is held, not toggled
+var rects: Dictionary = {}
+
+var _stick_index: int = -1
+var _stick_center: Vector2 = Vector2.ZERO
+var _stick_vec: Vector2 = Vector2.ZERO  ## -1..1 each axis, y up = forward
+var _button_touch: Dictionary = {}  ## touch index -> button name
+var _rear_armed: bool = false
+var _fire_seen: bool = false
+
+func _ready() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	resized.connect(relayout)
+	relayout()
+
+## Should touch controls show on this device?
+static func wanted() -> bool:
+	return DisplayServer.is_touchscreen_available() or OS.has_feature("mobile")
+
+func relayout() -> void:
+	var vp := get_viewport_rect().size if is_inside_tree() else size
+	rects = compute_layout(vp, safe_rect(vp), float(DisplayServer.screen_get_dpi()), ui_scale)
+	layout_changed.emit()
+	queue_redraw()
+
+## Display safe area converted to viewport coordinates (notches, rounded corners).
+static func safe_rect(viewport_size: Vector2) -> Rect2:
+	var screen := Vector2(DisplayServer.screen_get_size())
+	var safe := Rect2(DisplayServer.get_display_safe_area())
+	if screen.x <= 0.0 or screen.y <= 0.0 or safe.size.x <= 0.0:
+		return Rect2(Vector2.ZERO, viewport_size)
+	var k := viewport_size / screen
+	return Rect2(safe.position * k, safe.size * k)
+
+static func dp_to_px(dp: float, dpi: float, scale: float) -> float:
+	return dp * maxf(dpi, 72.0) / BASE_DPI * scale
+
+## Pure layout: rects for "stick_zone", "fire", "drift", "rear", "look_back" inside `safe`.
+## Buttons never shrink below 48 dp; if the right cluster would not fit, the scale is reduced
+## towards that floor.
+static func compute_layout(viewport_size: Vector2, safe: Rect2, dpi: float, scale: float) -> Dictionary:
+	var s := scale
+	var min_scale := MIN_TARGET_DP / SIZE_DP["look_back"]
+	var cluster_w_dp: float = SIZE_DP["fire"] + SIZE_DP["drift"] + GAP_DP + MARGIN_DP * 2.0
+	var stack_h_dp: float = MARGIN_DP * 2.0 + SIZE_DP["fire"] + SIZE_DP["rear"] + SIZE_DP["look_back"] + GAP_DP * 2.0
+	while s > min_scale and (dp_to_px(cluster_w_dp, dpi, s) > safe.size.x * 0.5
+			or dp_to_px(stack_h_dp, dpi, s) > safe.size.y):
+		s *= 0.9
+	s = maxf(s, min_scale)
+	var px := func(dp: float) -> float: return dp_to_px(dp, dpi, s)
+	var margin: float = px.call(MARGIN_DP)
+	var gap: float = px.call(GAP_DP)
+	var br := safe.end - Vector2(margin, margin)
+	var out := {}
+	var fire_sz: float = px.call(SIZE_DP["fire"])
+	out["fire"] = Rect2(br - Vector2(fire_sz, fire_sz), Vector2(fire_sz, fire_sz))
+	var drift_sz: float = px.call(SIZE_DP["drift"])
+	out["drift"] = Rect2(Vector2((out["fire"] as Rect2).position.x - gap - drift_sz, br.y - drift_sz),
+		Vector2(drift_sz, drift_sz))
+	var rear_sz: float = px.call(SIZE_DP["rear"])
+	out["rear"] = Rect2(Vector2(br.x - rear_sz, (out["fire"] as Rect2).position.y - gap - rear_sz),
+		Vector2(rear_sz, rear_sz))
+	var lb_sz: float = px.call(SIZE_DP["look_back"])
+	out["look_back"] = Rect2(Vector2(br.x - lb_sz, safe.position.y + margin), Vector2(lb_sz, lb_sz))
+	out["stick_zone"] = Rect2(Vector2(safe.position.x, safe.position.y + safe.size.y * STICK_ZONE_TOP),
+		Vector2(safe.size.x * STICK_ZONE_WIDTH, safe.size.y * (1.0 - STICK_ZONE_TOP)))
+	out["stick_radius"] = px.call(STICK_RADIUS_DP)
+	return out
+
+func _input(event: InputEvent) -> void:
+	if is_visible_in_tree() and handle_event(event):
+		get_viewport().set_input_as_handled()
+
+## Process a touch event; returns true if it hit a control. Public so tests can drive it.
+func handle_event(event: InputEvent) -> bool:
+	if event is InputEventScreenTouch:
+		var t := event as InputEventScreenTouch
+		return _touch(t.index, t.position, t.pressed)
+	if event is InputEventScreenDrag:
+		var d := event as InputEventScreenDrag
+		if d.index == _stick_index:
+			_update_stick(d.position)
+			return true
+	return false
+
+func _touch(index: int, pos: Vector2, pressed: bool) -> bool:
+	if not pressed:
+		if index == _stick_index:
+			_stick_index = -1
+			_stick_vec = Vector2.ZERO
+			queue_redraw()
+			return true
+		if _button_touch.has(index):
+			var b: String = _button_touch[index]
+			_button_touch.erase(index)
+			if b == "rear" and not rear_toggle_mode:
+				_rear_armed = false
+			queue_redraw()
+			return true
+		return false
+	for b: String in ["fire", "drift", "rear", "look_back"]:
+		if (rects.get(b, Rect2()) as Rect2).grow(4.0).has_point(pos):
+			_button_touch[index] = b
+			if b == "rear":
+				_rear_armed = (not _rear_armed) if rear_toggle_mode else true
+			queue_redraw()
+			return true
+	if _stick_index == -1 and (rects.get("stick_zone", Rect2()) as Rect2).has_point(pos):
+		_stick_index = index
+		_stick_center = pos
+		_stick_vec = Vector2.ZERO
+		queue_redraw()
+		return true
+	return false
+
+func _update_stick(pos: Vector2) -> void:
+	var r: float = rects.get("stick_radius", 64.0)
+	var off := (pos - _stick_center) / r
+	if off.length() > 1.0:
+		off = off.normalized()
+	_stick_vec = Vector2(off.x, -off.y)
+	queue_redraw()
+
+func is_pressed(button: String) -> bool:
+	return _button_touch.values().has(button)
+
+## Write touch state into a frame. The stick overrides keyboard/gamepad axes while it is held.
+func merge_into(f: InputFrame) -> void:
+	if _stick_index != -1:
+		f.steer = _stick_vec.x
+		f.throttle = _stick_vec.y
+	var fire := is_pressed("fire")
+	f.fire = f.fire or fire
+	f.drift = f.drift or is_pressed("drift")
+	f.look_back = f.look_back or is_pressed("look_back")
+	f.rear_modifier = f.rear_modifier or _rear_armed
+	# A toggled Rear applies to one shot: disarm once that Fire press is released.
+	if fire:
+		_fire_seen = true
+	elif _fire_seen:
+		_fire_seen = false
+		if rear_toggle_mode:
+			_rear_armed = false
+
+func _draw() -> void:
+	for b: String in ["fire", "drift", "rear", "look_back"]:
+		if not rects.has(b):
+			continue
+		var r: Rect2 = rects[b]
+		var col := COLOR_ACTIVE if is_pressed(b) else COLOR_IDLE
+		if b == "rear" and _rear_armed:
+			col = COLOR_ARMED
+		draw_circle(r.get_center(), r.size.x * 0.5, col)
+		draw_string(ThemeDB.fallback_font, r.get_center() + Vector2(-r.size.x * 0.3, 6.0),
+			b.to_upper().replace("_", " "), HORIZONTAL_ALIGNMENT_CENTER, r.size.x * 0.6, 14)
+	if _stick_index != -1:
+		var radius: float = rects.get("stick_radius", 64.0)
+		draw_circle(_stick_center, radius, COLOR_IDLE)
+		draw_circle(_stick_center + Vector2(_stick_vec.x, -_stick_vec.y) * radius, radius * 0.4, COLOR_ACTIVE)

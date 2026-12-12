@@ -1,0 +1,56 @@
+class_name KartTuning
+extends Resource
+## Every kart handling value (SPEC §3). Values live in res://data/kart_tuning.tres only.
+
+@export_group("Speed")
+@export var max_speed: float  ## m/s, top speed without boost
+@export var reverse_speed: float  ## m/s
+@export var accel: float  ## m/s² at standstill
+@export var accel_curve: Curve  ## x = speed / current max (0..1), y = accel multiplier
+@export var time_to_90: float  ## s, design target to reach 90% of max_speed (tests assert it)
+@export var brake_decel: float  ## m/s² when braking while rolling forward
+@export var coast_drag: float  ## 1/s velocity decay with no throttle
+@export var overspeed_decel: float  ## m/s² back down to the current cap after a boost ends
+@export var hold_speed: float  ## m/s below which an idle kart is held on slopes
+
+@export_group("Steering & grip")
+@export var turn_rate_curve: Curve  ## x = |speed| / max_speed, y = turn rate in deg/s at full steer
+@export var grip: float  ## 1/s, how fast lateral velocity is removed
+@export var air_control: float  ## 0..1 multiplier on steering and accel while airborne
+
+@export_group("Drift")
+@export var drift_min_speed: float  ## m/s
+@export var drift_grip: float  ## 1/s lateral grip while drifting
+@export var drift_turn_min: float  ## deg/s with steer held against the drift
+@export var drift_turn_max: float  ## deg/s with steer held into the drift
+@export var drift_visual_angle: float  ## deg yaw offset of the visual kart (15–30)
+@export var drift_tiers: PackedFloat32Array  ## s of charge for tier 1, 2, 3
+
+@export_group("Boost")
+@export var boost_speed_bonus: PackedFloat32Array  ## m/s added to max_speed per tier
+@export var boost_duration: PackedFloat32Array  ## s per tier (0.5–1.5)
+@export var boost_impulse: PackedFloat32Array  ## m/s instant forward velocity per tier
+@export var hard_speed_cap: float  ## m/s absolute clamp on ball velocity
+
+@export_group("Body")
+@export var ball_radius: float  ## m
+@export var ball_mass: float  ## kg
+@export var extra_gravity: float  ## multiplier on gravity (2–3)
+@export var ground_probe: float  ## m beyond ball radius that still counts as grounded
+@export var align_speed: float  ## 1/s, visual slerp rate to ground normal
+@export var stun_spin_rate: float  ## deg/s visual spin while stunned
+@export var seam_jitter_max: float  ## m, allowed vertical jitter crossing floor seams
+
+@export_group("Camera")
+@export var cam_distance: float
+@export var cam_height: float
+@export var cam_look_height: float
+@export var cam_fov_base: float
+@export var cam_fov_kick: float  ## extra degrees at max speed
+@export var cam_follow_rate: float  ## 1/s
+
+## Current speed cap for a given boost tier (0 = no boost).
+func speed_cap(boost_tier: int) -> float:
+	if boost_tier <= 0 or boost_tier > boost_speed_bonus.size():
+		return max_speed
+	return max_speed + boost_speed_bonus[boost_tier - 1]
