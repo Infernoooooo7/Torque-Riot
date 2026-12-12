@@ -1,1 +1,34 @@
-{"entries": []}
+{
+  "entries": [
+    {
+      "path": "assets/hdri/moonlit_golf_1k.hdr",
+      "name": "Moonlit Golf",
+      "source": "Poly Haven",
+      "url": "https://polyhaven.com/a/moonlit_golf",
+      "author": "Greg Zaal",
+      "license": "CC0-1.0",
+      "date_fetched": "2026-12-12",
+      "modifications": "none"
+    },
+    {
+      "path": "assets/textures/asphalt_track/",
+      "name": "Asphalt Track",
+      "source": "Poly Haven",
+      "url": "https://polyhaven.com/a/asphalt_track",
+      "author": "Dimitrios Savva",
+      "license": "CC0-1.0",
+      "date_fetched": "2026-12-12",
+      "modifications": "maps renamed (Diffuse->albedo, nor_gl->normal, Rough->roughness, AO->ao)"
+    },
+    {
+      "path": "assets/textures/rusty_metal_02/",
+      "name": "Rusty Metal 02",
+      "source": "Poly Haven",
+      "url": "https://polyhaven.com/a/rusty_metal_02",
+      "author": "Rob Tuytel",
+      "license": "CC0-1.0",
+      "date_fetched": "2026-12-12",
+      "modifications": "maps renamed (Diffuse->albedo, nor_gl->normal, Rough->roughness, AO->ao)"
+    }
+  ]
+}

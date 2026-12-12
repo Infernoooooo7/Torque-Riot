@@ -23,3 +23,4 @@ One line per notable decision: date — decision — reason.
 - 2026-12-12 — Phone perf bar: avg ≥ 58 fps and p99 ≤ 20 ms with the phone hosting 7 bots — "≥ 60 avg" fails under a 60 Hz vsync cap.
 - 2026-12-12 — Karts, cranes, containers, floodlight towers built in-house by tools/models/ scripts, ledgered as `original` (owner) — CC0 libraries lack realistic scrap karts/cranes.
 - 2026-12-12 — Owner's test phone: OnePlus 15R (high-refresh display) — performance bar set against it; FPS cap offers 30/60/120.
+- 2026-12-12 — M0 materials from Poly Haven (asphalt_track, rusty_metal_02) instead of ambientCG — ambientCG zips are served from acg-download.struffelproductions.com, not on the allowlist; fetcher still supports ambientCG once the owner allows that host.

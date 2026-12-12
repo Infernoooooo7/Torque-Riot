@@ -1,0 +1,169 @@
+"""Offline tests for tools/fetch_assets.py (M0-05). Run: python3 -I -m unittest discover -s tools/tests"""
+import hashlib
+import io
+import json
+import sys
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import fetch_assets  # noqa: E402
+
+
+class FakeOpener:
+    """Maps URL -> bytes (or Exception). Records requests."""
+
+    def __init__(self, routes):
+        self.routes = routes
+        self.calls = []
+
+    def __call__(self, req, timeout=60):
+        url = req.full_url if hasattr(req, "full_url") else req
+        self.calls.append(url)
+        body = self.routes[url]
+        if isinstance(body, Exception):
+            raise body
+        return io.BytesIO(body)
+
+
+class Truncating(io.BytesIO):
+    def read(self, n=-1):
+        data = super().read(n)
+        if not data:
+            raise ConnectionResetError("connection dropped")
+        return data
+
+
+def _zip_bytes(slug):
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        for suffix in ["Color", "NormalGL", "NormalDX", "Roughness", "AmbientOcclusion", "Displacement"]:
+            z.writestr(f"{slug}_1K-JPG_{suffix}.jpg", b"jpg-" + suffix.encode())
+        z.writestr(f"{slug}.png", b"preview")
+    return buf.getvalue()
+
+
+HDR = b"#?RADIANCE fake hdr"
+PH_FILES = "https://api.polyhaven.com/files/night_test"
+PH_INFO = "https://api.polyhaven.com/info/night_test"
+HDR_URL = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/night_test_1k.hdr"
+
+
+def ph_routes(md5=None):
+    return {
+        PH_FILES: json.dumps({"hdri": {"1k": {"hdr": {"url": HDR_URL, "size": len(HDR),
+                                                       "md5": md5 or hashlib.md5(HDR).hexdigest()}}}}).encode(),
+        PH_INFO: json.dumps({"name": "Night Test", "authors": {"Jane Doe": "All"}}).encode(),
+        HDR_URL: HDR,
+    }
+
+
+class FetchTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        (self.root / "assets").mkdir()
+        (self.root / "assets" / "licenses.json").write_text(json.dumps({"entries": []}))
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def ledger(self):
+        return json.loads((self.root / "assets" / "licenses.json").read_text())["entries"]
+
+    def test_hdri_downloaded_and_ledgered(self):
+        f = fetch_assets.Fetcher(self.root, opener=FakeOpener(ph_routes()), today="2026-12-12")
+        f.fetch({"source": "polyhaven", "slug": "night_test", "kind": "hdri", "res": "1k"})
+        dest = self.root / "assets" / "hdri" / "night_test_1k.hdr"
+        self.assertEqual(dest.read_bytes(), HDR)
+        entries = self.ledger()
+        self.assertEqual(len(entries), 1)
+        e = entries[0]
+        for key in ["path", "name", "source", "url", "author", "license", "date_fetched", "modifications"]:
+            self.assertTrue(str(e.get(key, "")).strip(), key)
+        self.assertEqual(e["path"], "assets/hdri/night_test_1k.hdr")
+        self.assertEqual(e["author"], "Jane Doe")
+        self.assertEqual(e["license"], "CC0-1.0")
+
+    def test_skips_existing_file(self):
+        opener = FakeOpener(ph_routes())
+        f = fetch_assets.Fetcher(self.root, opener=opener, today="2026-12-12")
+        item = {"source": "polyhaven", "slug": "night_test", "kind": "hdri", "res": "1k"}
+        f.fetch(item)
+        self.assertEqual(f.downloaded, 1)
+        opener.calls.clear()
+        f2 = fetch_assets.Fetcher(self.root, opener=opener, today="2026-12-12")
+        f2.fetch(item)
+        self.assertEqual(f2.downloaded, 0)
+        self.assertNotIn(HDR_URL, opener.calls)
+        self.assertEqual(len(self.ledger()), 1)
+
+    def test_md5_mismatch_raises_and_leaves_no_file(self):
+        f = fetch_assets.Fetcher(self.root, opener=FakeOpener(ph_routes(md5="0" * 32)), today="2026-12-12")
+        with self.assertRaises(fetch_assets.FetchError):
+            f.fetch({"source": "polyhaven", "slug": "night_test", "kind": "hdri", "res": "1k"})
+        hdri_dir = self.root / "assets" / "hdri"
+        self.assertEqual(list(hdri_dir.glob("*")) if hdri_dir.exists() else [], [])
+        self.assertEqual(self.ledger(), [])
+
+    def test_partial_download_not_kept(self):
+        routes = ph_routes()
+        opener = FakeOpener(routes)
+        original = opener.__call__
+
+        def flaky(req, timeout=60):
+            url = req.full_url if hasattr(req, "full_url") else req
+            if url == HDR_URL:
+                return Truncating(HDR[:5])
+            return original(req, timeout)
+
+        f = fetch_assets.Fetcher(self.root, opener=flaky, today="2026-12-12")
+        with self.assertRaises(Exception):
+            f.fetch({"source": "polyhaven", "slug": "night_test", "kind": "hdri", "res": "1k"})
+        hdri_dir = self.root / "assets" / "hdri"
+        self.assertEqual(list(hdri_dir.glob("*")) if hdri_dir.exists() else [], [])
+
+    def test_ambientcg_material_extracted_renamed_and_ledgered(self):
+        slug = "Metal999"
+        zip_url = f"https://ambientcg.com/get?file={slug}_1K-JPG.zip"
+        data = _zip_bytes(slug)
+        api = f"https://ambientcg.com/api/v3/assets?id={slug}&include=downloads"
+        routes = {api: json.dumps({"assets": [{"id": slug, "downloads": [
+            {"attributes": "1K-JPG", "extension": "zip", "url": zip_url, "size": len(data)}]}]}).encode(),
+            zip_url: data}
+        f = fetch_assets.Fetcher(self.root, opener=FakeOpener(routes), today="2026-12-12")
+        f.fetch({"source": "ambientcg", "slug": slug, "kind": "material", "res": "1k"})
+        out = self.root / "assets" / "textures" / slug
+        names = sorted(p.name for p in out.iterdir())
+        self.assertEqual(names, [f"{slug}_1k_albedo.jpg", f"{slug}_1k_ao.jpg", f"{slug}_1k_normal.jpg",
+                                 f"{slug}_1k_roughness.jpg"])
+        self.assertEqual((out / f"{slug}_1k_normal.jpg").read_bytes(), b"jpg-NormalGL")
+        e = self.ledger()[0]
+        self.assertEqual(e["path"], f"assets/textures/{slug}/")
+        self.assertEqual(e["license"], "CC0-1.0")
+        self.assertIn("renamed", e["modifications"])
+
+    def test_polyhaven_texture_maps_downloaded_and_ledgered(self):
+        slug = "rusty_test"
+        maps = {"Diffuse": b"d", "nor_gl": b"n", "Rough": b"r", "AO": b"a", "nor_dx": b"x"}
+        files = {k: {"1k": {"jpg": {"url": f"https://dl.polyhaven.org/{slug}_{k}_1k.jpg", "size": len(v),
+                                     "md5": hashlib.md5(v).hexdigest()}}} for k, v in maps.items()}
+        routes = {f"https://api.polyhaven.com/files/{slug}": json.dumps(files).encode(),
+                  f"https://api.polyhaven.com/info/{slug}": json.dumps({"name": "Rusty Test", "authors": {"A B": "All"}}).encode()}
+        for k, v in maps.items():
+            routes[f"https://dl.polyhaven.org/{slug}_{k}_1k.jpg"] = v
+        f = fetch_assets.Fetcher(self.root, opener=FakeOpener(routes), today="2026-12-12")
+        f.fetch({"source": "polyhaven", "slug": slug, "kind": "material", "res": "1k"})
+        out = self.root / "assets" / "textures" / slug
+        self.assertEqual(sorted(p.name for p in out.iterdir()),
+                         [f"{slug}_1k_albedo.jpg", f"{slug}_1k_ao.jpg", f"{slug}_1k_normal.jpg", f"{slug}_1k_roughness.jpg"])
+        self.assertEqual((out / f"{slug}_1k_normal.jpg").read_bytes(), b"n")
+        e = self.ledger()[0]
+        self.assertEqual(e["path"], f"assets/textures/{slug}/")
+        self.assertEqual(e["author"], "A B")
+
+
+if __name__ == "__main__":
+    unittest.main()
