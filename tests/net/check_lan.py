@@ -1,0 +1,160 @@
+#!/usr/bin/env python3
+"""Checks the JSON reports written by LanTestAgent processes (scripts/run_lan_test.sh).
+Usage: check_lan.py <scenario> <dir>. Exit 0 = all checks passed."""
+import json
+import math
+import sys
+from pathlib import Path
+
+ERROR_MARKERS = ("SCRIPT ERROR", "ERROR:")
+
+
+def load(d: Path) -> dict:
+    out = {}
+    for f in sorted(d.glob("*.json")):
+        out[f.stem] = json.loads(f.read_text())
+    return out
+
+
+def events(r, kind):
+    return [e for e in r.get("events", []) if e["kind"] == kind]
+
+
+def snaps_per_second(r):
+    """Average snapshots/s over the 5 fully-elapsed seconds after the first full second."""
+    b = {int(k): v for k, v in r.get("snap_ticks_by_second", {}).items()}
+    secs = [b.get(s, 0) for s in range(1, 6)]
+    return sum(secs) / len(secs), secs
+
+
+def kart_pos(sample, kart_id):
+    k = sample["karts"].get(str(kart_id))
+    return None if k is None else (k["x"], k["y"], k["z"])
+
+
+def displacement(r, kart_id, t0_ms, t1_ms):
+    pos = r.get("positions", [])
+    a = next((p for p in pos if p["t_ms"] >= t0_ms and kart_pos(p, kart_id)), None)
+    b = next((p for p in pos if p["t_ms"] >= t1_ms and kart_pos(p, kart_id)), None)
+    if a is None or b is None:
+        return None
+    pa, pb = kart_pos(a, kart_id), kart_pos(b, kart_id)
+    return math.dist((pa[0], pa[2]), (pb[0], pb[2]))
+
+
+class Checker:
+    def __init__(self, scenario, d):
+        self.scenario, self.dir = scenario, Path(d)
+        self.r = load(self.dir)
+        self.failures, self.notes = [], []
+
+    def check(self, cond, msg):
+        (self.notes if cond else self.failures).append(("ok   " if cond else "FAIL ") + msg)
+        return cond
+
+    def logs_clean(self, names=None):
+        for log in sorted(self.dir.glob("*.log")):
+            if names and log.stem not in names:
+                continue
+            bad = [l for l in log.read_text(errors="replace").splitlines() if l.startswith(ERROR_MARKERS)]
+            self.check(not bad, f"{log.name}: no engine/script errors" + (f" (first: {bad[0][:120]})" if bad else ""))
+
+    def kart_of(self, client):
+        return self.r[client].get("local_kart_id", -1)
+
+    def run(self):
+        getattr(self, "s_" + self.scenario)()
+        for line in self.notes + self.failures:
+            print(line)
+        print(f"LAN {self.scenario}: {'PASS' if not self.failures else 'FAIL'} "
+              f"({len(self.notes)} ok, {len(self.failures)} failed)")
+        return 0 if not self.failures else 1
+
+    # ------------------------------------------------------------------ scenarios
+    def _two_client_match(self, expected_karts):
+        h, a, b = self.r.get("host"), self.r.get("clientA"), self.r.get("clientB")
+        if not self.check(h and a and b, "host, clientA, clientB reports exist"):
+            return None
+        for name, c in (("clientA", a), ("clientB", b)):
+            self.check(c.get("connected_ms", 1e9) < 5000, f"{name} connected in {c.get('connected_ms')} ms (< 5000)")
+            avg, secs = snaps_per_second(c)
+            self.check(avg >= 25, f"{name} snapshots/s avg {avg:.1f} (>= 25) per-second {secs}")
+        spawned = {e["kart_id"] for e in events(h, "kart_spawned")}
+        self.check(len(spawned) == expected_karts, f"host spawned {len(spawned)} karts (expected {expected_karts})")
+        ka, kb = self.kart_of("clientA"), self.kart_of("clientB")
+        da = displacement(h, ka, 0, 3000)
+        db = displacement(h, kb, 0, 3000)
+        self.check(da is not None and da > 5.0, f"clientA's kart (id {ka}) moved {da} m on the host in 3 s (> 5)")
+        self.check(db is not None and db < 0.5, f"clientB's kart (id {kb}) moved {db} m on the host (< 0.5, no input)")
+        da_seen = displacement(b, ka, 1000, 4000)
+        self.check(da_seen is not None and da_seen > 5.0, f"clientB sees clientA's kart move ({da_seen} m)")
+        return h, a, b
+
+    def s_basic(self):
+        self._two_client_match(3)
+        self.logs_clean()
+
+    def s_dedicated(self):
+        res = self._two_client_match(2)
+        if res:
+            h = res[0]
+            self.check(events(h, "hosted")[0].get("dedicated") is True, "host ran dedicated (--server)")
+        self.logs_clean()
+
+    def s_disconnect(self):
+        kill_ms = int((self.dir / "kill_ms").read_text())
+        h, a = self.r.get("host"), self.r.get("clientA")
+        kb = None
+        # clientB was killed, so it wrote no report: find its kart as the one that isn't host's or A's.
+        spawned = {e["kart_id"]: e.get("owner") for e in events(h, "kart_spawned")}
+        ka = self.kart_of("clientA")
+        host_peer = 1
+        candidates = [k for k, o in spawned.items() if k != ka and o != host_peer]
+        if self.check(len(candidates) == 1, f"identified clientB's kart {candidates}"):
+            kb = candidates[0]
+        for name, r in (("host", h), ("clientA", a)):
+            rem = [e for e in events(r, "kart_removed") if e["kart_id"] == kb]
+            if self.check(bool(rem), f"{name} removed clientB's kart"):
+                lag = rem[0]["unix_ms"] - kill_ms
+                self.check(0 <= lag <= 3000, f"{name} removed it {lag} ms after the kill (<= 3000)")
+        self.logs_clean(["host", "clientA"])
+
+    def s_hostquit(self):
+        kill_ms = int((self.dir / "kill_ms").read_text())
+        a = self.r.get("clientA")
+        left = events(a, "host_left")
+        if self.check(bool(left), "clientA got host_left"):
+            lag = left[0]["unix_ms"] - kill_ms
+            self.check(0 <= lag <= 3500, f"noticed {lag} ms after the host died (<= 3500)")
+            self.check("host left" in left[0]["message"].lower(), f"message: {left[0]['message']!r}")
+        self.check(a.get("final_state") == 0, f"clientA back to OFFLINE/menu state (state {a.get('final_state')})")
+        self.logs_clean(["clientA"])
+
+    def s_full(self):
+        clients = {k: v for k, v in self.r.items() if k.startswith("client")}
+        refused = {k: v for k, v in clients.items() if events(v, "refused")}
+        self.check(len(clients) == 8, f"8 client reports ({len(clients)})")
+        self.check(len(refused) == 1, f"exactly one client refused ({sorted(refused)})")
+        for k, v in refused.items():
+            msg = events(v, "refused")[0]["message"]
+            self.check("full" in msg.lower(), f"{k} refusal says lobby full: {msg!r}")
+        h = self.r.get("host", {})
+        spawned = {e["kart_id"] for e in events(h, "kart_spawned")}
+        self.check(len(spawned) == 8, f"match started with 8 karts ({len(spawned)})")
+        ok = [k for k, v in clients.items() if k not in refused and events(v, "match_started")]
+        self.check(len(ok) == 7, f"the other 7 clients stayed connected into the match ({len(ok)})")
+        self.logs_clean()
+
+    def s_latejoin(self):
+        late = self.r.get("clientLate", {})
+        lob = late.get("lobby", [])
+        if self.check(bool(lob), "late client received lobby state"):
+            first = lob[0]
+            self.check(len(first["players"]) == 3, f"late joiner sees 3 players {first['players']}")
+            self.check(str(first["settings"].get("bots")) == "2", f"late joiner sees changed setting bots=2 ({first['settings']})")
+        self.check(bool(events(late, "match_started")), "late joiner entered the match")
+        self.logs_clean()
+
+
+if __name__ == "__main__":
+    sys.exit(Checker(sys.argv[1], sys.argv[2]).run())

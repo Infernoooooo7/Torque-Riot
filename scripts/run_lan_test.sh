@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# Multi-process LAN test on 127.0.0.1: separate headless host and client processes.
+# Usage: scripts/run_lan_test.sh [--scenario basic|disconnect|full|latejoin|dedicated|hostquit|all]
+#                                [--dedicated] [--binary path/to/exported_build]
+set -uo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+GODOT="${GODOT:-$ROOT/tools/godot/Godot_v4.7.2-stable_linux.x86_64}"
+SCEN="basic"; BIN=""; DEDICATED=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --scenario) SCEN="$2"; shift 2 ;;
+    --dedicated) SCEN="dedicated"; shift ;;
+    --binary) BIN="$2"; shift 2 ;;
+    *) echo "unknown arg $1"; exit 2 ;;
+  esac
+done
+if [ -n "$BIN" ]; then G=("$BIN" --headless --max-fps 60); else G=("$GODOT" --headless --path "$ROOT" --max-fps 60); fi
+PORT="${LAN_TEST_PORT:-47800}"
+now_ms() { date +%s%3N; }
+
+launch() {  # launch NAME LOGDIR ARGS...  -> pid in $LAST_PID
+  local name="$1" dir="$2"; shift 2
+  "${G[@]}" -- --port="$PORT" --name="$name" --result="$dir/$name.json" "$@" >"$dir/$name.log" 2>&1 &
+  LAST_PID=$!
+}
+
+run_one() {
+  local scen="$1" dir; dir="$(mktemp -d)"
+  echo "=== LAN scenario: $scen  (logs: $dir)"
+  local pids=()
+  case "$scen" in
+    basic)
+      launch host "$dir" --lan-role=host --expect=3 --duration=12; pids+=($LAST_PID); sleep 1
+      launch clientA "$dir" --lan-role=client --script=gas --duration=10; pids+=($LAST_PID)
+      launch clientB "$dir" --lan-role=client --script=idle --duration=10; pids+=($LAST_PID) ;;
+    dedicated)
+      launch host "$dir" --lan-role=host --server --expect=2 --duration=12; pids+=($LAST_PID); sleep 1
+      launch clientA "$dir" --lan-role=client --script=gas --duration=10; pids+=($LAST_PID)
+      launch clientB "$dir" --lan-role=client --script=idle --duration=10; pids+=($LAST_PID) ;;
+    disconnect)
+      launch host "$dir" --lan-role=host --expect=3 --duration=14; pids+=($LAST_PID); sleep 1
+      launch clientA "$dir" --lan-role=client --script=gas --duration=12; pids+=($LAST_PID)
+      launch clientB "$dir" --lan-role=client --script=idle --duration=30; local victim=$LAST_PID
+      sleep 6; kill -9 "$victim"; echo "$(now_ms)" > "$dir/kill_ms" ;;
+    hostquit)
+      launch host "$dir" --lan-role=host --expect=2 --duration=60; local hpid=$LAST_PID; sleep 1
+      launch clientA "$dir" --lan-role=client --script=gas --duration=30; pids+=($LAST_PID)
+      sleep 6; kill -9 "$hpid"; echo "$(now_ms)" > "$dir/kill_ms" ;;
+    full)
+      launch host "$dir" --lan-role=host --expect=8 --start-after=12 --duration=4; pids+=($LAST_PID); sleep 1
+      for i in 1 2 3 4 5 6 7 8; do
+        launch "client$i" "$dir" --lan-role=client --script=idle --duration=3 --timeout=40; pids+=($LAST_PID); sleep 0.5
+      done ;;
+    latejoin)
+      launch host "$dir" --lan-role=host --expect=3 --start-after=8 --set-at=2:bots=2 --duration=4; pids+=($LAST_PID); sleep 1
+      launch clientA "$dir" --lan-role=client --duration=3; pids+=($LAST_PID)
+      sleep 4
+      launch clientLate "$dir" --lan-role=client --duration=3; pids+=($LAST_PID) ;;
+    *) echo "unknown scenario $scen"; return 2 ;;
+  esac
+  local deadline=$(( $(date +%s) + 90 ))
+  for p in "${pids[@]}"; do
+    while kill -0 "$p" 2>/dev/null; do
+      [ "$(date +%s)" -gt "$deadline" ] && { kill -9 "$p" 2>/dev/null; echo "timeout: killed $p"; }
+      sleep 0.2
+    done
+  done
+  python3 -I "$ROOT/tests/net/check_lan.py" "$scen" "$dir"
+}
+
+STATUS=0
+if [ "$SCEN" = "all" ]; then
+  for s in basic dedicated disconnect hostquit full latejoin; do run_one "$s" || STATUS=1; done
+else
+  run_one "$SCEN" || STATUS=1
+fi
+exit $STATUS

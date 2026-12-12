@@ -15,8 +15,8 @@ enum State { OFFLINE, HOSTING, CONNECTING, IN_LOBBY, IN_MATCH }
 
 const MATCH_SCENE := preload("res://src/net/match_session.gd")
 ## ENet peer timeouts (ms): drop a silent peer within ~2.5 s instead of ENet's 30 s default.
-const PEER_TIMEOUT_MIN_MS := 1000
-const PEER_TIMEOUT_MAX_MS := 2500
+const PEER_TIMEOUT_MIN_MS := 500
+const PEER_TIMEOUT_MAX_MS := 2000
 
 var state: int = State.OFFLINE
 var dedicated: bool = false
@@ -28,6 +28,7 @@ var session: MatchSession = null
 var host_ip: String = ""
 
 var _refused: bool = false
+var _dropped: Dictionary = {}  ## host: peers being removed (no more sends to them)
 var _connect_deadline: float = 0.0
 
 func _ready() -> void:
@@ -56,6 +57,10 @@ func host(port: int = NetConstants.GAME_PORT, p_dedicated: bool = false) -> Erro
 		last_message = "Couldn't host on port %d (is another game already hosting on this device?)" % port
 		return err
 	multiplayer.multiplayer_peer = peer
+	# No client-to-client relay: clients only talk to the host. (Relay also announces every
+	# disconnect to the other clients, which fails noisily when several leave at once.)
+	(multiplayer as SceneMultiplayer).server_relay = false
+	_dropped.clear()
 	dedicated = p_dedicated
 	players.clear()
 	if not dedicated:
@@ -91,6 +96,12 @@ func join(ip: String, port: int = NetConstants.GAME_PORT) -> Error:
 func leave(message: String = "") -> void:
 	Discovery.stop_beacon()
 	_end_session()
+	var enet := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	if enet != null and not multiplayer.is_server() and state in [State.IN_LOBBY, State.IN_MATCH]:
+		# Tell the host first so it stops sending to us before ENet tears the link down.
+		_bye.rpc_id(1)
+		if enet.host != null:
+			enet.host.flush()
 	if multiplayer.has_multiplayer_peer():
 		multiplayer.multiplayer_peer.close()
 		multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
@@ -111,18 +122,18 @@ func set_setting(key: String, value: Variant) -> void:
 	if not is_host():
 		return
 	settings[key] = value
-	_lobby_state.rpc(players, settings)
+	_to_clients(_lobby_state, [players, settings])
 	lobby_changed.emit()
 
 func start_match() -> void:
 	if not is_host() or state == State.IN_MATCH:
 		return
-	_start_match.rpc(settings)
+	_to_clients(_start_match, [settings])
 	_begin_session(true)
 
 func end_match() -> void:
 	if is_host():
-		_end_match.rpc()
+		_to_clients(_end_match)
 	_end_session()
 	if state == State.IN_MATCH:
 		_set_state(State.HOSTING if is_host() else State.IN_LOBBY)
@@ -133,6 +144,7 @@ func end_match() -> void:
 func _on_peer_connected(id: int) -> void:
 	if not multiplayer.is_server():
 		return
+	_dropped.erase(id)
 	var enet := multiplayer.multiplayer_peer as ENetMultiplayerPeer
 	if enet != null:
 		var p := enet.get_peer(id)
@@ -140,12 +152,13 @@ func _on_peer_connected(id: int) -> void:
 			p.set_timeout(0, PEER_TIMEOUT_MIN_MS, PEER_TIMEOUT_MAX_MS)
 
 func _on_peer_disconnected(id: int) -> void:
-	if not multiplayer.is_server():
+	if not multiplayer.has_multiplayer_peer() or not multiplayer.is_server():
 		return
+	_dropped[id] = true
 	if players.erase(id):
 		if session != null:
 			session.on_peer_left(id)
-		_lobby_state.rpc(players, settings)
+		_to_clients(_lobby_state, [players, settings])
 		lobby_changed.emit()
 
 func _on_connected_to_server() -> void:
@@ -166,7 +179,7 @@ func _fail_connect() -> void:
 	connection_failed.emit(msg)
 
 func _on_server_disconnected() -> void:
-	if _refused:
+	if _refused or state == State.OFFLINE:
 		return
 	var msg := "The host left the match. You're back at the menu."
 	leave(msg)
@@ -189,14 +202,21 @@ func _hello(player_name: String, version: String) -> void:
 		_refuse(id, "Lobby full (%d/%d players)." % [players.size(), NetConstants.MAX_KARTS])
 		return
 	players[id] = {"name": player_name.left(24)}
-	_lobby_state.rpc(players, settings)
+	_to_clients(_lobby_state, [players, settings])
 	lobby_changed.emit()
 
 func _refuse(id: int, reason: String) -> void:
 	_refused_rpc.rpc_id(id, reason)
 	await get_tree().create_timer(NetConstants.REFUSE_DISCONNECT_DELAY_S).timeout
-	if multiplayer.has_multiplayer_peer() and multiplayer.is_server():
+	if multiplayer.has_multiplayer_peer() and multiplayer.is_server() and _peer_connected(id):
 		(multiplayer.multiplayer_peer as ENetMultiplayerPeer).disconnect_peer(id)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _bye() -> void:
+	if multiplayer.is_server():
+		var id := multiplayer.get_remote_sender_id()
+		_dropped[id] = true
+		_on_peer_disconnected(id)
 
 @rpc("authority", "call_remote", "reliable")
 func _refused_rpc(reason: String) -> void:
@@ -245,16 +265,50 @@ func _kart_input(kart_id: int, frame: Array) -> void:
 
 ## Called by MatchSession (host) to replicate.
 func broadcast_spawn(kart_id: int, owner_peer: int, kart_name: String, pos: Vector3, heading: float) -> void:
-	_spawn_kart.rpc(kart_id, owner_peer, kart_name, pos, heading)
+	_to_clients(_spawn_kart, [kart_id, owner_peer, kart_name, pos, heading])
 
 func broadcast_despawn(kart_id: int) -> void:
-	_despawn_kart.rpc(kart_id)
+	_to_clients(_despawn_kart, [kart_id])
 
 func broadcast_snapshot(data: PackedByteArray) -> void:
-	_snapshot.rpc(data)
+	_to_clients(_snapshot, [data])
 
 func send_input(kart_id: int, frame: InputFrame) -> void:
 	_kart_input.rpc_id(1, kart_id, frame.to_array())
+
+## Send an authority RPC to every fully connected client (skips peers mid-disconnect, which
+## would make ENet log send errors).
+func _to_clients(method: Callable, args: Array = []) -> void:
+	if not multiplayer.has_multiplayer_peer() or not multiplayer.is_server():
+		return
+	for id in multiplayer.get_peers():
+		if _peer_connected(id):
+			method.rpc_id.callv([id] + args)
+
+func _peer_connected(id: int) -> bool:
+	if _dropped.has(id) or not multiplayer.get_peers().has(id):
+		return false
+	# Another peer's disconnect can be mid-flight in the same ENet poll (state ZOMBIE/DISCONNECTING).
+	var enet := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	if enet == null:
+		return true
+	var p := enet.get_peer(id)
+	return p != null and p.get_state() == ENetPacketPeer.STATE_CONNECTED
+
+## Host: drop a client that went silent mid-match (faster than ENet's own timeout).
+func drop_peer(id: int) -> void:
+	if not multiplayer.has_multiplayer_peer() or not multiplayer.is_server():
+		return
+	if _dropped.has(id):
+		return
+	_dropped[id] = true
+	if multiplayer.get_peers().has(id):
+		(multiplayer.multiplayer_peer as ENetMultiplayerPeer).disconnect_peer(id, true)
+	_on_peer_disconnected(id)
+
+## Client: the host went silent mid-match.
+func host_timed_out() -> void:
+	_on_server_disconnected()
 
 # ---------------------------------------------------------------- session
 

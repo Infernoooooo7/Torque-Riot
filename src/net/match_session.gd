@@ -34,6 +34,8 @@ var _receiver := SnapshotReceiver.new()
 var _clock_offset_ms: float = 0.0
 var _clock_synced: bool = false
 var _camera: KartCamera
+var _last_heard_ms: Dictionary = {}  ## host: peer -> msec of last input
+var _last_snapshot_ms: int = 0  ## client
 
 func setup(as_host: bool, settings: Dictionary) -> void:
 	is_host = as_host
@@ -77,6 +79,7 @@ func host_receive_input(sender: int, kart_id: int, raw: Array) -> bool:
 		return false
 	_last_seq[kart_id] = frame.seq
 	_inputs[kart_id] = {"frame": frame, "tick": tick}
+	_last_heard_ms[sender] = Time.get_ticks_msec()
 	return true
 
 ## Latest accepted input for a kart (host), or null.
@@ -96,6 +99,7 @@ func on_peer_left(peer: int) -> void:
 			Net.broadcast_despawn(kart_id)
 
 func _host_tick() -> void:
+	_drop_silent_peers()
 	for kart_id: int in karts:
 		var kart: Kart = karts[kart_id]
 		var owner_peer: int = owners[kart_id]
@@ -114,6 +118,18 @@ func _host_tick() -> void:
 		kart.set_input(frame)
 	if tick % NetConstants.SNAPSHOT_EVERY_TICKS == 0:
 		Net.broadcast_snapshot(build_snapshot().encode())
+
+func _drop_silent_peers() -> void:
+	var now := Time.get_ticks_msec()
+	for kart_id: int in owners.keys():
+		var peer: int = owners.get(kart_id, BOT_OWNER)
+		if peer == BOT_OWNER or peer == multiplayer.get_unique_id():
+			continue
+		if not _last_heard_ms.has(peer):
+			_last_heard_ms[peer] = now  # grace from spawn
+		elif now - int(_last_heard_ms[peer]) > NetConstants.PEER_SILENT_DROP_MS:
+			_last_heard_ms.erase(peer)
+			Net.drop_peer(peer)
 
 func build_snapshot() -> Snapshot:
 	var s := Snapshot.new()
@@ -136,6 +152,7 @@ func client_despawn(kart_id: int) -> void:
 
 func client_snapshot(data: PackedByteArray) -> void:
 	var s := Snapshot.decode(data)
+	_last_snapshot_ms = Time.get_ticks_msec()
 	if not _receiver.accept(s):
 		return
 	var host_ms := NetConstants.tick_to_ms(s.tick)
@@ -152,6 +169,11 @@ func client_snapshot(data: PackedByteArray) -> void:
 	snapshot_received.emit(s.tick)
 
 func _client_tick() -> void:
+	if _last_snapshot_ms == 0:
+		_last_snapshot_ms = Time.get_ticks_msec()  # grace from match start
+	elif Time.get_ticks_msec() - _last_snapshot_ms > NetConstants.HOST_SILENT_DROP_MS:
+		Net.host_timed_out()
+		return
 	if local_kart_id != -1:
 		var frame: InputFrame = input_source.call(tick)
 		Net.send_input(local_kart_id, frame)
