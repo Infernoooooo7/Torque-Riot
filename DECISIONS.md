@@ -24,3 +24,7 @@ One line per notable decision: date — decision — reason.
 - 2026-12-12 — Karts, cranes, containers, floodlight towers built in-house by tools/models/ scripts, ledgered as `original` (owner) — CC0 libraries lack realistic scrap karts/cranes.
 - 2026-12-12 — Owner's test phone: OnePlus 15R (high-refresh display) — performance bar set against it; FPS cap offers 30/60/120.
 - 2026-12-12 — M0 materials from Poly Haven (asphalt_track, rusty_metal_02) instead of ambientCG — ambientCG zips are served from acg-download.struffelproductions.com, not on the allowlist; fetcher still supports ambientCG once the owner allows that host.
+- 2026-12-12 — Kept the sphere ("kart on a ball") controller; seam test passes (0.0000 m jitter) after: floor tiles share ONE static body (one box shape per tile, separate meshes) so Jolt's enhanced internal-edge removal applies; `jolt_physics_3d/collisions/collision_margin_fraction=0` (rounded box edges made V-grooves at joins); grounded karts drop velocity pointing away from the ground. Separate bodies per tile bumped 0.78 m. Raycast-suspension fallback not needed.
+- 2026-12-12 — Ground check is a short sphere cast, not a ray — a ray exactly on the shared edge of two floor shapes misses (kart thought it was airborne).
+- 2026-12-12 — Grip turns velocity toward the heading keeping its magnitude (arcade); speed caps apply to total horizontal speed — subtracting lateral velocity made drifts bleed 22→8 m/s.
+- 2026-12-12 — Boosts start from at least max_speed + tier impulse — drift release must always push past top speed.

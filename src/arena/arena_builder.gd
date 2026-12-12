@@ -5,14 +5,36 @@ extends RefCounted
 
 const WORLD_LAYER := 1
 
-## A grid of separate floor tiles (separate bodies on purpose: exercises seams). Top surface at y=0.
+## A grid of separate floor tile meshes (top surface at y=0). Collision is ONE static body with a
+## box shape per tile: Jolt's enhanced internal-edge removal only smooths edges between shapes of the
+## same body, so tiles merged this way have no seam bumps (DECISIONS.md, M1 seam test).
 static func floor_grid(parent: Node3D, tiles_x: int, tiles_z: int, tile_size: float, center: Vector3,
-		mat: Material = null) -> void:
+		mat: Material = null) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.name = "Floor"
+	body.collision_layer = WORLD_LAYER
+	body.collision_mask = 0
+	parent.add_child(body)
 	var origin := center - Vector3(tiles_x * tile_size, 0, tiles_z * tile_size) * 0.5
+	var bm := BoxMesh.new()
+	bm.size = Vector3(tile_size, 1.0, tile_size)
+	if mat != null:
+		bm.material = mat
+	var bs := BoxShape3D.new()
+	bs.size = bm.size
 	for ix in tiles_x:
 		for iz in tiles_z:
 			var pos := origin + Vector3((ix + 0.5) * tile_size, -0.5, (iz + 0.5) * tile_size)
-			box(parent, Vector3(tile_size, 1.0, tile_size), Transform3D(Basis(), pos), mat, "Floor_%d_%d" % [ix, iz])
+			var shape := CollisionShape3D.new()
+			shape.shape = bs
+			shape.position = pos
+			body.add_child(shape)
+			var mi := MeshInstance3D.new()
+			mi.name = "Tile_%d_%d" % [ix, iz]
+			mi.mesh = bm
+			mi.position = pos
+			body.add_child(mi)
+	return body
 
 ## A static box with collision and a mesh.
 static func box(parent: Node3D, size: Vector3, xform: Transform3D, mat: Material = null,

@@ -12,6 +12,8 @@ signal boost_started(tier: int)
 const UP := Vector3.UP
 const STEER_DEADZONE := 0.25
 const MIN_GROUND_DOT := 0.5  ## cos(60°): steeper surfaces are walls
+const WORLD_MASK := 1
+const PROBE_RADIUS_FRACTION := 0.6
 
 @export var tuning: KartTuning = preload("res://data/kart_tuning.tres")
 
@@ -27,6 +29,7 @@ var ground_normal: Vector3 = UP
 
 var _input: InputFrame = InputFrame.new()
 var _gravity: float = 9.8
+var _probe_params: PhysicsShapeQueryParameters3D
 
 @onready var ball: RigidBody3D = $Ball
 @onready var visual: KartVisual = $Visual
@@ -165,6 +168,12 @@ func _physics_process(delta: float) -> void:
 		dv -= vh
 
 	var new_v := v + dv
+	# Stick to the ground: a grounded kart never moves away from the surface (removes the small
+	# hops contact solving can produce at floor seams). Ramp launches keep their along-ramp velocity.
+	if grounded:
+		var away := new_v.dot(ground_normal)
+		if away > 0.0:
+			new_v -= ground_normal * away
 	if new_v.length() > t.hard_speed_cap:
 		new_v = new_v.normalized() * t.hard_speed_cap
 	ball.linear_velocity = new_v
@@ -204,16 +213,34 @@ func _end_drift(release_boost: bool) -> void:
 	if release_boost and tier > 0:
 		apply_boost(tier)
 
+## Ground check by a short sphere cast (a single ray can slip through the shared edge of two
+## floor shapes). Only walkable surfaces on the world layer count.
 func _probe_ground() -> void:
 	var space := ball.get_world_3d().direct_space_state
-	var from := ball.global_position
-	var to := from + Vector3.DOWN * (tuning.ball_radius + tuning.ground_probe)
-	var q := PhysicsRayQueryParameters3D.create(from, to)
-	q.exclude = [ball.get_rid()]
-	var hit := space.intersect_ray(q)
-	# Only walkable surfaces count as ground (a ray grazing a wall face must not tilt the kart).
-	grounded = not hit.is_empty() and (hit["normal"] as Vector3).dot(UP) > MIN_GROUND_DOT
-	ground_normal = (hit["normal"] as Vector3) if grounded else UP
+	if _probe_params == null:
+		var probe := SphereShape3D.new()
+		probe.radius = tuning.ball_radius * PROBE_RADIUS_FRACTION
+		_probe_params = PhysicsShapeQueryParameters3D.new()
+		_probe_params.shape = probe
+		_probe_params.collision_mask = WORLD_MASK
+		_probe_params.exclude = [ball.get_rid()]
+	var drop := tuning.ball_radius * (1.0 - PROBE_RADIUS_FRACTION) + tuning.ground_probe
+	_probe_params.transform = Transform3D(Basis(), ball.global_position)
+	_probe_params.motion = Vector3.DOWN * drop
+	var frac := space.cast_motion(_probe_params)
+	grounded = false
+	ground_normal = UP
+	if frac.size() < 2 or frac[1] >= 1.0:
+		return
+	_probe_params.transform = Transform3D(Basis(), ball.global_position + Vector3.DOWN * drop * frac[1])
+	_probe_params.motion = Vector3.ZERO
+	var info := space.get_rest_info(_probe_params)
+	if info.is_empty():
+		return
+	var n: Vector3 = info["normal"]
+	if n.dot(UP) > MIN_GROUND_DOT:
+		grounded = true
+		ground_normal = n
 
 static func _horizontal(v: Vector3) -> Vector3:
 	return Vector3(v.x, 0.0, v.z)
