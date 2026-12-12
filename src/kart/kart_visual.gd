@@ -29,7 +29,11 @@ func target_basis() -> Basis:
 		_spin_angle = 0.0
 	var up := _kart.ground_normal if _kart.is_grounded() else Vector3.UP
 	var fwd := Vector3(-sin(yaw), 0.0, -cos(yaw))
-	var right := fwd.cross(up).normalized()
+	var right := fwd.cross(up)
+	if right.length_squared() < 1e-6:
+		up = Vector3.UP
+		right = fwd.cross(up)
+	right = right.normalized()
 	var aligned_fwd := up.cross(right).normalized()
 	return Basis(right, up, -aligned_fwd).orthonormalized()
 
