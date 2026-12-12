@@ -15,6 +15,7 @@ const GAP_DP := 14.0
 const STICK_RADIUS_DP := 64.0
 const STICK_ZONE_WIDTH := 0.45  ## fraction of the safe area, left side
 const STICK_ZONE_TOP := 0.3  ## stick zone starts this far down the safe area
+const LABELS := {"fire": "FIRE", "drift": "DRIFT", "rear": "REAR", "look_back": "BACK"}
 const COLOR_IDLE := Color(1, 1, 1, 0.22)
 const COLOR_ACTIVE := Color(1.0, 0.55, 0.15, 0.55)
 const COLOR_ARMED := Color(0.2, 0.9, 1.0, 0.55)
@@ -42,7 +43,7 @@ static func wanted() -> bool:
 
 func relayout() -> void:
 	var vp := get_viewport_rect().size if is_inside_tree() else size
-	rects = compute_layout(vp, safe_rect(vp), float(DisplayServer.screen_get_dpi()), ui_scale)
+	rects = compute_layout(vp, safe_rect(vp), viewport_dpi(vp), ui_scale)
 	layout_changed.emit()
 	queue_redraw()
 
@@ -54,6 +55,15 @@ static func safe_rect(viewport_size: Vector2) -> Rect2:
 		return Rect2(Vector2.ZERO, viewport_size)
 	var k := viewport_size / screen
 	return Rect2(safe.position * k, safe.size * k)
+
+## Screen DPI expressed in viewport units: with canvas_items stretch the HUD is drawn at the base
+## resolution and scaled to the screen, so physical DPI must be scaled by viewport/screen size.
+static func viewport_dpi(viewport_size: Vector2) -> float:
+	var dpi := float(DisplayServer.screen_get_dpi())
+	var screen := Vector2(DisplayServer.screen_get_size())
+	if screen.x > 0.0 and viewport_size.x > 0.0:
+		dpi *= viewport_size.x / screen.x
+	return dpi
 
 static func dp_to_px(dp: float, dpi: float, scale: float) -> float:
 	return dp * maxf(dpi, 72.0) / BASE_DPI * scale
@@ -174,8 +184,12 @@ func _draw() -> void:
 		if b == "rear" and _rear_armed:
 			col = COLOR_ARMED
 		draw_circle(r.get_center(), r.size.x * 0.5, col)
-		draw_string(ThemeDB.fallback_font, r.get_center() + Vector2(-r.size.x * 0.3, 6.0),
-			b.to_upper().replace("_", " "), HORIZONTAL_ALIGNMENT_CENTER, r.size.x * 0.6, 14)
+		var font := ThemeDB.fallback_font
+		var label: String = LABELS[b]
+		var fs := int(maxf(8.0, r.size.x * 0.22))
+		var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		draw_string(font, r.get_center() + Vector2(-w * 0.5, fs * 0.35), label,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
 	if _stick_index != -1:
 		var radius: float = rects.get("stick_radius", 64.0)
 		draw_circle(_stick_center, radius, COLOR_IDLE)

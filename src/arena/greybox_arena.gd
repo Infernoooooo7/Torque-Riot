@@ -66,27 +66,27 @@ func _add_lighting() -> void:
 	var sky := Sky.new()
 	var pano := PanoramaSkyMaterial.new()
 	pano.panorama = load(HDRI)
-	pano.energy_multiplier = 0.6
+	pano.energy_multiplier = 1.0
 	sky.sky_material = pano
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.6
+	env.ambient_light_energy = 1.2
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
-	env.tonemap_exposure = 1.1
+	env.tonemap_exposure = 1.5
 	env.glow_enabled = true
 	env.glow_intensity = 0.6
 	env.glow_bloom = 0.05
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.22, 0.27, 0.35)
-	env.fog_density = 0.008
+	env.fog_density = 0.004
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
 	var moon := DirectionalLight3D.new()
 	moon.light_color = Color(0.62, 0.78, 1.0)
-	moon.light_energy = 0.45
+	moon.light_energy = 0.9
 	moon.rotation_degrees = Vector3(-50, -35, 0)
 	moon.shadow_enabled = true
 	moon.directional_shadow_max_distance = 60.0
@@ -95,9 +95,9 @@ func _add_lighting() -> void:
 		var flood := OmniLight3D.new()
 		flood.position = p
 		flood.light_color = Color(1.0, 0.62, 0.25)  # sodium orange
-		flood.light_energy = 6.0
-		flood.omni_range = 40.0
-		flood.omni_attenuation = 1.2
+		flood.light_energy = 14.0
+		flood.omni_range = 55.0
+		flood.omni_attenuation = 0.8
 		add_child(flood)
 		var pole := ArenaBuilder.box(self, Vector3(0.4, 9.0, 0.4),
 			Transform3D(Basis(), p - Vector3(0, 4.5, 0)), null, "FloodPole")

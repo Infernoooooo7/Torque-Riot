@@ -15,7 +15,14 @@ Steps are added as each milestone delivers the feature. Report results in chat a
    <your phone model>" on a dark background, and doesn't crash for 30 s (rotate the phone too).
 
 ## M1-17 — Driving feel on the phone
-(steps added in M1)
+1. Install the M1 APK (Torque Riot 0.1.0) over the old one.
+2. Launch: you're in a dark greybox yard with 3 bot karts lapping. Top-left shows km/h.
+3. Left thumb anywhere on the lower-left: floating stick. Up = gas, down = brake/reverse, left/right = steer.
+4. Right side: FIRE (does nothing yet), DRIFT (hold), REAR (toggle, nothing yet), LOOK BACK (top right).
+5. Try: full gas (should reach ~79 km/h in about 1.5 s); hold DRIFT while turning at speed — the label
+   shows DRIFT T1/T2/T3 as it charges (0.8/1.6/2.4 s); release for BOOST; drive over the cyan strip for BOOST;
+   jump a ramp; look back.
+6. Report: pass/fail plus anything that feels off (too fast/slow, turning, drift, stick size/placement, FPS).
 
 ## M2-18 — Phone + laptop LAN match
 ## M2-19 — Two-window test on one laptop
