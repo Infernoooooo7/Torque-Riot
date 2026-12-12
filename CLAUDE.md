@@ -14,7 +14,8 @@ Spec: SPEC.md. Features + acceptance: features.json. Decisions: DECISIONS.md.
 - Tests: `scripts/run_tests.sh [filter]` (runner: tests/run_tests.gd)
 - LAN test: `scripts/run_lan_test.sh [--scenario name]` (headless host + clients on 127.0.0.1)
 - Screenshots: `scripts/screenshot.sh <name>` (Xvfb + lavapipe; look at the PNGs and describe them)
-- Android APK: `scripts/export.sh android-debug|android-release` → builds/android/
+- Android APK: `scripts/setup_android.sh` once (JDK + apksigner via apt, debug keystore), then
+  `scripts/export.sh android-debug|android-release` → builds/android/
 - Assets: `python3 tools/fetch_assets.py --manifest assets/manifest.json`; `$GODOT --headless --path . --script res://tools/license_check_cli.gd -- [--credits]`
 
 ## Coding conventions
