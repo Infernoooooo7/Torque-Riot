@@ -10,7 +10,9 @@ elif [ -n "${1:-}" ]; then
   ARGS+=("--filter=$1")
 fi
 STATUS=0
-"$GODOT" --headless --path "$ROOT" res://tests/run_tests.tscn -- "${ARGS[@]}" || STATUS=$?
+# Refresh the global class cache (new class_name scripts) before running.
+timeout 300 "$GODOT" --headless --path "$ROOT" --import >/dev/null 2>&1 || true
+timeout "${TEST_TIMEOUT:-1800}" "$GODOT" --headless --path "$ROOT" res://tests/run_tests.tscn -- "${ARGS[@]}" || STATUS=$?
 if [ "${1:-}" != "--selftest-fail" ] && [ -z "${1:-}" ] && command -v python3 >/dev/null && [ -d "$ROOT/tools/tests" ]; then
   echo "[py] tools unittests"
   (cd "$ROOT" && python3 -I -m unittest discover -s tools/tests -t . 2>&1) || STATUS=1

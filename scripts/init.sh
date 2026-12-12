@@ -23,6 +23,7 @@ if [ ! -f "$TPL_DIR/android_debug.apk" ] || [ ! -f "$TPL_DIR/linux_release.x86_6
   rm -f "$TPZ"
 fi
 
+touch "$ROOT/tools/godot/.gdignore"
 echo "[init] importing project"
 LOG="$(mktemp)"
 "$GODOT" --headless --path "$ROOT" --import >"$LOG" 2>&1 || { cat "$LOG"; exit 1; }
