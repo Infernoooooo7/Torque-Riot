@@ -4,6 +4,7 @@ extends Node
 
 const DEFAULT_DIR := "res://tests"
 const FIXTURES_DIR := "res://tests/fixtures"
+const NON_TEST_DIRS: PackedStringArray = ["framework", "helpers"]
 
 var _passed: int = 0
 var _failed: int = 0
@@ -44,6 +45,8 @@ func _find_tests(dir_path: String, include_fixtures: bool) -> PackedStringArray:
 	if dir == null:
 		return out
 	for sub in dir.get_directories():
+		if NON_TEST_DIRS.has(sub):
+			continue
 		out.append_array(_find_tests(dir_path.path_join(sub), include_fixtures))
 	for f in dir.get_files():
 		if f.begins_with("test_") and f.ends_with(".gd"):
