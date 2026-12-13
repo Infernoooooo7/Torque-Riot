@@ -451,6 +451,14 @@
 - Click sounds were already on every UiKit control (confirm/tick/back); test asserts menu buttons click.
 - Tests 354/354, LAN basic + tolobby pass.
 
+## 2026-12-13 — car rework IN PROGRESS (checkpoint, no build yet)
+- tools/models/build_cars.gd: loft() = smooth lofted body from rounded cross-sections ({z, w, yb, yt,
+  tw, n, x}), shared verts → smooth normals, flat end caps, winding auto-fixed; MeshBuilder.build(name,
+  false) keeps those normals. New wheels for every car: tread + rounded shoulders, 5-spoke rim, lip, hub,
+  brake disc; red calipers on the body (don't spin). Fulmine redone with loft (canopy, roof, intakes,
+  mirrors, splitter, diffuser, exhausts). Review scene: tools/models/car_lineup.tscn (screenshots/cars_*.png).
+- TODO: redo Nordvind, Monarque, ApexF, VentoArte, Albion, LetsGo with loft; check tri budget; ship 0.11.0.
+
 ## QUEUED (owner, via coordinator) — do in this order
 CURRENT (19:37Z, ANDROID ONLY; PC build cancelled 19:34Z and reverted in 0.9.9; mobile maxing = top priority):
    GPU pass done (0.10.0 textures+probes, 0.10.1 preset scaling). Next:

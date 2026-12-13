@@ -36,11 +36,13 @@ class MeshBuilder:
 		c.rings = 1
 		add(key, c, Transform3D(Basis.from_euler(rot_deg * PI / 180.0), pos))
 
-	func build(node_name: String) -> MeshInstance3D:
+	## `regen_normals` = false keeps the normals each part came with (smooth lofted car bodies).
+	func build(node_name: String, regen_normals: bool = true) -> MeshInstance3D:
 		var mesh := ArrayMesh.new()
 		for key: String in parts:
 			var st: SurfaceTool = parts[key]
-			st.generate_normals()
+			if regen_normals:
+				st.generate_normals()
 			st.generate_tangents()
 			st.commit(mesh)
 			mesh.surface_set_material(mesh.get_surface_count() - 1, mats.get(key))
