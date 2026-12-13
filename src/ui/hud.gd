@@ -219,8 +219,8 @@ func _process(delta: float) -> void:
 	if held != &"":
 		var d := CombatSystem.weapon_def(held)
 		_weapon.text = "%s\nFIRE: %s   ·   REAR + FIRE: %s" % [d.display_name, d.hint_forward, d.hint_rear]
-		if h.weapon == &"":
-			_weapon.text += "\nDrive through a green light beam for a crate weapon"
+		if h.weapon == &"":  # short: the pistol needs no manual, the crates do
+			_weapon.text = "%s  ·  green light beams = crate weapons" % d.display_name
 	else:
 		_weapon.text = "Drive through a green light beam for a weapon"
 	if touch != null:

@@ -56,7 +56,7 @@ static func box(parent: Node3D, size: Vector3, xform: Transform3D, mat: Material
 		bm.material = mat
 	mi.mesh = bm
 	body.add_child(mi)
-	parent.add_child(body)
+	parent.add_child(body, true)  # readable unique names (Container, Container2, ...) for dressing
 	return body
 
 ## A ramp rising along -Z from `start` (bottom edge centre at y=0), angle in degrees.

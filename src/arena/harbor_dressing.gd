@@ -12,8 +12,8 @@ const WET := preload("res://src/shaders/wet_asphalt.gdshader")
 const WATER := preload("res://src/shaders/harbor_water.gdshader")
 const ASPHALT := "res://assets/textures/asphalt_track/asphalt_track_1k_"
 const METAL := "res://assets/textures/rusty_metal_02/rusty_metal_02_1k_"
-const CONTAINER_PAINTS: Array[Color] = [Color(0.55, 0.22, 0.12), Color(0.12, 0.3, 0.45), Color(0.15, 0.35, 0.2),
-	Color(0.6, 0.45, 0.12), Color(0.35, 0.35, 0.38), Color(0.5, 0.1, 0.25)]
+const CONTAINER_PAINTS: Array[Color] = [Color(0.62, 0.16, 0.1), Color(0.1, 0.32, 0.55), Color(0.12, 0.42, 0.25),
+	Color(0.75, 0.55, 0.12), Color(0.55, 0.56, 0.58), Color(0.55, 0.1, 0.3)]
 const SODIUM := Color(1.0, 0.62, 0.25)
 const AVIATION_RED := Color(1.0, 0.08, 0.03)
 
@@ -46,10 +46,18 @@ static func floor_material() -> ShaderMaterial:
 	m.set_shader_parameter("wetness", 0.35)
 	return m
 
+## Steel loading ramp: dark worn metal with the rusty-metal detail maps.
+static func ramp_material() -> StandardMaterial3D:
+	var m := container_material(Color(0.22, 0.23, 0.25))
+	m.metallic = 0.75
+	m.uv1_scale = Vector3.ONE * 0.6
+	return m
+
 static func container_material(paint: Color) -> StandardMaterial3D:
+	# Paint shows through (owner play-test: every box looked the same rusty orange); the metal maps
+	# still give dents, grime and wear.
 	var m := StandardMaterial3D.new()
-	m.albedo_color = paint.lightened(0.25)
-	m.albedo_texture = load(METAL + "albedo.jpg")
+	m.albedo_color = paint
 	m.normal_enabled = true
 	m.normal_texture = load(METAL + "normal.jpg")
 	m.roughness_texture = load(METAL + "roughness.jpg")
@@ -84,6 +92,10 @@ static func dress(arena: GreyboxArena) -> Dictionary:
 					if m2.mesh.surface_get_name(s) == "steel":
 						m2.set_surface_override_material(s, mat)
 			i += 1
+		elif body is StaticBody3D and str(body.name).begins_with("Ramp"):
+			for c in body.get_children():
+				if c is MeshInstance3D:
+					(c as MeshInstance3D).material_override = ramp_material()
 		elif body is StaticBody3D and str(body.name).begins_with("FloodPole"):
 			for c in body.get_children():
 				if c is MeshInstance3D:
@@ -109,6 +121,7 @@ static func dress(arena: GreyboxArena) -> Dictionary:
 		out["cones"].append(cone)
 	_add_water_and_cranes(arena, half)
 	out["life"] = HarborLife.add(arena, half)
+	out["markings"] = YardMarkings.add(arena)
 	_add_skyline(arena, half)
 	out["fog_cards"] = _add_fog_cards(arena, half)
 	var probe := ReflectionProbe.new()

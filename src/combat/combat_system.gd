@@ -16,6 +16,7 @@ signal explosion(pos: Vector3, radius: float)
 signal ghost_stole(ghost: int, killer: int)
 signal finished_projectile(pid: int)
 signal tick_changed(holder: int)
+signal chip_landed(victim: int, attacker: int)  ## a Scrap Pistol rivet that didn't take a plate
 
 const WEAPON_DEFS := {
 	&"rivet_spitter": preload("res://data/weapons/rivet_spitter.tres"),
@@ -97,6 +98,29 @@ func setup(p_session: MatchSession, p_mode: ModeDef, host: bool, seed_value: int
 const SIDEARM_ID := &"scrap_pistol"
 const SIDEARM_DEF: WeaponDef = preload("res://data/weapons/scrap_pistol.tres")
 var _sidearm_ready: Dictionary = {}  ## kart id -> tick the pistol can fire again
+const SIDEARM_BEHAVIOUR := preload("res://src/combat/weapons/scrap_pistol.gd")
+const CHIP_WINDOW_S := 5.0  ## pistol chips older than this are forgotten
+var _chips: Dictionary = {}  ## victim -> [count, last tick]
+
+## Host: a pistol rivet hit `victim`. Every SIDEARM_DEF.count chips (within the window) = one hit.
+func pistol_chip(victim: int, attacker: int, tick: int) -> void:
+	var h := hull(victim)
+	if h == null or h.smashed or round_over or not session.mode.allows_damage(attacker, victim):
+		return
+	if h.is_shielded():
+		session.emit_event("blocked", [victim])
+		return
+	var c: Array = _chips.get(victim, [0, tick])
+	if tick - int(c[1]) > int(CHIP_WINDOW_S * NetConstants.TICK_RATE):
+		c = [0, tick]
+	c[0] = int(c[0]) + 1
+	c[1] = tick
+	if int(c[0]) >= SIDEARM_DEF.count:
+		_chips.erase(victim)
+		try_hit(victim, attacker, kart(attacker).get_kart_position())
+		return
+	_chips[victim] = c
+	session.emit_event("chip", [victim, attacker])
 
 static func weapon_def(id: StringName) -> WeaponDef:
 	if id == SIDEARM_ID:
@@ -199,7 +223,7 @@ func _host_fire_check(id: int, f: InputFrame, tick: int) -> void:
 		return  # one live Tick Charge at a time: keep it for later
 	var seed_value := rng.randi()
 	session.emit_event("fired", [id, weapon, f.rear_modifier, seed_value, tick])
-	var behaviour: GDScript = BEHAVIOURS[&"rivet_spitter"] if weapon == SIDEARM_ID else BEHAVIOURS[weapon]
+	var behaviour: GDScript = SIDEARM_BEHAVIOUR if weapon == SIDEARM_ID else BEHAVIOURS[weapon]
 	behaviour.call("fire", self, id, weapon_def(weapon), f.rear_modifier, seed_value, tick)
 
 func _host_crates(delta: float) -> void:
@@ -586,6 +610,8 @@ func apply_event(kind: String, a: Array) -> void:
 			if not c2.is_empty():
 				c2["active"] = true
 				(c2["node"] as Node3D).visible = true
+		"chip":
+			chip_landed.emit(int(a[0]), int(a[1]))
 		"fired":
 			var h2 := hull(int(a[0]))
 			if h2 != null:

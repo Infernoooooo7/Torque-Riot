@@ -173,3 +173,19 @@
     sync outlier).
 - Kept SPEC values: crate respawn 10 s (asked the owner whether to speed it up).
 - Tests 272/272, LAN 15/15.
+
+## 2026-12-13 — Play-through fixes (0.7.1)
+- Rendered play-throughs (Xvfb, 2.2:1 phone aspect, screenshots every ~7 s) found:
+  - Pistol too strong: the player was smashed 5 s in → it now chips (3 rivets = 1 plate,
+    5 s window), with spark + light hit sound per chip.
+  - Five of six cover containers and three of four floodlight poles never got their dressing:
+    duplicate node names were auto-renamed to @StaticBody3D@N. Fixed with add_child(…, true).
+    The yard now shows painted corrugated containers.
+  - Every container was tinted rusty orange → paint shows (detail maps kept).
+  - Steam vents drew hard squares → soft round puffs.
+  - Taillights blew out to white under glow → calmer red.
+  - The 3-line weapon hint covered the road → one line for the pistol.
+- New: yellow lane lines + crate bay boxes painted on the floor, hazard stripes along the walls,
+  steel ramps (each one draw call).
+- Tests 273/273. LAN 15/15 except one `dedicated` first-second snapshot ramp ([16,21,24,29,30])
+  in the long back-to-back run (passed alone). Second sighting: investigate next.

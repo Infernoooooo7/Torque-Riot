@@ -21,7 +21,7 @@ func test_empty_handed_fire_shoots_the_scrap_pistol() -> void:
 	assert_eq(s.combat.hull(a).weapon, &"", "no crate weapon")
 	await _press(s, a)
 	assert_eq(fired, [CombatSystem.SIDEARM_ID], "Fire with no weapon shoots the scrap pistol")
-	assert_eq(s.combat.hull(b).plates, s.mode.def.hull_plates - 1, "the pistol hits the rival ahead")
+	assert_eq(s.combat.hull(b).plates, s.mode.def.hull_plates, "one pistol rivet only chips (no plate yet)")
 	await _press(s, a)
 	assert_eq(fired.size(), 1, "pistol has a cooldown")
 	await physics_frames(int(CombatSystem.weapon_def(CombatSystem.SIDEARM_ID).duration * 60.0) + 2)
@@ -147,5 +147,25 @@ func test_yard_has_life() -> void:
 	await get_tree().create_timer(0.3).timeout
 	assert_gt(ship.position.x, x0, "the ship moves")
 	assert_true(Audio.ambience_playing(), "rain + harbor ambience loop")
+	for n in ["LaneLines", "CrateBays", "WallStripes"]:
+		assert_true(a.find_child(n, true, false) != null, n + " painted on the yard")
 	GreyboxArena.force_dressing = false
 	a.queue_free()
+
+func test_pistol_chips_three_hits_per_plate() -> void:
+	var s := CombatHarness.session(self, {"sidearm": true})
+	var a := CombatHarness.kart(s, Vector3(10, 0, LANE_Z), FACE_WEST, "A")
+	var b := CombatHarness.kart(s, Vector3(0, 0, LANE_Z), FACE_WEST, "B")
+	await physics_frames(3)
+	var chips := [0]
+	s.combat.chip_landed.connect(func(_v: int, _a: int) -> void: chips[0] += 1)
+	var per_plate := CombatSystem.SIDEARM_DEF.count
+	var wait := int(CombatSystem.SIDEARM_DEF.duration * 60.0) + 2
+	for i in per_plate - 1:
+		await _press(s, a)
+		await physics_frames(wait)
+	assert_eq(chips[0], per_plate - 1, "chip feedback on each rivet")
+	assert_eq(s.combat.hull(b).plates, s.mode.def.hull_plates, "still full plates")
+	await _press(s, a)
+	assert_eq(s.combat.hull(b).plates, s.mode.def.hull_plates - 1, "the %dth rivet takes a plate" % per_plate)
+	s.queue_free()

@@ -28,6 +28,11 @@ func setup(p_session: MatchSession, p_camera: KartCamera) -> void:
 	session.add_child(pool)
 	session.combat.hit_landed.connect(_on_hit)
 	session.combat.kart_smashed.connect(_on_smash)
+	session.combat.chip_landed.connect(func(victim: int, _attacker: int) -> void:
+		if session.karts.has(victim):
+			var p := (session.karts[victim] as Kart).get_kart_position() + Vector3.UP * 0.6
+			pool.burst(p, Color(1.0, 0.85, 0.4))
+			Audio.play_at("hit", p, CHIP_DB))
 	session.combat.explosion.connect(_on_explosion)
 	session.combat.weapon_fired.connect(_on_fired)
 	session.combat.crate_taken.connect(func(_c: int, kart_id: int, _w: StringName) -> void:
@@ -43,6 +48,7 @@ func _read_prefs() -> void:
 	haptics_scale = Prefs.haptics_scale()
 
 const FLASH_TIME := 0.12  ## s
+const CHIP_DB := -9.0  ## pistol chips sound lighter than real hits
 const RING_TIME := 0.45  ## s
 
 func _on_explosion(pos: Vector3, radius: float) -> void:

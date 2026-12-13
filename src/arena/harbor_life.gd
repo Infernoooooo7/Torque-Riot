@@ -143,7 +143,8 @@ static func _vent(arena: GreyboxArena, at: Vector3) -> CPUParticles3D:
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	m.vertex_color_use_as_albedo = true
-	m.albedo_color = Color(0.85, 0.88, 0.95, 0.14)
+	m.albedo_color = Color(0.85, 0.88, 0.95, 0.16)
+	m.albedo_texture = _puff_texture()  # soft round puff, not a hard square
 	m.disable_receive_shadows = true
 	q.material = m
 	p.mesh = q
@@ -157,6 +158,21 @@ static func _vent(arena: GreyboxArena, at: Vector3) -> CPUParticles3D:
 	p.position = at
 	p.emitting = true
 	return p
+
+static var _puff: GradientTexture2D
+static func _puff_texture() -> GradientTexture2D:
+	if _puff == null:
+		var g := Gradient.new()
+		g.set_color(0, Color(1, 1, 1, 1))
+		g.set_color(1, Color(1, 1, 1, 0))
+		_puff = GradientTexture2D.new()
+		_puff.gradient = g
+		_puff.fill = GradientTexture2D.FILL_RADIAL
+		_puff.fill_from = Vector2(0.5, 0.5)
+		_puff.fill_to = Vector2(1.0, 0.5)
+		_puff.width = 64
+		_puff.height = 64
+	return _puff
 
 ## Amber warning beacon: a glowing housing with a spinning fan of light (no real light: cheap).
 static func _beacon(arena: GreyboxArena, at: Vector3) -> Node3D:

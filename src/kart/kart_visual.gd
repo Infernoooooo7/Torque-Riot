@@ -102,6 +102,17 @@ static func _blob_texture() -> GradientTexture2D:
 		_blob_tex.height = 64
 	return _blob_tex
 
+## Red, not blown-out white under glow + grading (the model's own lamp emission is too hot).
+static var _tail_mat: StandardMaterial3D
+static func _taillight_material() -> StandardMaterial3D:
+	if _tail_mat == null:
+		_tail_mat = StandardMaterial3D.new()
+		_tail_mat.albedo_color = Color(0.5, 0.03, 0.02)
+		_tail_mat.emission_enabled = true
+		_tail_mat.emission = Color(1.0, 0.06, 0.03)
+		_tail_mat.emission_energy_multiplier = 1.2
+	return _tail_mat
+
 ## Stripes (1) or hazard chevrons (2), drawn once per kind and cached.
 static var _decal_cache: Dictionary = {}
 static func _decal_texture(kind: int) -> ImageTexture:
@@ -203,6 +214,8 @@ func _build_placeholder() -> void:
 			var n: String = mi.mesh.surface_get_name(i)
 			if n == "paint" or n == "plate":
 				mi.set_surface_override_material(i, _body_mat)
+			elif n == "taillight":
+				mi.set_surface_override_material(i, _taillight_material())
 		if mi.name.begins_with("HullPlate"):
 			_plates.append(mi)
 	# Wheels: pivot (steer) -> spinner (roll) -> mesh.

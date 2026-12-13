@@ -7,12 +7,12 @@ script = ExtResource("1")
 id = &"scrap_pistol"
 display_name = "Scrap Pistol"
 rarity_weight = 0.0
-hint_forward = "Always loaded: single rivet ahead"
+hint_forward = "Always loaded: rivet ahead (3 hits = 1 plate)"
 hint_rear = "Single rivet behind"
 speed = 0
 range = 22
 radius = 7
-count = 1
+count = 3
 duration = 0.9
 arm_time = 0
 lifetime = 0
