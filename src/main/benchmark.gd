@@ -12,12 +12,15 @@ const WARMUP_S := 2.0
 const MENU := "res://src/ui/settings.tscn"  ## the in-app benchmark starts from Settings
 
 var preset: String = "MEDIUM"
+var map_id: String = "harbor"  ## --map=<id>; default: the player's Practice map
 var duration: float = DEFAULT_DURATION
 var quit_when_done: bool = false
 var result: Dictionary = {}
 var _session: MatchSession
 var _frame_ms: PackedFloat32Array = []
 var _draws: float = 0.0
+var _objects: float = 0.0
+var _prims: float = 0.0
 var _elapsed: float = 0.0
 var _label: Label
 var _last_us: int = 0
@@ -27,6 +30,7 @@ var _saved_overrides: Dictionary = {}
 func _ready() -> void:
 	var opts := LanTestAgent.parse_args(OS.get_cmdline_user_args())
 	preset = str(opts.get("preset", GraphicsSettings.preset_name)).to_upper()
+	map_id = str(opts.get("map", Prefs.get_value("profile", "practice_map")))
 	duration = float(opts.get("duration", DEFAULT_DURATION))
 	quit_when_done = opts.has("quit")
 	# Measure the named preset exactly: custom overrides are set aside for the run and restored after.
@@ -38,7 +42,7 @@ func _ready() -> void:
 	_session = MatchSession.new()
 	add_child(_session)
 	_session.setup(true, {"mode": "scrap_brawl", "bots": NetConstants.MAX_KARTS - 1, "seed": 4242,
-		"round_time": duration + 30.0, "shift_interval": 20.0}, {1: {"name": "Benchmark"}})
+		"round_time": duration + 30.0, "shift_interval": 20.0, "map": map_id}, {1: {"name": "Benchmark"}})
 	_session.create_presentation(false)
 	var driver := _session._make_bot(_session.local_kart_id, 3)
 	_session.input_source = func(tick: int) -> InputFrame: return driver.think(_session.karts[_session.local_kart_id], tick)
@@ -64,6 +68,8 @@ func _process(delta: float) -> void:
 		return
 	_frame_ms.append(frame_ms)
 	_draws += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+	_objects += Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)
+	_prims += Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
 	_label.text = "BENCHMARK %s — %d s left" % [preset, int(ceil(duration + WARMUP_S - _elapsed))]
 	if _elapsed >= duration + WARMUP_S:
 		_finish()
@@ -88,15 +94,19 @@ static func summarize(frame_ms: PackedFloat32Array) -> Dictionary:
 func _finish() -> void:
 	result = summarize(_frame_ms)
 	result["draw_calls_avg"] = _draws / maxf(1.0, _frame_ms.size())
+	result["objects_avg"] = _objects / maxf(1.0, _frame_ms.size())
+	result["primitives_avg"] = _prims / maxf(1.0, _frame_ms.size())
+	result["map"] = map_id
 	result["preset"] = preset
 	result["device"] = "%s / %s" % [OS.get_model_name(), RenderingServer.get_video_adapter_name()]
 	result["duration_s"] = duration
 	result["karts"] = _session.karts.size()
 	DirAccess.make_dir_recursive_absolute("user://benchmarks")
-	var path := "user://benchmarks/%s.json" % preset.to_lower()
-	var f := FileAccess.open(path, FileAccess.WRITE)
-	f.store_string(JSON.stringify(result, "  "))
-	f.close()
+	var path := "user://benchmarks/%s.json" % preset.to_lower()  # latest run at this preset
+	for p: String in [path, "user://benchmarks/%s_%s.json" % [map_id, preset.to_lower()]]:  # + per map
+		var f := FileAccess.open(p, FileAccess.WRITE)
+		f.store_string(JSON.stringify(result, "  "))
+		f.close()
 	result["path"] = ProjectSettings.globalize_path(path)
 	_label.text = "BENCHMARK %s\navg %.1f fps · 1%% low %.1f fps · p99 %.1f ms · %d draw calls\nsaved %s" % [
 		preset, result["avg_fps"], result["low1_fps"], result["frame_ms_p99"], int(result["draw_calls_avg"]), path]

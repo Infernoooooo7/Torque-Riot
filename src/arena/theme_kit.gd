@@ -89,7 +89,8 @@ static func scatter(parent: Node3D, node_name: String, mesh: Mesh, xforms: Array
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = node_name
 	mmi.multimesh = mm
-	mmi.set_meta("xforms", xforms)  # the headless renderer keeps no instance data; tests read this
+	mmi.set_meta("xforms", xforms)
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # scenery: a shadow pass would draw it all again  # the headless renderer keeps no instance data; tests read this
 	parent.add_child(mmi)
 	return mmi
 

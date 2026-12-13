@@ -14,9 +14,58 @@ var overrides: Dictionary = {}  ## field -> value ("custom" settings on top of t
 var current: GraphicsPreset
 var save_path: String = SAVE_PATH  ## tests point this elsewhere
 
+## Adaptive resolution (owner: "doesn't drop frames in ultra"): every ADAPT_PERIOD the viewport's
+## measured GPU time is compared with the frame budget of the target rate and the render scale nudged.
+const ADAPT_PERIOD := 0.5  ## s between decisions
+const ADAPT_HIGH := 0.9  ## GPU time above this share of the budget: lower the scale
+const ADAPT_LOW := 0.65  ## below this share: raise it again
+const ADAPT_STEP_DOWN := 0.05
+const ADAPT_STEP_UP := 0.025  ## climb back slower than we drop (no oscillation)
+const FALLBACK_HZ := 60.0
+var adaptive_scale: float = 1.0  ## the scale in use now (<= the preset's render_scale)
+var _adapt_clock: float = 0.0
+var _gpu_ms_sum: float = 0.0
+var _gpu_samples: int = 0
+
 func _ready() -> void:
 	load_settings()
 	apply()
+
+## Pure step rule (tested): the next render scale for a measured GPU time against the budget.
+static func next_render_scale(scale: float, gpu_ms: float, budget_ms: float, min_scale: float, max_scale: float) -> float:
+	var next := scale
+	if gpu_ms > budget_ms * ADAPT_HIGH:
+		next = scale - ADAPT_STEP_DOWN
+	elif gpu_ms < budget_ms * ADAPT_LOW:
+		next = scale + ADAPT_STEP_UP
+	return clampf(next, min_scale, max_scale)
+
+## Target frame rate: the cap, or the display's refresh rate when uncapped.
+func target_fps() -> float:
+	if current != null and current.fps_cap > 0:
+		return float(current.fps_cap)
+	var hz := DisplayServer.screen_get_refresh_rate()
+	return hz if hz > 1.0 else FALLBACK_HZ
+
+func _process(delta: float) -> void:
+	if current == null or not current.adaptive_resolution or DisplayServer.get_name() == "headless":
+		return
+	var vp := get_viewport()
+	_gpu_ms_sum += RenderingServer.viewport_get_measured_render_time_gpu(vp.get_viewport_rid())
+	_gpu_samples += 1
+	_adapt_clock += delta
+	if _adapt_clock < ADAPT_PERIOD:
+		return
+	var gpu_ms := _gpu_ms_sum / maxf(1.0, _gpu_samples)
+	_adapt_clock = 0.0
+	_gpu_ms_sum = 0.0
+	_gpu_samples = 0
+	if gpu_ms <= 0.0:
+		return  # no GPU timing on this device: leave the preset's scale alone
+	var next := next_render_scale(adaptive_scale, gpu_ms, 1000.0 / target_fps(), current.adaptive_min_scale, current.render_scale)
+	if not is_equal_approx(next, adaptive_scale):
+		adaptive_scale = next
+		vp.scaling_3d_scale = adaptive_scale
 
 ## The effective preset = base preset + custom overrides.
 func effective() -> GraphicsPreset:
@@ -47,6 +96,8 @@ func apply() -> void:
 	if vp != null:
 		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR  # FSR is Forward+-only (DECISIONS audit)
 		vp.scaling_3d_scale = current.render_scale
+		adaptive_scale = current.render_scale
+		RenderingServer.viewport_set_measure_render_time(vp.get_viewport_rid(), current.adaptive_resolution)
 		vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][clampi([0, 2, 4].find(current.msaa), 0, 2)]
 		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if current.fxaa else Viewport.SCREEN_SPACE_AA_DISABLED
 	RenderingServer.directional_shadow_atlas_set_size(current.shadow_atlas, true)

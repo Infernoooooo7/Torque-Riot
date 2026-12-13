@@ -301,6 +301,18 @@
   project icon, ledger (original). Verified the APK's mipmaps carry the new layers. Test test_app_icon.
 - Tests 315/315.
 
+## 2026-12-13 — 0.8.9 (Ultra performance pass, part 1)
+- Benchmark: --map=<id>, records objects/primitives per frame and the map; also writes
+  user://benchmarks/<map>_<preset>.json. Lavapipe ULTRA, 8 karts (draws / objects / primitives):
+  before: harbor 269/482/160k, jungle 166/379/296k, winter 167/352/335k, underwater 167/380/267k,
+  galactic 169/357/90k, desert 145/329/178k.
+- Scenery MultiMeshes (forests, kelp, dunes, rocks, asteroids...) no longer cast shadows → primitives
+  jungle 114k, winter 128k, underwater 127k, galactic 62k, desert 75k (−55..65%).
+- Adaptive resolution (MEDIUM/HIGH/ULTRA): every 0.5 s the viewport's measured GPU time vs the frame
+  budget of the target rate (cap, or display refresh when uncapped): > 90% → scale −0.05, < 65% →
+  +0.025, clamped [adaptive_min_scale, preset render_scale]. No GPU timing → no-op. Pure step rule tested.
+- Tests 320/320.
+
 ## QUEUED (owner, via coordinator) — do in this order
 1. ~~Desert map (0.8.6)~~ done.
 2. ~~HOTFIX~~ done in 0.8.7. Was: right after the maps (owner: "After the maps"), from his 0.8.1 phone play test:

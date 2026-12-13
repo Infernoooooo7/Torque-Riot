@@ -21,4 +21,6 @@ extends Resource
 @export var reflection_probes: bool = true
 @export var camera_rain: bool = false
 @export var speed_lines: bool = false
+@export var adaptive_resolution: bool = false  ## trade render scale for frame rate when the GPU nears budget
+@export var adaptive_min_scale: float = 0.7  ## never below this render scale
 @export var fps_cap: int = 60  ## 0 = no engine cap: vsync / Android frame pacing match the display

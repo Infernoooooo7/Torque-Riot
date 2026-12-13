@@ -47,6 +47,8 @@ particle_scale = 1.0
 reflection_probes = true
 camera_rain = false
 speed_lines = false
+adaptive_resolution = true
+adaptive_min_scale = 0.6
 fps_cap = 60
 
 [sub_resource type="Resource" id="HIGH"]
@@ -70,6 +72,8 @@ particle_scale = 1.0
 reflection_probes = true
 camera_rain = false
 speed_lines = true
+adaptive_resolution = true
+adaptive_min_scale = 0.7
 fps_cap = 120
 
 [sub_resource type="Resource" id="ULTRA"]
@@ -93,6 +97,8 @@ particle_scale = 1.25
 reflection_probes = true
 camera_rain = true
 speed_lines = true
+adaptive_resolution = true
+adaptive_min_scale = 0.75
 fps_cap = 0
 
 [resource]
