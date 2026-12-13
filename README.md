@@ -27,7 +27,11 @@ Status: see `claude-progress.md` and `features.json`.
   plus Bolt Rush (grab bolts; a hit drops half), Last Engine Running (3 lives, last kart wins),
   Upgrade Ladder (each smash upgrades your weapon; win with the last one) and Tick Tock (pass the
   bomb by ramming before it blows).
-- Garage: driver name, paint, hood decal and horn (it honks when you smash someone). Everyone
+- Garage: pick your car — the Scrap Kart, six road cars (Nordvind, Monarque, Fulmine, Apex F,
+  Vento Arte, Albion: our own designs in the style of famous hypercar classes, no real badges) or
+  the Let's Go Convertible meme car, which shouts "Let's go!" on every smash and respawn (use your
+  own sound file from the Garage). Every car has the same hitbox and handling. Also: driver name,
+  paint, hood decal and horn (it honks when you smash someone). Everyone
   in a LAN match sees your look.
 - Settings: graphics preset (LOW/MEDIUM/HIGH/ULTRA) + advanced options and a 60 s benchmark,
   audio volumes, **touch layout editor** (drag buttons, resize, opacity, left-handed mirror) and

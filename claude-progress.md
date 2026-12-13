@@ -200,3 +200,13 @@
     Settings > Accessibility "Crosshair" toggle.
   - cone_target skips teammates.
   - Tests 280/280 (test_aim_assist 6/6), LAN 15/15.
+
+## 2026-12-13 — 0.8.0 car roster
+- 8 cars, chosen in the Garage, synced over LAN (protocol tr-net-4), random for bots:
+  Scrap Kart + Nordvind / Monarque / Fulmine / Apex F / Vento Arte / Albion (own designs in famous
+  classes' style, fictional names, no badges) + Let's Go Convertible (meme; original synthesized
+  "Let's go!" on smash/respawn; the player can pick their own .ogg/.mp3/.wav in the Garage).
+- Same hitbox and handling for every car (test_cars).
+- Fixed: material names were lost in glTF export (paint/crew colours/containers never applied).
+- Blackout turns all headlights on.
+- Tests 286/286.

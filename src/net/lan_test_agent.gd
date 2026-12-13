@@ -55,6 +55,8 @@ func _ready() -> void:
 	Net.local_name = report["name"]
 	if opts.has("paint"):  # garage look sent with the player (not saved to this machine's settings)
 		Prefs.set_value("profile", "paint", int(opts["paint"]), false)
+	if opts.has("car"):
+		Prefs.set_value("profile", "car", int(opts["car"]), false)
 	_t_start_ms = Time.get_ticks_msec()
 	Net.lobby_changed.connect(_on_lobby)
 	Net.join_refused.connect(func(r: String) -> void: _event("refused", {"message": r}); _finish())
@@ -114,7 +116,8 @@ func _on_match_started() -> void:
 	_event("match_started")
 	var s := Net.session
 	s.kart_spawned.connect(func(id: int) -> void: _event("kart_spawned", {"kart_id": id, "owner": s.owners.get(id, -1),
-		"paint": int((s.looks.get(id, {}) as Dictionary).get("paint", -1))}))
+		"paint": int((s.looks.get(id, {}) as Dictionary).get("paint", -1)),
+		"car": int((s.looks.get(id, {}) as Dictionary).get("car", -1))}))
 	s.kart_removed.connect(func(id: int) -> void: _event("kart_removed", {"kart_id": id}))
 	s.snapshot_received.connect(_on_snapshot)
 	s.event_applied.connect(_on_game_event)
@@ -127,7 +130,8 @@ func _on_match_started() -> void:
 		_event("teams", {"teams": teams})
 	for id: int in s.karts:
 		_event("kart_spawned", {"kart_id": id, "owner": s.owners.get(id, -1),
-			"paint": int((s.looks.get(id, {}) as Dictionary).get("paint", -1))})
+			"paint": int((s.looks.get(id, {}) as Dictionary).get("paint", -1)),
+			"car": int((s.looks.get(id, {}) as Dictionary).get("car", -1))})
 
 func _on_game_event(kind: String, a: Array) -> void:
 	match kind:

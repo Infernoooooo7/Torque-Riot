@@ -42,9 +42,12 @@ var wetness: float = 0.0  ## read by the wet-asphalt shader (M5)
 func floodlights_on() -> bool:
 	return not _floodlights.is_empty() and _floodlights[0].visible
 
+signal floodlights_changed(on: bool)
+
 func set_floodlights(on: bool) -> void:
 	for f in _floodlights:
 		f.visible = on
+	floodlights_changed.emit(on)
 	for c in _cones:
 		c.visible = on and _cones_enabled
 	# Blackout: moon and sky dim too, so only headlights and muzzle flashes light the yard.

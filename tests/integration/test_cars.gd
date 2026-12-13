@@ -1,0 +1,130 @@
+extends TestCase
+## 0.8 car roster (owner request): six road cars in the style of famous car classes + the meme
+## "Let's Go Convertible" + the original scrap kart. Looks only: same hitbox and handling for all.
+## The meme car shouts "Let's go!" (original synth, swappable for the player's own file) on every
+## smash and respawn. LAN: run_lan_test.sh basic checks clientA's car reaches the others.
+
+const LANE_Z := 34.0
+const FACE_WEST := PI * 0.5
+const TMP := "user://test_cars.cfg"
+var _old_path: String
+
+func before_each() -> void:
+	_old_path = Prefs.save_path
+	Prefs.save_path = TMP
+	DirAccess.remove_absolute(TMP)
+	Prefs.load_prefs()
+	Prefs.apply_all()
+
+func after_each() -> void:
+	Audio.set_custom_lets_go("")
+	DirAccess.remove_absolute(TMP)
+	Prefs.save_path = _old_path
+	Prefs.load_prefs()
+	Prefs.apply_all()
+
+func test_roster_and_models() -> void:
+	var cars := Prefs.GARAGE.CARS
+	assert_eq(cars.count(), 8, "scrap kart + 6 road cars + meme car")
+	var lets_go := 0
+	for i in cars.count():
+		var scene: PackedScene = load(cars.models[i])
+		assert_true(scene != null, cars.ids[i] + " model loads")
+		var root := scene.instantiate()
+		for n in ["WheelFL", "WheelFR", "WheelRL", "WheelRR", "HullPlateL", "HullPlateR"]:
+			assert_true(root.find_child(n, true, false) != null, "%s has %s" % [cars.ids[i], n])
+		var painted := false
+		for mi in root.find_children("*", "MeshInstance3D", true, false):
+			for s in (mi as MeshInstance3D).mesh.get_surface_count():
+				painted = painted or (mi as MeshInstance3D).mesh.surface_get_name(s) == "paint"
+		assert_true(painted, cars.ids[i] + " has a paintable surface")
+		root.free()
+		if cars.lets_go[i]:
+			lets_go += 1
+	assert_eq(lets_go, 1, "one meme car")
+	for n in cars.names:
+		for brand in ["Koenigsegg", "Bugatti", "Lamborghini", "Pagani", "McLaren", "Ferrari", "DaBaby"]:
+			assert_false(n.contains(brand), "no real brand or person in car names: " + n)
+
+func test_every_car_drives_exactly_the_same() -> void:
+	var finals: Array = []
+	for car in [0, 2, 4, 7]:
+		var s := CombatHarness.session(self)
+		var k := CombatHarness.kart(s, Vector3(20, 0, LANE_Z), FACE_WEST, "K")
+		s.looks[k] = {"paint": 0, "decal": 0, "horn": 0, "car": car}
+		(s.karts[k] as Kart).visual.apply_look(s.looks[k], k)
+		var kart: Kart = s.karts[k]
+		assert_eq(kart.visual.car_index, car, "body swapped")
+		var f := InputFrame.make(1.0)
+		f.steer = 0.4
+		await CombatHarness.frames(self, s, k, f, 90)
+		finals.append(kart.get_kart_position())
+		s.queue_free()
+		await get_tree().process_frame
+	for p: Vector3 in finals:
+		assert_lt(p.distance_to(finals[0]), 0.01, "same inputs, same path for every car (%s vs %s)" % [p, finals[0]])
+
+func test_garage_car_pick_persists_and_shows_in_match() -> void:
+	var g: Screen = load("res://src/ui/garage.tscn").instantiate()
+	add_child(g)
+	await get_tree().process_frame
+	var o := g.find_child("Car", true, false) as OptionButton
+	o.select(3)
+	o.item_selected.emit(3)
+	assert_eq((g.get("preview") as KartVisual).car_index, 3, "turntable shows the car")
+	assert_false((g.find_child("LetsGoRow", true, false) as Control).visible, "sound buttons only for the meme car")
+	o.select(7)
+	o.item_selected.emit(7)
+	assert_true((g.find_child("LetsGoRow", true, false) as Control).visible)
+	g.queue_free()
+	Prefs.load_prefs()
+	assert_eq(int(Prefs.get_value("profile", "car")), 7, "saved")
+	var s := MatchSession.new()
+	add_child(s)
+	s.setup(true, {"mode": "scrap_brawl", "bots": 1, "seed": 3}, {1: {"name": "Me", "look": Prefs.look()}})
+	assert_eq((s.karts[s.local_kart_id] as Kart).visual.car_index, 7, "my kart is the meme car")
+	var vis := (s.karts[s.local_kart_id] as Kart).visual
+	var uses_paint := false
+	for node in vis.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		for i in mi.mesh.get_surface_count():
+			if mi.mesh.surface_get_name(i) == "paint" and mi.get_surface_override_material(i) == vis._body_mat:
+				uses_paint = true
+	assert_true(uses_paint, "the garage paint is really on the body (found in 0.8: it never was)")
+	s.queue_free()
+
+func test_lets_go_on_smash_and_respawn_only_for_the_meme_car() -> void:
+	var s := CombatHarness.session(self, {"glass_hull": true})
+	var meme := CombatHarness.kart(s, Vector3(10, 0, LANE_Z), FACE_WEST, "Meme")
+	var plain := CombatHarness.kart(s, Vector3(-8, 0, LANE_Z), FACE_WEST, "Plain")
+	s.looks[meme] = {"paint": 6, "decal": 0, "horn": 0, "car": 7}
+	s.looks[plain] = {"paint": 1, "decal": 0, "horn": 1, "car": 2}
+	s.create_presentation(false)
+	await physics_frames(3)
+	s.combat.try_hit(plain, meme, Vector3(10, 0, LANE_Z))
+	await physics_frames(1)
+	assert_eq(Audio.last_sfx, "lets_go", "meme car smash: LET'S GO!")
+	s.combat.try_hit(meme, plain, Vector3(-8, 0, LANE_Z))
+	await physics_frames(1)
+	assert_ne(Audio.last_sfx, "lets_go", "the plain car honks its horn")
+	await physics_frames(int(s.mode.def.respawn_time * 60.0) + 5)
+	assert_eq(Audio.last_sfx, "lets_go", "meme car respawn: LET'S GO!")
+	s.queue_free()
+
+func test_builtin_shout_is_original_audio() -> void:
+	var w := SfxSynth.lets_go()
+	assert_gt(w.get_length(), 0.6, "a proper shout, not a click")
+	assert_true(w.get_length() < 1.5)
+
+func test_custom_sound_file_replaces_the_shout() -> void:
+	var src := "user://test_my_shout.wav"
+	var wav := SfxSynth.get_stream("beep")
+	assert_eq(wav.save_to_wav(src), OK)
+	assert_eq(Audio.set_custom_lets_go(ProjectSettings.globalize_path(src)), OK)
+	assert_true(Audio.has_custom_lets_go(), "player's file is used")
+	Audio.reload_custom_lets_go()
+	assert_true(Audio.custom_lets_go != null, "survives a restart (copied into user://)")
+	assert_eq(Audio.set_custom_lets_go("/nope/file.txt"), ERR_FILE_UNRECOGNIZED, "only sound files")
+	Audio.set_custom_lets_go("")
+	assert_false(Audio.has_custom_lets_go(), "back to the built-in shout")
+	DirAccess.remove_absolute(src)

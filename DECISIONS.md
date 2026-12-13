@@ -63,3 +63,17 @@ One line per notable decision: date — decision — reason.
 - Owner decisions after play-testing 0.7.x (2026-12-13): keep the Scrap Pistol (default on, lobby
   toggle; 3 rivets = 1 plate); crates respawn after 5 s instead of ~10 s. M3-01's acceptance text
   still says "~10 s" (only the owner edits acceptance text); its evidence records the change.
+
+## 0.8 car roster (2026-12-13, owner request)
+- Owner asked for real cars (Koenigsegg, Bugatti, Lamborghini, F1, Pagani, McLaren) + a "DaBaby car"
+  meme. No licensed 3D models were reachable (no model sites on the allowed hosts), and brand names,
+  logos and a real person's name/likeness aren't ours to use. Per the owner's fallback, all cars are
+  our own designs in each class's style (tools/models/build_cars.gd), with fictional names
+  (Nordvind, Monarque, Fulmine, Apex F, Vento Arte, Albion), no badges; the meme car is a cartoon
+  "Let's Go Convertible" with an original synthesized shout, replaceable by the player's own file.
+- Looks only: every car rides the kart's physics ball (same hitbox/handling; test_cars proves equal paths).
+- Bug found: glTF export never named materials, so since M5 the "paint"/"taillight"/"steel" surface
+  overrides (garage paint, crew colours, container paint) never applied in game. Materials are now
+  named in MeshBuilder; all models rebuilt; test_cars checks the paint material really is on the body.
+- Blackout forces every headlight on (MEDIUM hides rival headlights for the 8-spot-light budget).
+

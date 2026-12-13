@@ -99,6 +99,8 @@ class Checker:
             for name, r in (("host", res[0]), ("clientB", res[2])):
                 paints = [e.get("paint") for e in events(r, "kart_spawned") if e["kart_id"] == ka]
                 self.check(bool(paints) and paints[0] == 5, f"{name} sees clientA's garage paint {paints} (== 5)")
+                cars = [e.get("car") for e in events(r, "kart_spawned") if e["kart_id"] == ka]
+                self.check(bool(cars) and cars[0] == 7, f"{name} sees clientA's car {cars} (== 7, the meme car)")
         self.logs_clean()
 
     def s_dedicated(self):

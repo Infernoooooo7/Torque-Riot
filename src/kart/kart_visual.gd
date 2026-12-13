@@ -1,8 +1,8 @@
 class_name KartVisual
 extends Node3D
 ## Visual kart that follows the physics ball: position at the contact point, yaw from heading
-## (+ drift offset), up vector slerped to the ground normal. Uses the project's generated scrap
-## kart model (assets/models/scrap_kart.glb).
+## (+ drift offset), up vector slerped to the ground normal. The body is the Garage car
+## (data/cars.tres: the scrap kart or a 0.8 road car); every car shares the same physics ball.
 
 const WHEEL_RADIUS := 0.28
 const BODY_COLOR := Color(0.55, 0.5, 0.45)
@@ -18,6 +18,9 @@ func setup(kart: Kart) -> void:
 	_kart = kart
 	top_level = true
 	_build_placeholder()
+	var arena := kart.get_parent() as GreyboxArena
+	if arena != null:  # Blackout: every kart's headlight comes on, or rivals would be invisible
+		arena.floodlights_changed.connect(func(_on: bool) -> void: _on_graphics(GraphicsSettings.current))
 	global_transform = Transform3D(Basis(Vector3.UP, kart.heading), kart.get_kart_position())
 	reset_physics_interpolation()
 
@@ -44,14 +47,13 @@ var blob: Decal
 var _ghost: bool = false
 var preview_only: bool = false  ## garage turntable: no particles
 
-## Hood decal placement on the generated kart (hood panel tilted 25° up at the front).
-const HOOD_POS := Vector3(0, 0.535, -0.82)
-const HOOD_TILT_DEG := -25.0
+## Hood decal size (placement per car: data/cars.tres).
 const HOOD_SIZE := Vector2(0.8, 0.42)
 const DECAL_TEX_PX := 64
 
 func apply_look(p_look: Dictionary, number: int) -> void:
 	look = p_look
+	_load_body(int(look.get("car", 0)))
 	set_body_color(Prefs.GARAGE.paint(int(look.get("paint", 0))))
 	if decal != null:
 		decal.queue_free()
@@ -61,8 +63,8 @@ func apply_look(p_look: Dictionary, number: int) -> void:
 		return
 	decal = Node3D.new()
 	decal.name = "Decal"
-	decal.position = HOOD_POS
-	decal.rotation_degrees = Vector3(HOOD_TILT_DEG, 0, 0)
+	decal.position = Prefs.GARAGE.CARS.hoods[car_index]
+	decal.rotation_degrees = Vector3(Prefs.GARAGE.CARS.hood_tilts[car_index], 0, 0)
 	_body.add_child(decal)
 	if kind == 3:
 		var l := Label3D.new()
@@ -181,7 +183,6 @@ func _animate_wheels(delta: float) -> void:
 	for p in _front_pivots:
 		p.rotation.y = -steer
 
-const MODEL := preload("res://assets/models/scrap_kart.glb")
 const PAINT_DETAIL := "res://assets/textures/rusty_metal_02/rusty_metal_02_1k_"
 const PLATE_DEBRIS_LIFE := 2.5  ## s
 const WHEEL_NAMES := ["WheelFL", "WheelFR", "WheelRL", "WheelRR"]
@@ -195,52 +196,7 @@ const DRIFT_TIER_COLORS: Array[Color] = [Color(1.0, 0.75, 0.3), Color(0.2, 0.9, 
 var _headlight: SpotLight3D
 
 func _build_placeholder() -> void:
-	_body = MODEL.instantiate()
-	_body.name = "Body"
-	add_child(_body)
-	# Painted, slightly rusty panels: team/paint colour over the rusty-metal detail maps.
-	_body_mat = StandardMaterial3D.new()
-	_body_mat.albedo_color = BODY_COLOR
-	_body_mat.albedo_texture = load(PAINT_DETAIL + "albedo.jpg")
-	_body_mat.normal_enabled = true
-	_body_mat.normal_texture = load(PAINT_DETAIL + "normal.jpg")
-	_body_mat.roughness_texture = load(PAINT_DETAIL + "roughness.jpg")
-	_body_mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
-	_body_mat.metallic = 0.45
-	_body_mat.uv1_triplanar = true
-	_body_mat.uv1_scale = Vector3.ONE * 1.5
-	for mi: MeshInstance3D in _body.find_children("*", "MeshInstance3D", true, false):
-		for i in mi.mesh.get_surface_count():
-			var n: String = mi.mesh.surface_get_name(i)
-			if n == "paint" or n == "plate":
-				mi.set_surface_override_material(i, _body_mat)
-			elif n == "taillight":
-				mi.set_surface_override_material(i, _taillight_material())
-		if mi.name.begins_with("HullPlate"):
-			_plates.append(mi)
-	# Wheels: pivot (steer) -> spinner (roll) -> mesh.
-	for wn: String in WHEEL_NAMES:
-		var w := _body.find_child(wn, true, false) as Node3D
-		if w == null:
-			continue
-		var pivot := Node3D.new()
-		pivot.position = w.position
-		_body.add_child(pivot)
-		var spinner := Node3D.new()
-		pivot.add_child(spinner)
-		w.reparent(spinner, false)
-		w.position = Vector3.ZERO
-		_wheels.append(spinner)
-		if wn.contains("F"):
-			_front_pivots.append(pivot)
-	_headlight = SpotLight3D.new()
-	_headlight.name = "Headlight"
-	_headlight.position = Vector3(0, 0.66, -0.9)
-	_headlight.spot_range = 24.0
-	_headlight.spot_angle = 34.0
-	_headlight.light_energy = 3.5
-	_headlight.light_color = Color(1.0, 0.93, 0.8)
-	_body.add_child(_headlight)
+	_load_body(0)
 	blob = Decal.new()  # soft contact shadow for presets without moon shadows
 	blob.name = "BlobShadow"
 	blob.size = Vector3(1.6, 0.5, 2.4)  # thin box at ground level: stays off the chassis
@@ -277,6 +233,91 @@ func _build_placeholder() -> void:
 	GraphicsSettings.changed.connect(_on_graphics)
 	_on_graphics(GraphicsSettings.current)
 
+## (Re)build the visible body for roster car `car` (0 = scrap kart). Looks only: the physics ball
+## and hitbox never change. Keeps paint colour, ghost look and plate state behaviour.
+var car_index: int = -1
+func _load_body(car: int) -> void:
+	var roster := Prefs.GARAGE.CARS
+	car = posmod(car, roster.count())
+	if car == car_index and _body != null:
+		return
+	var color := _body_mat.albedo_color if _body_mat != null else BODY_COLOR
+	if _body != null:
+		remove_child(_body)
+		_body.queue_free()
+	_wheels.clear()
+	_front_pivots.clear()
+	_plates.clear()
+	decal = null
+	car_index = car
+	_body = (load(roster.models[car]) as PackedScene).instantiate()
+	_body.name = "Body"
+	add_child(_body)
+	_body_mat = _kart_paint() if roster.ids[car] == "scrap_kart" else _car_paint()
+	_body_mat.albedo_color = color
+	for mi: MeshInstance3D in _body.find_children("*", "MeshInstance3D", true, false):
+		for i in mi.mesh.get_surface_count():
+			var n: String = mi.mesh.surface_get_name(i)
+			if n == "paint" or n == "plate":
+				mi.set_surface_override_material(i, _body_mat)
+			elif n == "taillight":
+				mi.set_surface_override_material(i, _taillight_material())
+		if mi.name.begins_with("HullPlate"):
+			_plates.append(mi)
+	# Wheels: pivot (steer) -> spinner (roll) -> mesh.
+	for wn: String in WHEEL_NAMES:
+		var w := _body.find_child(wn, true, false) as Node3D
+		if w == null:
+			continue
+		var pivot := Node3D.new()
+		pivot.position = w.position
+		_body.add_child(pivot)
+		var spinner := Node3D.new()
+		pivot.add_child(spinner)
+		w.reparent(spinner, false)
+		w.position = Vector3.ZERO
+		_wheels.append(spinner)
+		if wn.contains("F"):
+			_front_pivots.append(pivot)
+	_headlight = SpotLight3D.new()
+	_headlight.name = "Headlight"
+	_headlight.position = roster.headlights[car]
+	_headlight.spot_range = 24.0
+	_headlight.spot_angle = 34.0
+	_headlight.light_energy = 3.5
+	_headlight.light_color = Color(1.0, 0.93, 0.8)
+	_body.add_child(_headlight)
+	if _ghost:
+		set_ghost_look(true)
+	_on_graphics(GraphicsSettings.current)
+
+func _blackout() -> bool:
+	var arena := _kart.get_parent() as GreyboxArena if _kart != null else null
+	return arena != null and not arena.floodlights_on()
+
+## Scrap kart: painted, slightly rusty panels (team/paint colour over the rusty-metal maps).
+func _kart_paint() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load(PAINT_DETAIL + "albedo.jpg")
+	m.normal_enabled = true
+	m.normal_texture = load(PAINT_DETAIL + "normal.jpg")
+	m.roughness_texture = load(PAINT_DETAIL + "roughness.jpg")
+	m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+	m.metallic = 0.45
+	m.uv1_triplanar = true
+	m.uv1_scale = Vector3.ONE * 1.5
+	return m
+
+## Road cars: glossy clear-coated paint that catches the floodlights and wet reflections.
+func _car_paint() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.metallic = 0.55
+	m.roughness = 0.28
+	m.clearcoat_enabled = true
+	m.clearcoat = 0.8
+	m.clearcoat_roughness = 0.15
+	return m
+
 func _particles(amount: int, life: float, color: Color, size: float) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
 	p.amount = amount
@@ -297,7 +338,7 @@ func _particles(amount: int, life: float, color: Color, size: float) -> CPUParti
 	m.material = mat
 	p.mesh = m
 	p.color = color
-	_body.add_child(p)
+	add_child(p)  # on the visual root, so swapping the car body keeps the effects
 	return p
 
 ## Drift sparks by charge tier, boost flame, exhaust (local presentation).
@@ -317,7 +358,7 @@ func _on_graphics(p: GraphicsPreset) -> void:
 			sp.amount = maxi(4, int(16 * p.particle_scale))
 	if p != null and _headlight != null:
 		_headlight.shadow_enabled = p.headlight_shadows and is_local
-		_headlight.visible = (is_local or p.rival_headlights) and not _ghost
+		_headlight.visible = (is_local or p.rival_headlights or _blackout()) and not _ghost
 	if p != null and blob != null:
 		blob.visible = p.blob_shadows
 

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="CarRoster" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/prefs/car_roster.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+ids = Array[String](["scrap_kart", "nordvind", "monarque", "fulmine", "apex_f", "vento_arte", "albion", "lets_go"])
+names = Array[String](["Scrap Kart", "Nordvind", "Monarque", "Fulmine", "Apex F", "Vento Arte", "Albion", "Let's Go Convertible"])
+taglines = Array[String](["The original welded junk racer", "Swedish-style hypercar with a roof wing", "Two-tone luxury hypercar", "Italian wedge supercar", "Open-wheel formula racer", "Sculpted Italian hypercar, quad exhausts", "British supercar with a glass canopy", "Meme car: shouts LET'S GO! on every smash and respawn"])
+models = Array[String](["res://assets/models/scrap_kart.glb", "res://assets/models/cars/nordvind.glb", "res://assets/models/cars/monarque.glb", "res://assets/models/cars/fulmine.glb", "res://assets/models/cars/apex_f.glb", "res://assets/models/cars/vento_arte.glb", "res://assets/models/cars/albion.glb", "res://assets/models/cars/lets_go.glb"])
+headlights = Array[Vector3]([Vector3(0, 0.66, -0.9), Vector3(0, 0.42, -1.15), Vector3(0, 0.42, -1.15), Vector3(0, 0.38, -1.18), Vector3(0, 0.3, -1.25), Vector3(0, 0.42, -1.15), Vector3(0, 0.4, -1.15), Vector3(0, 0.48, -1.15)])
+hoods = Array[Vector3]([Vector3(0, 0.535, -0.82), Vector3(0, 0.5, -0.8), Vector3(0, 0.52, -0.82), Vector3(0, 0.46, -0.75), Vector3(0, 0.36, -0.75), Vector3(0, 0.5, -0.85), Vector3(0, 0.48, -0.8), Vector3(0, 0.63, -0.8)])
+hood_tilts = Array[float]([-25.0, -8.0, -8.0, -17.0, -10.0, -8.0, -8.0, 0.0])
+lets_go = Array[bool]([false, false, false, false, false, false, false, true])

@@ -12,9 +12,10 @@ class MeshBuilder:
 	var mats: Dictionary = {}  ## key -> Material
 
 	func material(key: String, m: Material) -> void:
+		m.resource_name = key  # glTF keeps material names: the game finds "paint"/"plate"/"taillight" by them
 		mats[key] = m
 
-	func add(key: String, prim: PrimitiveMesh, xf: Transform3D) -> void:
+	func add(key: String, prim: Mesh, xf: Transform3D) -> void:
 		if not parts.has(key):
 			var st := SurfaceTool.new()
 			st.begin(Mesh.PRIMITIVE_TRIANGLES)

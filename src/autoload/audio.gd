@@ -67,6 +67,13 @@ func play_ui(sfx_name: String) -> void:
 	p.play()
 	last_sfx = sfx_name
 
+## Non-positional one-shot of a given stream (Garage previews).
+func play_ui_stream(stream: AudioStream) -> void:
+	var p := _pool2d[_next2d]
+	_next2d = (_next2d + 1) % _pool2d.size()
+	p.stream = stream
+	p.play()
+
 ## Match music: a pulsing bass/kick loop whose tempo and drive rise in the last 30 s.
 func set_round_time_left(seconds: float) -> void:
 	music_intensity = clampf(1.0 - (seconds - 0.0) / 30.0, 0.0, 1.0) if seconds <= 30.0 else 0.0
@@ -75,6 +82,63 @@ func set_round_time_left(seconds: float) -> void:
 		_music_gen = _music.get_stream_playback() as AudioStreamGeneratorPlayback
 
 var _ambience: AudioStreamPlayer
+
+## Meme car shout. The player can swap in their own file (Garage); it is copied here.
+const CUSTOM_LETS_GO := "user://custom_lets_go"
+const CUSTOM_EXTS: PackedStringArray = ["ogg", "mp3", "wav"]
+var custom_lets_go: AudioStream
+
+func lets_go_stream() -> AudioStream:
+	if custom_lets_go == null:
+		reload_custom_lets_go()
+	return custom_lets_go if custom_lets_go != null else SfxSynth.lets_go()
+
+func play_lets_go(at: Vector3) -> void:
+	var p := _pool3d[_next3d]
+	_next3d = (_next3d + 1) % _pool3d.size()
+	p.stream = lets_go_stream()
+	p.pitch_scale = 1.0
+	p.volume_db = LETS_GO_DB
+	p.global_position = at
+	p.play()
+	last_sfx = "lets_go"
+
+const LETS_GO_DB := 4.0
+
+## Copy a player-picked sound file in as the custom shout; "" clears it. Returns OK or an error.
+func set_custom_lets_go(source_path: String) -> Error:
+	for ext in CUSTOM_EXTS:
+		DirAccess.remove_absolute("%s.%s" % [CUSTOM_LETS_GO, ext])
+	custom_lets_go = null
+	if source_path.is_empty():
+		return OK
+	var ext := source_path.get_extension().to_lower()
+	if not CUSTOM_EXTS.has(ext):
+		return ERR_FILE_UNRECOGNIZED
+	var err := DirAccess.copy_absolute(source_path, "%s.%s" % [CUSTOM_LETS_GO, ext])
+	if err != OK:
+		return err
+	reload_custom_lets_go()
+	return OK if custom_lets_go != null else ERR_FILE_CORRUPT
+
+func reload_custom_lets_go() -> void:
+	custom_lets_go = null
+	for ext in CUSTOM_EXTS:
+		var path := "%s.%s" % [CUSTOM_LETS_GO, ext]
+		if not FileAccess.file_exists(path):
+			continue
+		match ext:
+			"ogg":
+				custom_lets_go = AudioStreamOggVorbis.load_from_file(path)
+			"mp3":
+				custom_lets_go = AudioStreamMP3.load_from_file(path)
+			"wav":
+				custom_lets_go = AudioStreamWAV.load_from_file(path)
+		if custom_lets_go != null:
+			return
+
+func has_custom_lets_go() -> bool:
+	return lets_go_stream() != SfxSynth.lets_go()
 
 ## Rain + harbor loop on the Ambience bus (started by the dressed yard).
 func play_ambience() -> void:

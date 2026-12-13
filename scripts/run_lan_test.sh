@@ -31,7 +31,7 @@ run_one() {
   case "$scen" in
     basic)
       launch host "$dir" --lan-role=host --expect=3 --duration=12; pids+=($LAST_PID); sleep 1
-      launch clientA "$dir" --lan-role=client --script=gas --duration=10 --paint=5; pids+=($LAST_PID)
+      launch clientA "$dir" --lan-role=client --script=gas --duration=10 --paint=5 --car=7; pids+=($LAST_PID)
       launch clientB "$dir" --lan-role=client --script=idle --duration=10; pids+=($LAST_PID) ;;
     dedicated)
       # Real dedicated hosts wait 15 s in the lobby; 3 s here lets the joiners finish loading first.

@@ -7,6 +7,9 @@ const TURN_SPEED := 0.6  ## rad/s
 const PREVIEW_SIZE := Vector2i(560, 360)
 
 var preview: KartVisual
+var tagline: Label
+var sound_row: HBoxContainer
+var sound_status: Label
 var name_field: LineEdit
 var _pivot: Node3D
 
@@ -29,6 +32,15 @@ func build() -> void:
 	name_field.custom_minimum_size = Vector2(320, 56)
 	name_field.text_changed.connect(func(t: String) -> void: Prefs.set_value("profile", "name", t.strip_edges()))
 	UiKit.row(controls, "Driver name", name_field, "NameRow")
+	var cars := Prefs.GARAGE.CARS
+	var car := UiKit.options(cars.names, int(Prefs.get_value("profile", "car")), func(i: int) -> void:
+		_pick("car", i)
+		tagline.text = cars.taglines[i]
+		_refresh_sound_row())
+	car.name = "Car"
+	UiKit.row(controls, "Car", car)
+	tagline = UiKit.label(controls, cars.taglines[posmod(int(Prefs.get_value("profile", "car")), cars.count())], "Tagline", "DimLabel")
+	tagline.custom_minimum_size.x = 0
 	var paint := UiKit.options(g.paint_names, int(Prefs.get_value("profile", "paint")), func(i: int) -> void: _pick("paint", i))
 	paint.name = "Paint"
 	for i in g.paints.size():
@@ -44,11 +56,53 @@ func build() -> void:
 	UiKit.row(controls, "Horn (plays when you smash someone)", horn)
 	var test := UiKit.button(controls, "Test horn", test_horn, "TestHorn")
 	test.custom_minimum_size.x = 240
+	# Meme car: hear the shout, or use your own sound file instead.
+	sound_row = UiKit.hbox(controls)
+	sound_row.name = "LetsGoRow"
+	UiKit.button(sound_row, "Hear LET'S GO!", func() -> void: Audio.play_ui_stream(Audio.lets_go_stream()), "HearLetsGo").custom_minimum_size.x = 240
+	UiKit.button(sound_row, "Use my own sound…", pick_custom_sound, "CustomSound").custom_minimum_size.x = 260
+	UiKit.button(sound_row, "Built-in", func() -> void:
+		Audio.set_custom_lets_go("")
+		sound_status.text = "Using the built-in shout", "ResetSound").custom_minimum_size.x = 160
+	sound_status = UiKit.label(controls, "Using your own sound" if Audio.has_custom_lets_go() else "Using the built-in shout",
+		"SoundStatus", "DimLabel")
+	sound_status.custom_minimum_size.x = 0
+	_refresh_sound_row()
 	_refresh_preview()
 
 func _pick(key: String, i: int) -> void:
 	Prefs.set_value("profile", key, i)
 	_refresh_preview()
+
+func _refresh_sound_row() -> void:
+	var roster := Prefs.GARAGE.CARS
+	var on := roster.lets_go[posmod(int(Prefs.get_value("profile", "car")), roster.count())]
+	if sound_row != null:
+		sound_row.visible = on
+		sound_status.visible = on
+		if is_inside_tree():
+			UiKit.auto_focus(self)
+
+## Native file picker (Android: the system's document picker) for an .ogg / .mp3 / .wav.
+func pick_custom_sound() -> void:
+	var fd := FileDialog.new()
+	fd.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	fd.access = FileDialog.ACCESS_FILESYSTEM
+	fd.use_native_dialog = true
+	fd.filters = PackedStringArray(["*.ogg, *.mp3, *.wav ; Sound files"])
+	fd.file_selected.connect(func(path: String) -> void:
+		use_custom_sound(path)
+		fd.queue_free())
+	fd.canceled.connect(fd.queue_free)
+	add_child(fd)
+	fd.popup_centered_ratio(0.8)
+
+func use_custom_sound(path: String) -> void:
+	var err := Audio.set_custom_lets_go(path)
+	sound_status.text = "Using your own sound: %s" % path.get_file() if err == OK else \
+		"Couldn't use that file (%s). Pick an .ogg, .mp3 or .wav." % error_string(err)
+	if err == OK:
+		Audio.play_ui_stream(Audio.lets_go_stream())
 
 func test_horn() -> void:
 	Audio.play_ui(Prefs.GARAGE.horn(int(Prefs.get_value("profile", "horn"))))

@@ -26,6 +26,7 @@ sections = {
 "UI": 0.8
 },
 "profile": {
+"car": 0,
 "decal": 0,
 "howto_seen": 0,
 "horn": 0,

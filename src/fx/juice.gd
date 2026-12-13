@@ -28,6 +28,9 @@ func setup(p_session: MatchSession, p_camera: KartCamera) -> void:
 	session.add_child(pool)
 	session.combat.hit_landed.connect(_on_hit)
 	session.combat.kart_smashed.connect(_on_smash)
+	session.combat.kart_respawned.connect(func(kart_id: int) -> void:
+		if is_lets_go_car(kart_id) and session.karts.has(kart_id):
+			Audio.play_lets_go((session.karts[kart_id] as Kart).get_kart_position()))
 	session.combat.chip_landed.connect(func(victim: int, _attacker: int) -> void:
 		if session.karts.has(victim):
 			var p := (session.karts[victim] as Kart).get_kart_position() + Vector3.UP * 0.6
@@ -41,6 +44,12 @@ func setup(p_session: MatchSession, p_camera: KartCamera) -> void:
 	session.shifts.announced.connect(func(_k: String, _s: float) -> void: Audio.play_ui("horn"))
 	session.mode.round_clock.connect(func(t: float) -> void: Audio.set_round_time_left(t))
 	session.mode.round_ended.connect(func(_s: Array, _a: Dictionary) -> void: Audio.stop_music())
+
+## Meme car (data/cars.tres lets_go): shouts on every smash and respawn.
+func is_lets_go_car(kart_id: int) -> bool:
+	var look: Dictionary = session.looks.get(kart_id, {})
+	var roster := Prefs.GARAGE.CARS
+	return roster.lets_go[posmod(int(look.get("car", 0)), roster.count())]
 
 func _read_prefs() -> void:
 	shake_scale = Prefs.shake_scale()
@@ -149,9 +158,13 @@ func _on_smash(victim: int, attacker: int) -> void:
 		pool.burst(at, Color(1.0, 0.45, 0.1))
 		pool.burst(at, Color(0.6, 0.6, 0.6))
 	Audio.duck(def.duck_db, def.duck_ms)
-	if attacker >= 0 and session.karts.has(attacker):  # the smasher's garage horn
+	if attacker >= 0 and session.karts.has(attacker):  # the smasher's garage horn (or the meme shout)
 		var look: Dictionary = session.looks.get(attacker, {})
-		Audio.play_at(Prefs.GARAGE.horn(int(look.get("horn", 0))), (session.karts[attacker] as Kart).get_kart_position())
+		var at := (session.karts[attacker] as Kart).get_kart_position()
+		if is_lets_go_car(attacker):
+			Audio.play_lets_go(at)
+		else:
+			Audio.play_at(Prefs.GARAGE.horn(int(look.get("horn", 0))), at)
 	if _involves_me(victim, attacker):
 		_kick(def.haptic_smash_ms)
 

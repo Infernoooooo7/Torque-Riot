@@ -69,6 +69,48 @@ static func _make(sfx_name: String) -> AudioStreamWAV:
 				return sin(TAU * f * t) * exp(-t * 12.0) * 0.4)
 	return _render(0.05, func(_t: float, _rng: RandomNumberGenerator) -> float: return 0.0)
 
+## Original "Let's go!" shout for the meme car: a pitched glottal buzz pushed through vowel
+## formant filters ("leh" → "ts" hiss → "go-oh"), rising then falling like a hype shout.
+## Made here, no sample of anyone; players can swap in their own file (Audio.custom_lets_go).
+static func lets_go() -> AudioStreamWAV:
+	if _cache.has("lets_go"):
+		return _cache["lets_go"]
+	# Segments: [start, end, F1, F2, voiced, noise]
+	var segs := [[0.0, 0.06, 400.0, 1200.0, 1.0, 0.0], [0.06, 0.2, 560.0, 1800.0, 1.0, 0.0],
+		[0.2, 0.3, 0.0, 0.0, 0.0, 1.0], [0.3, 0.34, 300.0, 900.0, 0.6, 0.3], [0.34, 0.85, 560.0, 900.0, 1.0, 0.0]]
+	var state := {"ph": 0.0, "b1": [0.0, 0.0], "b2": [0.0, 0.0], "hp": 0.0}
+	var w := _render(0.9, func(t: float, rng: RandomNumberGenerator) -> float:
+		var seg: Array = segs[segs.size() - 1]
+		for s2: Array in segs:
+			if t >= float(s2[0]) and t < float(s2[1]):
+				seg = s2
+		var f0 := 210.0 + 60.0 * sin(PI * clampf(t / 0.5, 0.0, 1.0)) - 50.0 * clampf((t - 0.5) / 0.4, 0.0, 1.0)
+		state["ph"] = fmod(float(state["ph"]) + f0 / RATE, 1.0)
+		var buzz := (float(state["ph"]) * 2.0 - 1.0) * float(seg[4])
+		var f1 := float(seg[2])
+		var f2 := float(seg[3])
+		if t > 0.5:  # "go-oh" closes towards "oo"
+			f1 = lerpf(f1, 330.0, clampf((t - 0.5) / 0.3, 0.0, 1.0))
+		var v := 0.0
+		if f1 > 0.0:
+			v += _reson(state["b1"], buzz, f1, 90.0) + 0.6 * _reson(state["b2"], buzz, f2, 120.0)
+		var hiss := rng.randf_range(-1, 1)
+		state["hp"] = hiss - float(state["hp"]) * 0.2
+		v += float(seg[5]) * float(state["hp"]) * 0.35
+		var env := minf(1.0, t / 0.02) * minf(1.0, (0.9 - t) / 0.12)
+		return clampf(v * 0.9 * env, -1.0, 1.0))
+	_cache["lets_go"] = w
+	return w
+
+## Two-pole resonator (formant), state = [y1, y2].
+static func _reson(st: Array, x: float, freq: float, bw: float) -> float:
+	var r := exp(-PI * bw / RATE)
+	var c := 2.0 * r * cos(TAU * freq / RATE)
+	var y := (1.0 - r) * x + c * float(st[0]) - r * r * float(st[1])
+	st[1] = st[0]
+	st[0] = y
+	return y * 6.0
+
 ## Rain hiss + slow harbor swell, seamless loop (Ambience bus).
 static func ambience() -> AudioStreamWAV:
 	if _cache.has("ambience"):
