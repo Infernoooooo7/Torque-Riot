@@ -29,3 +29,4 @@ One line per notable decision: date — decision — reason.
 - 2026-12-12 — Grip turns velocity toward the heading keeping its magnitude (arcade); speed caps apply to total horizontal speed — subtracting lateral velocity made drifts bleed 22→8 m/s.
 - 2026-12-12 — Boosts start from at least max_speed + tier impulse — drift release must always push past top speed.
 - 2026-12-12 — M1 review fixes: physics interpolation on (120 Hz phones render between 60 Hz ticks); ground-stick paused for 0.3 s after knockback; drift retuned (grip 4.0/s, turn 35–100°/s) so slip stays < 35°; boosts don't flip a reversing kart; touch stick 15% deadzone; safe area re-polled every 0.5 s and mapped via window (not screen) size; handling constants moved into kart_tuning.tres.
+- 2026-12-13 — Hotspot-first LAN (owner: 'like local Among Us'): discovery socket enables broadcast (Android multicast lock), beacons to every private /24, lobby lists private IPs hotspot-range first; no internet needed.

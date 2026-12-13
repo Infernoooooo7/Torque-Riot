@@ -297,6 +297,14 @@ frame_ms_p99, draw_calls_avg, device, preset} and shows results on screen.
   versions are ignored. Join by IP always visible. **[Android]** Some phones filter
   broadcast traffic; the Join screen shows the host's IP prominently so the other player
   can type it.
+- **Primary play setup (owner): phone hotspot, like local party games.** One phone turns on its
+  Wi-Fi hotspot, the others join that hotspot, and everyone plays on that local network; the host is
+  usually the hotspot phone itself. Requirements: the host binds ENet on all interfaces; beacons go to
+  255.255.255.255 and the /24 broadcast of every private LAN address (hotspot subnets such as
+  192.168.x.0/24); clients enable broadcast on their discovery socket, which on Android takes the
+  Wi-Fi multicast lock (CHANGE_WIFI_MULTICAST_STATE) so beacons aren't filtered; the lobby shows the
+  host's private LAN IPs (hotspot range first, mobile-data/carrier addresses hidden) for Join by IP.
+  No internet connection is needed.
 - Handle: disconnect mid-match (kart removed or bot takes over), host quitting (clients
   return to menu with a message saying what happened), late join into lobby, max 8.
 - `docs/LAN_TROUBLESHOOTING.md`: phone hotspot as the recommended setup, Wi-Fi client

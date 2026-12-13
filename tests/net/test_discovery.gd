@@ -56,3 +56,15 @@ func test_host_expires_after_3s() -> void:
 	assert_false(Discovery.hosts.is_empty(), "still listed 2 s after the last beacon")
 	await _wait_real(2.5, func() -> bool: return Discovery.hosts.is_empty())
 	assert_true(Discovery.hosts.is_empty(), "gone after 3 s silence")
+
+func test_lan_ip_filter_prefers_hotspot_ranges() -> void:
+	# Typical hotspot host: Wi-Fi AP 192.168.x.1, mobile data on CGNAT/private ranges, IPv6, loopback.
+	var got: PackedStringArray = Discovery.filter_lan_ipv4(PackedStringArray(["127.0.0.1", "100.72.13.9", "fe80::1",
+		"10.143.22.7", "192.168.43.1", "169.254.3.3", "172.20.10.1", "8.8.8.8"]))
+	assert_eq(got, PackedStringArray(["192.168.43.1", "172.20.10.1", "10.143.22.7"]))
+
+func test_broadcast_targets_cover_private_subnets() -> void:
+	var t: PackedStringArray = Discovery.broadcast_targets_for(PackedStringArray(["192.168.43.1", "10.0.5.20"]))
+	assert_true(t.has("255.255.255.255"))
+	assert_true(t.has("192.168.43.255"), "hotspot subnet broadcast")
+	assert_true(t.has("10.0.5.255"))

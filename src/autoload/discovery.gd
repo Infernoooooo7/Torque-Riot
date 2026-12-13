@@ -51,22 +51,47 @@ func beacon_payload() -> Dictionary:
 		"max_players": NetConstants.MAX_KARTS, "mode": mode}
 
 static func broadcast_targets() -> PackedStringArray:
+	return broadcast_targets_for(local_ipv4())
+
+## Global broadcast, loopback, and the /24 broadcast of every LAN address (Godot exposes no
+## netmask; phone hotspots and home routers are /24 in practice).
+static func broadcast_targets_for(lan_ips: PackedStringArray) -> PackedStringArray:
 	var out: PackedStringArray = ["255.255.255.255", "127.0.0.1"]
-	for iface: Dictionary in IP.get_local_interfaces():
-		for addr: String in iface.get("addresses", []):
-			if addr.contains(".") and not addr.begins_with("127.") and not addr.begins_with("169.254."):
-				var parts := addr.split(".")
-				var bcast := "%s.%s.%s.255" % [parts[0], parts[1], parts[2]]  # /24 assumption: Godot has no netmask API
-				if not out.has(bcast):
-					out.append(bcast)
+	for addr in lan_ips:
+		var parts := addr.split(".")
+		var bcast := "%s.%s.%s.255" % [parts[0], parts[1], parts[2]]
+		if not out.has(bcast):
+			out.append(bcast)
 	return out
 
-## LAN IPv4 addresses of this device (shown on the host screen for "Join by IP").
+## This device's LAN IPv4 addresses, best first (shown on the host screen for "Join by IP").
 static func local_ipv4() -> PackedStringArray:
+	return filter_lan_ipv4(IP.get_local_addresses())
+
+## Keep private LAN IPv4 only (drops loopback, link-local, IPv6, public and carrier-NAT 100.64/10
+## mobile-data addresses) and order hotspot/home ranges first: 192.168, then 172.16–31, then 10.
+static func filter_lan_ipv4(addresses: PackedStringArray) -> PackedStringArray:
+	var ranked: Array = []
+	for addr in addresses:
+		if not addr.is_valid_ip_address() or addr.contains(":"):
+			continue
+		var p := addr.split(".")
+		var a := p[0].to_int()
+		var b := p[1].to_int()
+		var rank := -1
+		if a == 192 and b == 168:
+			rank = 0
+		elif a == 172 and b >= 16 and b <= 31:
+			rank = 1
+		elif a == 10:
+			rank = 2
+		if rank >= 0:
+			ranked.append([rank, addr])
+	ranked.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
 	var out: PackedStringArray = []
-	for addr in IP.get_local_addresses():
-		if addr.contains(".") and not addr.begins_with("127.") and not addr.begins_with("169.254."):
-			out.append(addr)
+	for r: Array in ranked:
+		if not out.has(r[1]):
+			out.append(r[1])
 	return out
 
 func _send_beacon() -> void:
@@ -80,6 +105,9 @@ func _send_beacon() -> void:
 func start_listening() -> Error:
 	stop_listening()
 	_listener = PacketPeerUDP.new()
+	# On Android this also takes the Wi-Fi multicast lock (needs CHANGE_WIFI_MULTICAST_STATE);
+	# without it many phones drop incoming broadcast beacons, e.g. on the host's hotspot.
+	_listener.set_broadcast_enabled(true)
 	var err := _listener.bind(NetConstants.DISCOVERY_PORT)
 	if err != OK:
 		_listener = null

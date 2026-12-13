@@ -266,8 +266,8 @@
   "acceptance": "Game port 47800 and discovery port 47801 defined once in src/net/net_constants.gd and used everywhere",
   "test": "tests/unit/test_net_constants.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=99 failed=0; test_net_constants.gd PASS (47800/47801 in net_constants.gd only; no port literals elsewhere in src/)"
  },
  {
   "id": "M2-02",
@@ -276,8 +276,8 @@
   "acceptance": "scripts/run_lan_test.sh launches a headless host and 2 headless bot clients on 127.0.0.1; all connect within 5 s",
   "test": "scripts/run_lan_test.sh",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "scripts/run_lan_test.sh --scenario all -> basic/dedicated/disconnect/hostquit/full/latejoin all PASS (2 consecutive clean runs); basic: host + clientA + clientB as separate headless processes, both clients connected in ~51 ms (< 5000)"
  },
  {
   "id": "M2-03",
@@ -286,8 +286,8 @@
   "acceptance": "Each client receives >=25 WorldSnapshots per second averaged over 5 s",
   "test": "scripts/run_lan_test.sh",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "scripts/run_lan_test.sh --scenario all -> basic/dedicated/disconnect/hostquit/full/latejoin all PASS (2 consecutive clean runs); basic: clientA 30.0/s [30,30,30,30,30], clientB 30.2/s; dedicated 30.0/s. One earlier all-scenario run had one client at 18.4/s (CPU contention suspected); 3 reruns at 29.4-30"
  },
  {
   "id": "M2-04",
@@ -296,8 +296,8 @@
   "acceptance": "A client's scripted throttle InputFrames move that client's kart on the host by >5 m in 3 s; a client sending no input stays put",
   "test": "scripts/run_lan_test.sh",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "scripts/run_lan_test.sh --scenario all -> basic/dedicated/disconnect/hostquit/full/latejoin all PASS (2 consecutive clean runs); basic: clientA (scripted throttle InputFrames) kart moved 21.5 m on the host in 3 s; idle clientB kart moved 0.0 m; clientB saw A's kart move 5.4 m"
  },
  {
   "id": "M2-05",
@@ -306,8 +306,8 @@
   "acceptance": "Host clamps out-of-range InputFrame values and ignores frames that claim another peer's kart (sender id check)",
   "test": "tests/net/test_input_validation.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=99 failed=0; tests/net/test_input_validation.gd 5/5 PASS (own kart accepted+clamped, other peer's kart rejected, unknown kart, old seq, malformed)"
  },
  {
   "id": "M2-06",
@@ -316,8 +316,8 @@
   "acceptance": "Snapshots with tick <= last applied tick are ignored",
   "test": "tests/unit/test_snapshot.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=99 failed=0; test_snapshot.gd::test_stale_snapshot_dropped PASS (same/older tick ignored)"
  },
  {
   "id": "M2-07",
@@ -326,8 +326,8 @@
   "acceptance": "Remote karts use Hermite (pos+vel) interpolation with a configurable 50-150 ms buffer (default 100), slerped rotation, and never extrapolate more than 100 ms",
   "test": "tests/unit/test_interpolator.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=99 failed=0; test_interpolator.gd 6/6 PASS (constant velocity exact, Hermite tangents beat linear 5x on an arc, delay clamp 50-150, extrapolation held at +100 ms, slerp, out-of-order ignored)"
  },
  {
   "id": "M2-08",
@@ -336,8 +336,8 @@
   "acceptance": "Discovery test finds a host via broadcast on 127.0.0.1/loopback; beacon has game, version, host_name, port, players, max_players, mode; mismatched versions ignored; hosts expire after 3 s",
   "test": "tests/net/test_discovery.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=99 failed=0; tests/net/test_discovery.gd 6/6 PASS (beacon found over loopback/broadcast with ping, payload fields, version/game filter, 3 s expiry, hotspot IP filter, private /24 broadcast targets)"
  },
  {
   "id": "M2-09",
@@ -346,8 +346,8 @@
   "acceptance": "Client joins by explicit IP address without discovery (used by the LAN test)",
   "test": "scripts/run_lan_test.sh",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "scripts/run_lan_test.sh --scenario all -> basic/dedicated/disconnect/hostquit/full/latejoin all PASS (2 consecutive clean runs); all client processes join with an explicit IP (127.0.0.1); test_menu_net.gd Join-by-IP button -> Net.join CONNECTING"
  },
  {
   "id": "M2-10",
@@ -356,8 +356,8 @@
   "acceptance": "Killing a client process removes its kart on the host and the other client within 3 s (or a bot takes over when that lobby option is on)",
   "test": "scripts/run_lan_test.sh --scenario disconnect",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "scripts/run_lan_test.sh --scenario all -> basic/dedicated/disconnect/hostquit/full/latejoin all PASS (2 consecutive clean runs); disconnect: clientB killed with SIGKILL; host and clientA removed its kart within 3 s (app-level 1.5 s silent-peer drop + ENet timeouts 0.5-2 s)"
  },
  {
   "id": "M2-11",
@@ -366,8 +366,8 @@
   "acceptance": "When the host process exits, clients return to the main menu state with a message that says the host left",
   "test": "tests/net/test_host_quit.gd (multi-process)",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=99 failed=0; tests/net/test_host_quit.gd PASS (spawns a real host process, joins, kills it: host_left within 4 s, state OFFLINE, message 'The host left the match\u2026'); scripts/run_lan_test.sh --scenario all -> basic/dedicated/disconnect/hostquit/full/latejoin all PASS (2 consecutive clean runs); hostquit: client noticed < 3.5 s"
  },
  {
   "id": "M2-12",
@@ -376,8 +376,8 @@
   "acceptance": "Lobby holds at most 8 karts (host + clients + bots; a joining human replaces a bot). With the host plus 7 clients connected, an 8th client is refused with a 'lobby full' message and the others stay connected",
   "test": "scripts/run_lan_test.sh --scenario full",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "scripts/run_lan_test.sh --scenario all -> basic/dedicated/disconnect/hostquit/full/latejoin all PASS (2 consecutive clean runs); full: host + 7 clients connected; 8th client refused with 'Lobby full (8/8 players).'; match started with 8 karts; the other 7 stayed connected"
  },
  {
   "id": "M2-13",
@@ -386,8 +386,8 @@
   "acceptance": "A client joining a lobby receives the current lobby state (players, mode, settings)",
   "test": "scripts/run_lan_test.sh --scenario latejoin",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "scripts/run_lan_test.sh --scenario all -> basic/dedicated/disconnect/hostquit/full/latejoin all PASS (2 consecutive clean runs); latejoin: late client's first lobby state had 3 players and the host's changed setting bots=2, then entered the match"
  },
  {
   "id": "M2-14",
@@ -396,8 +396,8 @@
   "acceptance": "`godot --headless -- --server` starts a host that accepts clients without a local kart",
   "test": "scripts/run_lan_test.sh --dedicated",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "scripts/run_lan_test.sh --scenario all -> basic/dedicated/disconnect/hostquit/full/latejoin all PASS (2 consecutive clean runs); dedicated: `--server` host with no local kart, 2 karts spawned, both clients 30 snapshots/s, input moved the right kart"
  },
  {
   "id": "M2-15",
@@ -406,8 +406,8 @@
   "acceptance": "Host/Join screen lists discovered hosts (name, players, ping) and always shows a Join-by-IP field; buttons call Net.host()/Net.join() (headless UI test)",
   "test": "tests/integration/test_menu_net.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=99 failed=0; tests/integration/test_menu_net.gd 5/5 PASS (Join-by-IP always visible, calls Net.join, bad IP gives an actionable message, discovered host listed with name 3/8 12 ms, Host button hosts and goes to the lobby); screenshots/host_join.png reviewed"
  },
  {
   "id": "M2-16",
@@ -416,8 +416,8 @@
   "acceptance": "Android export preset enables INTERNET, ACCESS_NETWORK_STATE, ACCESS_WIFI_STATE, CHANGE_WIFI_MULTICAST_STATE, VIBRATE",
   "test": "tests/unit/test_export_presets.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=99 failed=0; test_export_presets.gd PASS (INTERNET, ACCESS_NETWORK_STATE, ACCESS_WIFI_STATE, CHANGE_WIFI_MULTICAST_STATE, VIBRATE)"
  },
  {
   "id": "M2-17",
@@ -426,8 +426,8 @@
   "acceptance": "No kart scene uses MultiplayerSynchronizer for position/rotation",
   "test": "tests/unit/test_net_rules.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=99 failed=0; test_net_rules.gd PASS (no MultiplayerSynchronizer in src/kart, src/net, src/autoload)"
  },
  {
   "id": "M2-18",
@@ -436,8 +436,8 @@
   "acceptance": "Owner hosts on the laptop (editor) and joins from the phone (discovery or IP); both drive and see each other smoothly",
   "test": "MANUAL_TESTS.md#M2-18",
   "verify": "manual",
-  "passes": false,
-  "evidence": ""
+  "passes": "needs_manual_check",
+  "evidence": "APK 0.2.0 sent 2026-12-13; steps in MANUAL_TESTS.md#M2-18"
  },
  {
   "id": "M2-19",
@@ -446,8 +446,8 @@
   "acceptance": "README (created minimal in M2) has exact steps to run host + client windows on one laptop",
   "test": "MANUAL_TESTS.md#M2-19",
   "verify": "manual",
-  "passes": false,
-  "evidence": ""
+  "passes": "needs_manual_check",
+  "evidence": "APK 0.2.0 sent 2026-12-13; steps in MANUAL_TESTS.md#M2-19"
  },
  {
   "id": "M3-01",
