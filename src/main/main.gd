@@ -3,10 +3,14 @@ extends Node
 ## otherwise the main menu.
 
 const MENU_SCENE := "res://src/ui/main_menu.tscn"
+const BENCHMARK_SCENE := "res://src/main/benchmark.tscn"
 
 func _ready() -> void:
 	var opts := LanTestAgent.parse_args(OS.get_cmdline_user_args())
 	if opts.has("lan-role") or opts.has("server"):
 		add_child(LanTestAgent.new())
+		return
+	if opts.has("benchmark"):
+		get_tree().change_scene_to_file.call_deferred(BENCHMARK_SCENE)
 		return
 	get_tree().change_scene_to_file.call_deferred(MENU_SCENE)

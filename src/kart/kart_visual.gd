@@ -62,6 +62,8 @@ func _physics_process(delta: float) -> void:
 	var b := global_transform.basis.orthonormalized().slerp(target_basis(), weight)
 	global_transform = Transform3D(b, _kart.get_kart_position())
 	_animate_wheels(delta)
+	if _boost_flame != null:
+		_update_vfx()
 
 func _animate_wheels(delta: float) -> void:
 	var spin := _kart.get_speed() / WHEEL_RADIUS * delta
@@ -77,6 +79,11 @@ const PLATE_DEBRIS_LIFE := 2.5  ## s
 const WHEEL_NAMES := ["WheelFL", "WheelFR", "WheelRL", "WheelRR"]
 
 var _plates: Array[MeshInstance3D] = []
+var _drift_sparks: Array[CPUParticles3D] = []
+var _boost_flame: CPUParticles3D
+var _exhaust: CPUParticles3D
+## Drift charge colours (ART_DIRECTION.md): tier 1 cyan, tier 2 magenta, tier 3 white-hot.
+const DRIFT_TIER_COLORS: Array[Color] = [Color(1.0, 0.75, 0.3), Color(0.2, 0.9, 1.0), Color(1.0, 0.25, 0.75), Color(1.0, 1.0, 0.95)]
 var _headlight: SpotLight3D
 
 func _build_placeholder() -> void:
@@ -124,10 +131,69 @@ func _build_placeholder() -> void:
 	_headlight.light_energy = 3.5
 	_headlight.light_color = Color(1.0, 0.93, 0.8)
 	_body.add_child(_headlight)
+	for x in [-0.68, 0.68]:
+		var sp := _particles(16, 0.35, Color(1.0, 0.75, 0.3), 0.05)
+		sp.position = Vector3(x, 0.08, 0.75)
+		sp.direction = Vector3(0, 0.6, 1)
+		sp.spread = 35.0
+		sp.initial_velocity_min = 3.0
+		sp.initial_velocity_max = 6.0
+		sp.gravity = Vector3(0, -9, 0)
+		_drift_sparks.append(sp)
+	_boost_flame = _particles(24, 0.25, Color(0.3, 0.9, 1.0), 0.12)
+	_boost_flame.position = Vector3(0, 0.62, 1.15)
+	_boost_flame.direction = Vector3(0, 0.2, 1)
+	_boost_flame.spread = 12.0
+	_boost_flame.initial_velocity_min = 4.0
+	_boost_flame.initial_velocity_max = 7.0
+	_exhaust = _particles(10, 1.2, Color(0.25, 0.25, 0.27, 0.5), 0.18)
+	_exhaust.position = Vector3(0.22, 0.75, 1.25)
+	_exhaust.direction = Vector3(0, 1, 0.6)
+	_exhaust.initial_velocity_min = 0.6
+	_exhaust.initial_velocity_max = 1.2
+	_exhaust.gravity = Vector3(0, 0.6, 0)
+	_exhaust.emitting = true
 	GraphicsSettings.changed.connect(_on_graphics)
 	_on_graphics(GraphicsSettings.current)
 
+func _particles(amount: int, life: float, color: Color, size: float) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.amount = amount
+	p.lifetime = life
+	p.emitting = false
+	p.local_coords = false
+	p.scale_amount_min = size * 0.6
+	p.scale_amount_max = size
+	var m := SphereMesh.new()
+	m.radius = 0.5
+	m.height = 1.0
+	m.radial_segments = 6
+	m.rings = 3
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.vertex_color_use_as_albedo = true
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.material = mat
+	p.mesh = m
+	p.color = color
+	_body.add_child(p)
+	return p
+
+## Drift sparks by charge tier, boost flame, exhaust (local presentation).
+func _update_vfx() -> void:
+	var drifting := _kart.is_drifting() and not _kart.ghost
+	for sp in _drift_sparks:
+		sp.emitting = drifting
+		if drifting:
+			sp.color = DRIFT_TIER_COLORS[clampi(_kart.drift_tier, 0, 3)]
+	_boost_flame.emitting = _kart.is_boosting() and not _kart.ghost
+	_exhaust.emitting = not _kart.ghost and not _kart.disabled
+
 func _on_graphics(p: GraphicsPreset) -> void:
+	if p != null and _exhaust != null:
+		_exhaust.amount = maxi(2, int(10 * p.particle_scale))
+		for sp in _drift_sparks:
+			sp.amount = maxi(4, int(16 * p.particle_scale))
 	if p != null and _headlight != null:
 		_headlight.shadow_enabled = p.headlight_shadows and _kart != null and _kart.name == "local"
 

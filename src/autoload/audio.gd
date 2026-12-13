@@ -9,10 +9,87 @@ signal caption(text: String)  ## announcer lines are text callouts (SPEC §9); H
 
 var _duck_tween: Tween
 var last_announcement: String = ""
+var last_sfx: String = ""
+## 0 = calm, 1 = final 30 s (SPEC §9: music intensifies). Drives the music layer.
+var music_intensity: float = 0.0
+
+const SFX_POOL := 12
+const PITCH_JITTER := 0.08  ## ±8% random pitch per play
+var _pool3d: Array[AudioStreamPlayer3D] = []
+var _pool2d: Array[AudioStreamPlayer] = []
+var _next3d: int = 0
+var _next2d: int = 0
+var _music: AudioStreamPlayer
+var _music_gen: AudioStreamGeneratorPlayback
+var _music_t: float = 0.0
+var _rng := RandomNumberGenerator.new()
 var duck_db: float = 0.0  ## current extra attenuation on ducked buses
 
 func _ready() -> void:
 	ensure_buses()
+	for i in SFX_POOL:
+		var p3 := AudioStreamPlayer3D.new()
+		p3.bus = "SFX"
+		p3.unit_size = 8.0
+		p3.max_distance = 80.0
+		add_child(p3)
+		_pool3d.append(p3)
+		var p2 := AudioStreamPlayer.new()
+		p2.bus = "UI"
+		add_child(p2)
+		_pool2d.append(p2)
+	_music = AudioStreamPlayer.new()
+	_music.bus = "Music"
+	var g := AudioStreamGenerator.new()
+	g.mix_rate = 22050.0
+	g.buffer_length = 0.2
+	_music.stream = g
+	add_child(_music)
+
+## Positional one-shot with a little random pitch (SPEC §9). `at` = world position.
+func play_at(sfx_name: String, at: Vector3, volume_db: float = 0.0) -> AudioStreamPlayer3D:
+	var p := _pool3d[_next3d]
+	_next3d = (_next3d + 1) % _pool3d.size()
+	p.stream = SfxSynth.get_stream(sfx_name)
+	p.pitch_scale = 1.0 + _rng.randf_range(-PITCH_JITTER, PITCH_JITTER)
+	p.volume_db = volume_db
+	p.global_position = at
+	p.play()
+	last_sfx = sfx_name
+	return p
+
+## Non-positional one-shot (UI, announcer stingers).
+func play_ui(sfx_name: String) -> void:
+	var p := _pool2d[_next2d]
+	_next2d = (_next2d + 1) % _pool2d.size()
+	p.stream = SfxSynth.get_stream(sfx_name)
+	p.play()
+	last_sfx = sfx_name
+
+## Match music: a pulsing bass/kick loop whose tempo and drive rise in the last 30 s.
+func set_round_time_left(seconds: float) -> void:
+	music_intensity = clampf(1.0 - (seconds - 0.0) / 30.0, 0.0, 1.0) if seconds <= 30.0 else 0.0
+	if not _music.playing and DisplayServer.get_name() != "headless":
+		_music.play()
+		_music_gen = _music.get_stream_playback() as AudioStreamGeneratorPlayback
+
+func stop_music() -> void:
+	_music.stop()
+	_music_gen = null
+
+func _process(_delta: float) -> void:
+	if _music_gen == null:
+		return
+	var bpm := lerpf(100.0, 132.0, music_intensity)
+	var beat := 60.0 / bpm
+	for i in _music_gen.get_frames_available():
+		_music_t += 1.0 / 22050.0
+		var b := fmod(_music_t, beat) / beat
+		var kick := sin(TAU * 55.0 * _music_t * (1.0 + (1.0 - b) * 2.0)) * exp(-b * 18.0)
+		var bass := sin(TAU * (41.2 if fmod(_music_t, beat * 4.0) < beat * 2.0 else 49.0) * _music_t) * (0.25 + 0.2 * music_intensity)
+		var hat := _rng.randf_range(-1, 1) * exp(-fmod(b * 2.0, 1.0) * 40.0) * 0.1 * music_intensity
+		var v := (kick * 0.5 + bass + hat) * 0.35
+		_music_gen.push_frame(Vector2(v, v))
 
 static func ensure_buses() -> void:
 	for b in BUSES:

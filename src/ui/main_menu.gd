@@ -3,6 +3,7 @@ extends Control
 
 const PRACTICE := "res://src/main/drive_test.tscn"
 const MULTIPLAYER := "res://src/ui/host_join.tscn"
+const BENCHMARK := "res://src/main/benchmark.tscn"
 
 func _ready() -> void:
 	var v := UiKit.centered_root(self)
@@ -14,6 +15,7 @@ func _ready() -> void:
 		Net.last_message = ""
 	var b1 := UiKit.button(v, "Practice (with bots)", func() -> void: UiKit.go(self, PRACTICE), "Practice")
 	var b2 := UiKit.button(v, "Multiplayer (LAN)", func() -> void: UiKit.go(self, MULTIPLAYER), "Multiplayer")
+	var b4 := UiKit.button(v, "Benchmark (60 s, current preset)", func() -> void: UiKit.go(self, BENCHMARK), "Benchmark")
 	var b3 := UiKit.button(v, "Quit", func() -> void: get_tree().quit(), "Quit")
-	UiKit.chain_focus([b1, b2, b3])
+	UiKit.chain_focus([b1, b2, b4, b3])
 	b1.grab_focus.call_deferred()

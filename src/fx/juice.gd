@@ -20,7 +20,64 @@ func setup(p_session: MatchSession, p_camera: KartCamera) -> void:
 	session.add_child(pool)
 	session.combat.hit_landed.connect(_on_hit)
 	session.combat.kart_smashed.connect(_on_smash)
-	session.combat.explosion.connect(func(pos: Vector3, _r: float) -> void: pool.burst(pos, Color(1.0, 0.5, 0.1)))
+	session.combat.explosion.connect(_on_explosion)
+	session.combat.weapon_fired.connect(_on_fired)
+	session.combat.crate_taken.connect(func(_c: int, kart_id: int, _w: StringName) -> void:
+		if kart_id == session.local_kart_id:
+			Audio.play_ui("pickup"))
+	session.shifts.announced.connect(func(_k: String, _s: float) -> void: Audio.play_ui("horn"))
+	session.mode.round_clock.connect(func(t: float) -> void: Audio.set_round_time_left(t))
+	session.mode.round_ended.connect(func(_s: Array, _a: Dictionary) -> void: Audio.stop_music())
+
+const FLASH_TIME := 0.12  ## s
+const RING_TIME := 0.45  ## s
+
+func _on_explosion(pos: Vector3, radius: float) -> void:
+	Audio.play_at("explosion", pos)
+	pool.burst(pos, Color(1.0, 0.5, 0.1))
+	pool.burst(pos + Vector3.UP * 0.5, Color(0.45, 0.45, 0.45))
+	_flash(pos + Vector3.UP, Color(1.0, 0.55, 0.2), 8.0, maxf(6.0, radius * 3.0))
+	_ring(pos, maxf(radius, 1.5))
+
+func _on_fired(kart_id: int, _weapon: StringName, rear: bool) -> void:
+	var k: Kart = session.karts.get(kart_id)
+	if k == null:
+		return
+	var dir := -k.forward_dir() if rear else k.forward_dir()
+	Audio.play_at("fire", k.get_kart_position())
+	_flash(k.get_kart_position() + Vector3.UP * 0.7 + dir * 1.4, Color(1.0, 0.8, 0.45), 4.0, 6.0)
+
+## Brief light flash (explosions, muzzle flashes): lights the wet ground around it.
+func _flash(at: Vector3, color: Color, energy: float, light_range: float) -> void:
+	var l := OmniLight3D.new()
+	l.light_color = color
+	l.light_energy = energy
+	l.omni_range = light_range
+	session.add_child(l)
+	l.global_position = at
+	var tw := l.create_tween()
+	tw.tween_property(l, "light_energy", 0.0, FLASH_TIME)
+	tw.tween_callback(l.queue_free)
+
+## Expanding shockwave ring on the ground.
+func _ring(at: Vector3, radius: float) -> void:
+	var mi := MeshInstance3D.new()
+	var t := TorusMesh.new()
+	t.inner_radius = 0.85
+	t.outer_radius = 1.0
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = Color(1.0, 0.7, 0.35, 0.8)
+	t.material = mat
+	mi.mesh = t
+	session.add_child(mi)
+	mi.global_position = at + Vector3.UP * 0.1
+	mi.scale = Vector3.ONE * 0.3
+	var tw := mi.create_tween().set_parallel()
+	tw.tween_property(mi, "scale", Vector3(radius, 1.0, radius), RING_TIME).set_ease(Tween.EASE_OUT)
+	tw.tween_property(mat, "albedo_color:a", 0.0, RING_TIME)
+	tw.chain().tween_callback(mi.queue_free)
 
 func _involves_me(victim: int, attacker: int) -> bool:
 	var me := session.local_kart_id
@@ -28,6 +85,7 @@ func _involves_me(victim: int, attacker: int) -> bool:
 
 func _on_hit(victim: int, attacker: int, plates_left: int) -> void:
 	if session.karts.has(victim):
+		Audio.play_at("hit", (session.karts[victim] as Kart).get_kart_position())
 		pool.burst((session.karts[victim] as Kart).get_kart_position() + Vector3.UP * 0.6, Color(1.0, 0.8, 0.3))
 	if plates_left > 0 and _involves_me(victim, attacker):  # the last plate is felt as the smash
 		_kick(def.haptic_hit_ms)

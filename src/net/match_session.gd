@@ -132,6 +132,9 @@ func create_presentation(with_touch: bool) -> Hud:
 	juice.name = "Juice"
 	add_child(juice)
 	juice.setup(self, _camera)
+	var overlay := DebugOverlay.new()
+	overlay.name = "DebugOverlay"
+	add_child(overlay)
 	return hud
 
 ## Host: add a kart at a given spot (practice extras, tests). owner 0 = bot driven by `driver`
@@ -383,6 +386,10 @@ func _spawn_local(kart_id: int, owner_peer: int, kart_name: String, pos: Vector3
 			_camera = KartCamera.new()
 			add_child(_camera)
 			_camera.follow(kart)
+			var engine := EngineSound.new()
+			engine.name = "Engine"
+			kart.visual.add_child(engine)
+			engine.setup(kart)
 			if juice != null:
 				juice.camera = _camera
 	kart_spawned.emit(kart_id)

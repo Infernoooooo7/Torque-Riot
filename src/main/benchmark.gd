@@ -1,0 +1,96 @@
+class_name Benchmark
+extends Node3D
+## Benchmark (SPEC §8.5): fixed 60 s bot match with 8 karts, the camera riding an autodriven kart,
+## at a chosen preset. Writes user://benchmarks/<preset>.json {avg_fps, low1_fps, frame_ms_p99,
+## draw_calls_avg, device, preset, frames, duration_s} and shows the numbers on screen.
+## Args: --benchmark [--preset=MEDIUM] [--duration=60] [--quit]
+
+signal finished(result: Dictionary)
+
+const DEFAULT_DURATION := 60.0
+const WARMUP_S := 2.0
+const MENU := "res://src/ui/main_menu.tscn"
+
+var preset: String = "MEDIUM"
+var duration: float = DEFAULT_DURATION
+var quit_when_done: bool = false
+var result: Dictionary = {}
+var _session: MatchSession
+var _frame_ms: PackedFloat32Array = []
+var _draws: float = 0.0
+var _elapsed: float = 0.0
+var _label: Label
+
+func _ready() -> void:
+	var opts := LanTestAgent.parse_args(OS.get_cmdline_user_args())
+	preset = str(opts.get("preset", GraphicsSettings.preset_name)).to_upper()
+	duration = float(opts.get("duration", DEFAULT_DURATION))
+	quit_when_done = opts.has("quit")
+	GraphicsSettings.preset_name = preset
+	GraphicsSettings.apply()
+	_session = MatchSession.new()
+	add_child(_session)
+	_session.setup(true, {"mode": "scrap_brawl", "bots": NetConstants.MAX_KARTS - 1, "seed": 4242,
+		"round_time": duration + 30.0, "shift_interval": 20.0}, {1: {"name": "Benchmark"}})
+	_session.create_presentation(false)
+	var driver := _session._make_bot(_session.local_kart_id, 3)
+	_session.input_source = func(tick: int) -> InputFrame: return driver.think(_session.karts[_session.local_kart_id], tick)
+	var layer := CanvasLayer.new()
+	layer.layer = 60
+	add_child(layer)
+	_label = Label.new()
+	_label.position = Vector2(20, 260)
+	_label.add_theme_font_size_override("font_size", 22)
+	_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	_label.add_theme_constant_override("outline_size", 6)
+	layer.add_child(_label)
+
+func _process(delta: float) -> void:
+	if not result.is_empty():
+		return
+	_elapsed += delta
+	if _elapsed < WARMUP_S:
+		_label.text = "BENCHMARK %s — warming up" % preset
+		return
+	_frame_ms.append(delta * 1000.0)
+	_draws += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+	_label.text = "BENCHMARK %s — %d s left" % [preset, int(ceil(duration + WARMUP_S - _elapsed))]
+	if _elapsed >= duration + WARMUP_S:
+		_finish()
+
+static func summarize(frame_ms: PackedFloat32Array) -> Dictionary:
+	var sorted := frame_ms.duplicate()
+	sorted.sort()
+	var n := sorted.size()
+	var total := 0.0
+	for v in sorted:
+		total += v
+	var avg_ms := total / maxf(1.0, n)
+	var p99 := sorted[clampi(int(ceil(n * 0.99)) - 1, 0, n - 1)] if n > 0 else 0.0
+	# 1% low: average FPS over the slowest 1% of frames.
+	var worst := sorted.slice(maxi(0, n - maxi(1, int(n * 0.01))), n)
+	var worst_total := 0.0
+	for v in worst:
+		worst_total += v
+	var low1 := 1000.0 / maxf(0.001, worst_total / maxf(1.0, worst.size()))
+	return {"avg_fps": 1000.0 / maxf(0.001, avg_ms), "low1_fps": low1, "frame_ms_p99": p99, "frames": n}
+
+func _finish() -> void:
+	result = summarize(_frame_ms)
+	result["draw_calls_avg"] = _draws / maxf(1.0, _frame_ms.size())
+	result["preset"] = preset
+	result["device"] = "%s / %s" % [OS.get_model_name(), RenderingServer.get_video_adapter_name()]
+	result["duration_s"] = duration
+	result["karts"] = _session.karts.size()
+	DirAccess.make_dir_recursive_absolute("user://benchmarks")
+	var path := "user://benchmarks/%s.json" % preset.to_lower()
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(JSON.stringify(result, "  "))
+	f.close()
+	result["path"] = ProjectSettings.globalize_path(path)
+	_label.text = "BENCHMARK %s\navg %.1f fps · 1%% low %.1f fps · p99 %.1f ms · %d draw calls\nsaved %s" % [
+		preset, result["avg_fps"], result["low1_fps"], result["frame_ms_p99"], int(result["draw_calls_avg"]), path]
+	print("BENCHMARK ", JSON.stringify(result))
+	finished.emit(result)
+	if quit_when_done:
+		get_tree().quit(0)
