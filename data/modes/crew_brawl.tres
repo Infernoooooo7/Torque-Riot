@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ModeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/modes/mode_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"crew_brawl"
+display_name = "Crew Brawl"
+round_time = 180.0
+score_limit = 25
+teams = 2

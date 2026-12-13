@@ -19,6 +19,33 @@ const ASPHALT := "res://assets/textures/asphalt_track/asphalt_track_1k_"
 const METAL := "res://assets/textures/rusty_metal_02/rusty_metal_02_1k_"
 const HDRI := "res://assets/hdri/moonlit_golf_1k.hdr"
 
+var _env: Environment
+var _floodlights: Array[OmniLight3D] = []
+var _base_fog: float = 0.0
+var _rain: CPUParticles3D
+var wetness: float = 0.0  ## read by the wet-asphalt shader (M5)
+
+func floodlights_on() -> bool:
+	return not _floodlights.is_empty() and _floodlights[0].visible
+
+func set_floodlights(on: bool) -> void:
+	for f in _floodlights:
+		f.visible = on
+
+func set_fog_mult(mult: float) -> void:
+	_env.fog_density = _base_fog * mult
+
+func fog_density() -> float:
+	return _env.fog_density
+
+func set_rain(on: bool, p_wetness: float) -> void:
+	wetness = p_wetness
+	_rain.emitting = on
+	_rain.visible = on
+
+func is_raining() -> bool:
+	return _rain.emitting
+
 func _ready() -> void:
 	var asphalt := _pbr(ASPHALT, 0.25)
 	var metal := _pbr(METAL, 0.5)
@@ -41,11 +68,40 @@ func _ready() -> void:
 	pad.rotation.y = PI * 0.5
 	add_child(pad)
 	_add_lighting()
+	_rain = CPUParticles3D.new()
+	_rain.name = "Rain"
+	_rain.amount = 600
+	_rain.lifetime = 1.0
+	_rain.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_rain.emission_box_extents = Vector3(40, 1, 40)
+	_rain.direction = Vector3(0.1, -1, 0)
+	_rain.spread = 2.0
+	_rain.initial_velocity_min = 22.0
+	_rain.initial_velocity_max = 26.0
+	_rain.gravity = Vector3.ZERO
+	var drop := QuadMesh.new()
+	drop.size = Vector2(0.02, 0.5)
+	var dm := StandardMaterial3D.new()
+	dm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dm.albedo_color = Color(0.7, 0.8, 1.0, 0.35)
+	dm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	dm.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+	drop.material = dm
+	_rain.mesh = drop
+	_rain.position.y = 18.0
+	_rain.emitting = false
+	_rain.visible = false
+	add_child(_rain)
 
 ## Scrap Crate spots: inner ring between the container stacks and on the lap.
 @export var crate_points: PackedVector3Array = PackedVector3Array([
 	Vector3(0, 0, -12), Vector3(0, 0, 12), Vector3(-16, 0, 0), Vector3(16, 0, 0),
 	Vector3(-20, 0, -24), Vector3(28, 0, -20), Vector3(28, 0, 20), Vector3(-24, 0, 26)])
+
+@export var beacon_point: Vector3 = Vector3(30, 0, -8)
+
+func get_beacon_point() -> Vector3:
+	return beacon_point
 
 func get_crate_points() -> PackedVector3Array:
 	return crate_points
@@ -92,6 +148,8 @@ func _add_lighting() -> void:
 	env.fog_density = 0.004
 	var we := WorldEnvironment.new()
 	we.environment = env
+	_env = env
+	_base_fog = env.fog_density
 	add_child(we)
 	var moon := DirectionalLight3D.new()
 	moon.light_color = Color(0.62, 0.78, 1.0)
@@ -102,6 +160,7 @@ func _add_lighting() -> void:
 	add_child(moon)
 	for p: Vector3 in [Vector3(-34, 9, -34), Vector3(34, 9, -34), Vector3(34, 9, 34), Vector3(-34, 9, 34)]:
 		var flood := OmniLight3D.new()
+		_floodlights.append(flood)
 		flood.position = p
 		flood.light_color = Color(1.0, 0.62, 0.25)  # sodium orange
 		flood.light_energy = 14.0

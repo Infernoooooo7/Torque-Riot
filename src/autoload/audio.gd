@@ -5,7 +5,10 @@ const BUSES: PackedStringArray = ["Music", "SFX", "UI", "Announcer", "Ambience"]
 ## Buses lowered when a smash ducks the mix (the announcer/UI stay clear).
 const DUCKED: PackedStringArray = ["Music", "Ambience", "SFX"]
 
+signal caption(text: String)  ## announcer lines are text callouts (SPEC §9); HUD shows them
+
 var _duck_tween: Tween
+var last_announcement: String = ""
 var duck_db: float = 0.0  ## current extra attenuation on ducked buses
 
 func _ready() -> void:
@@ -18,6 +21,11 @@ static func ensure_buses() -> void:
 			var idx := AudioServer.bus_count - 1
 			AudioServer.set_bus_name(idx, b)
 			AudioServer.set_bus_send(idx, "Master")
+
+## Announcer callout: text caption now; a sound per `id` can be added in M5/M6 if licensed.
+func announce(id: String, text: String) -> void:
+	last_announcement = id
+	caption.emit(text)
 
 ## Lower music/ambience/SFX by `db` (negative) and recover over `ms`.
 func duck(db: float, ms: float) -> void:

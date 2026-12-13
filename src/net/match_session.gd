@@ -12,8 +12,12 @@ signal event_applied(kind: String, args: Array)
 const ARENA_SCENE := preload("res://src/arena/greybox_arena.tscn")
 const KART_SCENE := preload("res://src/kart/kart.tscn")
 const BOT_OWNER := 0
-const MODE_DEFS := {"scrap_brawl": preload("res://data/modes/scrap_brawl.tres")}
-const MODE_SCRIPTS := {"scrap_brawl": preload("res://src/modes/scrap_brawl.gd")}
+const MODE_DEFS := {"scrap_brawl": preload("res://data/modes/scrap_brawl.tres"),
+	"crew_brawl": preload("res://data/modes/crew_brawl.tres"),
+	"beacon_hold": preload("res://data/modes/beacon_hold.tres")}
+const MODE_SCRIPTS := {"scrap_brawl": preload("res://src/modes/scrap_brawl.gd"),
+	"crew_brawl": preload("res://src/modes/crew_brawl.gd"),
+	"beacon_hold": preload("res://src/modes/beacon_hold.gd")}
 const CLOCK_SMOOTHING := 0.1
 const CLOCK_SNAP_MS := 250.0
 
@@ -42,6 +46,7 @@ var _clock_offset_ms: float = 0.0
 var _clock_synced: bool = false
 var _camera: KartCamera
 var hud: Hud
+var shifts: HarborShifts
 var juice: Juice
 var _last_heard_ms: Dictionary = {}  ## host: peer -> msec of last input
 var _last_snapshot_ms: int = 0  ## client
@@ -77,6 +82,10 @@ func setup(as_host: bool, p_settings: Dictionary, players: Dictionary = {}) -> v
 	add_child(combat)
 	combat.setup(self, mdef, is_host, int(settings.get("seed", 12345)), settings.get("weapons", []))
 	combat.add_crate_points(arena.get_crate_points())
+	shifts = HarborShifts.new()
+	shifts.name = "HarborShifts"
+	add_child(shifts)
+	shifts.setup(self, settings.get("shifts", HarborShifts.KINDS), float(settings.get("shift_interval", 0.0)))
 	if is_host:
 		_host_spawn_all(settings, players if not players.is_empty() else Net.players)
 
@@ -191,6 +200,7 @@ func _host_tick() -> void:
 		frames[kart_id] = frame
 	var dt := 1.0 / NetConstants.TICK_RATE
 	combat.host_tick(frames, tick, dt)
+	shifts.host_tick(dt)
 	mode.host_tick(dt)
 	combat.update_visuals(float(tick))
 	if tick % NetConstants.SNAPSHOT_EVERY_TICKS == 0:
@@ -240,12 +250,15 @@ func on_event(kind: String, args: Array) -> void:
 		owners[int(args[0])] = int(args[1])
 	combat.apply_event(kind, args)
 	mode.apply_event(kind, args)
+	shifts.apply_event(kind, args)
 	if kind == "round_end":
 		combat.round_over = true  # nothing in flight may hit or score after the whistle
 	if kind == "smash" and is_host:
 		mode.host_on_smash(int(args[0]), int(args[1]), revenge)
 	if kind == "ghost_steal" and is_host:
 		mode.host_on_ghost_steal(int(args[0]), int(args[1]))
+	if kind == "hit" and is_host:
+		mode.host_on_hit(int(args[0]))
 	event_applied.emit(kind, args)
 
 ## A kart jumped (respawn): restart its interpolation so it doesn't glide across the map.

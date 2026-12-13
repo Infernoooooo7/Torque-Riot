@@ -14,6 +14,13 @@ extends Resource
 @export var crate_pickup_radius: float = 1.8
 @export var crown_bonus: int = 2  ## points for smashing the Bounty Crown holder (SPEC §5.2)
 @export var ghost_touch_radius: float = 1.8  ## m, Wreck Echo steal reach
+@export_group("Crew Brawl")
+@export var teams: int = 2  ## 2–4
+@export_group("Beacon Hold")
+@export var beacon_countdown: float = 60.0  ## s each player must hold the beacon
+@export var holder_speed_mult: float = 0.85  ## holder is 15% slower
+@export var beacon_pickup_radius: float = 2.2
+@export var beacon_drop_cooldown: float = 1.0  ## s before the dropper can grab it again
 @export_group("Surface Shots")
 @export var zone_life: float = 8.0  ## s
 @export var oil_grip_mult: float = 0.25

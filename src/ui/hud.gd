@@ -23,6 +23,11 @@ var _plates: Label
 var _status: Label
 var _speed: Label
 var _feed_times: Array[float] = []
+var banner: Label
+var caption: Label
+var _banner_kind: String = ""
+var _banner_left: float = 0.0
+var _caption_left: float = 0.0
 
 func setup(p_session: MatchSession, with_touch: bool) -> void:
 	session = p_session
@@ -52,6 +57,22 @@ func setup(p_session: MatchSession, with_touch: bool) -> void:
 	_status = _label(root, Vector2.ZERO, 30, "Status")
 	_status.size = Vector2(600, 50)
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	banner = _label(root, Vector2.ZERO, 30, "ShiftBanner")
+	banner.size = Vector2(700, 46)
+	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	banner.add_theme_color_override("font_color", Color(1.0, 0.55, 0.12))
+	caption = _label(root, Vector2.ZERO, 18, "Caption")
+	caption.size = Vector2(700, 30)
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	session.shifts.announced.connect(func(kind: String, secs: float) -> void:
+		_banner_kind = kind
+		_banner_left = secs)
+	session.shifts.started.connect(func(kind: String, _d: float) -> void:
+		_banner_kind = "now:" + kind
+		_banner_left = 2.0)
+	Audio.caption.connect(func(t: String) -> void:
+		caption.text = t
+		_caption_left = 3.0)
 	if with_touch:
 		touch = TouchControls.new()
 		root.add_child(touch)
@@ -112,6 +133,8 @@ func _layout() -> void:
 	popup.position = Vector2((vp.x - popup.size.x) * 0.5, vp.y * 0.28)
 	_status.position = Vector2((vp.x - _status.size.x) * 0.5, vp.y * 0.5 + 40)
 	_weapon.position = Vector2((vp.x - _weapon.size.x) * 0.5, vp.y - 110)
+	banner.position = Vector2((vp.x - banner.size.x) * 0.5, 150)
+	caption.position = Vector2((vp.x - caption.size.x) * 0.5, vp.y - 150)
 
 func _process(delta: float) -> void:
 	if session == null or session.mode == null:
@@ -127,6 +150,18 @@ func _process(delta: float) -> void:
 	if popup_left > 0.0:
 		popup_left -= delta
 		popup.visible = popup_left > 0.0
+	if _banner_left > 0.0:
+		_banner_left -= delta
+		if _banner_kind.begins_with("now:"):
+			banner.text = HarborShifts.DISPLAY.get(_banner_kind.substr(4), "")
+		else:
+			banner.text = "HARBOR SHIFT: %s in %d" % [HarborShifts.DISPLAY.get(_banner_kind, ""), int(ceil(_banner_left))]
+	else:
+		banner.text = ""
+	if _caption_left > 0.0:
+		_caption_left -= delta
+		if _caption_left <= 0.0:
+			caption.text = ""
 	for i in range(_feed_times.size() - 1, -1, -1):
 		_feed_times[i] -= delta
 		if _feed_times[i] <= 0.0 and i < _feed.get_child_count():

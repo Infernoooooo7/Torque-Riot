@@ -74,6 +74,10 @@ func host_on_smash(victim: int, attacker: int, victim_last_smasher_of_attacker: 
 	if lives_limit > 0:
 		host_check_last_standing()
 
+## Host: a hit landed (Beacon Hold drops the beacon).
+func host_on_hit(_victim: int) -> void:
+	pass
+
 ## Host: Wreck Echo steal — the killer loses a point, the ghost gains one.
 func host_on_ghost_steal(ghost: int, killer: int) -> void:
 	if over or not scores.has(ghost) or not scores.has(killer):
