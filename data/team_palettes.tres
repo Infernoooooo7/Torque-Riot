@@ -1,9 +1,9 @@
-[gd_resource type="Resource" script_class="TeamPalettes" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="TeamPalettes" format=3]
 
 [ext_resource type="Script" path="res://src/prefs/team_palettes.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
-names = PackedStringArray("okabe_ito", "high_contrast", "blue_orange")
-display_names = PackedStringArray("Standard (Okabe-Ito)", "High contrast", "Blue / Orange")
+names = Array[String](["okabe_ito", "high_contrast", "blue_orange"])
+display_names = Array[String](["Standard (Okabe-Ito)", "High contrast", "Blue / Orange"])
 palettes = Array[PackedColorArray]([PackedColorArray(0.902, 0.624, 0, 1, 0.337, 0.706, 0.914, 1, 0, 0.62, 0.451, 1, 0.8, 0.475, 0.655, 1), PackedColorArray(1, 1, 0.2, 1, 0.1, 0.35, 1, 1, 1, 1, 1, 1, 0.95, 0.2, 0.95, 1), PackedColorArray(1, 0.5, 0, 1, 0, 0.45, 0.95, 1, 0.98, 0.9, 0.55, 1, 0.45, 0.85, 1, 1)])

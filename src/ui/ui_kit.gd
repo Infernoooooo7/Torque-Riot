@@ -87,11 +87,11 @@ static func check(value: bool, on_toggle: Callable) -> CheckButton:
 	c.toggled.connect(on_toggle)
 	return c
 
-static func options(items: PackedStringArray, selected: int, on_select: Callable) -> OptionButton:
+static func options(items: Variant, selected: int, on_select: Callable) -> OptionButton:  # Array or PackedStringArray
 	var o := OptionButton.new()
 	for it in items:
-		o.add_item(it)
-	o.select(clampi(selected, 0, items.size() - 1))
+		o.add_item(str(it))
+	o.select(clampi(selected, 0, o.item_count - 1))
 	o.custom_minimum_size = Vector2(320, 56)
 	o.item_selected.connect(func(_i: int) -> void: Audio.play_ui("ui_tick"))
 	o.item_selected.connect(on_select)

@@ -217,7 +217,9 @@ func _combat_plan_v2(kart: Kart, pos: Vector3) -> Dictionary:
 	var window: Vector2 = FIRE_WINDOW_V2.get(h.weapon, Vector2(0, 30))
 	var tol := clampf(atan2(TARGET_HALF_WIDTH, maxf(d2, 0.1)), ALIGN_MIN, ALIGN_MAX)
 	if h.weapon == &"rivet_spitter" and def != null:
-		tol = maxf(tol, deg_to_rad(def.radius))
+		tol = maxf(tol, deg_to_rad(def.radius))  # hitscan cone half-angle
+	elif def != null and def.speed > 0.0:
+		tol = maxf(tol, atan2(TARGET_HALF_WIDTH + def.radius, maxf(d2, 0.1)))  # splash widens the window
 	if absf(heading_error(kart, aim)) < tol and d2 >= window.x and d2 <= window.y:
 		plan["fire"] = true
 	return plan

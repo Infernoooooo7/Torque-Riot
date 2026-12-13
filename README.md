@@ -1,34 +1,54 @@
 # Torque Riot
 
 Original 3D kart-battle brawler for Android phones, played over local Wi-Fi or a phone hotspot
-(2–8 players). Built with Godot 4.7.2 (GDScript, Mobile renderer, Jolt physics).
-Status: in development, milestone by milestone (see `claude-progress.md` and `features.json`).
+(2–8 players, bots fill empty slots). Built with Godot 4.7.2 (GDScript, Mobile renderer, Jolt).
+Status: see `claude-progress.md` and `features.json`.
 
-## Play on your phone
-1. Install the latest APK (sent in the Claude app, or build it: `scripts/setup_android.sh && scripts/export.sh android-debug`).
-2. Main menu → **Practice** to drive with bots, or **Multiplayer (LAN)** to host or join.
-3. Controls: left thumb anywhere bottom-left = floating stick (up = gas, down = brake/reverse,
-   left/right = steer). Right side: FIRE, DRIFT (hold while turning, release to boost), REAR (toggle:
-   next shot goes backwards), BACK (look behind).
+## Install the APK
+1. Get `torque_riot-release.apk` (sent in the Claude app) or build it (see Developer commands).
+2. On the phone, open the file. If Android asks, allow "Install unknown apps" for the app you
+   opened it from (Files, Chrome…). Installing a newer build over an older one keeps your settings
+   as long as both were signed with the same key.
+3. Every phone in a match needs the same build (the lobby refuses different versions).
+
+## How to play
+- Title → **Tap to start** → main menu: **Practice** (you + 5 bots), **Multiplayer (LAN)**,
+  **Garage**, **Settings**, **Credits**.
+- Drive: left thumb anywhere bottom-left = floating stick (up = gas, down = brake/reverse,
+  sideways = steer). Right side: **FIRE**, **DRIFT** (hold through a turn, release for a boost —
+  longer drifts give bigger boosts), **REAR** (next shot goes backwards), **BACK** (look behind).
+  **II** (top left) pauses; in a LAN match the race keeps going.
+- Grab green **Scrap Crates** for a random weapon. Each weapon has a forward shot and a rear
+  ("Flip-Fire") shot — the HUD shows both. Two armour plates: the second hit smashes you.
+- Smash someone for a point. The **Bounty Crown** sits on the leader: smash them for +2.
+  When you're smashed, your **Wreck Echo** ghost drives back to your spot — touch it to steal.
+  **Harbor Shifts** (fog, rain, crane, blackout) change the yard every 45 s.
+- Modes: Scrap Brawl (most smashes), Crew Brawl (teams), Beacon Hold (hold the beacon for 60 s).
+- Garage: driver name, paint, hood decal and horn (it honks when you smash someone). Everyone
+  in a LAN match sees your look.
+- Settings: graphics preset (LOW/MEDIUM/HIGH/ULTRA) + advanced options and a 60 s benchmark,
+  audio volumes, **touch layout editor** (drag buttons, resize, opacity, left-handed mirror) and
+  accessibility (colour-blind crew palettes, UI scale, shake/flash, captions, hold-or-toggle Drift
+  and Rear, reduced motion). Keyboard and gamepad also work (Esc / Start = pause).
 
 ## Host and join a LAN game
-- All devices on the same Wi-Fi or the host's phone hotspot (best: hotspot — no client isolation).
-- Host: Multiplayer → **Host a game**. The lobby shows your IP ("Others join with your IP: …").
-- Join: Multiplayer → your host appears under "Games on this network" with player count and ping;
+- Like a local party game: one phone turns on its **Wi-Fi hotspot**, the others join that
+  hotspot, and the hotspot phone usually hosts. A home Wi-Fi works too (not guest/college Wi-Fi).
+- Host: Multiplayer → **Host a game**. The lobby shows your IP ("Others join with your IP: …")
+  and the match rules (mode, time, score limit, lives, bots, crews, Glass Hull, weapons, shifts).
+- Join: Multiplayer → your host appears under "Games on this network" with players and ping —
   tap it. If it doesn't appear, type the host's IP in **Join by IP**.
-- Host taps **Start match**. Up to 8 karts (empty slots can be bots: set "Bots" in the lobby).
-- Trouble? See `docs/LAN_TROUBLESHOOTING.md`.
+- Host taps **Start match**. Trouble? See `docs/LAN_TROUBLESHOOTING.md`.
 
-## Two-window test on one laptop (M2-19)
+## Two-window test on one laptop
 1. Install Godot 4.7.2 (standard, not .NET) and open this project folder once so it imports.
-2. In the editor: Debug → Customize Run Instances… → enable "Enable Multiple Instances", set 2.
-   Press Play (F5): two windows open.
-3. Window 1: Multiplayer → Host a game. Window 2: Multiplayer → the host shows up in the list
-   (or type `127.0.0.1` in Join by IP) → join. Window 1: Start match.
-4. Drive in window 2 (WASD/arrows, Shift = drift): the kart moves in both windows.
-   Close window 1: window 2 returns to the menu saying the host left.
-   Command-line alternative (Linux/macOS): `godot --path . &` twice.
+2. Editor: Debug → Customize Run Instances… → "Enable Multiple Instances", 2. Press Play (F5).
+3. Window 1: Multiplayer → Host a game. Window 2: Multiplayer → pick the host (or Join by IP
+   `127.0.0.1`). Window 1: Start match. Drive with WASD/arrows, Shift = drift, J = fire.
 
 ## Developer commands
-See `CLAUDE.md` (build, tests, LAN test, screenshots, export). Headless dedicated host:
-`godot --headless --path . -- --server --expect=2 --duration=180`.
+See `CLAUDE.md` (build, tests, LAN test, screenshots). Exports:
+- `scripts/setup_android.sh` once, then `scripts/export.sh android-debug` or `android-release`.
+- `scripts/export.sh linux-server` → `builds/linux/torque_riot_server.x86_64`, a headless
+  Linux build for the LAN test (`scripts/run_lan_test.sh --binary builds/linux/torque_riot_server.x86_64`)
+  or a laptop/Linux dedicated host: `torque_riot_server.x86_64 --headless -- --server --expect=2`.

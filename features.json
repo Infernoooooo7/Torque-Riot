@@ -906,8 +906,8 @@
   "acceptance": "All UI uses res://ui/theme.tres; no add_theme_*_override calls outside an allowlist",
   "test": "tests/unit/test_ui_rules.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=242 failed=0; test_ui_rules.gd 4/4 PASS (gui/theme/custom = res://ui/theme.tres built by tools/ui/build_theme.gd with Barlow + Saira fonts; every type variation used in src exists; no add_theme_*/theme_override_ anywhere in src, empty allowlist; touch targets >= 48 dp)"
  },
  {
   "id": "M6-02",
@@ -916,8 +916,8 @@
   "acceptance": "Title, main menu, host/join, lobby, garage, settings, credits, pause, results scenes instantiate headless without errors and have focus neighbors set",
   "test": "tests/integration/test_screens.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: test_screens.gd 8/8 PASS (title, main menu, host/join, lobby, garage, settings + every tab, touch layout editor, credits, pause, results load headless with no engine errors; every visible focusable control has resolvable focus neighbours; 200 ms enter transition; navigation and Back)"
  },
  {
   "id": "M6-03",
@@ -926,8 +926,8 @@
   "acceptance": "Graphics (preset + advanced, render scale, FPS cap), audio bus volumes and touch layout editor (move/resize/opacity/left-handed) save to user:// and load back",
   "test": "tests/integration/test_settings.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: test_settings.gd 5/5 PASS (preset, render scale, FPS cap and advanced toggles saved to user:// and loaded back; audio sliders set bus volumes and persist; touch opacity and left-handed mirror persist and apply; layout editor drag + resize -> Save -> a fresh TouchControls loads the same rects; reset layout)"
  },
  {
   "id": "M6-04",
@@ -936,8 +936,8 @@
   "acceptance": "Colorblind-safe team palettes, UI scale, shake and flash sliders, announcer captions, hold-vs-toggle for Drift and Rear all exist and take effect",
   "test": "tests/integration/test_accessibility.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: test_accessibility.gd 8/8 PASS (palette changes crew colours on karts and stays distinct; UI scale sets content_scale_factor; shake 0 = no camera movement, with a shake-1 control; flash 0 = no flash lights; captions toggle; drift hold vs toggle via InputFrames; rear hold vs toggle on touch; reduced motion fades without sliding)"
  },
  {
   "id": "M6-05",
@@ -946,8 +946,8 @@
   "acceptance": "Paint, decal, horn and driver name changes persist to user:// and show on the kart in matches",
   "test": "tests/integration/test_garage.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: test_garage.gd 3/3 PASS (name/paint/decal/horn chosen in the Garage screen saved to user:// and shown on the player's kart in a match; smasher's horn plays; network looks clamped). LAN: scripts/run_lan_test.sh --scenario basic -> host and clientB both see clientA's paint 5 (also on the exported Linux build)"
  },
  {
   "id": "M6-06",
@@ -956,8 +956,8 @@
   "acceptance": "Credits screen lists every entry from CREDITS.md",
   "test": "tests/integration/test_screens.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: test_screens.gd::test_credits_list_every_entry PASS (every '- ' line of CREDITS.md shown; CREDITS.md is in the export include filter)"
  },
  {
   "id": "M6-07",
@@ -966,8 +966,8 @@
   "acceptance": "M6 bots score more smashes than M3 bots over 5 seeded headless matches (mean)",
   "test": "tests/integration/test_bots.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: test_bots.gd::test_m6_bots_beat_m3_bots PASS: 5 seeded 90 s headless matches, 3 level-2 (M6) v 3 level-1 (M3) bots, alternating slots: mean smashes M6=4.8 vs M3=3.8 (deterministic across 5 reruns). M3-14 bot test still passes"
  },
  {
   "id": "M6-08",
@@ -976,8 +976,8 @@
   "acceptance": "scripts/export.sh android-release produces a signed release APK",
   "test": "scripts/export.sh android-release",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: scripts/export.sh android-release -> builds/android/torque_riot-release.apk (36.8 MB, 0.6.0 / code 7); apksigner verify OK (CN=Torque Riot); fonts, theme and CREDITS.md inside"
  },
  {
   "id": "M6-09",
@@ -986,8 +986,8 @@
   "acceptance": "A Linux headless export of the project runs scripts/run_lan_test.sh successfully (dedicated host/test build only)",
   "test": "scripts/export.sh linux-server && scripts/run_lan_test.sh --binary builds/linux/torque_riot_server.x86_64",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: scripts/export.sh linux-server -> builds/linux/torque_riot_server.x86_64 (81 MB, debug template); scripts/run_lan_test.sh --scenario all --binary builds/linux/torque_riot_server.x86_64 -> 11/11 PASS. Found and fixed on the way: exported builds dropped PackedStringArray/PackedColorArray resource values (now typed Arrays + regression test)"
  },
  {
   "id": "M6-10",
@@ -996,8 +996,8 @@
   "acceptance": "README covers how to play, host, join, install the APK; docs/LAN_TROUBLESHOOTING.md covers hotspot, client isolation, finding IPs, Windows firewall",
   "test": "tests/unit/test_repo_hygiene.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: test_repo_hygiene.gd::test_player_docs_cover_essentials PASS (README: install APK, how to play, host, join by IP, hotspot, touch layout; LAN guide: hotspot steps, client isolation, find your IP/ipconfig, Windows firewall, ports)"
  },
  {
   "id": "M6-11",
@@ -1006,8 +1006,8 @@
   "acceptance": "Owner checks every screen on the phone: readable, touch targets comfortable, transitions 150-250 ms",
   "test": "MANUAL_TESTS.md#M6-11",
   "verify": "manual",
-  "passes": false,
-  "evidence": ""
+  "passes": "needs_manual_check",
+  "evidence": "2026-12-13: steps in MANUAL_TESTS.md#M6-11; screenshots/ui_*.png reviewed here (Xvfb + lavapipe)"
  },
  {
   "id": "M6-12",

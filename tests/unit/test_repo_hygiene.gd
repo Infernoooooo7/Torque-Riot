@@ -51,3 +51,13 @@ func test_mobile_renderer_audit_recorded() -> void:
 	assert_true(d.contains("Mobile renderer audit"))
 	for effect in ["SSAO", "SSR", "SSIL", "SDFGI", "Volumetric fog"]:
 		assert_true(d.contains(effect), effect)
+
+## M6-10: README covers how to play, host, join and installing the APK; the LAN guide covers the
+## hotspot, client isolation, finding IPs and the Windows firewall.
+func test_player_docs_cover_essentials() -> void:
+	var readme := FileAccess.get_file_as_string("res://README.md").to_lower()
+	for k in ["## install the apk", "## how to play", "host a game", "join by ip", "hotspot", "touch layout"]:
+		assert_true(readme.contains(k), "README: " + k)
+	var lan := FileAccess.get_file_as_string("res://docs/LAN_TROUBLESHOOTING.md").to_lower()
+	for k in ["hotspot", "client isolation", "find your ip", "ipconfig", "windows firewall", "47800"]:
+		assert_true(lan.contains(k), "LAN guide: " + k)

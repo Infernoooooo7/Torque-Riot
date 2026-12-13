@@ -99,3 +99,21 @@
 ### Owner decisions (open)
 - Lightmap (M5-06): accept probe + ambient lighting (no bake), or I build a "save yard as a static
   scene with lightmap UVs" tool that you bake once in the editor on the laptop.
+
+## 2026-12-13 — M6 Polish & ship (done; final review next)
+- Theme `ui/theme.tres` (tools/ui/build_theme.gd): chamfered plates, Saira Stencil + Barlow (OFL),
+  no per-control overrides.
+- Screens on a Screen base (safe area, Back/Android back, 200 ms slide+fade, focus chain, UI
+  sounds): title, menu, host/join, lobby, garage (turntable preview), settings (4 tabs +
+  benchmark), touch layout editor, credits, pause, results.
+- Garage looks are sent over LAN. Accessibility options all work.
+- Level-2 bots (lead shots, splash-aware aim, weak/near targets, utility cycling); M3 bots stay as level 1.
+- Linux server export runs the full LAN test (11/11 with `--binary`).
+- Found: exported builds lose PackedStringArray/PackedColorArray resource values → typed Arrays
+  plus a regression test.
+- Found: the Linux release template logs a spurious tree_exited error at quit → the server build
+  uses the debug template.
+- Tests 242/242, LAN 11/11 (source and binary). APK 0.6.0.
+- Manual: M6-11 (menus on phone), M5-11/12, earlier items.
+- Stretch modes (M6-S1..S4, optional) not done.
+- Next: fresh-context final reviewer (M6-12), fix findings.

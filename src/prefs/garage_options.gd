@@ -1,12 +1,14 @@
 class_name GarageOptions
 extends Resource
 ## Cosmetic choices offered in the Garage (SPEC §9). Indices are what is saved and sent over LAN.
+## Typed Arrays, not Packed*Array: exported builds lost PackedStringArray/PackedColorArray values
+## of these resources (Godot 4.7.2; see tests/unit/test_export_presets.gd).
 
-@export var paint_names: PackedStringArray = []
-@export var paints: PackedColorArray = []
-@export var decal_names: PackedStringArray = []  ## index 0 = no decal
-@export var horn_names: PackedStringArray = []
-@export var horn_sounds: PackedStringArray = []  ## SfxSynth clip names
+@export var paint_names: Array[String] = []
+@export var paints: Array[Color] = []
+@export var decal_names: Array[String] = []  ## index 0 = no decal
+@export var horn_names: Array[String] = []
+@export var horn_sounds: Array[String] = []  ## SfxSynth clip names
 @export var max_name_length: int = 16
 
 func paint(i: int) -> Color:

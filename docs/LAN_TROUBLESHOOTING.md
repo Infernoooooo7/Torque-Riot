@@ -2,6 +2,13 @@
 
 Torque Riot uses UDP port **47800** (game), **47801** (finding games) and **47802** (ping).
 
+## Phone hotspot (recommended)
+1. Host phone: Settings → Hotspot & tethering → Wi-Fi hotspot → on. Mobile data can stay off —
+   the game never uses the internet.
+2. Other phones connect to that hotspot like any Wi-Fi.
+3. The hotspot phone hosts (Multiplayer → Host a game); the others pick it from the list.
+   Any phone on the hotspot can host, but the hotspot phone has the best connection to everyone.
+
 ## The game doesn't appear in the list
 1. **Use Join by IP.** It always works when the devices can reach each other. The host's lobby
    shows "Others join with your IP: 192.168.x.y" — type that on the other phone.

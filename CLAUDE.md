@@ -9,13 +9,14 @@ Spec: SPEC.md. Features + acceptance: features.json. Decisions: DECISIONS.md.
 
 ## Commands
 - Godot: `tools/godot/Godot_v4.7.2-stable_linux.x86_64` (gitignored; `scripts/init.sh` downloads it).
+- UI: one theme `ui/theme.tres`, rebuilt by `$GODOT --headless --path . --script res://tools/ui/build_theme.gd`.
   Laptop: install Godot 4.7.2 standard (non-.NET) + export templates from godotengine.org.
 - Import: `$GODOT --headless --path . --import`
 - Tests: `scripts/run_tests.sh [filter]` (runner: tests/run_tests.gd)
 - LAN test: `scripts/run_lan_test.sh [--scenario name]` (headless host + clients on 127.0.0.1)
 - Screenshots: `scripts/screenshot.sh <name>` (Xvfb + lavapipe; look at the PNGs and describe them)
 - Android APK: `scripts/setup_android.sh` once (JDK + apksigner via apt, debug keystore), then
-  `scripts/export.sh android-debug|android-release` → builds/android/
+  `scripts/export.sh android-debug|android-release` → builds/android/; `linux-server` → builds/linux/ (LAN test `--binary`)
 - Assets: `python3 tools/fetch_assets.py --manifest assets/manifest.json`; `$GODOT --headless --path . --script res://tools/license_check_cli.gd -- [--credits]`
 
 ## Coding conventions

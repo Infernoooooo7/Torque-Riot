@@ -70,3 +70,17 @@ a reflection probe and tuned ambient light instead (DECISIONS audit). Getting a 
 tool that saves the yard as a static scene with lightmap UVs that you bake on the laptop. See
 claude-progress.md, "Owner decisions".
 ## M6-11 — Menus on the phone
+Install APK 0.6.0, then walk every screen with your thumbs (landscape, either way up):
+1. Title → "Tap to start". Main menu: 6 buttons, nothing hidden under the notch/corners.
+2. Garage: change name, paint, decal, horn (Test horn plays). The turntable kart updates live.
+   Back, reopen the Garage: your choices are still there. Start Practice: your kart wears them.
+3. Settings → each tab. Graphics: switch presets (the game should not stutter for long).
+   Audio: drag Music to 0 (silence) and back. Controls → Edit touch layout: drag FIRE somewhere
+   else, make it bigger, Save; start Practice: FIRE is where you put it. Try Left-handed.
+   Accessibility: UI scale 1.3 makes menus bigger; Reduced motion makes menus fade without sliding.
+4. Credits: lists the fonts, Poly Haven textures/HDRI and the project's own models.
+5. In Practice: tap II (top left) → Paused. Settings from there, then Resume. Leave match → menu.
+6. Android back gesture on any sub-screen goes back one screen (not out of the app).
+Pass if text is readable at arm's length, every button is easy to hit with a thumb, and screen
+changes feel quick (about 0.2 s), not sluggish or jumpy. Report anything that looks off (a
+screenshot helps).

@@ -86,7 +86,8 @@ class Checker:
         db = displacement(h, kb, 0, 3000)
         self.check(da is not None and da > 5.0, f"clientA's kart (id {ka}) moved {da} m on the host in 3 s (> 5)")
         self.check(db is not None and db < 0.5, f"clientB's kart (id {kb}) moved {db} m on the host (< 0.5, no input)")
-        da_seen = displacement(b, ka, 1000, 4000)
+        # Same first 3 s as the host's check: the gas-only kart can reach a wall soon after.
+        da_seen = displacement(b, ka, 0, 3000)
         self.check(da_seen is not None and da_seen > 5.0, f"clientB sees clientA's kart move ({da_seen} m)")
         return h, a, b
 
