@@ -5,6 +5,7 @@ extends Node3D
 
 const MENU := "res://src/ui/main_menu.tscn"
 const DEFAULT_BOTS := 5
+const HOWTO_RUNS := 2
 
 var session: MatchSession
 var autodrive: BotDriver
@@ -27,6 +28,10 @@ func _ready() -> void:
 	hud.rematch_requested.connect(func() -> void: get_tree().reload_current_scene())
 	hud.menu_requested.connect(func() -> void: UiKit.go(self, MENU))
 	hud.leave_requested.connect(func() -> void: UiKit.go(self, MENU))
+	# First two Practice runs: explain the controls before the first crate goes missing.
+	if not args.has("--autodrive") and int(Prefs.get_value("profile", "howto_seen")) < HOWTO_RUNS:
+		Prefs.set_value("profile", "howto_seen", int(Prefs.get_value("profile", "howto_seen")) + 1)
+		hud.open_how_to_play()
 	if args.has("--autodrive"):
 		autodrive = session._make_bot(session.local_kart_id, 5)
 		session.input_source = func(tick: int) -> InputFrame: return autodrive.think(session.karts[session.local_kart_id], tick)

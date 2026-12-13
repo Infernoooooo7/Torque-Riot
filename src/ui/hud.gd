@@ -250,6 +250,18 @@ func _on_round_end(standings: Array, awards: Dictionary) -> void:
 	add_child(r)
 	pause_button.visible = false
 
+const HOWTO_SCENE := "res://src/ui/how_to_play.tscn"
+var how_to: Control
+
+## Controls card (first Practice runs, Pause > How to play). Pauses only offline.
+func open_how_to_play() -> void:
+	if how_to != null and is_instance_valid(how_to):
+		return
+	var h: Screen = load(HOWTO_SCENE).instantiate()
+	h.set("pauses", Net.state == Net.State.OFFLINE)
+	how_to = h
+	add_child.call_deferred(h)
+
 ## Pause overlay (Esc / Start / the II button). Practice pauses; LAN keeps running.
 func open_pause() -> void:
 	if pause_menu != null and is_instance_valid(pause_menu) or results != null:

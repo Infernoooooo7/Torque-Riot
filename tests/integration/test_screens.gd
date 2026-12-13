@@ -13,6 +13,7 @@ const SCREENS := {
 	"credits": "res://src/ui/credits.tscn",
 	"pause": "res://src/ui/pause_menu.tscn",
 	"results": "res://src/ui/results_screen.tscn",
+	"how_to_play": "res://src/ui/how_to_play.tscn",
 }
 
 func after_each() -> void:
@@ -47,6 +48,8 @@ func test_every_screen_loads_with_focus_chain() -> void:
 				s.set("can_rematch", true)
 		if key == "pause":
 			setup = func(s: Screen) -> void: s.set("lan", true)
+		if key == "how_to_play":
+			setup = func(s: Screen) -> void: s.set("pauses", false)
 		var s := await _open(SCREENS[key], setup)
 		_assert_focus_chained(s, key)
 		s.queue_free()

@@ -26,6 +26,7 @@ sections = {
 },
 "profile": {
 "decal": 0,
+"howto_seen": 0,
 "horn": 0,
 "name": "Driver",
 "paint": 0

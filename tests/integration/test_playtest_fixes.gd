@@ -169,3 +169,27 @@ func test_pistol_chips_three_hits_per_plate() -> void:
 	await _press(s, a)
 	assert_eq(s.combat.hull(b).plates, s.mode.def.hull_plates - 1, "the %dth rivet takes a plate" % per_plate)
 	s.queue_free()
+
+func test_how_to_play_on_first_practice_runs() -> void:
+	Prefs.set_value("profile", "howto_seen", 0, false)
+	var scene: Node = load("res://src/main/drive_test.tscn").instantiate()
+	add_child(scene)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var hud: Hud = scene.get("session").hud
+	assert_true(hud.how_to != null and is_instance_valid(hud.how_to), "controls card on the first run")
+	assert_true(get_tree().paused, "practice waits for the player")
+	(hud.how_to.find_child("Go", true, false) as Button).pressed.emit()
+	await get_tree().process_frame
+	assert_false(get_tree().paused, "Let's go resumes")
+	assert_eq(int(Prefs.get_value("profile", "howto_seen")), 1)
+	scene.queue_free()
+	await get_tree().process_frame
+	Prefs.set_value("profile", "howto_seen", 2, false)
+	var again: Node = load("res://src/main/drive_test.tscn").instantiate()
+	add_child(again)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_true((again.get("session") as MatchSession).hud.how_to == null, "not after two runs")
+	again.queue_free()
+	get_tree().paused = false

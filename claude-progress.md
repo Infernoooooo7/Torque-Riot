@@ -189,3 +189,5 @@
   steel ramps (each one draw call).
 - Tests 273/273. LAN 15/15 except one `dedicated` first-second snapshot ramp ([16,21,24,29,30])
   in the long back-to-back run → cause: match started while clientB was still loading on 4 cores; the dedicated test host now waits 3 s in the lobby (real ones wait 15 s). 3/3 at 30/s.
+- 0.7.2: "How to play" card (5 tips) before the first two Practice matches (pauses until
+  "Let's go"), also in the Pause menu. Prefs profile.howto_seen. Tests 274/274.
