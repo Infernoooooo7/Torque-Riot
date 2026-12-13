@@ -34,3 +34,15 @@ One line per notable decision: date — decision — reason.
 - 2026-12-13 — M3 review fixes: hull timers tick on clients (HUD respawn/shield), round_over set on round_end (nothing scores after the whistle), disabled karts drop their collision layer, revenge counts once per grudge, fresh crate seed per match, shield-ram credit only for the kart driving in, decoy radius from data; clients keep projectiles flying until the displayed time reaches the host's end tick (no rocket vanishing ~4.5 m short). Scoring-rule tests use host hit events by design; HUD test now input-driven.
 - 2026-12-13 — M4-13 prediction: NOT adding client-side prediction/reconciliation yet. Reason: Godot/Jolt can't re-simulate one body's physics for input replay, and a partial "local sim + blend" risks rubber-banding on phones; on a hotspot LAN (RTT ~5–20 ms) the own kart's added latency is snapshot interval (≤33 ms) + buffer. Mitigation shipped: own kart uses the 50 ms minimum interpolation buffer (others 100 ms), and Fire is latched against packet loss. Revisit after the owner's M2-18/M3-18 phone LAN report; if driving feels floaty, add local simulation of the own kart with smoothed correction to host state.
 - 2026-12-13 — M4 rules: ghosts pass through karts and can't be hit or take crates; Tick Charge passes once per new contact; tar bleeds speed 3x faster than post-boost overspeed; external pushes (Magnet) suspend the idle slope-hold; only mines and bait crates trigger on touch.
+
+## Mobile renderer audit (M5-02, Godot 4.7.2, verified 2026-12-13 by enabling each effect on the Mobile renderer)
+| Effect | Mobile renderer | Replacement used |
+|---|---|---|
+| SSAO | not supported ("only Forward+/Compatibility") | baked AO maps in PBR materials + contact-darkening decals under karts/props |
+| SSR | not supported | reflection probes over the yard + wet-asphalt shader (darker albedo, low roughness, puddle mask) |
+| SSIL | not supported | ambient from the HDRI sky + emissive fixtures + fill omni lights |
+| SDFGI | not supported | reflection probes + tuned ambient (LightmapGI bake needs the editor: one-time steps in MANUAL_TESTS) |
+| Volumetric fog / light shafts | not supported | depth/height fog + additive light-cone meshes under floodlights + fog-card particles (Fog Bank) |
+| Glow / bloom, tonemap (AgX), auto-exposure-ish exposure | supported | used |
+| MSAA, FSR/scaling_3d render scale | supported | per preset |
+| Decals, GPU/CPU particles, reflection probes, omni/spot shadows | supported | per preset budgets |
