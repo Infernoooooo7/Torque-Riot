@@ -220,6 +220,12 @@ func _variations(t: Theme) -> void:
 	t.set_color("font_hover_color", "PrimaryButton", INK)
 	t.set_color("font_focus_color", "PrimaryButton", INK)
 	t.set_font("font", "PrimaryButton", num)
+	# Profile picture tile: thin frame, thick accent frame when chosen.
+	t.set_type_variation("AvatarButton", "Button")
+	t.set_stylebox("normal", "AvatarButton", plate(Color(PANEL, 0.6), LINE, BORDER, 6, 6))
+	t.set_stylebox("hover", "AvatarButton", plate(Color(PANEL, 0.8), Color(ACCENT).lightened(0.2), BORDER, 6, 6))
+	t.set_stylebox("pressed", "AvatarButton", plate(Color(PANEL, 0.9), ACCENT, 5, 6, 6))
+	t.set_stylebox("hover_pressed", "AvatarButton", plate(Color(PANEL, 0.9), ACCENT, 5, 6, 6))
 	# Small icon-ish button (pause) and swatch button.
 	t.set_type_variation("SmallButton", "Button")
 	t.set_stylebox("normal", "SmallButton", plate(Color(PANEL, 0.7), LINE, BORDER, 12, 8))

@@ -257,6 +257,7 @@ func _kick(haptic_ms: int) -> void:
 func _process(delta: float) -> void:
 	var ms := delta * 1000.0
 	_update_shields()
+	_update_name_tags()
 	_update_turrets()
 	_update_skids()
 	_update_damage_smoke()
@@ -482,3 +483,38 @@ func _update_turrets() -> void:
 		if id == session.local_kart_id:
 			var lock := session.combat.assist_target(id, k.get_input().rear_modifier)
 			t.aim_point = (session.karts[lock] as Kart).get_kart_position() + Vector3.UP * 0.6 if lock != -1 else null
+
+# ---------------------------------------------------------------- name tags (owner, 0.10.2)
+
+const TAG_HEIGHT := 2.1  ## m above the car's origin
+const TAG_FONT := 56
+const TAG_PIXEL := 0.006  ## world size of a font pixel
+const TAG_OUTLINE := 12
+const TAG_COLOR := Color(1, 1, 1, 0.95)
+
+## Every other car carries its driver's name, facing the camera; hidden over wrecks and your own car.
+func _update_name_tags() -> void:
+	if session == null or session.combat == null:
+		return
+	for id: int in session.karts:
+		var k := session.karts[id] as Node3D
+		if k == null:
+			continue
+		var tag := k.get_node_or_null("NameTag") as Label3D
+		if tag == null:
+			if id == session.local_kart_id:
+				continue
+			tag = Label3D.new()
+			tag.name = "NameTag"
+			tag.text = str(session.names.get(id, ""))
+			tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			tag.font_size = TAG_FONT
+			tag.pixel_size = TAG_PIXEL
+			tag.outline_size = TAG_OUTLINE
+			tag.modulate = TAG_COLOR
+			tag.outline_modulate = Color(0, 0, 0, 0.85)
+			tag.position.y = TAG_HEIGHT
+			tag.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			k.add_child(tag)
+		var h := session.combat.hull(id)
+		tag.visible = id != session.local_kart_id and h != null and not h.smashed

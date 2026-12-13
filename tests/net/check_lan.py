@@ -101,6 +101,8 @@ class Checker:
                 self.check(bool(paints) and paints[0] == 5, f"{name} sees clientA's garage paint {paints} (== 5)")
                 cars = [e.get("car") for e in events(r, "kart_spawned") if e["kart_id"] == ka]
                 self.check(bool(cars) and cars[0] == 7, f"{name} sees clientA's car {cars} (== 7, the meme car)")
+                tags = [e.get("name") for e in events(r, "kart_spawned") if e["kart_id"] == ka]
+                self.check(bool(tags) and tags[0] == "clientA", f"{name} labels clientA's car with its name {tags}")
         self.logs_clean()
 
     def s_dedicated(self):

@@ -6,6 +6,7 @@ const MULTIPLAYER := "res://src/ui/host_join.tscn"
 const GARAGE := "res://src/ui/garage.tscn"
 const SETTINGS := "res://src/ui/settings.tscn"
 const CREDITS := "res://src/ui/credits.tscn"
+const PROFILE := "res://src/ui/profile.tscn"
 const MENU_BUTTON := Vector2(520, 64)
 
 func _init() -> void:
@@ -14,7 +15,9 @@ func _init() -> void:
 func build() -> void:
 	var title := header.get_node("Title") as Label
 	title.theme_type_variation = "TitleLabel"
-	UiKit.label(body, "Driver: %s" % Prefs.driver_name(), "Driver", "DimLabel")
+	var chip := UiKit.button(body, Prefs.driver_name(), func() -> void: UiKit.go(self, PROFILE), "ProfileChip")
+	chip.icon = AvatarArt.make(int(Prefs.get_value("profile", "avatar")))
+	chip.expand_icon = true
 	if not Net.last_message.is_empty():
 		UiKit.label(body, Net.last_message, "Message")
 		Net.last_message = ""

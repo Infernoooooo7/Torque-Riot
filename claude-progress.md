@@ -430,6 +430,14 @@
   Searchlights) join arena._cones → follow the preset's light_cones (off on LOW). Test.
 - Tests 342/342, soak clean.
 
+## 2026-12-13 — 0.10.2 (UI update, part 1: Profile + name tags)
+- Profile page (src/ui/profile.gd/.tscn, menu "ProfileChip" with avatar + name): name (same pref as the
+  Garage), age (0 = don't say, max 99), 12 preset pictures drawn in code (src/ui/avatar_art.gd).
+  Prefs profile age/avatar are device-only (Prefs.look() carries neither; test). Theme: AvatarButton.
+- Name tags: Juice gives every other car a billboard Label3D with its driver's name (hidden over your own
+  car and wrecks). LAN: agent reports kart names; basic scenario checks host + clientB label clientA.
+- Tests 348/348, LAN 15/15.
+
 ## QUEUED (owner, via coordinator) — do in this order
 CURRENT (19:37Z, ANDROID ONLY; PC build cancelled 19:34Z and reverted in 0.9.9; mobile maxing = top priority):
    GPU pass done (0.10.0 textures+probes, 0.10.1 preset scaling). Next:

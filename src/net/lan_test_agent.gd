@@ -119,7 +119,7 @@ func _on_match_started() -> void:
 	_event("match_started", {"map": s.arena.theme.id if s != null and s.arena != null else ""})
 	s.kart_spawned.connect(func(id: int) -> void: _event("kart_spawned", {"kart_id": id, "owner": s.owners.get(id, -1),
 		"paint": int((s.looks.get(id, {}) as Dictionary).get("paint", -1)),
-		"car": int((s.looks.get(id, {}) as Dictionary).get("car", -1))}))
+		"car": int((s.looks.get(id, {}) as Dictionary).get("car", -1)), "name": str(s.names.get(id, ""))}))
 	s.kart_removed.connect(func(id: int) -> void: _event("kart_removed", {"kart_id": id}))
 	s.snapshot_received.connect(_on_snapshot)
 	s.event_applied.connect(_on_game_event)
@@ -133,7 +133,7 @@ func _on_match_started() -> void:
 	for id: int in s.karts:
 		_event("kart_spawned", {"kart_id": id, "owner": s.owners.get(id, -1),
 			"paint": int((s.looks.get(id, {}) as Dictionary).get("paint", -1)),
-			"car": int((s.looks.get(id, {}) as Dictionary).get("car", -1))})
+			"car": int((s.looks.get(id, {}) as Dictionary).get("car", -1)), "name": str(s.names.get(id, ""))})
 
 func _on_game_event(kind: String, a: Array) -> void:
 	match kind:

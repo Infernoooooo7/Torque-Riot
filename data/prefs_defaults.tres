@@ -26,6 +26,8 @@ sections = {
 "UI": 0.8
 },
 "profile": {
+"age": 0,
+"avatar": 0,
 "car": 0,
 "practice_map": "harbor",
 "decal": 0,
