@@ -1,0 +1,93 @@
+[gd_resource type="Resource" script_class="GraphicsPresetSet" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://src/gfx/graphics_preset.gd" id="1"]
+[ext_resource type="Script" path="res://src/gfx/graphics_preset_set.gd" id="2"]
+
+[sub_resource type="Resource" id="LOW"]
+script = ExtResource("1")
+name = "LOW"
+render_scale = 0.6
+msaa = 0
+fxaa = true
+shadow_atlas = 1024
+shadow_distance = 30.0
+moon_shadows = false
+headlight_shadows = false
+floodlight_shadows = false
+glow = false
+light_cones = false
+fog_cards = false
+rain_amount = 200
+particle_scale = 0.5
+reflection_probes = false
+camera_rain = false
+speed_lines = false
+fps_cap = 30
+
+[sub_resource type="Resource" id="MEDIUM"]
+script = ExtResource("1")
+name = "MEDIUM"
+render_scale = 0.75
+msaa = 2
+fxaa = false
+shadow_atlas = 2048
+shadow_distance = 45.0
+moon_shadows = true
+headlight_shadows = false
+floodlight_shadows = false
+glow = true
+light_cones = true
+fog_cards = true
+rain_amount = 600
+particle_scale = 1.0
+reflection_probes = true
+camera_rain = false
+speed_lines = false
+fps_cap = 60
+
+[sub_resource type="Resource" id="HIGH"]
+script = ExtResource("1")
+name = "HIGH"
+render_scale = 0.85
+msaa = 2
+fxaa = false
+shadow_atlas = 4096
+shadow_distance = 60.0
+moon_shadows = true
+headlight_shadows = true
+floodlight_shadows = false
+glow = true
+light_cones = true
+fog_cards = true
+rain_amount = 900
+particle_scale = 1.0
+reflection_probes = true
+camera_rain = false
+speed_lines = true
+fps_cap = 60
+
+[sub_resource type="Resource" id="ULTRA"]
+script = ExtResource("1")
+name = "ULTRA"
+render_scale = 1.0
+msaa = 4
+fxaa = false
+shadow_atlas = 4096
+shadow_distance = 80.0
+moon_shadows = true
+headlight_shadows = true
+floodlight_shadows = true
+glow = true
+light_cones = true
+fog_cards = true
+rain_amount = 1200
+particle_scale = 1.25
+reflection_probes = true
+camera_rain = true
+speed_lines = true
+fps_cap = 60
+
+[resource]
+script = ExtResource("2")
+presets = [SubResource("LOW"), SubResource("MEDIUM"), SubResource("HIGH"), SubResource("ULTRA")]
+default_preset = "MEDIUM"
