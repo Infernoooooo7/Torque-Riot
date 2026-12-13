@@ -219,6 +219,12 @@ class Checker:
     def s_beacon(self):
         self._mode_match("beacon_hold")
 
+    def s_bolts(self):
+        self._mode_match("bolt_rush")
+
+    def s_ticktock(self):
+        self._mode_match("tick_tock")
+
     def s_latejoin(self):
         late = self.r.get("clientLate", {})
         lob = late.get("lobby", [])

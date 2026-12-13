@@ -25,6 +25,9 @@ func setup(p_session: MatchSession, p_def: ModeDef, p_lives: int = 0) -> void:
 	def = p_def
 	time_left = def.round_time
 	lives_limit = p_lives
+	if not def.crates:  # mode without Scrap Crates (the lobby's own settings stay untouched)
+		session.settings = session.settings.duplicate()
+		session.settings["weapons"] = []
 
 func add_kart(kart_id: int) -> void:
 	scores[kart_id] = 0

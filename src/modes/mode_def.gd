@@ -21,6 +21,14 @@ extends Resource
 @export var holder_speed_mult: float = 0.85  ## holder is 15% slower
 @export var beacon_pickup_radius: float = 2.2
 @export var beacon_drop_cooldown: float = 1.0  ## s before the dropper can grab it again
+@export_group("Stretch modes")
+@export var lives_default: int = 0  ## lives when the lobby leaves Lives at 0 (Last Engine, Tick Tock)
+@export var crates: bool = true  ## false: no Scrap Crates (Upgrade Ladder, Tick Tock)
+@export var bolt_count: int = 12  ## Bolt Rush: bolts on the ground at once
+@export var bolt_pickup_radius: float = 2.0
+@export var bolt_scatter: float = 3.0  ## m, dropped bolts land this far from the victim
+@export var ladder: Array[String] = []  ## Upgrade Ladder weapons, first to last
+@export var tick_restart_delay: float = 2.0  ## Tick Tock: s before a new charge appears
 @export_group("Surface Shots")
 @export var zone_life: float = 8.0  ## s
 @export var oil_grip_mult: float = 0.25

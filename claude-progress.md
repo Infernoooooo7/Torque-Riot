@@ -134,3 +134,12 @@
   - Manual checks: M0-09, M1-17, M2-18/19, M3-18, M5-11/12, M6-11.
   - M6-12 is flipped by the owner.
 - Optional, not done: stretch modes M6-S1..S4; lobby ready/team picker; animated title background.
+
+## 2026-12-13 — Stretch modes (0.6.2)
+- Bolt Rush, Last Engine Running, Upgrade Ladder, Tick Tock (M6-S1..S4).
+  - New ModeDef fields: lives_default, crates, bolts, ladder, tick restart.
+  - Modes can expose bot_goal; bots go for bolts and play hot potato.
+- LAN scenarios `bolts` and `ticktock` added; `all` now runs 14.
+- Tests 258/258.
+- Known flake: during a long `--scenario all` run, `dedicated` once saw 12 snapshots/s.
+  It passed 3/3 when rerun alone; the same thing happened once in M5. Watch it.

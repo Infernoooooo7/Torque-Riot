@@ -23,7 +23,10 @@ Status: see `claude-progress.md` and `features.json`.
 - Smash someone for a point. The **Bounty Crown** sits on the leader: smash them for +2.
   When you're smashed, your **Wreck Echo** ghost drives back to your spot — touch it to steal.
   **Harbor Shifts** (fog, rain, crane, blackout) change the yard every 45 s.
-- Modes: Scrap Brawl (most smashes), Crew Brawl (teams), Beacon Hold (hold the beacon for 60 s).
+- Modes: Scrap Brawl (most smashes), Crew Brawl (teams), Beacon Hold (hold the beacon for 60 s),
+  plus Bolt Rush (grab bolts; a hit drops half), Last Engine Running (3 lives, last kart wins),
+  Upgrade Ladder (each smash upgrades your weapon; win with the last one) and Tick Tock (pass the
+  bomb by ramming before it blows).
 - Garage: driver name, paint, hood decal and horn (it honks when you smash someone). Everyone
   in a LAN match sees your look.
 - Settings: graphics preset (LOW/MEDIUM/HIGH/ULTRA) + advanced options and a 60 s benchmark,

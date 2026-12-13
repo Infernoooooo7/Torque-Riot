@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ModeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/modes/mode_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"tick_tock"
+display_name = "Tick Tock"
+round_time = 240.0
+score_limit = 0
+respawn_time = 3.0
+spawn_shield = 2.0
+hull_plates = 2
+smash_points = 1
+crate_respawn = 10.0
+lives_default = 3
+crates = false
+tick_restart_delay = 2.0

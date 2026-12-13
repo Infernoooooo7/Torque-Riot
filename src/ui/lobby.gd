@@ -3,7 +3,9 @@ extends Screen
 ## match rules (SPEC §6): mode, time limit, score limit, lives, Glass Hull, bots, crews, per-weapon
 ## and per-Harbor-Shift toggles, bot takeover. Clients see a summary.
 
-const MODES := [["scrap_brawl", "Scrap Brawl"], ["crew_brawl", "Crew Brawl"], ["beacon_hold", "Beacon Hold"]]
+const MODES := [["scrap_brawl", "Scrap Brawl"], ["crew_brawl", "Crew Brawl"], ["beacon_hold", "Beacon Hold"],
+	["bolt_rush", "Bolt Rush"], ["last_engine", "Last Engine Running"], ["upgrade_ladder", "Upgrade Ladder"],
+	["tick_tock", "Tick Tock"]]
 
 var players_box: VBoxContainer
 var info: Label

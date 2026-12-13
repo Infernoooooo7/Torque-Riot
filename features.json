@@ -1026,8 +1026,8 @@
   "acceptance": "collect bolts; getting hit drops half; headless bot match completes with a valid winner",
   "test": "tests/integration/test_stretch_modes.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": "",
+  "passes": true,
+  "evidence": "2026-12-13: test_stretch_modes.gd PASS: 60 s 6-bot Bolt Rush match ends with a valid winner (top: 21 bolts); a hit drops half the bolts (rounded up) onto the ground. LAN: run_lan_test.sh --scenario bolts PASS (clients' standings from their own replicated state == host's)",
   "optional": true
  },
  {
@@ -1037,8 +1037,8 @@
   "acceptance": "3 lives then spectate; last kart wins; headless bot match completes with a valid winner",
   "test": "tests/integration/test_stretch_modes.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": "",
+  "passes": true,
+  "evidence": "2026-12-13: test_stretch_modes.gd PASS: 6-bot Last Engine Running match ends with one kart left (3 lives each); out of lives = spectate; the last kart running wins (scripted check)",
   "optional": true
  },
  {
@@ -1048,8 +1048,8 @@
   "acceptance": "each smash advances the weapon; first smash with the last weapon wins; headless bot match completes with a valid winner",
   "test": "tests/integration/test_stretch_modes.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": "",
+  "passes": true,
+  "evidence": "2026-12-13: test_stretch_modes.gd PASS: crates off; everyone starts on rung 1 and gets the rung weapon back after each shot; a smash climbs a rung; a smash with the last weapon ends the round (bot match won at rung 5/5)",
   "optional": true
  },
  {
@@ -1059,8 +1059,8 @@
   "acceptance": "permanent Tick Charge hot potato; headless bot match completes with a valid winner",
   "test": "tests/integration/test_stretch_modes.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": "",
+  "passes": true,
+  "evidence": "2026-12-13: test_stretch_modes.gd PASS: crates off, one permanent Tick Charge (a new one 2 s after a blast); the holder loses a life when it blows and the kart that passed it scores; the bot match ends with a valid winner. LAN: --scenario ticktock PASS",
   "optional": true
  }
 ]

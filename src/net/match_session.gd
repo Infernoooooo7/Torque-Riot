@@ -14,10 +14,18 @@ const KART_SCENE := preload("res://src/kart/kart.tscn")
 const BOT_OWNER := 0
 const MODE_DEFS := {"scrap_brawl": preload("res://data/modes/scrap_brawl.tres"),
 	"crew_brawl": preload("res://data/modes/crew_brawl.tres"),
-	"beacon_hold": preload("res://data/modes/beacon_hold.tres")}
+	"beacon_hold": preload("res://data/modes/beacon_hold.tres"),
+	"bolt_rush": preload("res://data/modes/bolt_rush.tres"),
+	"last_engine": preload("res://data/modes/last_engine.tres"),
+	"upgrade_ladder": preload("res://data/modes/upgrade_ladder.tres"),
+	"tick_tock": preload("res://data/modes/tick_tock.tres")}
 const MODE_SCRIPTS := {"scrap_brawl": preload("res://src/modes/scrap_brawl.gd"),
 	"crew_brawl": preload("res://src/modes/crew_brawl.gd"),
-	"beacon_hold": preload("res://src/modes/beacon_hold.gd")}
+	"beacon_hold": preload("res://src/modes/beacon_hold.gd"),
+	"bolt_rush": preload("res://src/modes/bolt_rush.gd"),
+	"last_engine": preload("res://src/modes/last_engine.gd"),
+	"upgrade_ladder": preload("res://src/modes/upgrade_ladder.gd"),
+	"tick_tock": preload("res://src/modes/tick_tock.gd")}
 const CLOCK_SMOOTHING := 0.1
 const CLOCK_SNAP_MS := 250.0
 

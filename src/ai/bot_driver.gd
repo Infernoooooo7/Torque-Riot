@@ -58,6 +58,12 @@ func think(kart: Kart, tick: int) -> InputFrame:
 		var plan := _combat_plan(kart, pos) if level < 2 else _combat_plan_v2(kart, pos)
 		if plan.has("goal"):
 			target = plan["goal"]
+		# Mode objectives (bolts, the Tick Tock bomb) win over wandering; an armed bot still fires.
+		var m := combat.session.mode
+		if m.has_method("bot_goal") and (combat.hull(kart_id).weapon == &"" or m is TickTock):
+			var g: Variant = m.call("bot_goal", kart_id, pos)
+			if g is Vector3:
+				target = g
 		fire_now = plan.get("fire", false)
 		rear_now = plan.get("rear", false)
 	# Fire on a fresh press only (the host fires on the rising edge).

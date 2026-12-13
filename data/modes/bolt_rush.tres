@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ModeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/modes/mode_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"bolt_rush"
+display_name = "Bolt Rush"
+round_time = 180.0
+score_limit = 25
+respawn_time = 3.0
+spawn_shield = 2.0
+hull_plates = 2
+smash_points = 1
+crate_respawn = 10.0
+bolt_count = 12
+bolt_pickup_radius = 2.0
+bolt_scatter = 3.0
