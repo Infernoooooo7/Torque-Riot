@@ -24,7 +24,10 @@ var _env: Environment
 var _moon: DirectionalLight3D
 var _moon_energy: float = 1.0
 var _ambient: float = 1.0
-var _floodlights: Array[OmniLight3D] = []
+var _floodlights: Array[Light3D] = []
+var _cones: Array[Node3D] = []
+var _floor_mat: ShaderMaterial
+const DRY_WETNESS := 0.35  ## the yard is always damp at night
 var _base_fog: float = 0.0
 var _rain: CPUParticles3D
 var wetness: float = 0.0  ## read by the wet-asphalt shader (M5)
@@ -35,6 +38,8 @@ func floodlights_on() -> bool:
 func set_floodlights(on: bool) -> void:
 	for f in _floodlights:
 		f.visible = on
+	for c in _cones:
+		c.visible = on and _cones_enabled
 	# Blackout: moon and sky dim too, so only headlights and muzzle flashes light the yard.
 	if _moon != null:
 		_moon.light_energy = _moon_energy if on else _moon_energy * BLACKOUT_DIM
@@ -50,9 +55,28 @@ func set_rain(on: bool, p_wetness: float) -> void:
 	wetness = p_wetness
 	_rain.emitting = on
 	_rain.visible = on
+	if _floor_mat != null:
+		_floor_mat.set_shader_parameter("wetness", maxf(DRY_WETNESS, p_wetness))
 
 func is_raining() -> bool:
 	return _rain.emitting
+
+var _cones_enabled: bool = true
+
+## Preset-driven parts of the yard (SPEC §8.2).
+func _on_graphics(p: GraphicsPreset) -> void:
+	if p == null:
+		return
+	_cones_enabled = p.light_cones
+	for c in _cones:
+		c.visible = p.light_cones and floodlights_on()
+	for f in _floodlights:
+		f.shadow_enabled = p.floodlight_shadows
+	_rain.amount = maxi(50, p.rain_amount)
+	if _moon != null:
+		_moon.shadow_enabled = p.moon_shadows
+		_moon.directional_shadow_max_distance = p.shadow_distance
+	_env.glow_enabled = p.glow
 
 func _ready() -> void:
 	var asphalt := _pbr(ASPHALT, 0.25)
@@ -100,6 +124,14 @@ func _ready() -> void:
 	_rain.emitting = false
 	_rain.visible = false
 	add_child(_rain)
+	var dressed := HarborDressing.dress(self)
+	for f: Light3D in dressed["floodlights"]:
+		_floodlights.append(f)
+	for c: Node3D in dressed["cones"]:
+		_cones.append(c)
+	_floor_mat = dressed["floor_mat"]
+	GraphicsSettings.changed.connect(_on_graphics)
+	_on_graphics(GraphicsSettings.current)
 
 ## Scrap Crate spots: inner ring between the container stacks and on the lap.
 @export var crate_points: PackedVector3Array = PackedVector3Array([
@@ -170,14 +202,6 @@ func _add_lighting() -> void:
 	moon.directional_shadow_max_distance = 60.0
 	add_child(moon)
 	for p: Vector3 in [Vector3(-34, 9, -34), Vector3(34, 9, -34), Vector3(34, 9, 34), Vector3(-34, 9, 34)]:
-		var flood := OmniLight3D.new()
-		_floodlights.append(flood)
-		flood.position = p
-		flood.light_color = Color(1.0, 0.62, 0.25)  # sodium orange
-		flood.light_energy = 14.0
-		flood.omni_range = 55.0
-		flood.omni_attenuation = 0.8
-		add_child(flood)
 		var pole := ArenaBuilder.box(self, Vector3(0.4, 9.0, 0.4),
 			Transform3D(Basis(), p - Vector3(0, 4.5, 0)), null, "FloodPole")
 		pole.collision_layer = ArenaBuilder.WORLD_LAYER
