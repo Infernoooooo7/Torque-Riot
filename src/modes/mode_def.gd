@@ -24,6 +24,9 @@ extends Resource
 @export_group("Stretch modes")
 @export var lives_default: int = 0  ## lives when the lobby leaves Lives at 0 (Last Engine, Tick Tock)
 @export var crates: bool = true  ## false: no Scrap Crates (Upgrade Ladder, Tick Tock)
+@export var aim_assist: bool = true  ## mode allows aim assist (lobby option "aim_assist")
+@export var aim_assist_deg: float = 12.0  ## half-angle of the cone shots bend inside
+@export var aim_assist_range: float = 45.0  ## m
 @export var sidearm: bool = true  ## mode allows the Scrap Pistol (lobby option "sidearm"; off in Tick Tock)
 @export var bolt_count: int = 12  ## Bolt Rush: bolts on the ground at once
 @export var bolt_pickup_radius: float = 2.0

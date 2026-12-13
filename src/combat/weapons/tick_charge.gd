@@ -10,5 +10,5 @@ static func fire(cs: CombatSystem, kart_id: int, def: WeaponDef, rear: bool, _se
 		cs.spawn_entity(WorldEntity.Kind.TICK_TRAP, kart_id, cs.ground_at(p), def.rear_radius, def.arm_time, def.lifetime, tick)
 		return
 	var pid := cs.spawn_projectile(Projectile.Kind.ROCKET, kart_id, muzzle(cs, kart_id, false),
-		aim(cs, kart_id, false) * def.speed, Vector3.ZERO, 0.0, 0.0, def.range, tick)
+		aim(cs, kart_id, false, def.speed) * def.speed, Vector3.ZERO, 0.0, 0.0, def.range, tick)
 	cs.make_sticky(pid)

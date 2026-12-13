@@ -32,6 +32,7 @@ var _speed: Label
 var _feed_times: Array[float] = []
 var minimap: Minimap
 var threats: ThreatArrows
+var crosshair: Crosshair
 var banner: Label
 var caption: Label
 var _banner_kind: String = ""
@@ -65,6 +66,10 @@ func setup(p_session: MatchSession, with_touch: bool) -> void:
 	_status = _label(root, Vector2.ZERO, "HudStatus", "Status")
 	_status.size = Vector2(600, 50)
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	crosshair = Crosshair.new()
+	crosshair.name = "Crosshair"
+	root.add_child(crosshair)
+	crosshair.setup(session)
 	threats = ThreatArrows.new()
 	threats.name = "ThreatArrows"
 	root.add_child(threats)

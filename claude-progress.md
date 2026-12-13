@@ -192,3 +192,11 @@
 - 0.7.2: "How to play" card (5 tips) before the first two Practice matches (pauses until
   "Let's go"), also in the Pause menu. Prefs profile.howto_seen. Tests 274/274.
 - 0.7.3: owner decisions — keep the Scrap Pistol; crates respawn after 5 s (SPEC, DECISIONS, test_crates, M3-01 evidence updated). Tests 274/274.
+- 0.7.4 (owner request): crosshair + aim assist.
+  - Aim assist: host-side lobby option "aim_assist" (default on, Practice on). Human-owned karts
+    only (bots already aim). Shots bend toward the nearest visible rival within 12° / 45 m; rockets
+    and Tick Charge lead the target; mortar shell line turns.
+  - Crosshair: HUD reticle 18 m ahead that jumps to the assist target with orange lock brackets.
+    Settings > Accessibility "Crosshair" toggle.
+  - cone_target skips teammates.
+  - Tests 280/280 (test_aim_assist 6/6), LAN 15/15.

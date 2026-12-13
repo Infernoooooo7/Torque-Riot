@@ -12,8 +12,9 @@ static func fire(cs: CombatSystem, kart_id: int, def: WeaponDef, rear: bool, _se
 				def.lifetime, tick)
 		return
 	var origin := muzzle(cs, kart_id, false)
+	var dir := aim(cs, kart_id, false)  # aim assist turns the shell line toward a rival
 	for i in def.count:
 		var dist := def.range + (i - (def.count - 1) * 0.5) * SPREAD_STEP
-		var target := cs.ground_at(k.get_kart_position() + k.forward_dir() * dist)
+		var target := cs.ground_at(k.get_kart_position() + dir * dist)
 		cs.spawn_projectile(Projectile.Kind.SHELL, kart_id, origin, Vector3.ZERO, target, def.duration,
 			def.radius, 0.0, tick)

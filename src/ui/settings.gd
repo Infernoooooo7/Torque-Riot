@@ -140,6 +140,10 @@ func _access() -> void:
 	var hap := UiKit.slider(0.0, 1.0, 0.25, Prefs.haptics_scale(), func(v: float) -> void: Prefs.set_value("access", "haptics", v))
 	hap.name = "Haptics"
 	UiKit.row(content, "Vibration", hap)
+	var ch := UiKit.check(bool(Prefs.get_value("access", "crosshair")), func(on: bool) -> void:
+		Prefs.set_value("access", "crosshair", on))
+	ch.name = "Crosshair"
+	UiKit.row(content, "Crosshair", ch)
 	var cap := UiKit.check(Prefs.captions_on(), func(on: bool) -> void: Prefs.set_value("access", "captions", on))
 	cap.name = "Captions"
 	UiKit.row(content, "Announcer captions", cap)

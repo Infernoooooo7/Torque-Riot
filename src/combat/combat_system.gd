@@ -122,6 +122,17 @@ func pistol_chip(victim: int, attacker: int, tick: int) -> void:
 	_chips[victim] = c
 	session.emit_event("chip", [victim, attacker])
 
+## Aim assist (lobby option): the rival a shot from `kart_id` bends toward, or -1. Nearest visible
+## rival inside the mode's assist cone and range. The HUD crosshair locks onto the same kart.
+func assist_target(kart_id: int, rear: bool = false) -> int:
+	if not mode.aim_assist or not session.karts.has(kart_id):
+		return -1
+	if int(session.owners.get(kart_id, MatchSession.BOT_OWNER)) == MatchSession.BOT_OWNER:
+		return -1  # people get the help; bots already aim for themselves
+	var k := kart(kart_id)
+	var dir := -k.forward_dir() if rear else k.forward_dir()
+	return BaseWeapon.cone_target(self, kart_id, dir, mode.aim_assist_range, mode.aim_assist_deg)
+
 static func weapon_def(id: StringName) -> WeaponDef:
 	if id == SIDEARM_ID:
 		return SIDEARM_DEF

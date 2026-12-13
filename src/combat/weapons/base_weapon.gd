@@ -11,9 +11,20 @@ static func muzzle(cs: CombatSystem, kart_id: int, rear: bool) -> Vector3:
 	var dir := -k.forward_dir() if rear else k.forward_dir()
 	return k.get_kart_position() + Vector3.UP * MUZZLE_HEIGHT + dir * MUZZLE_FORWARD
 
-static func aim(cs: CombatSystem, kart_id: int, rear: bool) -> Vector3:
+## Firing direction. With aim assist on, bends toward the rival CombatSystem.assist_target picks
+## (leading it by `speed` m/s for projectiles); otherwise straight ahead / behind.
+static func aim(cs: CombatSystem, kart_id: int, rear: bool, speed: float = 0.0) -> Vector3:
 	var k := cs.kart(kart_id)
-	return -k.forward_dir() if rear else k.forward_dir()
+	var base := -k.forward_dir() if rear else k.forward_dir()
+	var t := cs.assist_target(kart_id, rear)
+	if t == -1:
+		return base
+	var other := cs.kart(t)
+	var to := other.get_kart_position() - k.get_kart_position()
+	if speed > 0.0:
+		to += other.get_velocity() * (to.length() / speed)
+	to.y = 0.0
+	return to.normalized() if to.length() > 0.01 else base
 
 ## Nearest live enemy inside a cone (half-angle deg) within range with line of sight, or -1.
 static func cone_target(cs: CombatSystem, kart_id: int, dir: Vector3, reach: float, half_angle_deg: float) -> int:
@@ -21,7 +32,7 @@ static func cone_target(cs: CombatSystem, kart_id: int, dir: Vector3, reach: flo
 	var best := -1
 	var best_d := INF
 	for id in cs.live_karts():
-		if id == kart_id:
+		if id == kart_id or not cs.session.mode.allows_damage(kart_id, id):
 			continue
 		var to := cs.kart(id).get_kart_position() + Vector3.UP * MUZZLE_HEIGHT - from
 		var d := to.length()

@@ -81,6 +81,7 @@ func setup(as_host: bool, p_settings: Dictionary, players: Dictionary = {}) -> v
 	# Scrap Pistol: a lobby option (on by default in Practice and new lobbies); never in modes
 	# that switch it off (Tick Tock).
 	mdef.sidearm = mdef.sidearm and bool(settings.get("sidearm", false))
+	mdef.aim_assist = mdef.aim_assist and bool(settings.get("aim_assist", false))
 	if settings.has("round_time"):
 		mdef.round_time = float(settings["round_time"])
 	var limits: Dictionary = settings.get("score_limits", {})
