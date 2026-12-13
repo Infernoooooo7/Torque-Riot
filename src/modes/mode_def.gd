@@ -24,6 +24,7 @@ extends Resource
 @export_group("Stretch modes")
 @export var lives_default: int = 0  ## lives when the lobby leaves Lives at 0 (Last Engine, Tick Tock)
 @export var crates: bool = true  ## false: no Scrap Crates (Upgrade Ladder, Tick Tock)
+@export var wreck_echo: bool = true  ## smashed karts drive on as Wreck Echo ghosts (lobby option "wreck_echo")
 @export var aim_assist: bool = true  ## mode allows aim assist (lobby option "aim_assist")
 @export var aim_assist_deg: float = 12.0  ## half-angle of the cone shots bend inside
 @export var aim_assist_range: float = 45.0  ## m
@@ -33,6 +34,10 @@ extends Resource
 @export var bolt_scatter: float = 3.0  ## m, dropped bolts land this far from the victim
 @export var ladder: Array[String] = []  ## Upgrade Ladder weapons, first to last
 @export var tick_restart_delay: float = 2.0  ## Tick Tock: s before a new charge appears
+@export_group("Shield pickups")
+@export var shield_pickup_interval: float = 12.0  ## s between new shield pickups (owner request)
+@export var shield_pickup_max: int = 2  ## on the ground at once
+@export var shield_pickup_radius: float = 2.0  ## m
 @export_group("Surface Shots")
 @export var zone_life: float = 8.0  ## s
 @export var oil_grip_mult: float = 0.25

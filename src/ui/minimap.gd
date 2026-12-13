@@ -49,6 +49,8 @@ func markers() -> Array:
 	for cid: int in session.combat.crates:
 		if session.combat.crates[cid]["active"]:
 			out.append({"id": cid, "kind": "crate"})
+	for sid: int in session.combat.shield_pickups:
+		out.append({"id": sid, "kind": "shield"})
 	return out
 
 func _draw() -> void:
@@ -58,6 +60,9 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, 0.25), false, 2.0)
 	if session.mode is BeaconHold:
 		draw_circle(to_map((session.mode as BeaconHold).beacon_pos), 6.0, COL_BEACON)
+	for sid: int in session.combat.shield_pickups:  # where to get a shield
+		var sp := to_map((session.combat.shield_pickups[sid] as Node3D).global_position)
+		draw_circle(sp, CRATE_DOT + 0.5, CombatSystem.SHIELD_COLOR)
 	for cid: int in session.combat.crates:  # where to get a weapon
 		var c: Dictionary = session.combat.crates[cid]
 		if c["active"]:

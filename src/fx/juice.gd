@@ -3,6 +3,8 @@ extends Node
 ## Local presentation of hits and smashes (SPEC §7): hitstop, screen shake (attacker/victim only),
 ## audio duck, haptics, pooled particles. Never touches the simulation.
 
+signal car_exploded(kart_id: int)
+
 var session: MatchSession
 var camera: KartCamera
 var def: ModeDef
@@ -28,6 +30,7 @@ func setup(p_session: MatchSession, p_camera: KartCamera) -> void:
 	session.add_child(pool)
 	session.combat.hit_landed.connect(_on_hit)
 	session.combat.kart_smashed.connect(_on_smash)
+	session.combat.shot.connect(func(_id: int, from: Vector3, to: Vector3) -> void: _tracer(from, to))
 	session.combat.kart_respawned.connect(func(kart_id: int) -> void:
 		if is_lets_go_car(kart_id) and session.karts.has(kart_id):
 			Audio.play_lets_go((session.karts[kart_id] as Kart).get_kart_position()))
@@ -44,6 +47,69 @@ func setup(p_session: MatchSession, p_camera: KartCamera) -> void:
 	session.shifts.announced.connect(func(_k: String, _s: float) -> void: Audio.play_ui("horn"))
 	session.mode.round_clock.connect(func(t: float) -> void: Audio.set_round_time_left(t))
 	session.mode.round_ended.connect(func(_s: Array, _a: Dictionary) -> void: Audio.stop_music())
+
+## A destroyed car blows up: flash, shockwave, boom, and a charred burning wreck left where it died
+## until the respawn (the car itself is hidden while wrecked; presentation only).
+const WRECK_TINT := Color(0.06, 0.05, 0.05)
+const WRECK_EXTRA_S := 0.3
+func _explode_car(victim: int) -> void:
+	var k: Kart = session.karts[victim]
+	var at := k.get_kart_position()
+	Audio.play_at("explosion", at)
+	_flash(at + Vector3.UP * 1.0, Color(1.0, 0.55, 0.2), 12.0, 14.0)
+	_ring(at, 5.0)
+	var wreck := Node3D.new()
+	wreck.name = "Wreck%d" % victim
+	session.add_child(wreck)
+	var charred := StandardMaterial3D.new()
+	charred.albedo_color = WRECK_TINT
+	charred.roughness = 0.95
+	for node in k.visual.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		if not mi.is_visible_in_tree() and k.visual.visible:
+			continue
+		var copy := MeshInstance3D.new()
+		copy.mesh = mi.mesh
+		copy.material_override = charred
+		wreck.add_child(copy)
+		copy.global_transform = mi.global_transform
+	if GreyboxArena.wants_dressing():
+		wreck.add_child(_wreck_fire(at))
+	session.get_tree().create_timer(def.respawn_time + WRECK_EXTRA_S).timeout.connect(wreck.queue_free)
+	car_exploded.emit(victim)
+
+func _wreck_fire(at: Vector3) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.name = "Fire"
+	p.amount = maxi(8, int(28 * GraphicsSettings.current.particle_scale))
+	p.lifetime = 0.9
+	p.direction = Vector3.UP
+	p.spread = 20.0
+	p.initial_velocity_min = 1.5
+	p.initial_velocity_max = 3.5
+	p.gravity = Vector3(0, 1.5, 0)
+	p.scale_amount_min = 0.25
+	p.scale_amount_max = 0.6
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = 0.6
+	var q := QuadMesh.new()
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.vertex_color_use_as_albedo = true
+	m.albedo_texture = HarborLife._puff_texture()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	q.material = m
+	p.mesh = q
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(1.0, 0.8, 0.3, 1.0))
+	ramp.add_point(0.4, Color(1.0, 0.35, 0.05, 0.8))
+	ramp.set_color(ramp.get_point_count() - 1, Color(0.15, 0.15, 0.15, 0.0))  # fades into smoke
+	p.color_ramp = ramp
+	p.position = at + Vector3.UP * 0.6
+	p.emitting = true
+	return p
 
 ## Meme car (data/cars.tres lets_go): shouts on every smash and respawn.
 func is_lets_go_car(kart_id: int) -> bool:
@@ -74,38 +140,32 @@ func _on_fired(kart_id: int, _weapon: StringName, rear: bool) -> void:
 	var dir := -k.forward_dir() if rear else k.forward_dir()
 	Audio.play_at("fire", k.get_kart_position())
 	_flash(k.get_kart_position() + Vector3.UP * 0.7 + dir * 1.4, Color(1.0, 0.8, 0.45), 4.0, 6.0)
-	if _weapon == &"rivet_spitter" or _weapon == CombatSystem.SIDEARM_ID:
-		var def := CombatSystem.weapon_def(_weapon)
-		_tracers(k.get_kart_position() + Vector3.UP * 0.7 + dir * 1.2, dir,
-			def.rear_range if rear else def.range, def.rear_radius if rear else def.radius)
-
-## Rivet Spitter burst: a few bright streaks fanning across the cone (the shot is hitscan, so
-## without these there would be nothing to see).
-const TRACER_COUNT := 3
-const TRACER_TIME := 0.12  ## s
+## Straight bullet line (owner: bullets must fly straight): a bright streak from the muzzle to
+## where the shot hit (or its full range), fading fast. Drawn from the replicated "shot" event.
+const TRACER_TIME := 0.1  ## s
 const TRACER_WIDTH := 0.05
-func _tracers(from: Vector3, dir: Vector3, reach: float, half_angle_deg: float) -> void:
-	for i in TRACER_COUNT:
-		var spread := deg_to_rad(half_angle_deg) * (float(i) / float(TRACER_COUNT - 1) * 2.0 - 1.0) * 0.6
-		var d := dir.rotated(Vector3.UP, spread)
-		var mi := MeshInstance3D.new()
-		mi.name = "Tracer"
-		var box := BoxMesh.new()
-		box.size = Vector3(TRACER_WIDTH, TRACER_WIDTH, reach)
-		var mat := StandardMaterial3D.new()
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		mat.albedo_color = Color(1.0, 0.85, 0.5, 0.9)
-		box.material = mat
-		mi.mesh = box
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		session.add_child(mi)
-		mi.global_position = from + d * reach * 0.5
-		mi.look_at(from + d * reach, Vector3.UP)
-		var tw := mi.create_tween()
-		tw.tween_property(mat, "albedo_color:a", 0.0, TRACER_TIME)
-		tw.tween_callback(mi.queue_free)
+func _tracer(from: Vector3, to: Vector3) -> void:
+	var length := from.distance_to(to)
+	if length < 0.1:
+		return
+	var mi := MeshInstance3D.new()
+	mi.name = "Tracer"
+	var box := BoxMesh.new()
+	box.size = Vector3(TRACER_WIDTH, TRACER_WIDTH, length)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.albedo_color = Color(1.0, 0.85, 0.5, 0.9)
+	box.material = mat
+	mi.mesh = box
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	session.add_child(mi)
+	mi.global_position = (from + to) * 0.5
+	mi.look_at(to, Vector3.UP if absf((to - from).normalized().y) < 0.99 else Vector3.RIGHT)
+	var tw := mi.create_tween()
+	tw.tween_property(mat, "albedo_color:a", 0.0, TRACER_TIME)
+	tw.tween_callback(mi.queue_free)
 
 ## Brief light flash (explosions, muzzle flashes): lights the wet ground around it.
 func _flash(at: Vector3, color: Color, energy: float, light_range: float) -> void:
@@ -157,6 +217,7 @@ func _on_smash(victim: int, attacker: int) -> void:
 		var at := (session.karts[victim] as Kart).get_kart_position() + Vector3.UP * 0.6
 		pool.burst(at, Color(1.0, 0.45, 0.1))
 		pool.burst(at, Color(0.6, 0.6, 0.6))
+		_explode_car(victim)
 	Audio.duck(def.duck_db, def.duck_ms)
 	if attacker >= 0 and session.karts.has(attacker):  # the smasher's garage horn (or the meme shout)
 		var look: Dictionary = session.looks.get(attacker, {})

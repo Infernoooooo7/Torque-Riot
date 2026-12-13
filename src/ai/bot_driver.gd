@@ -167,6 +167,7 @@ const REAR_USERS_V2: Array[StringName] = [&"rivet_spitter", &"mortar_pod", &"bai
 ## Pickups that can't smash anyone: use them at once (behind, as a hazard) so the slot is free for
 ## the next crate.
 const UTILITY_V2: Array[StringName] = [&"slick_can", &"tar_lobber"]  ## bait is a trap: kept for chasers
+const SHIELD_DETOUR := 18.0  ## m: L2 bots fetch a shield pickup this close when their bar is empty
 const TURN_COST := 20.0  ## m of extra distance per radian of turning, when choosing goals (tuned over 15 seeds)
 
 func _combat_plan_v2(kart: Kart, pos: Vector3) -> Dictionary:
@@ -174,6 +175,16 @@ func _combat_plan_v2(kart: Kart, pos: Vector3) -> Dictionary:
 	if combat.session.mode is BeaconHold:
 		return _combat_plan(kart, pos)  # beacon logic is shared
 	var plan := {}
+	if h.shield_hp <= 0.0:  # an empty shield bar and a pickup close by: grab it
+		var best_s := SHIELD_DETOUR
+		for sid: int in combat.shield_pickups:
+			var sp := (combat.shield_pickups[sid] as Node3D).global_position
+			var ds := pos.distance_to(sp)
+			if ds < best_s:
+				best_s = ds
+				plan["goal"] = sp
+		if plan.has("goal"):
+			return plan
 	if h.weapon == &"":
 		# On the way to a crate, snipe with the always-loaded Scrap Pistol when a rival lines up.
 		if combat.mode.sidearm:

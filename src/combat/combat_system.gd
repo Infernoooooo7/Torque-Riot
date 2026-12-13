@@ -16,7 +16,9 @@ signal explosion(pos: Vector3, radius: float)
 signal ghost_stole(ghost: int, killer: int)
 signal finished_projectile(pid: int)
 signal tick_changed(holder: int)
-signal chip_landed(victim: int, attacker: int)  ## a Scrap Pistol rivet that didn't take a plate
+signal chip_landed(victim: int, attacker: int)
+signal shot(kart_id: int, from: Vector3, to: Vector3)  ## a straight bullet line (pistol / rivets)
+signal shield_pickups_changed  ## a Scrap Pistol rivet that didn't take a plate
 
 const WEAPON_DEFS := {
 	&"rivet_spitter": preload("res://data/weapons/rivet_spitter.tres"),
@@ -80,6 +82,7 @@ var _ram_cooldown: Dictionary = {}  ## "a:b" -> tick
 
 ## `weapons`: null = all weapons; an explicit list (possibly empty = crates off) from the lobby.
 func setup(p_session: MatchSession, p_mode: ModeDef, host: bool, seed_value: int, weapons: Variant) -> void:
+	_shield_rng.seed = seed_value + 11
 	session = p_session
 	mode = p_mode
 	is_host = host
@@ -100,7 +103,96 @@ const SIDEARM_DEF: WeaponDef = preload("res://data/weapons/scrap_pistol.tres")
 var _sidearm_ready: Dictionary = {}  ## kart id -> tick the pistol can fire again
 const SIDEARM_BEHAVIOUR := preload("res://src/combat/weapons/scrap_pistol.gd")
 const CHIP_WINDOW_S := 5.0  ## pistol chips older than this are forgotten
-var _chips: Dictionary = {}  ## victim -> [count, last tick]
+
+## Health bar 0..1: plates and pistol chips (every peer computes it the same way).
+func health(kart_id: int) -> float:
+	var h := hull(kart_id)
+	if h == null or h.smashed or h.max_plates <= 0:
+		return 0.0
+	var per := SIDEARM_DEF.count
+	var now := session.tick if is_host else int(session.display_host_tick())
+	var chips := h.chips if now - h.chip_tick <= int(CHIP_WINDOW_S * NetConstants.TICK_RATE) else 0
+	return clampf(float(h.plates * per - chips) / float(h.max_plates * per), 0.0, 1.0)
+
+## Straight bullet line for every peer to draw (pistol / Rivet Spitter): muzzle to hit or full range.
+func emit_shot(kart_id: int, from: Vector3, to: Vector3) -> void:
+	session.emit_event("shot", [kart_id, from, to])
+
+# ---------------------------------------------------------------- shield pickups (every 12 s)
+var shield_pickups: Dictionary = {}  ## id -> Node3D
+var _shield_timer: float = 0.0
+var _shield_rng := RandomNumberGenerator.new()
+const SHIELD_JITTER := 3.0  ## m around a waypoint
+const SHIELD_COLOR := Color(0.25, 0.85, 1.0)
+
+func _host_shield_pickups(delta: float) -> void:
+	_shield_timer += delta
+	if _shield_timer >= mode.shield_pickup_interval:
+		_shield_timer = 0.0
+		if shield_pickups.size() < mode.shield_pickup_max:
+			var pts := session.arena.get_waypoints()
+			var p := pts[_shield_rng.randi_range(0, pts.size() - 1)]
+			host_spawn_shield(p + Vector3(_shield_rng.randf_range(-SHIELD_JITTER, SHIELD_JITTER), 0,
+				_shield_rng.randf_range(-SHIELD_JITTER, SHIELD_JITTER)))
+	for sid: int in shield_pickups.keys():
+		var at := (shield_pickups[sid] as Node3D).global_position
+		for id in live_karts():
+			var kp := kart(id).get_kart_position()
+			if Vector2(kp.x - at.x, kp.z - at.z).length() <= mode.shield_pickup_radius:
+				host_take_shield(sid, id)
+				break
+
+func host_spawn_shield(at: Vector3) -> void:
+	session.emit_event("shield_spawn", [new_id(), ground_at(at)])
+
+func host_take_shield(sid: int, kart_id: int) -> void:
+	if shield_pickups.has(sid):
+		session.emit_event("shield_take", [sid, kart_id])
+
+## Cyan shield pickup: a spinning hex token with a light beam (green beams = weapons, cyan = shield).
+func _add_shield_pickup(sid: int, at: Vector3) -> void:
+	var root := Node3D.new()
+	root.name = "ShieldPickup%d" % sid
+	add_child(root)
+	root.global_position = at
+	var token := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.45
+	cyl.bottom_radius = 0.45
+	cyl.height = 0.12
+	cyl.radial_segments = 6
+	var m := StandardMaterial3D.new()
+	m.albedo_color = SHIELD_COLOR
+	m.emission_enabled = true
+	m.emission = SHIELD_COLOR
+	m.emission_energy_multiplier = 2.5
+	cyl.material = m
+	token.mesh = cyl
+	token.position.y = CRATE_HOVER + 0.2
+	token.rotation_degrees.x = 90.0
+	root.add_child(token)
+	var beam := MeshInstance3D.new()
+	var bc := CylinderMesh.new()
+	bc.top_radius = CRATE_BEAM_RADIUS
+	bc.bottom_radius = CRATE_BEAM_RADIUS
+	bc.height = CRATE_BEAM_HEIGHT
+	bc.radial_segments = 8
+	bc.cap_top = false
+	bc.cap_bottom = false
+	var bm := StandardMaterial3D.new()
+	bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	bm.albedo_color = Color(SHIELD_COLOR, 0.22)
+	bc.material = bm
+	beam.mesh = bc
+	beam.position.y = CRATE_BEAM_HEIGHT * 0.5
+	root.add_child(beam)
+	var tw := token.create_tween().set_loops()
+	tw.tween_property(token, "rotation:y", TAU, 2.0).from(0.0)
+	shield_pickups[sid] = root
+	shield_pickups_changed.emit()
 
 ## Host: a pistol rivet hit `victim`. Every SIDEARM_DEF.count chips (within the window) = one hit.
 func pistol_chip(victim: int, attacker: int, tick: int) -> void:
@@ -110,17 +202,14 @@ func pistol_chip(victim: int, attacker: int, tick: int) -> void:
 	if h.is_shielded():
 		session.emit_event("blocked", [victim])
 		return
-	var c: Array = _chips.get(victim, [0, tick])
-	if tick - int(c[1]) > int(CHIP_WINDOW_S * NetConstants.TICK_RATE):
-		c = [0, tick]
-	c[0] = int(c[0]) + 1
-	c[1] = tick
-	if int(c[0]) >= SIDEARM_DEF.count:
-		_chips.erase(victim)
+	if h.shield_hp > 0.0:  # the shield bar soaks rivets first
+		session.emit_event("shield_hp", [victim, maxf(0.0, h.shield_hp - 1.0 / SIDEARM_DEF.count)])
+		return
+	var count := (h.chips if tick - h.chip_tick <= int(CHIP_WINDOW_S * NetConstants.TICK_RATE) else 0) + 1
+	if count >= SIDEARM_DEF.count:
 		try_hit(victim, attacker, kart(attacker).get_kart_position())
 		return
-	_chips[victim] = c
-	session.emit_event("chip", [victim, attacker])
+	session.emit_event("chip", [victim, attacker, count, tick])
 
 ## Aim assist (lobby option): the rival a shot from `kart_id` bends toward, or -1. Nearest visible
 ## rival inside the mode's assist cone and range. The HUD crosshair locks onto the same kart.
@@ -158,6 +247,7 @@ func new_id() -> int:
 
 func register_kart(kart_id: int) -> void:
 	var h := Hull.new()
+	h.mag_size = SIDEARM_DEF.magazine
 	h.reset(mode.hull_plates)
 	hulls[kart_id] = h
 
@@ -200,6 +290,7 @@ func host_tick(frames: Dictionary, tick: int, delta: float) -> void:
 			else:
 				session.emit_event("eliminated", [id])
 	_host_ghost_steals()
+	_host_shield_pickups(delta)
 	_host_surfaces(tick)
 	_host_magnets(tick)
 	_host_tick_charge(tick)
@@ -226,8 +317,8 @@ func _host_fire_check(id: int, f: InputFrame, tick: int) -> void:
 		return
 	var weapon := h.weapon
 	if weapon == &"":
-		if not mode.sidearm or tick < int(_sidearm_ready.get(id, 0)):
-			return
+		if not mode.sidearm or tick < int(_sidearm_ready.get(id, 0)) or h.ammo <= 0:
+			return  # off, between rounds, or reloading
 		weapon = SIDEARM_ID
 		_sidearm_ready[id] = tick + int(round(SIDEARM_DEF.duration * NetConstants.TICK_RATE))
 	if weapon == &"tick_charge" and tick_holder != -1:
@@ -529,6 +620,10 @@ func try_hit(victim: int, attacker: int, from_pos: Vector3) -> bool:
 	if h.is_shielded() or (h.rear_shield_left > 0.0 and _is_from_behind(victim, from_pos)):
 		session.emit_event("blocked", [victim])
 		return false
+	if h.shield_hp > 0.0:  # shield pickup: soaks this whole hit
+		session.emit_event("shield_hp", [victim, 0.0])
+		session.emit_event("blocked", [victim])
+		return false
 	var k := kart(victim)
 	var away := k.get_kart_position() - from_pos
 	away.y = 0.0
@@ -622,11 +717,35 @@ func apply_event(kind: String, a: Array) -> void:
 				c2["active"] = true
 				(c2["node"] as Node3D).visible = true
 		"chip":
+			var hc := hull(int(a[0]))
+			if hc != null and a.size() > 3:
+				hc.chips = int(a[2])
+				hc.chip_tick = int(a[3])
 			chip_landed.emit(int(a[0]), int(a[1]))
+		"shield_hp":
+			var hsp := hull(int(a[0]))
+			if hsp != null:
+				hsp.shield_hp = float(a[1])
+		"shot":
+			shot.emit(int(a[0]), a[1], a[2])
+		"shield_spawn":
+			_add_shield_pickup(int(a[0]), a[1])
+		"shield_take":
+			var hst := hull(int(a[1]))
+			if hst != null:
+				hst.shield_hp = 1.0
+			if shield_pickups.has(int(a[0])):
+				(shield_pickups[int(a[0])] as Node3D).queue_free()
+				shield_pickups.erase(int(a[0]))
+			shield_pickups_changed.emit()
 		"fired":
 			var h2 := hull(int(a[0]))
 			if h2 != null:
 				h2.weapon = &""
+				if StringName(a[1]) == SIDEARM_ID:  # every peer counts the magazine the same way
+					h2.ammo = maxi(0, h2.ammo - 1)
+					if h2.ammo == 0:
+						h2.reload_left = SIDEARM_DEF.reload_time
 			weapon_fired.emit(int(a[0]), StringName(a[1]), bool(a[2]))
 			weapon_changed.emit(int(a[0]), &"")
 		"proj_add":
@@ -697,6 +816,7 @@ func apply_event(kind: String, a: Array) -> void:
 			var hv := hull(int(a[0]))
 			if hv != null:
 				hv.plates = int(a[2])
+				hv.chips = 0  # a full hit takes the chipped plate
 				if session.karts.has(int(a[0])):
 					kart(int(a[0])).visual.set_plates(hv.plates, hv.max_plates)
 			if is_host and session.karts.has(int(a[0])):
@@ -718,10 +838,13 @@ func apply_event(kind: String, a: Array) -> void:
 				hs.shield_left = 0.0
 				hs.ram_shield_left = 0.0
 				hs.last_smashed_by = int(a[1])
-				hs.steal_ready = int(a[1]) >= 0 and int(a[1]) != int(a[0]) \
+				hs.steal_ready = mode.wreck_echo and int(a[1]) >= 0 and int(a[1]) != int(a[0]) \
 					and session.mode.allows_damage(int(a[1]), int(a[0]))
 			if session.karts.has(int(a[0])):
-				kart(int(a[0])).set_ghost(true)
+				if mode.wreck_echo:
+					kart(int(a[0])).set_ghost(true)
+				else:
+					kart(int(a[0])).set_disabled(true)  # wrecked: no driving until the respawn
 			kart_smashed.emit(int(a[0]), int(a[1]))
 			weapon_changed.emit(int(a[0]), &"")
 		"respawn":

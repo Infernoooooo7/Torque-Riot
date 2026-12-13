@@ -81,6 +81,8 @@ func _host_controls(v: VBoxContainer) -> Array:
 		func(x: float) -> void: Net.set_setting("teams", int(x))))
 	out.append(_check(v, "Sidearm", "Scrap Pistol: Fire always works, even without a crate", bool(Net.settings.get("sidearm", false)),
 		func(on: bool) -> void: Net.set_setting("sidearm", on)))
+	out.append(_check(v, "WreckEcho", "Wreck Echo: drive your ghost while respawning to steal a point back", bool(Net.settings.get("wreck_echo", false)),
+		func(on: bool) -> void: Net.set_setting("wreck_echo", on)))
 	out.append(_check(v, "AimAssist", "Aim assist: shots bend toward a rival near the crosshair", bool(Net.settings.get("aim_assist", false)),
 		func(on: bool) -> void: Net.set_setting("aim_assist", on)))
 	out.append(_check(v, "GlassHull", "Glass Hull (one hit smashes)", bool(Net.settings.get("glass_hull", false)),

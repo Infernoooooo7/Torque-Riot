@@ -18,3 +18,5 @@ extends Resource
 @export var rear_range: float = 0.0
 @export var rear_radius: float = 0.0
 @export var rear_duration: float = 0.0
+@export var magazine: int = 0  ## rounds before a reload (Scrap Pistol); 0 = no magazine
+@export var reload_time: float = 0.0  ## s

@@ -26,7 +26,14 @@ var _timer: Label
 var _scores: Label
 var _feed: VBoxContainer
 var _weapon: Label
-var _plates: Label
+var _plates: HudBar  ## the health bar (plates + pistol chips)
+var health_bar: HudBar
+var shield_bar: HudBar
+var ammo_label: Label
+const BAR_SIZE := Vector2(210, 20)
+const SHIELD_BAR_SIZE := Vector2(210, 12)
+const HEALTH_HIGH := Color(0.3, 0.9, 0.4)
+const HEALTH_LOW := Color(0.95, 0.25, 0.15)
 var _status: Label
 var _speed: Label
 var _feed_times: Array[float] = []
@@ -62,7 +69,21 @@ func setup(p_session: MatchSession, with_touch: bool) -> void:
 	_weapon = _label(root, Vector2.ZERO, "HudWeapon", "Weapon")
 	_weapon.size = Vector2(660, 60)
 	_weapon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_plates = _label(root, Vector2(24, 92), "HudWeapon", "Plates")
+	health_bar = HudBar.new()
+	health_bar.name = "Plates"
+	health_bar.caption = "HULL"
+	health_bar.size = BAR_SIZE
+	health_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(health_bar)
+	_plates = health_bar
+	shield_bar = HudBar.new()
+	shield_bar.name = "Shield"
+	shield_bar.fill = CombatSystem.SHIELD_COLOR
+	shield_bar.size = SHIELD_BAR_SIZE
+	shield_bar.value = 0.0
+	shield_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(shield_bar)
+	ammo_label = _label(root, Vector2.ZERO, "HudWeapon", "Ammo")
 	_status = _label(root, Vector2.ZERO, "HudStatus", "Status")
 	_status.size = Vector2(600, 50)
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -166,8 +187,10 @@ func _layout() -> void:
 	_timer.position = o + Vector2(24, 12)
 	pause_button.position = o + Vector2(150, 12)  # beside the timer, clear of thumbs and the weapon hint
 	_speed.position = o + Vector2(24, 56)
-	_plates.position = o + Vector2(24, 92)
-	minimap.position = o + Vector2(24, 132)
+	health_bar.position = o + Vector2(24, 92)
+	shield_bar.position = o + Vector2(24, 92 + BAR_SIZE.y + 3)
+	ammo_label.position = o + Vector2(24 + BAR_SIZE.x + 12, 86)
+	minimap.position = o + Vector2(24, 136)
 	_scores.position = Vector2(safe.end.x - _scores.size.x - 96, o.y + 12)  # left of the top-right BACK button
 	_feed.position = Vector2(cx - _feed.size.x * 0.5, o.y + 12)
 	popup.position = Vector2(cx - popup.size.x * 0.5, o.y + safe.size.y * 0.28)
@@ -213,13 +236,24 @@ func _process(delta: float) -> void:
 	var h := session.combat.hull(me) if me != -1 else null
 	if h == null:
 		_weapon.text = ""
-		_plates.text = ""
+		health_bar.value = 0.0
+		shield_bar.value = 0.0
+		ammo_label.text = ""
 		_status.text = "SPECTATING" if me == -1 else ""
 		return
 	var k: Kart = session.karts.get(me)
 	if k != null:
 		_speed.text = "%d km/h%s" % [int(round(k.get_speed() * 3.6)), ("  DRIFT T%d" % k.drift_tier if k.drift_tier > 0 else "  DRIFT") if k.is_drifting() else ""]
-	_plates.text = "HULL " + "■".repeat(h.plates) + "□".repeat(maxi(0, h.max_plates - h.plates))
+	health_bar.value = session.combat.health(me)
+	health_bar.fill = HEALTH_LOW.lerp(HEALTH_HIGH, health_bar.value)
+	shield_bar.value = h.shield_hp if not h.is_shielded() else 1.0
+	shield_bar.visible = shield_bar.value > 0.0
+	if not session.mode.def.sidearm:
+		ammo_label.text = ""
+	elif h.ammo <= 0:
+		ammo_label.text = "RELOADING %.1f" % h.reload_left
+	else:
+		ammo_label.text = "%d / %d" % [h.ammo, h.mag_size]
 	var held := h.weapon if h.weapon != &"" else (CombatSystem.SIDEARM_ID if session.mode.def.sidearm else &"")
 	if held != &"":
 		var d := CombatSystem.weapon_def(held)

@@ -210,3 +210,17 @@
 - Fixed: material names were lost in glTF export (paint/crew colours/containers never applied).
 - Blackout turns all headlights on.
 - Tests 286/286.
+
+## 2026-12-13 — 0.8.1 (owner list, part 1: gameplay)
+- No driving while wrecked: Wreck Echo is now a lobby option "wreck_echo". New lobbies and Practice
+  set it off; an absent setting keeps it on, so the M4 tests still apply. A destroyed car is disabled
+  until respawn and explodes: flash, ring, boom, and a charred burning wreck where it died.
+- Bullets fly straight: pistol / Rivet Spitter emit a replicated "shot" line (muzzle → hit or range).
+- Scrap Pistol: 6-round magazine, 0.3 s between rounds, 1.8 s reload. Every peer counts from "fired";
+  the HUD shows "5 / 6" or "RELOADING".
+- Health bar (plates + mirrored pistol chips) and shield bar.
+- Shield pickups every 12 s (max 2, cyan token + beam, on the minimap). A pickup fills the shield bar,
+  which soaks one hit or 3 rivets. L2 bots fetch nearby shields.
+- Body roll / squat / dive (visual weight transfer).
+- Tests 294/294, LAN 15/15.
+- Next: 5 themed maps (Jungle, Winter, Underwater bubble, Galactic, Desert), then an Ultra performance pass.

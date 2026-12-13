@@ -82,6 +82,9 @@ func setup(as_host: bool, p_settings: Dictionary, players: Dictionary = {}) -> v
 	# that switch it off (Tick Tock).
 	mdef.sidearm = mdef.sidearm and bool(settings.get("sidearm", false))
 	mdef.aim_assist = mdef.aim_assist and bool(settings.get("aim_assist", false))
+	# Wreck Echo: absent = on (M4 behaviour); new lobbies and Practice switch it off (owner: a
+	# smashed car you can still drive looked like a bug).
+	mdef.wreck_echo = mdef.wreck_echo and bool(settings.get("wreck_echo", true))
 	if settings.has("round_time"):
 		mdef.round_time = float(settings["round_time"])
 	var limits: Dictionary = settings.get("score_limits", {})

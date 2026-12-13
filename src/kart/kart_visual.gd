@@ -175,7 +175,24 @@ func _physics_process(delta: float) -> void:
 	if _boost_flame != null:
 		_update_vfx()
 
+## Body roll in corners, squat under power, dive under braking (presentation only; the hitbox
+## doesn't move): weight transfer makes the cars feel heavier and more real.
+const LEAN_ROLL_DEG := 4.5  ## at full steer and top speed
+const LEAN_PITCH_DEG := 2.5  ## full throttle / full brake
+const LEAN_RATE := 6.0
+func _lean(delta: float) -> void:
+	if _body == null or _kart == null:
+		return
+	var inp := _kart.get_input()
+	var speed_ratio := clampf(absf(_kart.get_speed()) / _kart.tuning.max_speed, 0.0, 1.0)
+	var roll := deg_to_rad(LEAN_ROLL_DEG) * inp.steer * speed_ratio
+	var pitch := deg_to_rad(LEAN_PITCH_DEG) * inp.throttle * (1.0 - speed_ratio * 0.5)
+	var w := minf(1.0, LEAN_RATE * delta)
+	_body.rotation.z = lerpf(_body.rotation.z, roll, w)
+	_body.rotation.x = lerpf(_body.rotation.x, pitch, w)
+
 func _animate_wheels(delta: float) -> void:
+	_lean(delta)
 	var spin := _kart.get_speed() / WHEEL_RADIUS * delta
 	for w in _wheels:
 		w.rotate_object_local(Vector3.RIGHT, -spin)

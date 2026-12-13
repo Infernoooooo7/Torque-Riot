@@ -14,6 +14,12 @@ var weapon: StringName = &""
 var last_smashed_by: int = -1  ## kart id, for "Best Revenge"
 var steal_ready: bool = false  ## Wreck Echo: one point steal available during this death
 var eliminated: bool = false  ## out of lives: spectates until the round ends
+var shield_hp: float = 0.0  ## shield bar 0..1 from shield pickups: absorbs one hit (or 3 pistol chips)
+var chips: int = 0  ## Scrap Pistol chips on the current plate (mirrored on every peer)
+var chip_tick: int = 0  ## host tick of the last chip
+var mag_size: int = 0  ## Scrap Pistol magazine
+var ammo: int = 0
+var reload_left: float = 0.0  ## s until the magazine is full again
 
 func reset(p_plates: int) -> void:
 	max_plates = p_plates
@@ -24,6 +30,10 @@ func reset(p_plates: int) -> void:
 	ram_shield_left = 0.0
 	reflect_ready = false
 	weapon = &""
+	shield_hp = 0.0
+	chips = 0
+	ammo = mag_size
+	reload_left = 0.0
 
 func is_shielded() -> bool:
 	return shield_left > 0.0
@@ -36,3 +46,7 @@ func tick(delta: float) -> void:
 		reflect_ready = false
 	if smashed:
 		respawn_left = maxf(0.0, respawn_left - delta)
+	if reload_left > 0.0:
+		reload_left = maxf(0.0, reload_left - delta)
+		if reload_left <= 0.0:
+			ammo = mag_size
