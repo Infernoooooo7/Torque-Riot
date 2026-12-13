@@ -87,6 +87,8 @@ func test_garage_car_pick_persists_and_shows_in_match() -> void:
 	var uses_paint := false
 	for node in vis.find_children("*", "MeshInstance3D", true, false):
 		var mi := node as MeshInstance3D
+		if not (mi.mesh is ArrayMesh):
+			continue  # primitive meshes (roof turret) have no named surfaces
 		for i in mi.mesh.get_surface_count():
 			if mi.mesh.surface_get_name(i) == "paint" and mi.get_surface_override_material(i) == vis._body_mat:
 				uses_paint = true

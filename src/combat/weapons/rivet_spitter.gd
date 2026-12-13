@@ -12,4 +12,4 @@ static func fire(cs: CombatSystem, kart_id: int, def: WeaponDef, rear: bool, _se
 	if target != -1:
 		to = cs.kart(target).get_kart_position() + Vector3.UP * MUZZLE_HEIGHT
 		cs.try_hit(target, kart_id, cs.kart(kart_id).get_kart_position())
-	cs.emit_shot(kart_id, from, to)
+	cs.emit_shot(kart_id, from, to, CombatSystem.SHOT_KART if target != -1 else CombatSystem.SHOT_MISS)

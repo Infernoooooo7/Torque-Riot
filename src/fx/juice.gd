@@ -30,7 +30,7 @@ func setup(p_session: MatchSession, p_camera: KartCamera) -> void:
 	session.add_child(pool)
 	session.combat.hit_landed.connect(_on_hit)
 	session.combat.kart_smashed.connect(_on_smash)
-	session.combat.shot.connect(func(_id: int, from: Vector3, to: Vector3) -> void: _tracer(from, to))
+	session.combat.shot.connect(_on_shot)
 	session.combat.kart_respawned.connect(func(kart_id: int) -> void:
 		if is_lets_go_car(kart_id) and session.karts.has(kart_id):
 			Audio.play_lets_go((session.karts[kart_id] as Kart).get_kart_position()))
@@ -140,6 +140,22 @@ func _on_fired(kart_id: int, _weapon: StringName, rear: bool) -> void:
 	var dir := -k.forward_dir() if rear else k.forward_dir()
 	Audio.play_at("fire", k.get_kart_position())
 	_flash(k.get_kart_position() + Vector3.UP * 0.7 + dir * 1.4, Color(1.0, 0.8, 0.45), 4.0, 6.0)
+## A round from a car's gun: the roof turret kicks and flashes, a tracer runs from its muzzle to the
+## end point, and the impact shows what it hit (sparks + dust on walls, bright sparks on cars).
+func _on_shot(kart_id: int, from: Vector3, to: Vector3, impact: int) -> void:
+	var k: Kart = session.karts.get(kart_id)
+	var start := from
+	if k != null and k.visual != null and k.visual.turret != null:
+		k.visual.turret.fire(to)
+		start = k.visual.turret.muzzle_position()
+	_tracer(start, to)
+	match impact:
+		CombatSystem.SHOT_WALL:
+			pool.burst(to, Color(1.0, 0.75, 0.35))
+			pool.burst(to, Color(0.55, 0.52, 0.48))
+		CombatSystem.SHOT_KART:
+			pool.burst(to, Color(1.0, 0.9, 0.6))
+
 ## Straight bullet line (owner: bullets must fly straight): a bright streak from the muzzle to
 ## where the shot hit (or its full range), fading fast. Drawn from the replicated "shot" event.
 const TRACER_TIME := 0.1  ## s
@@ -241,6 +257,7 @@ func _kick(haptic_ms: int) -> void:
 func _process(delta: float) -> void:
 	var ms := delta * 1000.0
 	_update_shields()
+	_update_turrets()
 	_update_skids()
 	_update_damage_smoke()
 	if camera == null:
@@ -442,3 +459,26 @@ func _make_smoke(k: Node3D) -> CPUParticles3D:
 
 func particle_count_scale() -> float:
 	return GraphicsSettings.current.particle_scale if GraphicsSettings.current != null else 1.0
+
+# ---------------------------------------------------------------- roof turrets
+
+var _was_reloading: Dictionary = {}
+
+## Reload pose for every turret; the local player's turret tracks the crosshair's lock target.
+func _update_turrets() -> void:
+	if session == null or session.combat == null:
+		return
+	for id: int in session.karts:
+		var k := session.karts[id] as Kart
+		var h := session.combat.hull(id)
+		if k == null or h == null or k.visual == null or k.visual.turret == null:
+			continue
+		var t := k.visual.turret
+		var reloading := h.reload_left > 0.0
+		t.reloading = reloading
+		if reloading and not bool(_was_reloading.get(id, false)) and id == session.local_kart_id:
+			Audio.play_ui("reload")
+		_was_reloading[id] = reloading
+		if id == session.local_kart_id:
+			var lock := session.combat.assist_target(id, k.get_input().rear_modifier)
+			t.aim_point = (session.karts[lock] as Kart).get_kart_position() + Vector3.UP * 0.6 if lock != -1 else null

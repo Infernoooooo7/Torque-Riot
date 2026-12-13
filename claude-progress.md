@@ -390,6 +390,21 @@
   every Volcano vein lay along a world axis. Now from_euler * from_scale (local). Test added.
 - Tests 333/333.
 
+## 2026-12-13 — 0.9.7 (step 3: roof turret gun)
+- Turret (src/kart/turret.gd): visible roof gun on every car (no collision; hitbox unchanged), mounted
+  at the body's top. Yaws toward its last shot (and the local player's lock target), barrel recoil
+  per round, muzzle flash sprite + light, ejected brass casing, barrel dips while reloading
+  (+ "reload" synth clack for the local car). Tracers start at the turret muzzle.
+- Realistic spread (host): WeaponDef spread_base/per_shot/max/recover/recover_delay/move, hit_radius.
+  CombatSystem.spread_deg = base + bloom + speed penalty; bloom grows per shot, settles 0.35 s after
+  the trigger rests. scrap_pistol.fire rolls a seeded deviation: hits if the round passes within
+  hit_radius of the rival, else ray-casts on to a wall. "shot" event gained impact kind
+  (SHOT_MISS/WALL/KART) → wall sparks+dust or car sparks on every peer.
+- Retuned "Pistol Turret": 0.25 s cadence, 10-round magazine, 2.0 s reload, still 3 hits = 1 plate.
+- Tests adapted (not weakened): test_081 shot listener takes the impact arg and allows the rested
+  spread (owner asked for spread); test_cars skips primitive meshes (turret). New test_turret (5).
+- Tests 338/338, LAN 15/15, soak clean.
+
 ## QUEUED (owner, via coordinator) — do in this order
 0. NEW ROUND (2026-12-13 19:24Z): 1 optimize+hotfix (soak) → 2 more maps → 3 roof turret gun
    (visible, aims, recoils; muzzle flash, recoil, spread, tracers, impacts, reloads; LAN-synced;

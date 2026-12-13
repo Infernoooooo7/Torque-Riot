@@ -22,3 +22,11 @@ extends Resource
 @export var rear_duration: float = 0.0
 @export var magazine: int = 0  ## rounds before a reload (Scrap Pistol); 0 = no magazine
 @export var reload_time: float = 0.0  ## s
+@export_group("Spread (turret)")
+@export var spread_base: float = 0.0  ## deg either side, rested and still
+@export var spread_per_shot: float = 0.0  ## deg added by each shot (bloom)
+@export var spread_max: float = 0.0  ## deg cap on the bloom
+@export var spread_recover: float = 0.0  ## deg/s the bloom settles once the trigger rests
+@export var spread_recover_delay: float = 0.0  ## s after the last shot before the bloom settles
+@export var spread_move: float = 0.0  ## deg extra at top speed
+@export var hit_radius: float = 1.0  ## m: a round passing this close to a car's centre hits it

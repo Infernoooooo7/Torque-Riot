@@ -58,14 +58,16 @@ func test_bullets_fly_in_a_straight_line() -> void:
 	var a := _me(s, Vector3(20, 0, LANE_Z))
 	await physics_frames(3)
 	var shots: Array = []
-	s.combat.shot.connect(func(id: int, from: Vector3, to: Vector3) -> void: shots.append([id, from, to]))
+	s.combat.shot.connect(func(id: int, from: Vector3, to: Vector3, _impact: int) -> void: shots.append([id, from, to]))
 	await CombatHarness.fire(self, s, a)
 	assert_eq(shots.size(), 1, "one straight shot")
 	var from: Vector3 = shots[0][1]
 	var to: Vector3 = shots[0][2]
 	var d := (to - from)
 	d.y = 0.0
-	assert_lt(rad_to_deg(d.normalized().angle_to(Vector3.LEFT)), 1.0, "straight ahead along the nose")
+	# 0.9.7: the roof turret has realistic spread (owner), so a rested first round may leave up to the
+	# weapon's base spread off the nose; it still flies in a straight line.
+	assert_lt(rad_to_deg(d.normalized().angle_to(Vector3.LEFT)), CombatSystem.SIDEARM_DEF.spread_base + 0.25, "straight ahead along the nose (within the rested spread)")
 	assert_near(d.length(), CombatSystem.SIDEARM_DEF.range, 0.5, "out to full range when it hits nothing")
 	s.queue_free()
 

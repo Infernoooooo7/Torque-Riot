@@ -5,7 +5,7 @@ extends RefCounted
 
 const RATE := 22050
 
-const NAMES: PackedStringArray = ["explosion", "hit", "fire", "pickup", "boost", "beep", "horn", "horn_tri", "horn_fog", "horn_squeak", "ui_error", "ui_back", "ui_tick", "ui_click", "ui_confirm"]  ## every clip _make builds
+const NAMES: PackedStringArray = ["explosion", "hit", "fire", "pickup", "boost", "beep", "horn", "horn_tri", "horn_fog", "horn_squeak", "ui_error", "ui_back", "ui_tick", "ui_click", "ui_confirm", "reload"]  ## every clip _make builds
 
 static var _cache: Dictionary = {}
 
@@ -59,6 +59,12 @@ static func _make(sfx_name: String) -> AudioStreamWAV:
 		"ui_back":
 			return _render(0.1, func(t: float, _rng: RandomNumberGenerator) -> float:
 				return sin(TAU * (420.0 - 1200.0 * t) * t) * 0.35 * (1.0 - t / 0.1))
+		"reload":  # magazine out, magazine in: two metallic clacks
+			return _render(0.45, func(t: float, rng: RandomNumberGenerator) -> float:
+				var c1 := exp(-maxf(0.0, t - 0.02) * 90.0) * (1.0 if t >= 0.02 else 0.0)
+				var c2 := exp(-maxf(0.0, t - 0.3) * 70.0) * (1.0 if t >= 0.3 else 0.0)
+				var ring := sin(TAU * 1900.0 * t) * 0.5 + sin(TAU * 3100.0 * t) * 0.3
+				return (c1 + c2 * 1.3) * (ring + rng.randf_range(-0.5, 0.5)) * 0.5)
 		"ui_tick":
 			return _render(0.03, func(t: float, _rng: RandomNumberGenerator) -> float:
 				return sin(TAU * 2200.0 * t) * 0.2 * (1.0 - t / 0.03))

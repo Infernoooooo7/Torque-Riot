@@ -17,7 +17,7 @@ signal ghost_stole(ghost: int, killer: int)
 signal finished_projectile(pid: int)
 signal tick_changed(holder: int)
 signal chip_landed(victim: int, attacker: int)
-signal shot(kart_id: int, from: Vector3, to: Vector3)  ## a straight bullet line (pistol / rivets)
+signal shot(kart_id: int, from: Vector3, to: Vector3, impact: int)  ## a straight bullet line (pistol / rivets); impact = SHOT_*
 signal shield_pickups_changed  ## a Scrap Pistol rivet that didn't take a plate
 
 const WEAPON_DEFS := {
@@ -117,8 +117,30 @@ func health(kart_id: int) -> float:
 	return clampf(float(h.plates * per - chips) / float(h.max_plates * per), 0.0, 1.0)
 
 ## Straight bullet line for every peer to draw (pistol / Rivet Spitter): muzzle to hit or full range.
-func emit_shot(kart_id: int, from: Vector3, to: Vector3) -> void:
-	session.emit_event("shot", [kart_id, from, to])
+const SHOT_MISS := 0  ## the round flew to full range
+const SHOT_WALL := 1  ## stopped by the world (sparks + dust)
+const SHOT_KART := 2  ## hit a car (metal sparks)
+
+func emit_shot(kart_id: int, from: Vector3, to: Vector3, impact: int = SHOT_MISS) -> void:
+	session.emit_event("shot", [kart_id, from, to, impact])
+
+# ---------------------------------------------------------------- turret spread (host)
+var _bloom: Dictionary = {}  ## kart_id -> extra spread (deg) from recent shots
+
+## Current spread half-angle (deg) of the turret on `kart_id`: base + bloom + a moving penalty.
+func spread_deg(kart_id: int) -> float:
+	var d := SIDEARM_DEF
+	var moving := 0.0
+	if session.karts.has(kart_id):
+		var k := kart(kart_id)
+		moving = clampf(absf(k.get_speed()) / maxf(0.1, k.tuning.max_speed), 0.0, 1.0) * d.spread_move
+	return d.spread_base + float(_bloom.get(kart_id, 0.0)) + moving
+
+var _bloom_tick: Dictionary = {}  ## kart_id -> tick of the last turret shot
+
+func add_bloom(kart_id: int) -> void:
+	_bloom_tick[kart_id] = session.tick
+	_bloom[kart_id] = minf(SIDEARM_DEF.spread_max, float(_bloom.get(kart_id, 0.0)) + SIDEARM_DEF.spread_per_shot)
 
 # ---------------------------------------------------------------- shield pickups (every 12 s)
 var shield_pickups: Dictionary = {}  ## id -> Node3D
@@ -258,6 +280,8 @@ func unregister_kart(kart_id: int) -> void:
 	_prev_fire.erase(kart_id)
 	_fire_buffer.erase(kart_id)
 	_auto_armed.erase(kart_id)
+	_bloom.erase(kart_id)
+	_bloom_tick.erase(kart_id)
 
 func add_crate_points(points: PackedVector3Array) -> void:
 	if enabled_weapons.is_empty():
@@ -285,6 +309,10 @@ func live_karts() -> Array[int]:
 func host_tick(frames: Dictionary, tick: int, delta: float) -> void:
 	if round_over:
 		return
+	var rest_ticks := int(SIDEARM_DEF.spread_recover_delay * NetConstants.TICK_RATE)
+	for id: int in _bloom.keys():
+		if tick - int(_bloom_tick.get(id, -9999)) > rest_ticks:  # settles once the trigger rests
+			_bloom[id] = maxf(0.0, float(_bloom[id]) - SIDEARM_DEF.spread_recover * delta)
 	tick_hulls(delta)
 	for id: int in hulls:
 		var h: Hull = hulls[id]
@@ -745,7 +773,7 @@ func apply_event(kind: String, a: Array) -> void:
 			if hsp != null:
 				hsp.shield_hp = float(a[1])
 		"shot":
-			shot.emit(int(a[0]), a[1], a[2])
+			shot.emit(int(a[0]), a[1], a[2], int(a[3]) if a.size() > 3 else SHOT_MISS)
 		"shield_spawn":
 			_add_shield_pickup(int(a[0]), a[1])
 		"shield_take":

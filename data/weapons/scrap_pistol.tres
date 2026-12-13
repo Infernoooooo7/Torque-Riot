@@ -5,20 +5,27 @@
 [resource]
 script = ExtResource("1")
 id = &"scrap_pistol"
-display_name = "Scrap Pistol"
+display_name = "Pistol Turret"
 automatic = true
 rarity_weight = 0.0
-hint_forward = "Always loaded: rivet ahead (3 hits = 1 plate)"
+hint_forward = "Roof turret, always loaded: hold for auto (3 hits = 1 plate)"
 hint_rear = "Single rivet behind"
 speed = 0
 range = 22
 radius = 7
 count = 3
-duration = 0.3
+duration = 0.25
 arm_time = 0
 lifetime = 0
 rear_range = 14
 rear_radius = 12
 rear_duration = 0
-magazine = 6
-reload_time = 1.8
+magazine = 10
+reload_time = 2.0
+spread_base = 1.2
+spread_per_shot = 1.8
+spread_max = 9.0
+spread_recover = 10.0
+spread_recover_delay = 0.35
+spread_move = 2.0
+hit_radius = 1.1

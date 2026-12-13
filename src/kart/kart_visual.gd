@@ -296,6 +296,7 @@ func _load_body(car: int) -> void:
 		_wheels.append(spinner)
 		if wn.contains("F"):
 			_front_pivots.append(pivot)
+	_mount_turret()
 	_headlight = SpotLight3D.new()
 	_headlight.name = "Headlight"
 	_headlight.position = roster.headlights[car]
@@ -307,6 +308,21 @@ func _load_body(car: int) -> void:
 	if _ghost:
 		set_ghost_look(true)
 	_on_graphics(GraphicsSettings.current)
+
+## Roof turret: on top of the body (its highest point), a little behind the middle.
+var turret: Turret
+func _mount_turret() -> void:
+	var box := AABB()
+	var first := true
+	for mi: MeshInstance3D in _body.find_children("*", "MeshInstance3D", true, false):
+		if mi.name.begins_with("Wheel"):
+			continue
+		var bb := (_body.global_transform.affine_inverse() * mi.global_transform) * mi.get_aabb() if mi.is_inside_tree() else mi.transform * mi.get_aabb()
+		box = bb if first else box.merge(bb)
+		first = false
+	turret = Turret.new()
+	_body.add_child(turret)
+	turret.position = Vector3(0.0, box.end.y - 0.02, box.get_center().z + box.size.z * 0.08)
 
 func _blackout() -> bool:
 	var arena := _kart.get_parent() as GreyboxArena if _kart != null else null
