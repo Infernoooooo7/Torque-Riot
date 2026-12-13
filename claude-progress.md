@@ -143,3 +143,10 @@
 - Tests 258/258.
 - Known flake: during a long `--scenario all` run, `dedicated` once saw 12 snapshots/s.
   It passed 3/3 when rerun alone; the same thing happened once in M5. Watch it.
+
+## 2026-12-13 — SPEC §9 screen gaps (0.6.3)
+- Lobby: player cards (paint swatch, name, HOST / READY), client Ready toggle, Crew picker
+  (Crew Brawl). Picks carry into the match via settings team_of. Protocol tr-net-3.
+- Animated title: the rainy yard in a SubViewport, slow orbit (static with Reduced motion).
+- HUD off-screen threat arrows (rivals within 30 m out of view).
+- Tests 262/262 (test_spec_screens 4/4). LAN 15/15 (new `crewpick`).

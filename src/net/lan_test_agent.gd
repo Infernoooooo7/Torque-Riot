@@ -96,6 +96,15 @@ func _on_lobby() -> void:
 	if role == "client" and not report.has("connected_ms") and Net.state == Net.State.IN_LOBBY:
 		report["connected_ms"] = Time.get_ticks_msec() - _t_start_ms
 		_event("connected")
+		if opts.has("team"):
+			Net.set_my_flag("team", int(opts["team"]))
+		if opts.has("ready"):
+			Net.set_my_flag("ready", true)
+	var flags := {}
+	for p: int in Net.players:
+		flags[str(Net.players[p]["name"])] = {"ready": bool(Net.players[p].get("ready", false)),
+			"team": int(Net.players[p].get("team", -1))}
+	report["lobby"][-1]["flags"] = flags
 
 func _on_match_started() -> void:
 	_matches_started += 1
@@ -109,6 +118,11 @@ func _on_match_started() -> void:
 	s.event_applied.connect(_on_game_event)
 	s.combat.finished_projectile.connect(_on_projectile_drawn_end)
 	s.input_source = _scripted_input
+	if s.mode is CrewBrawl:
+		var teams := {}
+		for id: int in (s.mode as CrewBrawl).teams:
+			teams[str(s.names.get(id, "?"))] = int((s.mode as CrewBrawl).teams[id])
+		_event("teams", {"teams": teams})
 	for id: int in s.karts:
 		_event("kart_spawned", {"kart_id": id, "owner": s.owners.get(id, -1),
 			"paint": int((s.looks.get(id, {}) as Dictionary).get("paint", -1))})

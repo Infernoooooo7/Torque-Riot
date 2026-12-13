@@ -123,10 +123,44 @@ func set_setting(key: String, value: Variant) -> void:
 	_to_clients(_lobby_state, [players, settings])
 	lobby_changed.emit()
 
+## This player's own lobby flags: "ready" (bool) and "team" (Crew Brawl pick, 0..3).
+func set_my_flag(key: String, value: Variant) -> void:
+	if not multiplayer.has_multiplayer_peer():
+		return
+	if is_host():
+		_apply_player_flag(1, key, value)
+	else:
+		_player_flag.rpc_id(1, key, value)
+
+func _apply_player_flag(id: int, key: String, value: Variant) -> void:
+	if not players.has(id) or state == State.IN_MATCH:
+		return
+	match key:
+		"ready":
+			players[id]["ready"] = bool(value)
+		"team":
+			players[id]["team"] = clampi(int(value), 0, NetConstants.MAX_TEAMS - 1)
+		_:
+			return  # unknown flags are ignored
+	_to_clients(_lobby_state, [players, settings])
+	lobby_changed.emit()
+
+func ready_count() -> int:
+	var n := 0
+	for id: int in players:
+		if bool(players[id].get("ready", false)):
+			n += 1
+	return n
+
 func start_match() -> void:
 	if not is_host() or state == State.IN_MATCH:
 		return
 	settings["seed"] = randi()  # fresh crate sequence every match
+	var team_of := {}  # Crew Brawl: each player's own pick from the lobby
+	for id: int in players:
+		if players[id].has("team"):
+			team_of[id] = int(players[id]["team"])
+	settings["team_of"] = team_of
 	_to_clients(_start_match, [settings])
 	_begin_session(true)
 
@@ -209,6 +243,11 @@ func _refuse(id: int, reason: String) -> void:
 	await get_tree().create_timer(NetConstants.REFUSE_DISCONNECT_DELAY_S).timeout
 	if multiplayer.has_multiplayer_peer() and multiplayer.is_server() and _peer_connected(id):
 		(multiplayer.multiplayer_peer as ENetMultiplayerPeer).disconnect_peer(id)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _player_flag(key: String, value: Variant) -> void:
+	if multiplayer.is_server():
+		_apply_player_flag(multiplayer.get_remote_sender_id(), key, value)
 
 @rpc("any_peer", "call_remote", "reliable")
 func _bye() -> void:

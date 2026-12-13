@@ -74,6 +74,10 @@ run_one() {
       launch clientA "$dir" --lan-role=client --duration=3; pids+=($LAST_PID)
       sleep 4
       launch clientLate "$dir" --lan-role=client --duration=3; pids+=($LAST_PID) ;;
+    crewpick)  # clients pick a crew and ready up in the lobby; the host's match uses their picks
+      launch host "$dir" --lan-role=host --expect=3 --start-after=5 --mode=crew_brawl --bots=1 --duration=4; pids+=($LAST_PID); sleep 1
+      launch clientA "$dir" --lan-role=client --team=1 --ready --duration=3; pids+=($LAST_PID)
+      launch clientB "$dir" --lan-role=client --team=1 --ready --duration=3; pids+=($LAST_PID) ;;
     tolobby)  # round ends -> host takes everyone back to the lobby -> a late player joins -> rematch
       launch host "$dir" --lan-role=host --expect=2 --lobby-expect=3 --bots=1 --round-time=6 --loop=1 --duration=0 --matches=2; pids+=($LAST_PID); sleep 1
       launch clientA "$dir" --lan-role=client --duration=0 --matches=2; pids+=($LAST_PID)
@@ -95,7 +99,7 @@ STATUS=0
 if [ "$SCEN" = "modes" ]; then
   for s in smash crew beacon bolts ticktock; do run_one "$s" || STATUS=1; done
 elif [ "$SCEN" = "all" ]; then
-  for s in basic dedicated disconnect hostquit full latejoin hoststall clientstall smash crew beacon bolts ticktock tolobby; do run_one "$s" || STATUS=1; done
+  for s in basic dedicated disconnect hostquit full latejoin hoststall clientstall smash crew beacon bolts ticktock tolobby crewpick; do run_one "$s" || STATUS=1; done
 else
   run_one "$SCEN" || STATUS=1
 fi

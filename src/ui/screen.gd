@@ -15,6 +15,7 @@ const MARGIN := 24.0
 var title_text: String = ""
 var back_target: String = ""  ## scene Back goes to ("" and not overlay = no Back button)
 var overlay: bool = false
+var see_through: bool = false  ## dim scrim instead of the solid backdrop (title over the 3D yard)
 var header: HBoxContainer
 var body: VBoxContainer
 var back_button: Button
@@ -42,7 +43,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var bg := Panel.new()
 	bg.name = "Backdrop"
-	bg.theme_type_variation = "Scrim" if overlay else "Backdrop"
+	bg.theme_type_variation = "Scrim" if (overlay or see_through) else "Backdrop"
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 	frame = Control.new()

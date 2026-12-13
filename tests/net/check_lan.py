@@ -235,6 +235,22 @@ class Checker:
         self.check(bool(events(late, "match_started")), "late joiner entered the match")
         self.logs_clean()
 
+    def s_crewpick(self):
+        h = self.r.get("host")
+        if not self.check(bool(h), "host report exists"):
+            return
+        # Newest lobby snapshot that still lists both clients (later ones come after they leave).
+        full = [e.get("flags", {}) for e in h.get("lobby", []) if {"clientA", "clientB"} <= set(e.get("flags", {}))]
+        last = full[-1] if full else {}
+        for n in ("clientA", "clientB"):
+            f = last.get(n, {})
+            self.check(f.get("ready") is True and f.get("team") == 1, f"host lobby shows {n} ready on crew 1 ({f})")
+        teams = events(h, "teams")
+        if self.check(bool(teams), "host ran Crew Brawl"):
+            t = teams[0]["teams"]
+            self.check(t.get("clientA") == 1 and t.get("clientB") == 1, f"both clients play on their picked crew ({t})")
+        self.logs_clean()
+
     def s_tolobby(self):
         h, a, late = self.r.get("host"), self.r.get("clientA"), self.r.get("clientLate")
         if not self.check(h and a and late, "host, clientA, clientLate reports exist"):

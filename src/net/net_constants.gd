@@ -5,7 +5,7 @@ extends RefCounted
 const GAME_PORT := 47800  ## ENet UDP
 const DISCOVERY_PORT := 47801  ## UDP broadcast beacons
 const PING_PORT := 47802  ## UDP ping replies for the host list
-const PROTOCOL_VERSION := "tr-net-2"  ## 2: player looks (garage) in hello/spawn
+const PROTOCOL_VERSION := "tr-net-3"  ## 2: garage looks; 3: lobby ready/team flags
 const GAME_ID := "torque_riot"
 const MAX_KARTS := 8  ## host + clients + bots
 const MAX_CLIENT_CONNECTIONS := 8  ## one spare so a 9th human can be told "lobby full"
@@ -30,3 +30,4 @@ const REFUSE_DISCONNECT_DELAY_S := 0.5
 
 static func tick_to_ms(tick: int) -> float:
 	return tick * 1000.0 / TICK_RATE
+const MAX_TEAMS := 4  ## Crew Brawl crews

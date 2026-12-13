@@ -22,6 +22,21 @@ func build() -> void:
 	players_box = UiKit.vbox(v, 6)
 	players_box.name = "Players"
 	summary = UiKit.label(v, "", "Summary", "DimLabel")
+	var mine := UiKit.hbox(v)
+	mine.name = "MyChoices"
+	if not Net.is_host():
+		var ready := CheckButton.new()
+		ready.name = "ReadyToggle"
+		ready.text = "I'm ready"
+		ready.custom_minimum_size = Vector2(240, 56)
+		ready.button_pressed = bool(_me().get("ready", false))
+		ready.toggled.connect(func(on: bool) -> void:
+			Audio.play_ui("ui_tick")
+			Net.set_my_flag("ready", on))
+		mine.add_child(ready)
+	var team := UiKit.options(_team_names(), int(_me().get("team", 0)), func(i: int) -> void: Net.set_my_flag("team", i))
+	team.name = "TeamPick"
+	UiKit.row(mine, "My crew (Crew Brawl)", team, "TeamRow")
 	if Net.is_host():
 		var ips := Discovery.local_ipv4()
 		info.text = "Others join with your IP: %s" % (", ".join(ips) if not ips.is_empty() else "(no network found — turn on your hotspot or Wi-Fi)")
@@ -123,13 +138,62 @@ func _check(v: VBoxContainer, node_name: String, text: String, on: bool, cb: Cal
 	v.add_child(c)
 	return c
 
+func _me() -> Dictionary:
+	return Net.players.get(multiplayer.get_unique_id() if multiplayer.has_multiplayer_peer() else 1, {})
+
+func _team_names() -> Array:
+	var out: Array = []
+	for i in int(Net.settings.get("teams", 2)):
+		out.append(CrewBrawl.TEAM_NAMES[i])
+	return out
+
+## One card per player: paint swatch, name, host / ready state, crew (in Crew Brawl).
+func _card(id: int) -> Control:
+	var p: Dictionary = Net.players[id]
+	var card := PanelContainer.new()
+	card.name = "Card_%d" % id
+	card.theme_type_variation = "CardPanel"
+	var row := HBoxContainer.new()
+	card.add_child(row)
+	var swatch := ColorRect.new()
+	swatch.custom_minimum_size = Vector2(28, 28)
+	swatch.color = Prefs.GARAGE.paint(int((p.get("look", {}) as Dictionary).get("paint", 0)))
+	swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(swatch)
+	var name_l := Label.new()
+	name_l.text = str(p.get("name", "?"))
+	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(name_l)
+	var crew := str(Net.settings.get("mode", "")) == "crew_brawl"
+	if crew:
+		var t := Label.new()
+		t.text = CrewBrawl.TEAM_NAMES[clampi(int(p.get("team", 0)), 0, CrewBrawl.TEAM_NAMES.size() - 1)]
+		t.theme_type_variation = "DimLabel"
+		row.add_child(t)
+	var state := Label.new()
+	state.name = "State"
+	state.text = "HOST" if id == 1 else ("READY" if bool(p.get("ready", false)) else "not ready")
+	state.theme_type_variation = "SectionLabel" if id == 1 or bool(p.get("ready", false)) else "DimLabel"
+	row.add_child(state)
+	return card
+
 func _refresh() -> void:
 	for c in players_box.get_children():
+		players_box.remove_child(c)
 		c.queue_free()
 	var ids: Array = Net.players.keys()
 	ids.sort()
 	for id: int in ids:
-		UiKit.label(players_box, "• %s%s" % [Net.players[id]["name"], "  (host)" if id == 1 else ""])
+		players_box.add_child(_card(id))
+	var team_row := find_child("TeamRow", true, false) as Control
+	if team_row != null:
+		team_row.visible = str(Net.settings.get("mode", "")) == "crew_brawl"
+	var start := find_child("Start", true, false) as Button
+	if start != null:
+		var guests := Net.players.size() - (1 if Net.players.has(1) else 0)
+		start.text = "Start match (%d/%d ready)" % [Net.ready_count(), guests] if guests > 0 else "Start match"
+	if is_inside_tree():
+		UiKit.auto_focus(self)  # cards/rows changed: re-chain without moving focus
 	var st := Net.settings
 	summary.text = "%s · %d min · score limit %s · lives %s · bots %d%s" % [
 		str(st.get("mode", "scrap_brawl")).replace("_", " ").capitalize(), int(float(st.get("round_time", 180.0)) / 60.0),
