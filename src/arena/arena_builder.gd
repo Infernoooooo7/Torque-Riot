@@ -4,8 +4,9 @@ extends RefCounted
 ## and by tests that need a specific layout (seam grid, ramps, walls).
 
 const WORLD_LAYER := 1
+const FLOOR_CHUNK := 2  ## floor tiles per visual chunk side
 
-## A grid of separate floor tile meshes (top surface at y=0). Collision is ONE static body with a
+## A floor grid (top surface at y=0): flat visual chunks, per-tile collision. Collision is ONE static body with a
 ## box shape per tile: Jolt's enhanced internal-edge removal only smooths edges between shapes of the
 ## same body, so tiles merged this way have no seam bumps (DECISIONS.md, M1 seam test).
 static func floor_grid(parent: Node3D, tiles_x: int, tiles_z: int, tile_size: float, center: Vector3,
@@ -16,23 +17,30 @@ static func floor_grid(parent: Node3D, tiles_x: int, tiles_z: int, tile_size: fl
 	body.collision_mask = 0
 	parent.add_child(body)
 	var origin := center - Vector3(tiles_x * tile_size, 0, tiles_z * tile_size) * 0.5
-	var bm := BoxMesh.new()
-	bm.size = Vector3(tile_size, 1.0, tile_size)
-	if mat != null:
-		bm.material = mat
 	var bs := BoxShape3D.new()
-	bs.size = bm.size
+	bs.size = Vector3(tile_size, 1.0, tile_size)
 	for ix in tiles_x:
 		for iz in tiles_z:
-			var pos := origin + Vector3((ix + 0.5) * tile_size, -0.5, (iz + 0.5) * tile_size)
 			var shape := CollisionShape3D.new()
 			shape.shape = bs
-			shape.position = pos
+			shape.position = origin + Vector3((ix + 0.5) * tile_size, -0.5, (iz + 0.5) * tile_size)
 			body.add_child(shape)
+	# Visuals: flat top-surface chunks of FLOOR_CHUNK x FLOOR_CHUNK tiles, no shadow casting (the floor
+	# shades nothing). Fewer draws than one box per tile, small enough that the Mobile renderer's
+	# per-mesh light limit still picks the lights near each chunk.
+	for cx in range(0, tiles_x, FLOOR_CHUNK):
+		for cz in range(0, tiles_z, FLOOR_CHUNK):
+			var nx := mini(FLOOR_CHUNK, tiles_x - cx)
+			var nz := mini(FLOOR_CHUNK, tiles_z - cz)
+			var pm := PlaneMesh.new()
+			pm.size = Vector2(nx * tile_size, nz * tile_size)
+			if mat != null:
+				pm.material = mat
 			var mi := MeshInstance3D.new()
-			mi.name = "Tile_%d_%d" % [ix, iz]
-			mi.mesh = bm
-			mi.position = pos
+			mi.name = "FloorChunk_%d_%d" % [cx / FLOOR_CHUNK, cz / FLOOR_CHUNK]
+			mi.mesh = pm
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.position = origin + Vector3((cx + nx * 0.5) * tile_size, 0.0, (cz + nz * 0.5) * tile_size)
 			body.add_child(mi)
 	return body
 

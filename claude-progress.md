@@ -361,6 +361,13 @@
   menus, one per frame. Mid-match hitches: gone.
 - Tests 328/328.
 
+## 2026-12-13 — 0.9.4 (GPU pass: floor)
+- Floor visuals: 100 one-metre-thick tile boxes (each also in the shadow pass) → 25 flat PlaneMesh
+  chunks of 2x2 tiles, no shadow casting. Collision unchanged (one box per tile, seam test passes).
+  Lavapipe ULTRA draws: harbor 267→197, jungle 162→126, winter 163→128, underwater 165→130,
+  galactic 167→115, desert 140→121.
+- Tests 330/330, LAN 15/15.
+
 ## QUEUED (owner, via coordinator) — do in this order
 0. NEW ROUND (2026-12-13 19:24Z): 1 optimize+hotfix (soak) → 2 more maps → 3 roof turret gun
    (visible, aims, recoils; muzzle flash, recoil, spread, tracers, impacts, reloads; LAN-synced;
