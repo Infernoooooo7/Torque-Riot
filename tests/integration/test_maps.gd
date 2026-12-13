@@ -220,3 +220,18 @@ func test_ground_animals_circle_outside_the_corners() -> void:
 		var r := Vector2(n.position.x, n.position.z).length() - Vector2(pivot.position.x, pivot.position.z).length()
 		assert_gt(r, a.tiles * a.tile_size * 0.5 * sqrt(2.0) + 1.0, "%s: %s circle clears the corners (r %.1f)" % [spec[0], spec[1], r])
 		a.queue_free()
+
+## "Random" in the map pickers: every peer resolves it the same way from the match seed, and over
+## several matches different maps come up.
+func test_random_map_is_seeded_and_varied() -> void:
+	assert_eq(GreyboxArena.resolve_map("random", 5), GreyboxArena.resolve_map("random", 5), "same seed, same map on every peer")
+	assert_eq(GreyboxArena.resolve_map("jungle", 5), "jungle", "a named map stays itself")
+	var seen := {}
+	for sd in 40:
+		var m := GreyboxArena.resolve_map("random", sd * 7919)
+		assert_true(GreyboxArena.MAPS.has(m), "a real map: " + m)
+		seen[m] = true
+	assert_gt(float(seen.size()), 3.0, "varied (%s)" % str(seen.keys()))
+	var s := CombatHarness.session(self, {"map": "random", "seed": 77})
+	assert_eq(s.arena.theme.id, GreyboxArena.resolve_map("random", 77), "the session plays the resolved map")
+	s.queue_free()

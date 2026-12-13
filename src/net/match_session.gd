@@ -68,7 +68,7 @@ func setup(as_host: bool, p_settings: Dictionary, players: Dictionary = {}) -> v
 	is_host = as_host
 	settings = p_settings
 	arena = ARENA_SCENE.instantiate()
-	arena.theme_id = str(settings.get("map", "harbor"))
+	arena.theme_id = GreyboxArena.resolve_map(str(settings.get("map", "harbor")), int(settings.get("seed", 12345)))
 	add_child(arena)
 	_local_input = LocalInput.new()
 	add_child(_local_input)

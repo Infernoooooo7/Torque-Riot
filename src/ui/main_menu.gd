@@ -19,10 +19,11 @@ func build() -> void:
 		UiKit.label(body, Net.last_message, "Message")
 		Net.last_message = ""
 	var names: Array = []
-	for id in GreyboxArena.MAPS:
-		names.append("Map: " + GreyboxArena.load_theme(id).display_name)
-	var map := UiKit.options(names, maxi(0, GreyboxArena.MAPS.find(str(Prefs.get_value("profile", "practice_map")))),
-		func(i: int) -> void: Prefs.set_value("profile", "practice_map", GreyboxArena.MAPS[i]))
+	var map_ids: Array = Array(GreyboxArena.MAPS) + [GreyboxArena.RANDOM]
+	for id: String in map_ids:
+		names.append("Map: Random" if id == GreyboxArena.RANDOM else "Map: " + GreyboxArena.load_theme(id).display_name)
+	var map := UiKit.options(names, maxi(0, map_ids.find(str(Prefs.get_value("profile", "practice_map")))),
+		func(i: int) -> void: Prefs.set_value("profile", "practice_map", map_ids[i]))
 	map.name = "PracticeMap"
 	UiKit.button(body, "Practice (with bots)", func() -> void: UiKit.go(self, PRACTICE), "Practice", "PrimaryButton")
 	body.add_child(map)  # under the Practice button

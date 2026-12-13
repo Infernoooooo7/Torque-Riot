@@ -68,10 +68,11 @@ func _host_controls(v: VBoxContainer) -> Array:
 	out.append(mode)
 	var maps := OptionButton.new()
 	maps.name = "Map"
-	for id in GreyboxArena.MAPS:
-		maps.add_item(GreyboxArena.load_theme(id).display_name)
-	maps.select(maxi(0, GreyboxArena.MAPS.find(str(Net.settings.get("map", "harbor")))))
-	maps.item_selected.connect(func(i: int) -> void: Net.set_setting("map", GreyboxArena.MAPS[i]))
+	var map_ids: Array = Array(GreyboxArena.MAPS) + [GreyboxArena.RANDOM]
+	for id: String in map_ids:
+		maps.add_item("Random map" if id == GreyboxArena.RANDOM else GreyboxArena.load_theme(id).display_name)
+	maps.select(maxi(0, map_ids.find(str(Net.settings.get("map", "harbor")))))
+	maps.item_selected.connect(func(i: int) -> void: Net.set_setting("map", map_ids[i]))
 	v.add_child(maps)
 	out.append(maps)
 	out.append(_spin(v, "TimeLimit", "Time (min):", 1, 10, float(Net.settings.get("round_time", 180.0)) / 60.0,

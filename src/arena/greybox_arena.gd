@@ -45,6 +45,16 @@ const MAPS: PackedStringArray = ["harbor", "jungle", "winter", "underwater", "ga
 var theme: MapTheme
 var lights_out: bool = false  ## Blackout shift (every map: kart headlights come on)
 
+const RANDOM := "random"  ## lobby / practice choice: a map picked from the match seed
+
+## "random" → one of MAPS, the same on every peer (they share the seed); any other id is kept.
+static func resolve_map(id: String, seed_value: int) -> String:
+	if id != RANDOM:
+		return id
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	return MAPS[rng.randi_range(0, MAPS.size() - 1)]
+
 static func load_theme(id: String) -> MapTheme:
 	var path := "res://data/maps/%s.tres" % id
 	if not MAPS.has(id) or not ResourceLoader.exists(path):
