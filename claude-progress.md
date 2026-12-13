@@ -438,10 +438,23 @@
   car and wrecks). LAN: agent reports kart names; basic scenario checks host + clientB label clientA.
 - Tests 348/348, LAN 15/15.
 
+## 2026-12-13 — 0.10.3 (UI update, part 2: menu, music, transitions)
+- Main menu: animated 3D backdrop (src/ui/menu_backdrop.gd): your car + paint on a turning glossy
+  turntable, glowing ring, sweeping coloured spots, sparks (preset-scaled), gently circling camera;
+  menu column left-aligned, scrim 0.35. NOTE: SubViewportContainer needs set_anchors_and_offsets_preset
+  (anchors alone left it 0×0).
+- Menu music: original 8-bar A-minor loop at 96 BPM (SfxSynth.build_menu_music: pad, pluck arpeggio,
+  sub bass, soft kick/hat), built once on a WorkerThreadPool task; Audio.menu_music(on) cross-fades;
+  every non-overlay Screen turns it on, MatchSession.setup turns it off.
+- Transitions: autoload Transition (fade through dark 0.16 s / back 0.24 s, blocks taps while covered);
+  UiKit.go uses it. Screens over a live 3D scene fade only their content column.
+- Click sounds were already on every UiKit control (confirm/tick/back); test asserts menu buttons click.
+- Tests 354/354, LAN basic + tolobby pass.
+
 ## QUEUED (owner, via coordinator) — do in this order
 CURRENT (19:37Z, ANDROID ONLY; PC build cancelled 19:34Z and reverted in 0.9.9; mobile maxing = top priority):
    GPU pass done (0.10.0 textures+probes, 0.10.1 preset scaling). Next:
-   (1) UI update: better main menu with animated background, menu music, click sounds, smooth screen
+   (1) DONE 0.10.2/0.10.3. UI update: better main menu with animated background, menu music, click sounds, smooth screen
        transitions; full Profile page (name, age, profile picture from a preset set; device-only);
        player names floating above cars in matches, synced over LAN.
    (2) Car model rework: sharp, realistic shapes/materials/detail within frame budget, same hitbox.

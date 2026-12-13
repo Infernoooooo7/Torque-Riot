@@ -26,6 +26,45 @@ var _rng := RandomNumberGenerator.new()
 var duck_db: float = 0.0  ## current extra attenuation on ducked buses
 var user_db: Dictionary = {}  ## bus name -> player volume in dB (Settings > Audio)
 
+var menu_music_on: bool = false  ## the menus want their music (a match turns it off)
+const MENU_MUSIC_DB := -9.0
+const MENU_FADE := 0.8  ## s cross-fade in/out
+const SILENT_DB := -60.0
+var _menu_player: AudioStreamPlayer
+var _menu_task: int = -1
+var _menu_built: AudioStreamWAV
+var _menu_tween: Tween
+
+## Menu music on/off with a fade. The loop is synthesised once on a worker thread (no menu hitch).
+func menu_music(on: bool) -> void:
+	if on == menu_music_on:
+		return
+	menu_music_on = on
+	if _menu_player == null:
+		_menu_player = AudioStreamPlayer.new()
+		_menu_player.bus = "Music"
+		_menu_player.volume_db = SILENT_DB
+		add_child(_menu_player)
+	if on and _menu_built == null and _menu_task == -1:
+		_menu_task = WorkerThreadPool.add_task(func() -> void: _menu_built = SfxSynth.build_menu_music())
+	_apply_menu_music()
+
+func _apply_menu_music() -> void:
+	if _menu_player == null or _menu_built == null:
+		return
+	if _menu_player.stream != _menu_built:
+		_menu_player.stream = _menu_built
+	if _menu_tween != null:
+		_menu_tween.kill()
+	_menu_tween = create_tween()
+	if menu_music_on:
+		if not _menu_player.playing:
+			_menu_player.play()
+		_menu_tween.tween_property(_menu_player, "volume_db", MENU_MUSIC_DB, MENU_FADE)
+	else:
+		_menu_tween.tween_property(_menu_player, "volume_db", SILENT_DB, MENU_FADE)
+		_menu_tween.tween_callback(_menu_player.stop)
+
 var sfx_warm: bool = false  ## every synthesised clip is built (no first-use hitch mid-match)
 
 ## Build every synthesised clip ahead of use, one per frame, so none is generated mid-fight.
@@ -176,6 +215,10 @@ func stop_music() -> void:
 	_music_gen = null
 
 func _process(_delta: float) -> void:
+	if _menu_task != -1 and WorkerThreadPool.is_task_completed(_menu_task):
+		WorkerThreadPool.wait_for_task_completion(_menu_task)
+		_menu_task = -1
+		_apply_menu_music()
 	if _music_gen == null:
 		return
 	var bpm := lerpf(100.0, 132.0, music_intensity)

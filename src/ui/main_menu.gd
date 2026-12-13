@@ -9,8 +9,16 @@ const CREDITS := "res://src/ui/credits.tscn"
 const PROFILE := "res://src/ui/profile.tscn"
 const MENU_BUTTON := Vector2(520, 64)
 
+const SCRIM_ALPHA := 0.35  ## the 3D backdrop shows through
+
 func _init() -> void:
 	title_text = "TORQUE RIOT"
+	see_through = true
+
+func _ready() -> void:
+	add_child(MenuBackdrop.new())  # animated 3D scene behind the menu
+	super._ready()
+	(get_node("Backdrop") as CanvasItem).self_modulate.a = SCRIM_ALPHA
 
 func build() -> void:
 	var title := header.get_node("Title") as Label
@@ -38,5 +46,5 @@ func build() -> void:
 	# A centred column, not full-width bars.
 	for c in body.get_children():
 		if c is Button or c is OptionButton:
-			(c as Button).size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			(c as Button).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN  # left column; the car shows on the right
 			(c as Button).custom_minimum_size = MENU_BUTTON

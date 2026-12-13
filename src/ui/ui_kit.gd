@@ -15,7 +15,7 @@ static func go(from: Node, scene_path: String) -> void:
 	last_navigation = scene_path
 	var tree := from.get_tree()
 	if tree != null and tree.current_scene == from:
-		tree.change_scene_to_file.call_deferred(scene_path)
+		Transition.go(scene_path)  # fade through dark (owner: smooth, silky transitions)
 
 static func vbox(parent: Control, _gap: int = 0) -> VBoxContainer:
 	var v := VBoxContainer.new()

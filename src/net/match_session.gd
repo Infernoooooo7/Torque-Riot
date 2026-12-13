@@ -66,6 +66,7 @@ var _latched_rear: bool = false
 
 ## `players`: peer id -> {"name"} (defaults to the lobby; practice passes its own).
 func setup(as_host: bool, p_settings: Dictionary, players: Dictionary = {}) -> void:
+	Audio.menu_music(false)  # the match has its own music
 	is_host = as_host
 	settings = p_settings
 	arena = ARENA_SCENE.instantiate()

@@ -216,6 +216,49 @@ static func volcano_ambience() -> AudioStreamWAV:
 	_cache["volcano"] = w
 	return w
 
+## Menu music (original): 8 bars at 96 BPM in A minor (Am-F-C-G), a warm detuned pad, a plucked
+## arpeggio, sub bass and a soft kick/hat groove. Whole bars, so the loop seam is clean. Pure (no cache
+## writes): Audio builds it once on a worker thread.
+const MENU_MUSIC_BPM := 96.0
+const MENU_MUSIC_BARS := 8
+static func build_menu_music() -> AudioStreamWAV:
+	var beat := 60.0 / MENU_MUSIC_BPM
+	var bar := beat * 4.0
+	var seconds := bar * MENU_MUSIC_BARS
+	# Chord roots (Hz) per bar and their triads (semitones above the root).
+	var roots := [110.0, 87.31, 130.81, 98.0, 110.0, 87.31, 130.81, 98.0]
+	var triads := [[0, 3, 7], [0, 4, 7], [0, 4, 7], [0, 4, 7], [0, 3, 7], [0, 4, 7], [0, 4, 7], [0, 4, 7]]
+	var arp_order := [0, 1, 2, 1, 0, 2, 1, 2]
+	var lp := [0.0]
+	var w := _render(seconds, func(t: float, rng: RandomNumberGenerator) -> float:
+		var bi := int(t / bar) % MENU_MUSIC_BARS
+		var tb := fmod(t, bar)
+		var root: float = roots[bi]
+		var tri: Array = triads[bi]
+		var pad := 0.0
+		for st: int in tri:
+			var f := root * 2.0 * pow(2.0, st / 12.0)
+			pad += sin(TAU * f * t) + sin(TAU * f * 1.004 * t) * 0.7 + sin(TAU * f * 2.0 * t) * 0.15
+		var swell := 0.6 + 0.4 * sin(PI * tb / bar)
+		var eighth := beat * 0.5
+		var step := int(tb / eighth)
+		var te := fmod(tb, eighth)
+		var note: int = tri[arp_order[step % arp_order.size()]]
+		var af := root * 4.0 * pow(2.0, note / 12.0)
+		var arp := sin(TAU * af * te) * exp(-te * 9.0) + sin(TAU * af * 2.0 * te) * exp(-te * 14.0) * 0.3
+		var bass := sin(TAU * root * 0.5 * t) * (0.7 + 0.3 * exp(-fmod(t, beat * 2.0) * 3.0))
+		var tq := fmod(t, beat * 2.0)
+		var kick := sin(TAU * 50.0 * tq * (1.0 + 2.0 * exp(-tq * 30.0))) * exp(-tq * 9.0)
+		var th := fmod(t + beat * 0.5, beat)
+		var hat := rng.randf_range(-1, 1) * exp(-th * 60.0)
+		var mix := pad * 0.045 * swell + arp * 0.12 + bass * 0.16 + kick * 0.22 + hat * 0.03
+		lp[0] = lp[0] * 0.55 + mix * 0.45  # soften the top end
+		return lp[0])
+	w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	w.loop_begin = 0
+	w.loop_end = int(seconds * RATE)
+	return w
+
 ## Rain hiss + slow harbor swell, seamless loop (Ambience bus).
 static func ambience() -> AudioStreamWAV:
 	if _cache.has("ambience"):

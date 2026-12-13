@@ -36,6 +36,9 @@ func _enter_tree() -> void:
 func _exit_tree() -> void:
 	_open.erase(self)
 
+const ENTER_TIME := ENTER_S  ## s the content glides in (tests read this)
+var music: bool = true  ## menu screens play the menu music (overlays leave the audio alone)
+
 func _ready() -> void:
 	if overlay:
 		process_mode = Node.PROCESS_MODE_ALWAYS  # usable over a paused practice match
@@ -120,9 +123,13 @@ func _focus_later(c: Control) -> void:
 		c.grab_focus()
 
 func _enter() -> void:
-	modulate.a = 0.0
+	if not overlay and music:
+		Audio.menu_music(true)
+	# Screens over a live 3D scene (menu, title) fade only their content, so the scene stays put.
+	var target: CanvasItem = frame.get_node("Column") as Control if see_through else self
+	target.modulate.a = 0.0
 	var tw := create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC).set_parallel()
-	tw.tween_property(self, "modulate:a", 1.0, ENTER_S)
+	tw.tween_property(target, "modulate:a", 1.0, ENTER_S)
 	if not Prefs.reduced_motion():
 		frame.position.y += SLIDE_PX
 		tw.tween_property(frame, "position:y", frame.position.y - SLIDE_PX, ENTER_S)
