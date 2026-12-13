@@ -4,8 +4,10 @@ extends TestCase
 
 func before_each() -> void:
 	GraphicsSettings.save_path = "user://test_arena_settings.cfg"
+	GreyboxArena.force_dressing = true
 
 func after_each() -> void:
+	GreyboxArena.force_dressing = false
 	GraphicsSettings.save_path = GraphicsSettings.SAVE_PATH
 	DirAccess.remove_absolute("user://test_arena_settings.cfg")
 	GraphicsSettings.preset_name = "MEDIUM"

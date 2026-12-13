@@ -37,3 +37,17 @@ func test_features_schema() -> void:
 			assert_false(str(e.get("evidence")).is_empty(), id + " passes:true needs evidence")
 		if e.get("verify") == "auto":
 			assert_ne(passes, "needs_manual_check", id + " auto feature cannot be needs_manual_check")
+
+func test_art_and_ui_docs() -> void:
+	var art := FileAccess.get_file_as_string("res://docs/ART_DIRECTION.md")
+	for section in ["Palette", "Materials", "Lighting rules", "VFX language"]:
+		assert_true(art.contains(section), "ART_DIRECTION: " + section)
+	var ui := FileAccess.get_file_as_string("res://docs/UI_STYLE.md")
+	for section in ["Type", "Colour tokens", "Spacing", "Motion", "Sound"]:
+		assert_true(ui.contains(section), "UI_STYLE: " + section)
+
+func test_mobile_renderer_audit_recorded() -> void:
+	var d := FileAccess.get_file_as_string("res://DECISIONS.md")
+	assert_true(d.contains("Mobile renderer audit"))
+	for effect in ["SSAO", "SSR", "SSIL", "SDFGI", "Volumetric fog"]:
+		assert_true(d.contains(effect), effect)

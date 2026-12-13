@@ -31,6 +31,18 @@ if [ ! -f "$KS" ]; then
     -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US" >/dev/null 2>&1
 fi
 
+# Release keystore for builds made in this container (never committed). For a store release, use
+# your own keystore via GODOT_ANDROID_KEYSTORE_RELEASE_PATH/USER/PASSWORD instead.
+RKS="$HOME/.android/torque_release.keystore"
+RPASS_FILE="$HOME/.android/torque_release.pass"
+if [ ! -f "$RKS" ]; then
+  head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 24 > "$RPASS_FILE"
+  chmod 600 "$RPASS_FILE"
+  RP="$(cat "$RPASS_FILE")"
+  keytool -genkeypair -keystore "$RKS" -storepass "$RP" -alias torqueriot -keypass "$RP" \
+    -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Torque Riot,O=Torque Riot,C=US" >/dev/null 2>&1
+fi
+
 # Create editor settings once, then set the Android paths.
 CFG_DIR="$HOME/.config/godot"
 if ! ls "$CFG_DIR"/editor_settings-4*.tres >/dev/null 2>&1; then

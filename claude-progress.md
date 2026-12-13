@@ -63,3 +63,14 @@
 - Tests 172/172; LAN 11/11. APK 0.4.0.
 - Next: M4 review fixes, then M5 realism (in-house models via tools/models, wet shader, lighting,
   presets, benchmark, art/UI docs).
+
+## 2026-12-13 — M5 Realism pass (done, review next)
+- M4 review fixes (11 regression tests). M5: renderer audit, ART/UI docs, GraphicsSettings presets,
+  generated models (kart/container/crane/tower), harbor dressing (wet shader, water, cranes, skyline,
+  floodlight towers + shafts, fog cards, probe), kart VFX, explosion rings/flashes, synthesized SFX +
+  engine + adaptive music, debug overlay, benchmark, preset screenshots, release APK 35 MB.
+- Issues fixed on the way: FSR is Forward+-only (bilinear on Mobile); headless dressing hitch broke LAN
+  stall tests → dressing skipped headless; ENet timeouts relaxed to 3–6 s.
+- Tests 201/201, LAN 11/11. APK 0.5.0. Manual: M5-11/12 + optional LightmapGI bake.
+- Next: M5 review, then M6 (theme, all screens, settings incl. touch layout editor + accessibility,
+  garage, credits, better bots, Linux server export for LAN test, README, final reviewer).

@@ -766,8 +766,8 @@
   "acceptance": "docs/ART_DIRECTION.md and docs/UI_STYLE.md exist with palette, material, lighting, VFX color-meaning, typography, tokens, motion rules",
   "test": "tests/unit/test_repo_hygiene.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=201 failed=0; test_repo_hygiene::test_art_and_ui_docs PASS (docs/ART_DIRECTION.md palette/materials/lighting/VFX; docs/UI_STYLE.md type/tokens/spacing/motion/sound)"
  },
  {
   "id": "M5-02",
@@ -776,8 +776,8 @@
   "acceptance": "DECISIONS.md has a 'Mobile renderer audit' section listing each SPEC \u00a78.1 effect with supported/replacement",
   "test": "tests/unit/test_repo_hygiene.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=201 failed=0; DECISIONS.md 'Mobile renderer audit' (SSAO/SSR/SSIL/SDFGI/volumetric fog/FSR verified unsupported on 4.7.2 Mobile by enabling each; replacements listed); test_mobile_renderer_audit_recorded PASS"
  },
  {
   "id": "M5-03",
@@ -786,8 +786,8 @@
   "acceptance": "Arena uses Kenney/Poly Haven/ambientCG assets; license check passes with zero unledgered files",
   "test": "tests/unit/test_license_check.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=201 failed=0; arena dressed with in-house models (container, floodlight tower, gantry crane) + Poly Haven asphalt/rusty metal + HDRI; license_check_cli -> 0 problems; test_license_check PASS"
  },
  {
   "id": "M5-04",
@@ -796,8 +796,8 @@
   "acceptance": "LOW/MEDIUM/HIGH/ULTRA + custom apply the values in data/graphics_presets.tres at runtime and persist to user://settings.cfg",
   "test": "tests/unit/test_graphics_settings.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=201 failed=0; test_graphics_settings.gd 4/4 PASS (LOW/MEDIUM/HIGH/ULTRA + custom override, runtime switch changes viewport scale/MSAA/FXAA, persisted to settings.cfg, changed signal)"
  },
  {
   "id": "M5-05",
@@ -806,8 +806,8 @@
   "acceptance": "Asphalt shader exposes wetness; Rain Squall raises it and it returns after the Shift",
   "test": "tests/integration/test_harbor_shifts.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=201 failed=0; wet_asphalt.gdshader (wetness, puddle mask, ripple normals); test_harbor_shifts rain test asserts wetness raised and restored; screenshots show puddles reflecting sodium light"
  },
  {
   "id": "M5-06",
@@ -816,8 +816,8 @@
   "acceptance": "HDRI sky, moonlight, floodlights, reflection probes, lightmap (baked or editor steps documented), height fog, fog cards, rain particles present and scaled per preset",
   "test": "tests/integration/test_arena_lighting.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=201 failed=0; test_arena_lighting.gd 2/2 PASS (HDRI sky, AgX, fog, cool moon, 4 sodium floodlights, reflection probe, wet shader, fog cards; LOW/ULTRA scaling of shadows/shafts/fog/rain). LightmapGI: one-time editor steps in MANUAL_TESTS.md"
  },
  {
   "id": "M5-07",
@@ -826,8 +826,8 @@
   "acceptance": "Audio autoload has buses Master, Music, SFX, UI, Announcer, Ambience; engine pitch follows RPM; positional 3D sources; music intensity rises in last 30 s",
   "test": "tests/unit/test_audio.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=201 failed=0; test_audio.gd 6/6 PASS (6 buses; positional SFX on SFX bus with random pitch; synthesized clips; engine pitch rises with speed; music intensity 0 -> 0.5 at 15 s -> 1 at 0 s; smash duck -6 dB)"
  },
  {
   "id": "M5-08",
@@ -836,8 +836,8 @@
   "acceptance": "--benchmark (laptop/CLI) and the hidden Settings entry run a 60 s bot match + camera path and write user://benchmarks/<preset>.json with avg_fps, low1_fps, frame_ms_p99, draw_calls_avg, device, preset",
   "test": "godot --headless -- --benchmark --preset medium (Linux, structure only)",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=201 failed=0; test_benchmark.gd 2/2 PASS (1%-low/p99 math; 8-kart run writes user://benchmarks/<preset>.json with avg_fps, low1_fps, frame_ms_p99, draw_calls_avg, device, preset); CLI `godot --headless -- --benchmark --preset=medium --duration=6 --quit` printed the JSON (headless 145 fps, meaningless for phones)"
  },
  {
   "id": "M5-09",
@@ -846,8 +846,8 @@
   "acceptance": "F3 / three-finger tap toggles an overlay with FPS, frame time and draw calls",
   "test": "tests/unit/test_debug_overlay.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=201 failed=0; test_debug_overlay.gd 2/2 PASS (F3 and 3-finger tap toggle; FPS, frame time, draw calls, preset)"
  },
  {
   "id": "M5-10",
@@ -856,8 +856,8 @@
   "acceptance": "scripts/screenshot.sh renders each preset (Xvfb + software Vulkan) to screenshots/; each reviewed and described in evidence",
   "test": "scripts/screenshot.sh presets",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "scripts/screenshot.sh (Xvfb + lavapipe, Mobile renderer) -> screenshots/preset_{low,medium,high,ultra}.png reviewed: LOW dark/no fog or shafts/puddles still read; MEDIUM adds ground mist; HIGH cranes + floodlight tower + skyline + drift sparks + Tick Charge marker; ULTRA adds shadows and more mist. Also screenshots/models.png (kart, container, tower, crane) and greybox.png (wet asphalt reflecting sodium light, headlights)"
  },
  {
   "id": "M5-11",
@@ -866,8 +866,8 @@
   "acceptance": "Owner reviews the game on the phone on each preset and confirms it looks like the reference screenshots",
   "test": "MANUAL_TESTS.md#M5-11",
   "verify": "manual",
-  "passes": false,
-  "evidence": ""
+  "passes": "needs_manual_check",
+  "evidence": "APK 0.5.0 sent 2026-12-13; steps MANUAL_TESTS.md#M5-11"
  },
  {
   "id": "M5-12",
@@ -876,8 +876,8 @@
   "acceptance": "Phone hosts a MEDIUM benchmark (host + 7 bots): avg >= 58 fps and frame_ms_p99 <= 20 ms. If not met, numbers + what was cut are reported and the owner decides",
   "test": "MANUAL_TESTS.md#M5-12",
   "verify": "manual",
-  "passes": false,
-  "evidence": ""
+  "passes": "needs_manual_check",
+  "evidence": "APK 0.5.0 sent 2026-12-13; steps MANUAL_TESTS.md#M5-12"
  },
  {
   "id": "M5-13",
@@ -886,8 +886,8 @@
   "acceptance": "Release APK <= 250 MB",
   "test": "scripts/export.sh android-release && stat",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "scripts/export.sh android-release -> builds/android/torque_riot-release.apk 36,502,206 bytes (35 MB <= 250 MB), apksigner verified (container-local release key)"
  },
  {
   "id": "M5-14",
@@ -896,8 +896,8 @@
   "acceptance": "Scrap kart (with detachable hull plates, wheels, headlights), gantry crane, container and floodlight tower are generated by project scripts (tools/models/) into .glb with LODs, ledgered as license 'original'; container screenshots reviewed",
   "test": "tools/models build + scripts/screenshot.sh models",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=201 failed=0; tools/models/build_models.gd -> assets/models/{scrap_kart,shipping_container,gantry_crane,floodlight_tower}.glb (merged primitives, LODs on import), ledgered license 'original'; kart uses the model with detachable HullPlateL/R (debris on hit); screenshots/models.png reviewed"
  },
  {
   "id": "M6-01",

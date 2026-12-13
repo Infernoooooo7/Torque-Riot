@@ -13,7 +13,12 @@ case "$TARGET" in
     timeout 900 "$GODOT" --headless --path "$ROOT" --export-debug "Android" "$OUT" >"$LOG" 2>&1 || { cat "$LOG"; exit 1; } ;;
   android-release)
     OUT="$ROOT/builds/android/torque_riot-release.apk"
-    : "${GODOT_ANDROID_KEYSTORE_RELEASE_PATH:?set release keystore env vars (see README)}"
+    if [ -z "${GODOT_ANDROID_KEYSTORE_RELEASE_PATH:-}" ] && [ -f "$HOME/.android/torque_release.keystore" ]; then
+      export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$HOME/.android/torque_release.keystore"
+      export GODOT_ANDROID_KEYSTORE_RELEASE_USER="torqueriot"
+      export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$(cat "$HOME/.android/torque_release.pass")"
+    fi
+    : "${GODOT_ANDROID_KEYSTORE_RELEASE_PATH:?set release keystore env vars (see README) or run scripts/setup_android.sh}"
     timeout 900 "$GODOT" --headless --path "$ROOT" --export-release "Android" "$OUT" >"$LOG" 2>&1 || { cat "$LOG"; exit 1; } ;;
   *) echo "unknown target $TARGET"; exit 2 ;;
 esac

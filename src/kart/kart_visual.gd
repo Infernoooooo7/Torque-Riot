@@ -131,6 +131,9 @@ func _build_placeholder() -> void:
 	_headlight.light_energy = 3.5
 	_headlight.light_color = Color(1.0, 0.93, 0.8)
 	_body.add_child(_headlight)
+	if not GreyboxArena.wants_dressing():
+		GraphicsSettings.changed.connect(_on_graphics)
+		return  # headless: no particles to simulate
 	for x in [-0.68, 0.68]:
 		var sp := _particles(16, 0.35, Color(1.0, 0.75, 0.3), 0.05)
 		sp.position = Vector3(x, 0.08, 0.75)
@@ -190,7 +193,7 @@ func _update_vfx() -> void:
 	_exhaust.emitting = not _kart.ghost and not _kart.disabled
 
 func _on_graphics(p: GraphicsPreset) -> void:
-	if p != null and _exhaust != null:
+	if p != null and _exhaust != null and is_instance_valid(_exhaust):
 		_exhaust.amount = maxi(2, int(10 * p.particle_scale))
 		for sp in _drift_sparks:
 			sp.amount = maxi(4, int(16 * p.particle_scale))

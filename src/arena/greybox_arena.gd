@@ -20,6 +20,12 @@ const METAL := "res://assets/textures/rusty_metal_02/rusty_metal_02_1k_"
 const HDRI := "res://assets/hdri/moonlit_golf_1k.hdr"
 
 const BLACKOUT_DIM := 0.15
+## Headless runs (dedicated host, LAN harness, tests) skip the purely visual harbor dressing; tests
+## that check it set this.
+static var force_dressing: bool = false
+
+static func wants_dressing() -> bool:
+	return force_dressing or DisplayServer.get_name() != "headless"
 var _env: Environment
 var _moon: DirectionalLight3D
 var _moon_energy: float = 1.0
@@ -127,14 +133,21 @@ func _ready() -> void:
 	_rain.emitting = false
 	_rain.visible = false
 	add_child(_rain)
-	var dressed := HarborDressing.dress(self)
-	for f: Light3D in dressed["floodlights"]:
-		_floodlights.append(f)
-	for c: Node3D in dressed["cones"]:
-		_cones.append(c)
-	_floor_mat = dressed["floor_mat"]
-	for fc: Node3D in dressed["fog_cards"]:
-		_fog_cards.append(fc)
+	if wants_dressing():
+		var dressed := HarborDressing.dress(self)
+		for f: Light3D in dressed["floodlights"]:
+			_floodlights.append(f)
+		for c: Node3D in dressed["cones"]:
+			_cones.append(c)
+		_floor_mat = dressed["floor_mat"]
+		for fc: Node3D in dressed["fog_cards"]:
+			_fog_cards.append(fc)
+	else:
+		for p: Vector3 in [Vector3(-34, 12, -34), Vector3(34, 12, -34), Vector3(34, 12, 34), Vector3(-34, 12, 34)]:
+			var l := OmniLight3D.new()  # cheap stand-ins so Blackout etc. still have lights to switch
+			l.position = p
+			add_child(l)
+			_floodlights.append(l)
 	GraphicsSettings.changed.connect(_on_graphics)
 	_on_graphics(GraphicsSettings.current)
 
