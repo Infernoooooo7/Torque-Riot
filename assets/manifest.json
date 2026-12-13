@@ -1,7 +1,41 @@
 {
   "items": [
-    {"source": "polyhaven", "slug": "moonlit_golf", "kind": "hdri", "res": "1k"},
-    {"source": "polyhaven", "slug": "asphalt_track", "kind": "material", "res": "1k"},
-    {"source": "polyhaven", "slug": "rusty_metal_02", "kind": "material", "res": "1k"}
+    {
+      "source": "polyhaven",
+      "slug": "moonlit_golf",
+      "kind": "hdri",
+      "res": "1k"
+    },
+    {
+      "source": "polyhaven",
+      "slug": "asphalt_track",
+      "kind": "material",
+      "res": "1k"
+    },
+    {
+      "source": "polyhaven",
+      "slug": "rusty_metal_02",
+      "kind": "material",
+      "res": "1k"
+    },
+    {
+      "source": "googlefonts",
+      "kind": "font",
+      "slug": "sairastencilone",
+      "name": "Saira Stencil One",
+      "files": [
+        "SairaStencilOne-Regular.ttf"
+      ]
+    },
+    {
+      "source": "googlefonts",
+      "kind": "font",
+      "slug": "barlowsemicondensed",
+      "name": "Barlow Semi Condensed",
+      "files": [
+        "BarlowSemiCondensed-Medium.ttf",
+        "BarlowSemiCondensed-SemiBold.ttf"
+      ]
+    }
   ]
 }

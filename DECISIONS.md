@@ -38,10 +38,10 @@ One line per notable decision: date — decision — reason.
 ## Mobile renderer audit (M5-02, Godot 4.7.2, verified 2026-12-13 by enabling each effect on the Mobile renderer)
 | Effect | Mobile renderer | Replacement used |
 |---|---|---|
-| SSAO | not supported ("only Forward+/Compatibility") | baked AO maps in PBR materials + contact-darkening decals under karts/props |
+| SSAO | not supported ("only Forward+/Compatibility") | baked AO maps in PBR materials; blob-shadow decals under karts on LOW (no moon shadows). No decals under props (M5 review correction) |
 | SSR | not supported | reflection probes over the yard + wet-asphalt shader (darker albedo, low roughness, puddle mask) |
 | SSIL | not supported | ambient from the HDRI sky + emissive fixtures + fill omni lights |
-| SDFGI | not supported | reflection probes + tuned ambient (LightmapGI bake needs the editor: one-time steps in MANUAL_TESTS) |
+| SDFGI | not supported | reflection probe + tuned ambient. LightmapGI cannot be baked: the yard is built in code at runtime (M5 review) — owner decision pending |
 | Volumetric fog / light shafts | not supported | depth/height fog + additive light-cone meshes under floodlights + fog-card particles (Fog Bank) |
 | Glow / bloom, tonemap (AgX), auto-exposure-ish exposure | supported | used |
 | MSAA, render scale (scaling_3d bilinear) | supported | per preset |

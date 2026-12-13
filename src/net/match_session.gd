@@ -27,6 +27,7 @@ var tick: int = 0
 var karts: Dictionary = {}  ## kart_id -> Kart
 var owners: Dictionary = {}  ## kart_id -> peer id (0 = bot)
 var names: Dictionary = {}  ## kart_id -> String
+var looks: Dictionary = {}  ## kart_id -> garage look {"paint", "decal", "horn"}
 var local_kart_id: int = -1
 ## Where the local driver's input comes from (default: touch/keyboard/gamepad). Tests and the LAN
 ## harness replace it; it still produces InputFrames.
@@ -102,7 +103,8 @@ func _host_spawn_all(p_settings: Dictionary, players: Dictionary) -> void:
 	for peer: int in peers:
 		if kart_id >= NetConstants.MAX_KARTS:
 			break
-		_host_spawn(kart_id, peer, str(players[peer]["name"]), spawns[kart_id % spawns.size()])
+		_host_spawn(kart_id, peer, str(players[peer]["name"]), spawns[kart_id % spawns.size()], PI,
+			Prefs.GARAGE.sanitize(players[peer].get("look", {})))
 		kart_id += 1
 	var bots := clampi(int(p_settings.get("bots", 0)), 0, NetConstants.MAX_KARTS - kart_id)
 	for i in bots:
@@ -116,9 +118,12 @@ func _make_bot(kart_id: int, start_index: int) -> BotDriver:
 	b.kart_id = kart_id
 	return b
 
-func _host_spawn(kart_id: int, owner_peer: int, kart_name: String, pos: Vector3, heading: float = PI) -> void:
-	_spawn_local(kart_id, owner_peer, kart_name, pos, heading, false)
-	Net.broadcast_spawn(kart_id, owner_peer, kart_name, pos, heading)
+func _host_spawn(kart_id: int, owner_peer: int, kart_name: String, pos: Vector3, heading: float = PI,
+		look: Dictionary = {}) -> void:
+	if look.is_empty():
+		look = Prefs.GARAGE.bot_look(kart_id)
+	_spawn_local(kart_id, owner_peer, kart_name, pos, heading, false, look)
+	Net.broadcast_spawn(kart_id, owner_peer, kart_name, pos, heading, look)
 
 ## Camera follow target, HUD and juice for a player-facing match (not for headless hosts/tests).
 func create_presentation(with_touch: bool) -> Hud:
@@ -293,10 +298,11 @@ func build_snapshot() -> Snapshot:
 
 # ---------------------------------------------------------------- client
 
-func client_spawn(kart_id: int, owner_peer: int, kart_name: String, pos: Vector3, heading: float) -> void:
+func client_spawn(kart_id: int, owner_peer: int, kart_name: String, pos: Vector3, heading: float,
+		look: Dictionary = {}) -> void:
 	if karts.has(kart_id):
 		return
-	_spawn_local(kart_id, owner_peer, kart_name, pos, heading, true)
+	_spawn_local(kart_id, owner_peer, kart_name, pos, heading, true, look)
 	var interp := SnapshotInterpolator.new()
 	if owner_peer == multiplayer.get_unique_id():
 		# Own kart: smallest buffer for responsiveness (no client prediction; DECISIONS.md M4-13).
@@ -368,7 +374,7 @@ func _physics_process(_delta: float) -> void:
 		_client_tick()
 
 func _spawn_local(kart_id: int, owner_peer: int, kart_name: String, pos: Vector3, heading: float,
-		as_remote: bool) -> void:
+		as_remote: bool, look: Dictionary = {}) -> void:
 	var kart: Kart = KART_SCENE.instantiate()
 	kart.name = "Kart%d" % kart_id
 	kart.remote = as_remote
@@ -378,14 +384,21 @@ func _spawn_local(kart_id: int, owner_peer: int, kart_name: String, pos: Vector3
 	karts[kart_id] = kart
 	owners[kart_id] = owner_peer
 	names[kart_id] = kart_name
+	looks[kart_id] = look if not look.is_empty() else Prefs.GARAGE.bot_look(kart_id)
+	kart.visual.apply_look(looks[kart_id], kart_id)
 	combat.register_kart(kart_id)
 	mode.add_kart(kart_id)
 	if owner_peer == multiplayer.get_unique_id() and owner_peer != BOT_OWNER:
 		local_kart_id = kart_id
+		kart.visual.is_local = true
 		if DisplayServer.get_name() != "headless":
 			_camera = KartCamera.new()
 			add_child(_camera)
 			_camera.follow(kart)
+			var fx := CameraFx.new()
+			fx.name = "CameraFx"
+			_camera.lens().add_child(fx)
+			fx.setup(kart, arena)
 			var engine := EngineSound.new()
 			engine.name = "Engine"
 			kart.visual.add_child(engine)

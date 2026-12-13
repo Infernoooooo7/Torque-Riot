@@ -2,6 +2,8 @@
 
 Torque Riot uses the following assets. Generated from assets/licenses.json — do not edit by hand.
 
+- **Barlow Semi Condensed** by The Barlow Project Authors — OFL-1.1 — Google Fonts (https://github.com/google/fonts/tree/main/ofl/barlowsemicondensed)
+- **Saira Stencil One** by The Saira Stencil Project Authors — OFL-1.1 — Google Fonts (https://github.com/google/fonts/tree/main/ofl/sairastencilone)
 - **Moonlit Golf** by Greg Zaal — CC0-1.0 — Poly Haven (https://polyhaven.com/a/moonlit_golf)
 - **Floodlight Tower** by Torque Riot (generated) — original — Torque Riot project (tools/models/build_models.gd)
 - **Gantry Crane** by Torque Riot (generated) — original — Torque Riot project (tools/models/build_models.gd)

@@ -1,0 +1,27 @@
+class_name GarageOptions
+extends Resource
+## Cosmetic choices offered in the Garage (SPEC §9). Indices are what is saved and sent over LAN.
+
+@export var paint_names: PackedStringArray = []
+@export var paints: PackedColorArray = []
+@export var decal_names: PackedStringArray = []  ## index 0 = no decal
+@export var horn_names: PackedStringArray = []
+@export var horn_sounds: PackedStringArray = []  ## SfxSynth clip names
+@export var max_name_length: int = 16
+
+func paint(i: int) -> Color:
+	return paints[posmod(i, paints.size())]
+
+## Clamp a look received over LAN to valid indices.
+func sanitize(look: Variant) -> Dictionary:
+	var d: Dictionary = look if look is Dictionary else {}
+	return {"paint": posmod(int(d.get("paint", 0)), paints.size()),
+		"decal": posmod(int(d.get("decal", 0)), decal_names.size()),
+		"horn": posmod(int(d.get("horn", 0)), horn_sounds.size())}
+
+## Default look for bots (and karts spawned without one): varied paint, no decal.
+func bot_look(kart_id: int) -> Dictionary:
+	return {"paint": posmod(kart_id + 1, paints.size()), "decal": 0, "horn": posmod(kart_id, horn_sounds.size())}
+
+func horn(i: int) -> String:
+	return horn_sounds[posmod(i, horn_sounds.size())]

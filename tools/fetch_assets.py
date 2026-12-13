@@ -3,7 +3,8 @@
 
 Usage: python3 tools/fetch_assets.py --manifest assets/manifest.json [--res 1k] [--dry-run]
 
-Manifest: {"items": [{"source": "polyhaven"|"ambientcg", "slug": str, "kind": "hdri"|"material", "res": "1k"}]}
+Manifest: {"items": [{"source": "polyhaven"|"ambientcg", "slug": str, "kind": "hdri"|"material", "res": "1k"}
+                     | {"source": "googlefonts", "kind": "font", "slug": dir, "name": str, "files": [ttf]}]}
 Downloads go to *.part first and are renamed only after size/md5 checks pass, so an interrupted
 run never leaves a file that counts as present. Existing files are skipped.
 Stdlib only.
@@ -14,6 +15,7 @@ import argparse
 import datetime
 import hashlib
 import json
+import re
 import sys
 import urllib.parse
 import urllib.request
@@ -24,6 +26,7 @@ from typing import Callable
 USER_AGENT = "TorqueRiot-assetfetch/1.0"
 POLYHAVEN_API = "https://api.polyhaven.com"
 AMBIENTCG_API = "https://ambientcg.com/api/v3/assets"
+GOOGLE_FONTS_RAW = "https://raw.githubusercontent.com/google/fonts/main/ofl"
 CHUNK = 1 << 16
 # ambientCG map suffix -> our map name. NormalGL is the OpenGL convention Godot expects.
 POLYHAVEN_MAPS = {"Diffuse": "albedo", "nor_gl": "normal", "Rough": "roughness", "AO": "ao"}
@@ -134,8 +137,34 @@ class Fetcher:
             self.fetch_polyhaven_texture(item["slug"], res)
         elif source == "ambientcg" and kind == "material":
             self.fetch_ambientcg_material(item["slug"], res)
+        elif source == "googlefonts" and kind == "font":
+            self.fetch_google_font(item["slug"], item["name"], item["files"])
         else:
             raise FetchError(f"unsupported source/kind: {source}/{kind}")
+
+    def fetch_google_font(self, slug: str, name: str, files: list) -> None:
+        """OFL fonts from the google/fonts repository: the font files plus their OFL.txt."""
+        q = urllib.parse.quote(slug)
+        out_dir = self.root / "assets" / "fonts" / slug
+        for fname in list(files) + ["OFL.txt"]:
+            self.download(f"{GOOGLE_FONTS_RAW}/{q}/{urllib.parse.quote(fname)}", out_dir / fname)
+        author = name
+        ofl = out_dir / "OFL.txt"
+        if ofl.exists():
+            first = ofl.read_text(errors="replace").splitlines()[0] if ofl.stat().st_size else ""
+            m = re.search(r"Copyright\s+(?:\(c\)\s*)?[\d,\s-]*(.+?)(?:\s*\(.*)?$", first)
+            if m:
+                author = m.group(1).strip().rstrip(".")
+        self.upsert_entry({
+            "path": f"assets/fonts/{slug}/",
+            "name": name,
+            "source": "Google Fonts",
+            "url": f"https://github.com/google/fonts/tree/main/ofl/{slug}",
+            "author": author,
+            "license": "OFL-1.1",
+            "date_fetched": self.today,
+            "modifications": "none",
+        })
 
     def fetch_polyhaven_hdri(self, slug: str, res: str) -> None:
         q = urllib.parse.quote(slug)

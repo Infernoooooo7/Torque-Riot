@@ -22,4 +22,4 @@ func test_teams_friendly_fire_and_team_score() -> void:
 	assert_eq(m.team_score(m.teams[b]), 0)
 	assert_eq(s.mode.awards().get("Winning Crew"), CrewBrawl.TEAM_NAMES[m.teams[a]])
 	var body := s.karts[b].visual._body_mat.albedo_color as Color
-	assert_true(body.is_equal_approx(CrewBrawl.TEAM_COLORS[m.teams[b]]), "team colour on the kart")
+	assert_true(body.is_equal_approx(CrewBrawl.team_color(m.teams[b])), "team colour on the kart")

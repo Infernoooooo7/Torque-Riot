@@ -9,7 +9,9 @@ extends Resource
 @export var shadow_atlas: int = 2048  ## directional shadow size
 @export var shadow_distance: float = 45.0  ## m
 @export var moon_shadows: bool = true
-@export var headlight_shadows: bool = false
+@export var headlight_shadows: bool = false  ## own kart only
+@export var rival_headlights: bool = true  ## other karts cast real spot light (Mobile: 8 spots/mesh)
+@export var blob_shadows: bool = false  ## decal under each kart (when the moon casts no shadows)
 @export var floodlight_shadows: bool = false
 @export var glow: bool = true
 @export var light_cones: bool = true  ## fake volumetric shafts under floodlights

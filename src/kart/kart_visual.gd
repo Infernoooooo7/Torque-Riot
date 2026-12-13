@@ -25,8 +25,99 @@ func setup(kart: Kart) -> void:
 func set_ghost_look(on: bool) -> void:
 	for mi in find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).transparency = 0.65 if on else 0.0
-	if _headlight != null:
-		_headlight.visible = not on
+	_ghost = on
+	_on_graphics(GraphicsSettings.current)
+
+## Garage look (paint, decal) — horn is played by Juice. `number` shows on the Race Number decal.
+var look: Dictionary = {}
+var decal: Node3D
+var is_local: bool = false:  ## the player's own kart (headlight shadows, always a real headlight)
+	set(v):
+		is_local = v
+		_on_graphics(GraphicsSettings.current)
+var blob: Decal
+var _ghost: bool = false
+
+## Hood decal placement on the generated kart (hood panel tilted 25° up at the front).
+const HOOD_POS := Vector3(0, 0.535, -0.82)
+const HOOD_TILT_DEG := -25.0
+const HOOD_SIZE := Vector2(0.8, 0.42)
+const DECAL_TEX_PX := 64
+
+func apply_look(p_look: Dictionary, number: int) -> void:
+	look = p_look
+	set_body_color(Prefs.GARAGE.paint(int(look.get("paint", 0))))
+	if decal != null:
+		decal.queue_free()
+		decal = null
+	var kind := int(look.get("decal", 0))
+	if kind <= 0 or _body == null:
+		return
+	decal = Node3D.new()
+	decal.name = "Decal"
+	decal.position = HOOD_POS
+	decal.rotation_degrees = Vector3(HOOD_TILT_DEG, 0, 0)
+	_body.add_child(decal)
+	if kind == 3:
+		var l := Label3D.new()
+		l.text = "%02d" % (number + 1)
+		l.pixel_size = 0.004
+		l.font_size = 72
+		l.outline_size = 12
+		l.modulate = Color(0.95, 0.95, 0.9)
+		l.rotation_degrees = Vector3(-90, 0, 0)
+		l.position.y = 0.002
+		decal.add_child(l)
+		return
+	var mi := MeshInstance3D.new()
+	var q := PlaneMesh.new()
+	q.size = HOOD_SIZE
+	mi.mesh = q
+	mi.position.y = 0.002
+	var m := StandardMaterial3D.new()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	m.albedo_texture = _decal_texture(kind)
+	m.roughness = 0.6
+	mi.material_override = m
+	decal.add_child(mi)
+
+static var _blob_tex: GradientTexture2D
+static func _blob_texture() -> GradientTexture2D:
+	if _blob_tex == null:
+		var g := Gradient.new()
+		g.set_color(0, Color(1, 1, 1, 1))
+		g.set_color(1, Color(1, 1, 1, 0))
+		_blob_tex = GradientTexture2D.new()
+		_blob_tex.gradient = g
+		_blob_tex.fill = GradientTexture2D.FILL_RADIAL
+		_blob_tex.fill_from = Vector2(0.5, 0.5)
+		_blob_tex.fill_to = Vector2(1.0, 0.5)
+		_blob_tex.width = 64
+		_blob_tex.height = 64
+	return _blob_tex
+
+## Stripes (1) or hazard chevrons (2), drawn once per kind and cached.
+static var _decal_cache: Dictionary = {}
+static func _decal_texture(kind: int) -> ImageTexture:
+	if _decal_cache.has(kind):
+		return _decal_cache[kind]
+	var n := DECAL_TEX_PX
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	for y in n:
+		for x in n:
+			var c := Color(0, 0, 0, 0)
+			if kind == 1:
+				var dx := absi(x - n / 2)
+				if dx >= n / 16 and dx < n / 6:
+					c = Color(0.95, 0.95, 0.92)
+			else:
+				var band := posmod(x + absi(y - n / 2), n / 4) < n / 8
+				c = Color(0.08, 0.08, 0.08) if band else Color(1.0, 0.8, 0.1)
+			img.set_pixel(x, y, c)
+	img.generate_mipmaps()
+	var tex := ImageTexture.create_from_image(img)
+	_decal_cache[kind] = tex
+	return tex
 
 ## Team / paint colour for the body panels.
 func set_body_color(c: Color) -> void:
@@ -131,6 +222,14 @@ func _build_placeholder() -> void:
 	_headlight.light_energy = 3.5
 	_headlight.light_color = Color(1.0, 0.93, 0.8)
 	_body.add_child(_headlight)
+	blob = Decal.new()  # soft contact shadow for presets without moon shadows
+	blob.name = "BlobShadow"
+	blob.size = Vector3(1.6, 0.5, 2.4)  # thin box at ground level: stays off the chassis
+	blob.position = Vector3.ZERO
+	blob.texture_albedo = _blob_texture()
+	blob.modulate = Color(0, 0, 0, 0.75)
+	blob.cull_mask = 1
+	add_child(blob)
 	if not GreyboxArena.wants_dressing():
 		GraphicsSettings.changed.connect(_on_graphics)
 		return  # headless: no particles to simulate
@@ -198,7 +297,10 @@ func _on_graphics(p: GraphicsPreset) -> void:
 		for sp in _drift_sparks:
 			sp.amount = maxi(4, int(16 * p.particle_scale))
 	if p != null and _headlight != null:
-		_headlight.shadow_enabled = p.headlight_shadows and _kart != null and _kart.name == "local"
+		_headlight.shadow_enabled = p.headlight_shadows and is_local
+		_headlight.visible = (is_local or p.rival_headlights) and not _ghost
+	if p != null and blob != null:
+		blob.visible = p.blob_shadows
 
 ## Show `count` armour plates; plates that come off fly away as cosmetic debris (client-side only).
 func set_plates(count: int, max_plates: int) -> void:

@@ -74,3 +74,28 @@
 - Tests 201/201, LAN 11/11. APK 0.5.0. Manual: M5-11/12 + optional LightmapGI bake.
 - Next: M5 review, then M6 (theme, all screens, settings incl. touch layout editor + accessibility,
   garage, credits, better bots, Linux server export for LAN test, README, final reviewer).
+
+## 2026-12-13 — M5 review fixes + M6 groundwork
+- M5 review (fresh-context, 8 findings) fixed:
+  - Own-kart headlight shadows now work (`is_local`).
+  - Rival headlights and blob shadows are per-preset.
+  - The probe and particle budgets follow the preset.
+  - Camera rain and speed lines added (CameraFx).
+  - Light shafts were upside down; fixed.
+  - Proximity fade removed (it forces a depth copy on Mobile).
+  - Low-poly particles and aviation lights; moon uses 2 shadow cascades; height fog added.
+  - Benchmark: `--preset low` form works, custom overrides are set aside, wall-clock frame times, Back button.
+  - Overlay shows measured frame time; noise textures sampled with mipmaps.
+  - Regression tests: tests/integration/test_m5_review.gd (9).
+- M5-06 is back to passes:false: the yard is built at runtime, so a LightmapGI editor bake is impossible.
+- M6 groundwork:
+  - Prefs autoload (audio/touch/access/profile in user://settings.cfg).
+  - OFL fonts fetched and ledgered.
+  - Touch layout (offset/scale/opacity/left-handed, edit mode); drift hold/toggle.
+  - Shake/flash scaling; colorblind team palettes; crew names no longer name colours.
+  - Garage looks (paint/decal/horn) sent over LAN (protocol tr-net-2); smash plays the smasher's horn.
+- Tests 210/210, LAN 11/11.
+
+### Owner decisions (open)
+- Lightmap (M5-06): accept probe + ambient lighting (no bake), or I build a "save yard as a static
+  scene with lightmap UVs" tool that you bake once in the editor on the laptop.

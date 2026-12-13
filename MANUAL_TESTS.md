@@ -58,13 +58,15 @@ Report: pass/fail; weapons that feel weak/unfair; whether FIRE/REAR are comforta
 3. Report: pass/fail + anything ugly (too dark? shafts/fog too strong? kart model?).
 
 ## M5-12 — MEDIUM at 60 fps benchmark
-1. Main menu → "Benchmark (60 s, current preset)". Don't touch the phone for ~62 s.
+1. Settings → Graphics → "Run benchmark (60 s)". Don't touch the phone for ~62 s.
 2. The result shows on screen: avg fps, 1% low, p99 ms, draw calls (also saved to the app's
    user://benchmarks/medium.json).
 3. Pass if avg >= 58 fps and p99 <= 20 ms (SPEC §2). Report all four numbers either way.
 
-## (One-time, optional) Baked lighting (LightmapGI)
-Baking needs the Godot editor with a GPU (not possible headless here). On the laptop: open the
-project → open `src/arena/greybox_arena.tscn` → add a LightmapGI node → select it → "Bake Lightmaps"
-→ save → commit. Until then the game uses reflection probes + ambient (DECISIONS audit).
+## Baked lighting (LightmapGI) — not available yet (owner decision pending)
+The yard is built in code when the match starts, so the editor has no meshes to bake: an editor
+bake of `greybox_arena.tscn` finds nothing (found in the M5 review). The game lights the yard with
+a reflection probe and tuned ambient light instead (DECISIONS audit). Getting a real bake needs a
+tool that saves the yard as a static scene with lightmap UVs that you bake on the laptop. See
+claude-progress.md, "Owner decisions".
 ## M6-11 — Menus on the phone

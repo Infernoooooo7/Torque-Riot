@@ -22,12 +22,20 @@ var _stalled_once: bool = false
 
 static func parse_args(args: PackedStringArray) -> Dictionary:
 	var o := {}
-	for a in args:
+	var i := 0
+	while i < args.size():
+		var a := args[i]
 		if a.begins_with("--") and a.contains("="):
 			var kv := a.substr(2).split("=", true, 1)
 			o[kv[0]] = kv[1]
 		elif a.begins_with("--"):
-			o[a.substr(2)] = "1"
+			# "--key value" form; a bare flag reads as "1".
+			if i + 1 < args.size() and not args[i + 1].begins_with("--"):
+				o[a.substr(2)] = args[i + 1]
+				i += 1
+			else:
+				o[a.substr(2)] = "1"
+		i += 1
 	return o
 
 func _ready() -> void:

@@ -16,6 +16,7 @@ Discovery="*res://src/autoload/discovery.gd"
 Net="*res://src/autoload/net.gd"
 Audio="*res://src/autoload/audio.gd"
 GraphicsSettings="*res://src/autoload/graphics_settings.gd"
+Prefs="*res://src/autoload/prefs.gd"
 
 [display]
 

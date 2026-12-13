@@ -816,8 +816,8 @@
   "acceptance": "HDRI sky, moonlight, floodlights, reflection probes, lightmap (baked or editor steps documented), height fog, fog cards, rain particles present and scaled per preset",
   "test": "tests/integration/test_arena_lighting.gd",
   "verify": "auto",
-  "passes": true,
-  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=201 failed=0; test_arena_lighting.gd 2/2 PASS (HDRI sky, AgX, fog, cool moon, 4 sodium floodlights, reflection probe, wet shader, fog cards; LOW/ULTRA scaling of shadows/shafts/fog/rain). LightmapGI: one-time editor steps in MANUAL_TESTS.md"
+  "passes": false,
+  "evidence": "2026-12-13 (M5 review): reverted to false. HDRI sky, moonlight, floodlights, reflection probe (per preset), height fog, fog cards and rain are present and tested (test_arena_lighting 2/2, test_m5_review 9/9). The lightmap is missing: the arena is built at runtime, so the documented editor bake finds no meshes. It needs a bake workflow or the owner accepting probe + ambient instead."
  },
  {
   "id": "M5-07",

@@ -60,7 +60,7 @@ func _draw() -> void:
 		var p := to_map(k.get_kart_position())
 		var col := COL_ME if id == session.local_kart_id else COL_OTHER
 		if session.mode is CrewBrawl:
-			col = CrewBrawl.TEAM_COLORS[int((session.mode as CrewBrawl).teams.get(id, 0))]
+			col = CrewBrawl.team_color(int((session.mode as CrewBrawl).teams.get(id, 0)))
 		if k.ghost:
 			col.a = 0.4
 		draw_circle(p, 4.5 if id == session.local_kart_id else 3.5, col)

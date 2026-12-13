@@ -5,6 +5,7 @@ extends Control
 ## laid out inside the display safe area. Placeholder drawing until the UI theme lands (M6).
 
 signal layout_changed
+signal button_selected(button: String)  ## edit mode: a button was picked up
 
 const BASE_DPI := 160.0
 const MIN_TARGET_DP := 48.0
@@ -21,10 +22,21 @@ const LABELS := {"fire": "FIRE", "drift": "DRIFT", "rear": "REAR", "look_back": 
 const COLOR_IDLE := Color(1, 1, 1, 0.22)
 const COLOR_ACTIVE := Color(1.0, 0.55, 0.15, 0.55)
 const COLOR_ARMED := Color(0.2, 0.9, 1.0, 0.55)
+const BUTTONS: PackedStringArray = ["fire", "drift", "rear", "look_back"]
+const MIN_BUTTON_SCALE := 0.6
+const MAX_BUTTON_SCALE := 1.6
 
 var ui_scale: float = 1.0
 var rear_toggle_mode: bool = true  ## false = Rear is held, not toggled
 var rects: Dictionary = {}
+## Player layout (Settings > Controls): {"left_handed": bool, "opacity": float,
+## "buttons": {name: {"offset": Vector2 (fraction of the safe area), "scale": float}}}.
+var custom: Dictionary = {}
+var use_prefs: bool = true  ## read Prefs "touch"/"access" (editor previews set custom directly)
+var edit_mode: bool = false  ## layout editor: touches move buttons instead of driving
+var selected: String = ""
+var _drag_index: int = -1
+var _drag_grab: Vector2 = Vector2.ZERO
 
 var _stick_index: int = -1
 var _stick_center: Vector2 = Vector2.ZERO
@@ -39,6 +51,19 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	resized.connect(relayout)
+	if use_prefs:
+		load_prefs()
+		Prefs.changed.connect(func(section: String, _k: String) -> void:
+			if use_prefs and (section == "touch" or section == "access"):
+				load_prefs())
+	relayout()
+
+## Pull layout and hold/toggle choices from Prefs.
+func load_prefs() -> void:
+	custom = {"left_handed": bool(Prefs.get_value("touch", "left_handed")),
+		"opacity": float(Prefs.get_value("touch", "opacity")),
+		"buttons": (Prefs.get_value("touch", "buttons") as Dictionary).duplicate(true)}
+	rear_toggle_mode = bool(Prefs.get_value("access", "rear_toggle"))
 	relayout()
 
 func _process(delta: float) -> void:
@@ -56,7 +81,7 @@ static func wanted() -> bool:
 func relayout() -> void:
 	var vp := get_viewport_rect().size if is_inside_tree() else size
 	_last_safe = DisplayServer.get_display_safe_area()
-	rects = compute_layout(vp, safe_rect(vp), viewport_dpi(vp), ui_scale)
+	rects = compute_layout(vp, safe_rect(vp), viewport_dpi(vp), ui_scale, custom)
 	layout_changed.emit()
 	queue_redraw()
 
@@ -88,8 +113,33 @@ static func dp_to_px(dp: float, dpi: float, scale: float) -> float:
 
 ## Pure layout: rects for "stick_zone", "fire", "drift", "rear", "look_back" inside `safe`.
 ## Buttons never shrink below 48 dp; if the right cluster would not fit, the scale is reduced
-## towards that floor.
-static func compute_layout(viewport_size: Vector2, safe: Rect2, dpi: float, scale: float) -> Dictionary:
+## towards that floor. `p_custom` applies the player's per-button offset/scale and the left-handed
+## mirror (stick on the right, buttons on the left).
+static func compute_layout(viewport_size: Vector2, safe: Rect2, dpi: float, scale: float,
+		p_custom: Dictionary = {}) -> Dictionary:
+	var out := _default_layout(safe, dpi, scale)
+	var min_px := dp_to_px(MIN_TARGET_DP, dpi, 1.0)
+	var buttons: Dictionary = p_custom.get("buttons", {})
+	for b: String in BUTTONS:
+		var r: Rect2 = out[b]
+		var c: Dictionary = buttons.get(b, {})
+		var k := clampf(float(c.get("scale", 1.0)), MIN_BUTTON_SCALE, MAX_BUTTON_SCALE)
+		var sz := maxf(r.size.x * k, min_px)
+		var center := r.get_center() + (c.get("offset", Vector2.ZERO) as Vector2) * safe.size
+		r = Rect2(center - Vector2(sz, sz) * 0.5, Vector2(sz, sz))
+		# Keep every button fully inside the safe area.
+		r.position = r.position.clamp(safe.position, safe.end - r.size)
+		out[b] = r
+	if bool(p_custom.get("left_handed", false)):
+		for key: String in out:
+			if out[key] is Rect2:
+				out[key] = mirror_rect(out[key], safe)
+	return out
+
+static func mirror_rect(r: Rect2, safe: Rect2) -> Rect2:
+	return Rect2(Vector2(safe.position.x + safe.end.x - r.end.x, r.position.y), r.size)
+
+static func _default_layout(safe: Rect2, dpi: float, scale: float) -> Dictionary:
 	var s := scale
 	var min_scale := MIN_TARGET_DP / SIZE_DP["look_back"]
 	var cluster_w_dp: float = SIZE_DP["fire"] + SIZE_DP["drift"] + GAP_DP + MARGIN_DP * 2.0
@@ -129,12 +179,64 @@ func handle_event(event: InputEvent) -> bool:
 		return _touch(t.index, t.position, t.pressed)
 	if event is InputEventScreenDrag:
 		var d := event as InputEventScreenDrag
+		if edit_mode and d.index == _drag_index:
+			_edit_drag(d.position)
+			return true
 		if d.index == _stick_index:
 			_update_stick(d.position)
 			return true
 	return false
 
+# ---------------------------------------------------------------- layout editor
+
+func _edit_touch(index: int, pos: Vector2, pressed: bool) -> bool:
+	if not pressed:
+		if index == _drag_index:
+			_drag_index = -1
+			return true
+		return false
+	for b: String in BUTTONS:
+		var r: Rect2 = rects.get(b, Rect2())
+		if r.has_point(pos):
+			_drag_index = index
+			_drag_grab = pos - r.get_center()
+			selected = b
+			button_selected.emit(b)
+			queue_redraw()
+			return true
+	return false
+
+func _edit_drag(pos: Vector2) -> void:
+	if selected.is_empty():
+		return
+	var vp := get_viewport_rect().size if is_inside_tree() else size
+	var safe := safe_rect(vp)
+	var want := pos - _drag_grab  # desired centre, in screen space
+	if bool(custom.get("left_handed", false)):
+		want.x = safe.position.x + safe.end.x - want.x
+	var base: Rect2 = _default_layout(safe, viewport_dpi(vp), ui_scale)[selected]
+	var c: Dictionary = (custom.get("buttons", {}) as Dictionary).get(selected, {}).duplicate()
+	c["offset"] = (want - base.get_center()) / safe.size
+	_set_button_custom(selected, c)
+
+## Edit-mode helpers (the Settings screen saves `custom` to Prefs).
+func set_button_scale(button: String, k: float) -> void:
+	var c: Dictionary = (custom.get("buttons", {}) as Dictionary).get(button, {}).duplicate()
+	c["scale"] = clampf(k, MIN_BUTTON_SCALE, MAX_BUTTON_SCALE)
+	_set_button_custom(button, c)
+
+func button_scale(button: String) -> float:
+	return float((custom.get("buttons", {}) as Dictionary).get(button, {}).get("scale", 1.0))
+
+func _set_button_custom(button: String, c: Dictionary) -> void:
+	if not custom.has("buttons"):
+		custom["buttons"] = {}
+	custom["buttons"][button] = c
+	relayout()
+
 func _touch(index: int, pos: Vector2, pressed: bool) -> bool:
+	if edit_mode:
+		return _edit_touch(index, pos, pressed)
 	if not pressed:
 		if index == _stick_index:
 			_stick_index = -1
@@ -149,7 +251,7 @@ func _touch(index: int, pos: Vector2, pressed: bool) -> bool:
 			queue_redraw()
 			return true
 		return false
-	for b: String in ["fire", "drift", "rear", "look_back"]:
+	for b: String in BUTTONS:
 		if (rects.get(b, Rect2()) as Rect2).grow(4.0).has_point(pos):
 			_button_touch[index] = b
 			if b == "rear":
@@ -198,20 +300,28 @@ func merge_into(f: InputFrame) -> void:
 			_rear_armed = false
 
 func _draw() -> void:
-	for b: String in ["fire", "drift", "rear", "look_back"]:
+	var opacity := clampf(float(custom.get("opacity", 1.0)), 0.2, 1.0)
+	for b: String in BUTTONS:
 		if not rects.has(b):
 			continue
 		var r: Rect2 = rects[b]
 		var col := COLOR_ACTIVE if is_pressed(b) else COLOR_IDLE
 		if b == "rear" and _rear_armed:
 			col = COLOR_ARMED
+		if edit_mode and b == selected:
+			col = COLOR_ARMED
+		col.a *= opacity
 		draw_circle(r.get_center(), r.size.x * 0.5, col)
-		var font := ThemeDB.fallback_font
+		draw_arc(r.get_center(), r.size.x * 0.5, 0.0, TAU, 48, Color(1, 1, 1, 0.5 * opacity), 2.0)
+		var font := get_theme_default_font()
 		var label: String = LABELS[b]
 		var fs := int(maxf(8.0, r.size.x * 0.22))
 		var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		draw_string(font, r.get_center() + Vector2(-w * 0.5, fs * 0.35), label,
-			HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
+			HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, opacity))
+	if edit_mode:
+		var z: Rect2 = rects.get("stick_zone", Rect2())
+		draw_rect(z, Color(1, 1, 1, 0.08 * opacity))
 	if _stick_index != -1:
 		var radius: float = rects.get("stick_radius", 64.0)
 		draw_circle(_stick_center, radius, COLOR_IDLE)

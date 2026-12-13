@@ -1,10 +1,14 @@
 class_name CrewBrawl
 extends BaseMode
 ## Crew Brawl (SPEC §6): 2–4 teams, friendly fire off, team score = sum of members, team colours
-## from the Okabe–Ito colourblind-safe palette.
+## from the player's colourblind-safe palette (Settings > Accessibility; Okabe–Ito by default).
+## Crew names don't name a colour, so they stay right in every palette.
 
-const TEAM_COLORS: Array[Color] = [Color("e69f00"), Color("56b4e9"), Color("009e73"), Color("cc79a7")]
-const TEAM_NAMES: PackedStringArray = ["Orange Crew", "Sky Crew", "Green Crew", "Pink Crew"]
+const TEAM_NAMES: PackedStringArray = ["Rivet Crew", "Anchor Crew", "Spark Crew", "Hook Crew"]
+
+static func team_color(team: int) -> Color:
+	var pal := Prefs.team_colors()
+	return pal[posmod(team, pal.size())]
 
 var team_count: int = 2
 var teams: Dictionary = {}  ## kart_id -> team index
@@ -20,7 +24,7 @@ func add_kart(kart_id: int) -> void:
 	teams[kart_id] = int(picks[owner]) % team_count if picks.has(owner) else kart_id % team_count
 	var k: Kart = session.karts.get(kart_id)
 	if k != null:
-		k.visual.set_body_color(TEAM_COLORS[teams[kart_id]])
+		k.visual.set_body_color(team_color(teams[kart_id]))
 
 func allows_damage(attacker: int, victim: int) -> bool:
 	return attacker < 0 or not teams.has(attacker) or not teams.has(victim) or teams[attacker] != teams[victim]

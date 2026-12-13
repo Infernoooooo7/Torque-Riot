@@ -20,12 +20,19 @@ var _frame_ms: PackedFloat32Array = []
 var _draws: float = 0.0
 var _elapsed: float = 0.0
 var _label: Label
+var _last_us: int = 0
+var _saved_preset: String = ""
+var _saved_overrides: Dictionary = {}
 
 func _ready() -> void:
 	var opts := LanTestAgent.parse_args(OS.get_cmdline_user_args())
 	preset = str(opts.get("preset", GraphicsSettings.preset_name)).to_upper()
 	duration = float(opts.get("duration", DEFAULT_DURATION))
 	quit_when_done = opts.has("quit")
+	# Measure the named preset exactly: custom overrides are set aside for the run and restored after.
+	_saved_preset = GraphicsSettings.preset_name
+	_saved_overrides = GraphicsSettings.overrides.duplicate()
+	GraphicsSettings.overrides.clear()
 	GraphicsSettings.preset_name = preset
 	GraphicsSettings.apply()
 	_session = MatchSession.new()
@@ -49,10 +56,15 @@ func _process(delta: float) -> void:
 	if not result.is_empty():
 		return
 	_elapsed += delta
+	# Wall-clock frame intervals: `delta` is smoothed/snapped to vsync by the engine, which would
+	# hide hitches in p99 and 1% low.
+	var now := Time.get_ticks_usec()
+	var frame_ms := (now - _last_us) / 1000.0 if _last_us != 0 else delta * 1000.0
+	_last_us = now
 	if _elapsed < WARMUP_S:
 		_label.text = "BENCHMARK %s — warming up" % preset
 		return
-	_frame_ms.append(delta * 1000.0)
+	_frame_ms.append(frame_ms)
 	_draws += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
 	_label.text = "BENCHMARK %s — %d s left" % [preset, int(ceil(duration + WARMUP_S - _elapsed))]
 	if _elapsed >= duration + WARMUP_S:
@@ -91,6 +103,18 @@ func _finish() -> void:
 	_label.text = "BENCHMARK %s\navg %.1f fps · 1%% low %.1f fps · p99 %.1f ms · %d draw calls\nsaved %s" % [
 		preset, result["avg_fps"], result["low1_fps"], result["frame_ms_p99"], int(result["draw_calls_avg"]), path]
 	print("BENCHMARK ", JSON.stringify(result))
+	GraphicsSettings.preset_name = _saved_preset
+	GraphicsSettings.overrides = _saved_overrides
+	GraphicsSettings.apply()
 	finished.emit(result)
 	if quit_when_done:
 		get_tree().quit(0)
+		return
+	var back := Button.new()
+	back.name = "Back"
+	back.text = "Back to menu"
+	back.custom_minimum_size = UiKit.BUTTON_MIN
+	back.position = Vector2(20, 400)
+	back.pressed.connect(func() -> void: UiKit.go(self, MENU))
+	_label.get_parent().add_child(back)
+	back.grab_focus.call_deferred()

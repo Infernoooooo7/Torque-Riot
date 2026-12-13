@@ -1,6 +1,26 @@
 {
   "entries": [
     {
+      "path": "assets/fonts/barlowsemicondensed/",
+      "name": "Barlow Semi Condensed",
+      "source": "Google Fonts",
+      "url": "https://github.com/google/fonts/tree/main/ofl/barlowsemicondensed",
+      "author": "The Barlow Project Authors",
+      "license": "OFL-1.1",
+      "date_fetched": "2026-12-13",
+      "modifications": "none"
+    },
+    {
+      "path": "assets/fonts/sairastencilone/",
+      "name": "Saira Stencil One",
+      "source": "Google Fonts",
+      "url": "https://github.com/google/fonts/tree/main/ofl/sairastencilone",
+      "author": "The Saira Stencil Project Authors",
+      "license": "OFL-1.1",
+      "date_fetched": "2026-12-13",
+      "modifications": "none"
+    },
+    {
       "path": "assets/hdri/moonlit_golf_1k.hdr",
       "name": "Moonlit Golf",
       "source": "Poly Haven",

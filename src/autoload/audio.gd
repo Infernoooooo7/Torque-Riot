@@ -24,6 +24,7 @@ var _music_gen: AudioStreamGeneratorPlayback
 var _music_t: float = 0.0
 var _rng := RandomNumberGenerator.new()
 var duck_db: float = 0.0  ## current extra attenuation on ducked buses
+var user_db: Dictionary = {}  ## bus name -> player volume in dB (Settings > Audio)
 
 func _ready() -> void:
 	ensure_buses()
@@ -115,6 +116,20 @@ func duck(db: float, ms: float) -> void:
 func _set_duck(db: float) -> void:
 	duck_db = db
 	for b in DUCKED:
-		var idx := AudioServer.get_bus_index(b)
-		if idx != -1:
-			AudioServer.set_bus_volume_db(idx, db)
+		_apply_bus(b)
+
+## Player volume for a bus, 0..1 linear (0 mutes). Combined with ducking.
+func set_user_volume(bus: String, linear: float) -> void:
+	ensure_buses()
+	user_db[bus] = linear_to_db(clampf(linear, 0.0, 1.0))
+	_apply_bus(bus)
+
+func _apply_bus(bus: String) -> void:
+	var idx := AudioServer.get_bus_index(bus)
+	if idx == -1:
+		return
+	var vol: float = user_db.get(bus, 0.0)
+	if DUCKED.has(bus):
+		vol += duck_db
+	AudioServer.set_bus_volume_db(idx, vol)
+	AudioServer.set_bus_mute(idx, is_inf(vol) and vol < 0.0)

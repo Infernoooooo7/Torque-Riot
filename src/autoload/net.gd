@@ -61,7 +61,7 @@ func host(port: int = NetConstants.GAME_PORT, p_dedicated: bool = false) -> Erro
 	dedicated = p_dedicated
 	players.clear()
 	if not dedicated:
-		players[1] = {"name": local_name}
+		players[1] = {"name": local_name, "look": Prefs.look()}
 	last_message = ""
 	_set_state(State.HOSTING)
 	Discovery.start_beacon(port, self)
@@ -166,7 +166,7 @@ func _on_connected_to_server() -> void:
 		var p := enet.get_peer(1)
 		if p != null:
 			p.set_timeout(0, NetConstants.PEER_TIMEOUT_MIN_MS, NetConstants.PEER_TIMEOUT_MAX_MS)
-	_hello.rpc_id(1, local_name, NetConstants.PROTOCOL_VERSION)
+	_hello.rpc_id(1, local_name, NetConstants.PROTOCOL_VERSION, Prefs.look())
 
 func _on_connection_failed() -> void:
 	_fail_connect()
@@ -187,7 +187,7 @@ func _on_server_disconnected() -> void:
 # ---------------------------------------------------------------- RPCs: lobby
 
 @rpc("any_peer", "call_remote", "reliable")
-func _hello(player_name: String, version: String) -> void:
+func _hello(player_name: String, version: String, look: Dictionary) -> void:
 	if not multiplayer.is_server():
 		return
 	var id := multiplayer.get_remote_sender_id()
@@ -200,7 +200,7 @@ func _hello(player_name: String, version: String) -> void:
 	if players.size() >= NetConstants.MAX_KARTS:
 		_refuse(id, "Lobby full (%d/%d players)." % [players.size(), NetConstants.MAX_KARTS])
 		return
-	players[id] = {"name": player_name.left(24)}
+	players[id] = {"name": player_name.left(Prefs.GARAGE.max_name_length), "look": Prefs.GARAGE.sanitize(look)}
 	_to_clients(_lobby_state, [players, settings])
 	lobby_changed.emit()
 
@@ -249,9 +249,10 @@ func _end_match() -> void:
 # ---------------------------------------------------------------- RPCs: match (forwarded to session)
 
 @rpc("authority", "call_remote", "reliable")
-func _spawn_kart(kart_id: int, owner_peer: int, kart_name: String, pos: Vector3, heading: float) -> void:
+func _spawn_kart(kart_id: int, owner_peer: int, kart_name: String, pos: Vector3, heading: float,
+		look: Dictionary) -> void:
 	if session != null:
-		session.client_spawn(kart_id, owner_peer, kart_name, pos, heading)
+		session.client_spawn(kart_id, owner_peer, kart_name, pos, heading, Prefs.GARAGE.sanitize(look))
 
 @rpc("authority", "call_remote", "reliable")
 func _despawn_kart(kart_id: int) -> void:
@@ -274,8 +275,9 @@ func _kart_input(kart_id: int, frame: Array) -> void:
 		session.host_receive_input(multiplayer.get_remote_sender_id(), kart_id, frame)
 
 ## Called by MatchSession (host) to replicate.
-func broadcast_spawn(kart_id: int, owner_peer: int, kart_name: String, pos: Vector3, heading: float) -> void:
-	_to_clients(_spawn_kart, [kart_id, owner_peer, kart_name, pos, heading])
+func broadcast_spawn(kart_id: int, owner_peer: int, kart_name: String, pos: Vector3, heading: float,
+		look: Dictionary = {}) -> void:
+	_to_clients(_spawn_kart, [kart_id, owner_peer, kart_name, pos, heading, look])
 
 func broadcast_despawn(kart_id: int) -> void:
 	_to_clients(_despawn_kart, [kart_id])

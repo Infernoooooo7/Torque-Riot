@@ -1,6 +1,6 @@
 // Harbor water: dark, glossy, two scrolling normal layers; cheap on mobile.
 shader_type spatial;
-uniform sampler2D wave_normal : hint_normal, filter_linear, repeat_enable;
+uniform sampler2D wave_normal : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform vec3 deep_color : source_color = vec3(0.01, 0.025, 0.04);
 uniform float speed = 0.04;
 varying vec3 world_pos;

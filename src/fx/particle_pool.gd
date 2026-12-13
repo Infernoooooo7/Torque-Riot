@@ -14,7 +14,7 @@ func _ready() -> void:
 		var p := CPUParticles3D.new()
 		p.one_shot = true
 		p.emitting = false
-		p.amount = 24
+		p.amount = BASE_AMOUNT
 		p.lifetime = 0.45  # fast-decaying (SPEC §7)
 		p.explosiveness = 0.95
 		p.direction = Vector3.UP
@@ -24,9 +24,11 @@ func _ready() -> void:
 		p.gravity = Vector3(0, -14, 0)
 		p.scale_amount_min = 0.06
 		p.scale_amount_max = 0.14
-		var m := SphereMesh.new()
+		var m := SphereMesh.new()  # tiny sparks: low-poly (default detail is ~4k tris per particle)
 		m.radius = 0.5
 		m.height = 1.0
+		m.radial_segments = 6
+		m.rings = 3
 		var mat := StandardMaterial3D.new()
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		mat.albedo_color = Color(1.0, 0.6, 0.2)
@@ -36,10 +38,13 @@ func _ready() -> void:
 		add_child(p)
 		_pool.append(p)
 
+const BASE_AMOUNT := 24
+
 func burst(at: Vector3, color: Color) -> void:
 	if _pool.is_empty():
 		return
 	var p := _pool[_next]
+	p.amount = maxi(4, int(BASE_AMOUNT * GraphicsSettings.current.particle_scale))  # preset budget
 	_next = (_next + 1) % _pool.size()
 	p.global_position = at
 	p.color = color

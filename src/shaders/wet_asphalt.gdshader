@@ -8,8 +8,8 @@ uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform sampler2D rough_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform sampler2D ao_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
-uniform sampler2D puddle_noise : hint_default_black, filter_linear, repeat_enable;
-uniform sampler2D ripple_normal : hint_normal, filter_linear, repeat_enable;
+uniform sampler2D puddle_noise : hint_default_black, filter_linear_mipmap, repeat_enable;
+uniform sampler2D ripple_normal : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform float uv_scale = 0.25;
 uniform float puddle_scale = 0.035;
 uniform float wetness : hint_range(0.0, 1.0) = 0.35;

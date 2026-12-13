@@ -38,6 +38,25 @@ static func _make(sfx_name: String) -> AudioStreamWAV:
 			return _render(1.2, func(t: float, _rng: RandomNumberGenerator) -> float:
 				var f := 220.0 if fmod(t, 0.6) < 0.3 else 165.0
 				return (sin(TAU * f * t) + 0.4 * sin(TAU * f * 2.0 * t)) * 0.35 * minf(1.0, (1.2 - t) * 4.0))
+		"horn_tri":
+			return _render(0.9, func(t: float, _rng: RandomNumberGenerator) -> float:
+				var f: float = [330.0, 415.0, 494.0][mini(int(t / 0.3), 2)]
+				return (sin(TAU * f * t) + 0.3 * sin(TAU * f * 3.0 * t)) * 0.3 * minf(1.0, (0.9 - t) * 6.0))
+		"horn_fog":
+			return _render(1.4, func(t: float, _rng: RandomNumberGenerator) -> float:
+				var f := 82.0
+				return (sin(TAU * f * t) + 0.6 * sin(TAU * f * 2.0 * t) + 0.3 * sin(TAU * f * 3.0 * t)) * 0.3 \
+					* minf(1.0, t * 8.0) * minf(1.0, (1.4 - t) * 3.0))
+		"horn_squeak":
+			return _render(0.5, func(t: float, _rng: RandomNumberGenerator) -> float:
+				var f := 900.0 + 300.0 * sin(TAU * 7.0 * t)
+				return sin(TAU * f * t) * 0.3 * minf(1.0, (0.5 - t) * 8.0))
+		"ui_back":
+			return _render(0.1, func(t: float, _rng: RandomNumberGenerator) -> float:
+				return sin(TAU * (420.0 - 1200.0 * t) * t) * 0.35 * (1.0 - t / 0.1))
+		"ui_tick":
+			return _render(0.03, func(t: float, _rng: RandomNumberGenerator) -> float:
+				return sin(TAU * 2200.0 * t) * 0.2 * (1.0 - t / 0.03))
 		"ui_click":
 			return _render(0.05, func(t: float, _rng: RandomNumberGenerator) -> float:
 				return sin(TAU * 2200.0 * t) * exp(-t * 80.0) * 0.4)

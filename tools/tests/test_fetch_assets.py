@@ -209,3 +209,31 @@ class FetchTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+GF = "https://raw.githubusercontent.com/google/fonts/main/ofl/testsans"
+
+
+class GoogleFontsTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        (self.root / "assets").mkdir()
+        (self.root / "assets" / "licenses.json").write_text(json.dumps({"entries": []}))
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_font_and_license_downloaded_and_ledgered(self):
+        routes = {f"{GF}/TestSans-Regular.ttf": b"ttf-bytes", f"{GF}/OFL.txt": b"Copyright 2020 The Test Sans Authors\nOFL"}
+        f = fetch_assets.Fetcher(self.root, opener=FakeOpener(routes), today="2026-12-13")
+        f.fetch({"source": "googlefonts", "kind": "font", "slug": "testsans", "name": "Test Sans",
+                 "files": ["TestSans-Regular.ttf"]})
+        d = self.root / "assets" / "fonts" / "testsans"
+        self.assertEqual((d / "TestSans-Regular.ttf").read_bytes(), b"ttf-bytes")
+        self.assertTrue((d / "OFL.txt").exists())
+        e = json.loads((self.root / "assets" / "licenses.json").read_text())["entries"][0]
+        self.assertEqual(e["path"], "assets/fonts/testsans/")
+        self.assertEqual(e["license"], "OFL-1.1")
+        self.assertEqual(e["author"], "The Test Sans Authors")
+        self.assertEqual(e["source"], "Google Fonts")

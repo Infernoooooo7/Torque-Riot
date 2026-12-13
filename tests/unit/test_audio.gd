@@ -35,4 +35,6 @@ func test_music_intensifies_in_last_30s() -> void:
 
 func test_smash_ducks_music() -> void:
 	Audio.duck(-6.0, 500.0)
-	assert_near(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Music")), -6.0, 0.1)
+	var user: float = Audio.user_db.get("Music", 0.0)
+	assert_near(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Music")), user - 6.0, 0.1,
+		"duck lowers the player's Music volume by 6 dB")

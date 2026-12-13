@@ -136,8 +136,7 @@ static func _add_fog_cards(arena: GreyboxArena, half: float) -> Array:
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
 	mat.albedo_texture = tex
 	mat.disable_receive_shadows = true
-	mat.proximity_fade_enabled = true
-	mat.proximity_fade_distance = 3.0
+	# No proximity fade: on the Mobile renderer it forces a depth-texture copy every frame.
 	# Fade out near the camera so driving through a card never washes out the screen.
 	mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
 	mat.distance_fade_min_distance = 6.0
@@ -185,8 +184,6 @@ static func _light_cone(spot: SpotLight3D) -> MeshInstance3D:
 	gt.width = 4
 	gt.height = 64
 	mat.albedo_texture = gt
-	mat.proximity_fade_enabled = true
-	mat.proximity_fade_distance = 2.0
 	mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
 	mat.distance_fade_min_distance = 3.0
 	mat.distance_fade_max_distance = 12.0
@@ -196,7 +193,8 @@ static func _light_cone(spot: SpotLight3D) -> MeshInstance3D:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.transform = spot.transform
 	mi.translate_object_local(Vector3(0, 0, -6.5))
-	mi.rotate_object_local(Vector3.RIGHT, -PI * 0.5)
+	# Cylinder +Y (narrow top) -> towards the lamp: the shaft widens down to the ground.
+	mi.rotate_object_local(Vector3.RIGHT, PI * 0.5)
 	return mi
 
 static func _add_water_and_cranes(arena: GreyboxArena, half: float) -> void:
@@ -247,19 +245,25 @@ static func _add_skyline(arena: GreyboxArena, half: float) -> void:
 		arena.add_child(blink)
 		_blink(blink, rng.randf())
 
+static var _aviation_mesh: SphereMesh
 static func _aviation_light(at: Vector3) -> MeshInstance3D:
+	# One shared low-poly mesh + material for every blinker (they are tiny and far away).
+	if _aviation_mesh == null:
+		_aviation_mesh = SphereMesh.new()
+		_aviation_mesh.radius = 0.6
+		_aviation_mesh.height = 1.2
+		_aviation_mesh.radial_segments = 8
+		_aviation_mesh.rings = 4
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.albedo_color = AVIATION_RED
+		mat.emission_enabled = true
+		mat.emission = AVIATION_RED
+		mat.emission_energy_multiplier = 6.0
+		_aviation_mesh.material = mat
 	var mi := MeshInstance3D.new()
-	var s := SphereMesh.new()
-	s.radius = 0.6
-	s.height = 1.2
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = AVIATION_RED
-	mat.emission_enabled = true
-	mat.emission = AVIATION_RED
-	mat.emission_energy_multiplier = 6.0
-	s.material = mat
-	mi.mesh = s
+	mi.mesh = _aviation_mesh
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.position = at
 	return mi
 

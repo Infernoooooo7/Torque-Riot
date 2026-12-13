@@ -10,12 +10,19 @@ var pool: ParticlePool
 ## Hooks so tests can observe effects without a device.
 var haptic_calls: Array[int] = []
 var shake_left_ms: float = 0.0
+## Accessibility (Settings): 0..1 multipliers on camera shake and light flashes.
+var shake_scale: float = 1.0
+var flash_scale: float = 1.0
 var hitstop_left_ms: float = 0.0
 
 func setup(p_session: MatchSession, p_camera: KartCamera) -> void:
 	session = p_session
 	camera = p_camera
 	def = session.mode.def
+	_read_prefs()
+	Prefs.changed.connect(func(section: String, _k: String) -> void:
+		if section == "access":
+			_read_prefs())
 	pool = ParticlePool.new(def.particle_pool_size)
 	session.add_child(pool)
 	session.combat.hit_landed.connect(_on_hit)
@@ -28,6 +35,10 @@ func setup(p_session: MatchSession, p_camera: KartCamera) -> void:
 	session.shifts.announced.connect(func(_k: String, _s: float) -> void: Audio.play_ui("horn"))
 	session.mode.round_clock.connect(func(t: float) -> void: Audio.set_round_time_left(t))
 	session.mode.round_ended.connect(func(_s: Array, _a: Dictionary) -> void: Audio.stop_music())
+
+func _read_prefs() -> void:
+	shake_scale = Prefs.shake_scale()
+	flash_scale = Prefs.flash_scale()
 
 const FLASH_TIME := 0.12  ## s
 const RING_TIME := 0.45  ## s
@@ -49,9 +60,11 @@ func _on_fired(kart_id: int, _weapon: StringName, rear: bool) -> void:
 
 ## Brief light flash (explosions, muzzle flashes): lights the wet ground around it.
 func _flash(at: Vector3, color: Color, energy: float, light_range: float) -> void:
+	if flash_scale <= 0.0:
+		return
 	var l := OmniLight3D.new()
 	l.light_color = color
-	l.light_energy = energy
+	l.light_energy = energy * flash_scale
 	l.omni_range = light_range
 	session.add_child(l)
 	l.global_position = at
@@ -96,6 +109,9 @@ func _on_smash(victim: int, attacker: int) -> void:
 		pool.burst(at, Color(1.0, 0.45, 0.1))
 		pool.burst(at, Color(0.6, 0.6, 0.6))
 	Audio.duck(def.duck_db, def.duck_ms)
+	if attacker >= 0 and session.karts.has(attacker):  # the smasher's garage horn
+		var look: Dictionary = session.looks.get(attacker, {})
+		Audio.play_at(Prefs.GARAGE.horn(int(look.get("horn", 0))), (session.karts[attacker] as Kart).get_kart_position())
 	if _involves_me(victim, attacker):
 		_kick(def.haptic_smash_ms)
 
@@ -114,7 +130,7 @@ func _process(delta: float) -> void:
 	camera.hold = hitstop_left_ms > 0.0
 	if shake_left_ms > 0.0:
 		shake_left_ms = maxf(0.0, shake_left_ms - ms)
-		var amp := def.shake_amplitude * (shake_left_ms / def.shake_ms)
+		var amp := def.shake_amplitude * shake_scale * (shake_left_ms / def.shake_ms)
 		camera.shake_offset = Vector3(randf_range(-amp, amp), randf_range(-amp, amp), 0.0)
 	else:
 		camera.shake_offset = Vector3.ZERO

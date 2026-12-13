@@ -27,6 +27,10 @@ func _ready() -> void:
 	_arm.add_child(_cam)
 	_cam.current = true
 
+## The actual lens (for lens-space effects such as CameraFx).
+func lens() -> Camera3D:
+	return _cam
+
 func follow(kart: Kart) -> void:
 	target = kart
 	_arm.spring_length = kart.tuning.cam_distance

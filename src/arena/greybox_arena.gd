@@ -69,6 +69,7 @@ func is_raining() -> bool:
 	return _rain.emitting
 
 var _cones_enabled: bool = true
+var probe: ReflectionProbe  ## null when headless (no dressing)
 
 ## Preset-driven parts of the yard (SPEC §8.2).
 func _on_graphics(p: GraphicsPreset) -> void:
@@ -86,6 +87,8 @@ func _on_graphics(p: GraphicsPreset) -> void:
 		_moon.shadow_enabled = p.moon_shadows
 		_moon.directional_shadow_max_distance = p.shadow_distance
 	_env.glow_enabled = p.glow
+	if probe != null:
+		probe.visible = p.reflection_probes
 
 func _ready() -> void:
 	var asphalt := _pbr(ASPHALT, 0.25)
@@ -142,6 +145,7 @@ func _ready() -> void:
 		_floor_mat = dressed["floor_mat"]
 		for fc: Node3D in dressed["fog_cards"]:
 			_fog_cards.append(fc)
+		probe = dressed.get("probe")
 	else:
 		for p: Vector3 in [Vector3(-34, 12, -34), Vector3(34, 12, -34), Vector3(34, 12, 34), Vector3(-34, 12, 34)]:
 			var l := OmniLight3D.new()  # cheap stand-ins so Blackout etc. still have lights to switch
@@ -204,6 +208,9 @@ func _add_lighting() -> void:
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.22, 0.27, 0.35)
 	env.fog_density = 0.004
+	# Low harbor mist: extra density below 2 m, thickening towards the ground.
+	env.fog_height = 2.0
+	env.fog_height_density = 0.06
 	var we := WorldEnvironment.new()
 	we.environment = env
 	_env = env
@@ -215,6 +222,7 @@ func _add_lighting() -> void:
 	moon.light_energy = 0.9
 	moon.rotation_degrees = Vector3(-50, -35, 0)
 	moon.shadow_enabled = true
+	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS  # Mobile: 2 not 4 cascades
 	_moon = moon
 	_moon_energy = moon.light_energy
 	moon.directional_shadow_max_distance = 60.0
