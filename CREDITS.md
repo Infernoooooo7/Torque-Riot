@@ -4,7 +4,6 @@ Torque Riot uses the following assets. Generated from assets/licenses.json — d
 
 - **Barlow Semi Condensed** by The Barlow Project Authors — OFL-1.1 — Google Fonts (https://github.com/google/fonts/tree/main/ofl/barlowsemicondensed)
 - **Saira Stencil One** by The Saira Stencil Project Authors — OFL-1.1 — Google Fonts (https://github.com/google/fonts/tree/main/ofl/sairastencilone)
-- **Approaching Storm** by Greg Zaal — CC0-1.0 — Poly Haven (https://polyhaven.com/a/approaching_storm)
 - **Frozen Lake** by Alexander Scholten — CC0-1.0 — Poly Haven (https://polyhaven.com/a/frozen_lake)
 - **Goegap** by Greg Zaal — CC0-1.0 — Poly Haven (https://polyhaven.com/a/goegap)
 - **Modern Buildings Night** by Greg Zaal — CC0-1.0 — Poly Haven (https://polyhaven.com/a/modern_buildings_night)

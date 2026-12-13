@@ -99,12 +99,6 @@
     },
     {
       "source": "polyhaven",
-      "slug": "approaching_storm",
-      "kind": "hdri",
-      "res": "1k"
-    },
-    {
-      "source": "polyhaven",
       "slug": "modern_buildings_night",
       "kind": "hdri",
       "res": "1k"

@@ -21,16 +21,6 @@
       "modifications": "none"
     },
     {
-      "path": "assets/hdri/approaching_storm_1k.hdr",
-      "name": "Approaching Storm",
-      "source": "Poly Haven",
-      "url": "https://polyhaven.com/a/approaching_storm",
-      "author": "Greg Zaal",
-      "license": "CC0-1.0",
-      "date_fetched": "2026-12-13",
-      "modifications": "none"
-    },
-    {
       "path": "assets/hdri/frozen_lake_1k.hdr",
       "name": "Frozen Lake",
       "source": "Poly Haven",
