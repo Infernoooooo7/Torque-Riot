@@ -431,6 +431,14 @@
 - Tests 342/342, soak clean.
 
 ## QUEUED (owner, via coordinator) — do in this order
+CURRENT (19:37Z, ANDROID ONLY; PC build cancelled 19:34Z and reverted in 0.9.9; mobile maxing = top priority):
+   GPU pass done (0.10.0 textures+probes, 0.10.1 preset scaling). Next:
+   (1) UI update: better main menu with animated background, menu music, click sounds, smooth screen
+       transitions; full Profile page (name, age, profile picture from a preset set; device-only);
+       player names floating above cars in matches, synced over LAN.
+   (2) Car model rework: sharp, realistic shapes/materials/detail within frame budget, same hitbox.
+   (3) Then more maps, then the roof-turret gun. Summary per build.
+OLDER ITEMS (done unless noted):
 0. NEW ROUND (2026-12-13 19:24Z): 1 optimize+hotfix (soak) → 2 more maps → 3 roof turret gun
    (visible, aims, recoils; muzzle flash, recoil, spread, tracers, impacts, reloads; LAN-synced;
    same hitbox). Realism push only where it costs no frame rate.
