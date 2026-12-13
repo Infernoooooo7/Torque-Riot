@@ -141,14 +141,17 @@ func has_custom_lets_go() -> bool:
 	return lets_go_stream() != SfxSynth.lets_go()
 
 ## Rain + harbor loop on the Ambience bus (started by the dressed yard).
-func play_ambience() -> void:
+func play_ambience(stream: AudioStream = null) -> void:
 	if _ambience == null:
 		_ambience = AudioStreamPlayer.new()
 		_ambience.bus = "Ambience"
-		_ambience.stream = SfxSynth.ambience()
 		_ambience.volume_db = AMBIENCE_DB
 		add_child(_ambience)
-	if not _ambience.playing:
+	var want := stream if stream != null else SfxSynth.ambience()  # each map brings its own loop
+	if _ambience.stream != want:
+		_ambience.stream = want
+		_ambience.play()
+	elif not _ambience.playing:
 		_ambience.play()
 
 func ambience_playing() -> bool:

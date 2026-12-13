@@ -68,6 +68,7 @@ func setup(as_host: bool, p_settings: Dictionary, players: Dictionary = {}) -> v
 	is_host = as_host
 	settings = p_settings
 	arena = ARENA_SCENE.instantiate()
+	arena.theme_id = str(settings.get("map", "harbor"))
 	add_child(arena)
 	_local_input = LocalInput.new()
 	add_child(_local_input)
@@ -104,7 +105,11 @@ func setup(as_host: bool, p_settings: Dictionary, players: Dictionary = {}) -> v
 	shifts = HarborShifts.new()
 	shifts.name = "HarborShifts"
 	add_child(shifts)
-	shifts.setup(self, settings.get("shifts", HarborShifts.KINDS), float(settings.get("shift_interval", 0.0)))
+	var kinds: Array = []
+	for k in settings.get("shifts", HarborShifts.KINDS):  # only the shifts that suit this map
+		if arena.theme.shifts.has(str(k)):
+			kinds.append(k)
+	shifts.setup(self, kinds, float(settings.get("shift_interval", 0.0)))
 	if is_host:
 		_host_spawn_all(settings, players if not players.is_empty() else Net.players)
 

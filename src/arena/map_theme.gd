@@ -1,0 +1,30 @@
+class_name MapTheme
+extends Resource
+## One arena theme (0.8.2+, owner request). Every map shares the yard's layout and collision (so
+## bots, spawns and modes work everywhere); the theme swaps everything you see and hear, plus a
+## floor grip (ice). Values in data/maps/*.tres; the dressing code is src/arena/themes/<id>.gd.
+
+@export var id: String = "harbor"
+@export var display_name: String = "Harbor Yard"
+@export var tagline: String = ""
+@export_group("Sky and light")
+@export var sky_mode: String = "hdri"  ## hdri | space | underwater
+@export var hdri: String = ""
+@export var sky_energy: float = 1.0
+@export var ambient_energy: float = 1.0
+@export var exposure: float = 1.0
+@export var sun_color: Color = Color(1, 1, 1)
+@export var sun_energy: float = 1.0
+@export var sun_rotation_deg: Vector3 = Vector3(-50, -35, 0)
+@export var fog_color: Color = Color(0.5, 0.55, 0.6)
+@export var fog_density: float = 0.004
+@export var fog_height_density: float = 0.0
+@export_group("Ground")
+@export var floor_texture: String = ""  ## Poly Haven slug under assets/textures/
+@export var floor_uv_scale: float = 0.25
+@export var floor_tint: Color = Color(1, 1, 1)
+@export var floor_roughness: float = 0.8
+@export var grip_mult: float = 1.0  ## < 1 = slippery (ice)
+@export_group("Play")
+@export var shifts: Array[String] = ["fog", "rain", "crane", "blackout"]  ## Harbor Shifts that suit this map
+@export var weather_name: String = "RAIN SQUALL"  ## what the "rain" shift is called here

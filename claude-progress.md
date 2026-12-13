@@ -224,3 +224,14 @@
 - Body roll / squat / dive (visual weight transfer).
 - Tests 294/294, LAN 15/15.
 - Next: 5 themed maps (Jungle, Winter, Underwater bubble, Galactic, Desert), then an Ultra performance pass.
+
+## 2026-12-13 — 0.8.2 (maps, part 1: map system + The Jungle)
+- Map system: MapTheme resource (data/maps/<id>.tres) + ThemeKit + src/arena/themes/<id>.gd. Every map
+  keeps the same collision layout (fair, bots/net unchanged); theme sets sky, sun, fog, floor, grip,
+  which arena shifts happen, weather look and ambience. Lobby Map picker; Practice map on main menu;
+  `--map=<id>` for screenshots/tests.
+- The Jungle: Poly Haven rainforest HDRI + forest-leaves floor + mossy rock walls; containers → stone
+  ruins with vines; corner poles → kapok trees; 2-row rainforest wall, ferns, light shafts; macaws,
+  toucans, a swinging monkey, a jaguar prowling outside; tropical downpour; synthesized jungle ambience.
+- Tests 298/298, LAN 15/15.
+- Next: Winter Zone, Underwater bubble, Galactic, Desert (a build each), then the Ultra performance pass.

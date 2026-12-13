@@ -1,0 +1,71 @@
+extends TestCase
+## 0.8.2+: themed maps (owner request). Every map keeps the yard's collision layout (bots, spawns,
+## modes unchanged) and brings its own sky, ground, cover, weather and wildlife.
+
+const BUILT: PackedStringArray = ["harbor", "jungle"]  ## grows as each map lands
+
+func after_each() -> void:
+	GreyboxArena.force_dressing = false
+	Net.settings = Net.DEFAULT_SETTINGS.duplicate()
+
+func _arena(id: String, dressed: bool = true) -> GreyboxArena:
+	GreyboxArena.force_dressing = dressed
+	var a: GreyboxArena = load("res://src/arena/greybox_arena.tscn").instantiate()
+	a.theme_id = id
+	add_child(a)
+	return a
+
+func _collision_signature(a: GreyboxArena) -> Array:
+	var sig: Array = []
+	for b in a.get_children():
+		if b is StaticBody3D and not str(b.name).begins_with("Quay"):  # harbor's quay is outside the walls
+			for c in b.get_children():
+				if c is CollisionShape3D:
+					sig.append([str(b.name), (c as CollisionShape3D).global_position.snapped(Vector3.ONE * 0.01)])
+	sig.sort_custom(func(x: Array, y: Array) -> bool: return str(x) < str(y))
+	return sig
+
+func test_every_map_keeps_the_collision_layout() -> void:
+	var base := _collision_signature(_arena("harbor", false))
+	for id in BUILT:
+		var a := _arena(id)
+		await get_tree().process_frame
+		assert_eq(a.theme.id, id)
+		assert_eq(_collision_signature(a), base, id + ": same collision as the harbor")
+		a.queue_free()
+
+func test_jungle_has_wildlife_and_forest() -> void:
+	var a := _arena("jungle")
+	await get_tree().process_frame
+	for n in ["Macaw0", "Macaw1", "Macaw2", "Toucan0", "Toucan1", "Monkey", "Jaguar", "Trunks", "Canopy", "Ferns"]:
+		assert_true(a.find_child(n, true, false) != null, "jungle: " + n)
+	assert_true(a.find_child("Ruin", true, false) != null, "cover boxes became temple stones")
+	assert_true(a.find_child("Kapok", true, false) != null, "corner pillars became kapok trees")
+	var bird := a.find_child("Macaw0", true, false) as Node3D
+	var p0 := bird.global_position
+	await get_tree().create_timer(0.3).timeout
+	assert_gt(bird.global_position.distance_to(p0), 0.05, "the macaws fly")
+	var sky := a._env.sky.sky_material as PanoramaSkyMaterial
+	assert_true(sky != null and sky.panorama.resource_path.contains("rainforest"), "rainforest sky")
+	a.queue_free()
+
+func test_session_uses_the_lobby_map_and_its_shifts() -> void:
+	var s := CombatHarness.session(self, {"map": "jungle"})
+	assert_eq(s.arena.theme.id, "jungle")
+	assert_false(s.shifts.enabled.has("blackout"), "no blackout under a midday canopy")
+	s.queue_free()
+	var h := CombatHarness.session(self)
+	assert_eq(h.arena.theme.id, "harbor", "no setting = the harbor")
+	h.queue_free()
+
+func test_lobby_map_picker() -> void:
+	assert_eq(Net.host(47834), OK)
+	var lobby: Control = load("res://src/ui/lobby.tscn").instantiate()
+	add_child(lobby)
+	await get_tree().process_frame
+	var m := lobby.find_child("Map", true, false) as OptionButton
+	m.select(1)
+	m.item_selected.emit(1)
+	assert_eq(Net.settings["map"], "jungle")
+	lobby.queue_free()
+	Net.leave("")

@@ -1,0 +1,200 @@
+class_name ThemeKit
+extends RefCounted
+## Shared helpers for the themed maps (0.8.2+). A theme re-skins the yard's fixed layout (floor,
+## walls, cover boxes, ramps, corner pillars) and adds scenery, weather and wildlife around it.
+## Presentation only: collision and spawn/bot data never change. Scenery is batched (MultiMesh) so a
+## map costs a handful of draw calls on a phone.
+
+const TEX := "res://assets/textures/%s/%s_1k_"
+
+static func dress(arena: GreyboxArena, theme: MapTheme) -> Dictionary:
+	var out := {}
+	if not theme.floor_texture.is_empty():
+		var fm := pbr(theme.floor_texture, theme.floor_uv_scale, theme.floor_tint, theme.floor_roughness)
+		for mi in meshes_of(arena, "Floor"):
+			mi.material_override = fm
+		out["floor_std"] = fm
+	var script: GDScript = load("res://src/arena/themes/%s.gd" % theme.id)
+	var extra: Dictionary = script.call("dress", arena, theme)
+	out.merge(extra, true)
+	return out
+
+## PBR material from a Poly Haven texture set (world-space triplanar, no UV seams on the boxes).
+static func pbr(slug: String, uv_scale: float, tint: Color = Color.WHITE, roughness: float = 1.0) -> StandardMaterial3D:
+	var p := TEX % [slug, slug]
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load(p + "albedo.jpg")
+	m.albedo_color = tint
+	m.normal_enabled = true
+	m.normal_texture = load(p + "normal.jpg")
+	m.roughness_texture = load(p + "roughness.jpg")
+	m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+	m.roughness = roughness
+	if ResourceLoader.exists(p + "ao.jpg"):
+		m.ao_enabled = true
+		m.ao_texture = load(p + "ao.jpg")
+	m.uv1_triplanar = true
+	m.uv1_world_triplanar = true
+	m.uv1_scale = Vector3.ONE * uv_scale
+	return m
+
+static func flat(color: Color, roughness: float = 0.8, metallic: float = 0.0, emission: float = 0.0) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.roughness = roughness
+	m.metallic = metallic
+	if emission > 0.0:
+		m.emission_enabled = true
+		m.emission = color
+		m.emission_energy_multiplier = emission
+	return m
+
+## Layout bodies by name prefix (Container, Wall, Ramp, FloodPole, Floor).
+static func bodies(arena: GreyboxArena, prefix: String) -> Array[StaticBody3D]:
+	var out: Array[StaticBody3D] = []
+	for c in arena.get_children():
+		if c is StaticBody3D and str(c.name).begins_with(prefix):
+			out.append(c)
+	return out
+
+static func meshes_of(arena: GreyboxArena, prefix: String) -> Array[MeshInstance3D]:
+	var out: Array[MeshInstance3D] = []
+	for b in bodies(arena, prefix):
+		for c in b.find_children("*", "MeshInstance3D", true, false):
+			out.append(c as MeshInstance3D)
+	return out
+
+static func reskin(arena: GreyboxArena, prefix: String, mat: Material) -> void:
+	for mi in meshes_of(arena, prefix):
+		mi.material_override = mat
+
+## Hide a body's greybox mesh (its collision stays) and return the box size for a replacement look.
+static func hide_box(body: StaticBody3D) -> Vector3:
+	var size := Vector3.ONE
+	for c in body.get_children():
+		if c is MeshInstance3D:
+			(c as MeshInstance3D).visible = false
+		elif c is CollisionShape3D and (c as CollisionShape3D).shape is BoxShape3D:
+			size = ((c as CollisionShape3D).shape as BoxShape3D).size
+	return size
+
+## One MultiMesh of `mesh` at the given transforms (one draw call for a whole forest).
+static func scatter(parent: Node3D, node_name: String, mesh: Mesh, xforms: Array) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = xforms.size()
+	for i in xforms.size():
+		mm.set_instance_transform(i, xforms[i])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = node_name
+	mmi.multimesh = mm
+	parent.add_child(mmi)
+	return mmi
+
+## Points on a ring around the yard (outside the walls), jittered.
+static func ring(count: int, r_min: float, r_max: float, rng: RandomNumberGenerator) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for i in count:
+		var a := TAU * (float(i) + rng.randf() * 0.6) / float(count)
+		var r := rng.randf_range(r_min, r_max)
+		out.append(Vector3(cos(a) * r, 0, sin(a) * r))
+	return out
+
+## Merge primitives (with transforms) into one mesh per material (few draw calls per creature).
+static func compose(parts: Array) -> ArrayMesh:
+	var by_mat := {}
+	for p: Array in parts:  # [PrimitiveMesh, Transform3D, Material]
+		var key: Material = p[2]
+		if not by_mat.has(key):
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			by_mat[key] = st
+		(by_mat[key] as SurfaceTool).append_from(p[0], 0, p[1])
+	var mesh := ArrayMesh.new()
+	for m: Material in by_mat:
+		var st: SurfaceTool = by_mat[m]
+		st.generate_normals()
+		st.commit(mesh)
+		mesh.surface_set_material(mesh.get_surface_count() - 1, m)
+	return mesh
+
+static func sphere(r: float, h: float = -1.0, seg: int = 10) -> SphereMesh:
+	var s := SphereMesh.new()
+	s.radius = r
+	s.height = h if h > 0.0 else r * 2.0
+	s.radial_segments = seg
+	s.rings = maxi(3, seg / 2)
+	return s
+
+static func cone(r_bottom: float, r_top: float, h: float, seg: int = 8) -> CylinderMesh:
+	var c := CylinderMesh.new()
+	c.bottom_radius = r_bottom
+	c.top_radius = r_top
+	c.height = h
+	c.radial_segments = seg
+	c.rings = 1
+	return c
+
+static func box(size: Vector3) -> BoxMesh:
+	var b := BoxMesh.new()
+	b.size = size
+	return b
+
+static func xf(pos: Vector3, rot_deg: Vector3 = Vector3.ZERO, scale: Vector3 = Vector3.ONE) -> Transform3D:
+	return Transform3D(Basis.from_euler(rot_deg * PI / 180.0).scaled(scale), pos)
+
+## Something that circles a centre at a height, banking into the turn (birds, fish, sharks).
+static func orbit(parent: Node3D, node: Node3D, centre: Vector3, radius: float, height: float, period: float,
+		phase: float = 0.0, bob: float = 0.0) -> Node3D:
+	var pivot := Node3D.new()
+	pivot.position = centre
+	parent.add_child(pivot)
+	pivot.add_child(node)
+	node.position = Vector3(radius, height, 0)
+	node.rotation_degrees.y = 0.0 if period > 0.0 else 180.0  # nose along the circle (+Y spin carries +X towards -Z)
+	pivot.rotation.y = phase
+	var tw := pivot.create_tween().set_loops()
+	tw.tween_property(pivot, "rotation:y", phase + TAU * signf(period), absf(period)).from(phase)
+	if bob > 0.0:
+		var tb := node.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+		tb.tween_property(node, "position:y", height + bob, absf(period) * 0.13)
+		tb.tween_property(node, "position:y", height - bob, absf(period) * 0.13)
+	return pivot
+
+## Flap two wing nodes (birds) or sweep a tail (fish, sharks).
+static func flap(node: Node3D, axis: String, amount_deg: float, period: float) -> void:
+	var tw := node.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+	tw.tween_property(node, "rotation_degrees:" + axis, amount_deg, period * 0.5).from(-amount_deg)
+	tw.tween_property(node, "rotation_degrees:" + axis, -amount_deg, period * 0.5)
+
+## Sky material for maps without an HDRI (space, deep sea).
+static func procedural_sky(theme: MapTheme) -> Material:
+	var shader_path := "res://src/shaders/%s_sky.gdshader" % theme.sky_mode
+	if ResourceLoader.exists(shader_path):
+		var m := ShaderMaterial.new()
+		m.shader = load(shader_path)
+		return m
+	var p := ProceduralSkyMaterial.new()
+	p.sky_top_color = theme.fog_color.darkened(0.6)
+	p.sky_horizon_color = theme.fog_color
+	p.ground_bottom_color = theme.fog_color.darkened(0.8)
+	return p
+
+## Restyle the yard's shared weather emitter (rain by default) for this map.
+static func weather(arena: GreyboxArena, mesh_size: Vector2, color: Color, speed: float, spread: float,
+		billboard: int = BaseMaterial3D.BILLBOARD_FIXED_Y) -> void:
+	var r := arena._rain
+	var q := QuadMesh.new()
+	q.size = mesh_size
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = color
+	m.billboard_mode = billboard
+	m.albedo_texture = HarborLife._puff_texture() if billboard == BaseMaterial3D.BILLBOARD_ENABLED else null
+	q.material = m
+	r.mesh = q
+	r.initial_velocity_min = speed * 0.85
+	r.initial_velocity_max = speed * 1.15
+	r.spread = spread

@@ -36,6 +36,66 @@
         "BarlowSemiCondensed-Medium.ttf",
         "BarlowSemiCondensed-SemiBold.ttf"
       ]
+    },
+    {
+      "source": "polyhaven",
+      "slug": "rainforest_trail",
+      "kind": "hdri",
+      "res": "1k"
+    },
+    {
+      "source": "polyhaven",
+      "slug": "frozen_lake",
+      "kind": "hdri",
+      "res": "1k"
+    },
+    {
+      "source": "polyhaven",
+      "slug": "goegap",
+      "kind": "hdri",
+      "res": "1k"
+    },
+    {
+      "source": "polyhaven",
+      "slug": "forest_leaves_02",
+      "kind": "material",
+      "res": "1k"
+    },
+    {
+      "source": "polyhaven",
+      "slug": "mossy_rock",
+      "kind": "material",
+      "res": "1k"
+    },
+    {
+      "source": "polyhaven",
+      "slug": "snow_02",
+      "kind": "material",
+      "res": "1k"
+    },
+    {
+      "source": "polyhaven",
+      "slug": "aerial_sand",
+      "kind": "material",
+      "res": "1k"
+    },
+    {
+      "source": "polyhaven",
+      "slug": "sandstone_cracks",
+      "kind": "material",
+      "res": "1k"
+    },
+    {
+      "source": "polyhaven",
+      "slug": "coral_gravel",
+      "kind": "material",
+      "res": "1k"
+    },
+    {
+      "source": "polyhaven",
+      "slug": "moon_dusted_01",
+      "kind": "material",
+      "res": "1k"
     }
   ]
 }

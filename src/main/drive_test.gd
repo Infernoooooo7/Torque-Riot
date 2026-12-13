@@ -13,16 +13,20 @@ var autodrive: BotDriver
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	var bot_count := DEFAULT_BOTS
+	var map_override := ""
 	for a in args:
 		if a.begins_with("--preset="):
 			GraphicsSettings.preset_name = a.substr(9).to_upper()
 			GraphicsSettings.apply()
+		if a.begins_with("--map="):
+			map_override = a.substr(6)
 		if a.begins_with("--bots="):
 			bot_count = clampi(a.substr(7).to_int(), 0, NetConstants.MAX_KARTS - 1)
 	session = MatchSession.new()
 	session.name = "Practice"
 	add_child(session)
-	var settings := {"mode": "scrap_brawl", "bots": bot_count, "seed": randi(), "sidearm": true, "aim_assist": true, "wreck_echo": false}
+	var settings := {"mode": "scrap_brawl", "bots": bot_count, "seed": randi(), "sidearm": true, "aim_assist": true, "wreck_echo": false,
+		"map": map_override if not map_override.is_empty() else str(Prefs.get_value("profile", "practice_map"))}
 	session.setup(true, settings, {1: {"name": Net.local_name, "look": Prefs.look()}})
 	var hud := session.create_presentation(args.has("--touch") or TouchControls.wanted())
 	hud.rematch_requested.connect(func() -> void: get_tree().reload_current_scene())

@@ -39,12 +39,25 @@ var _base_fog: float = 0.0
 var _rain: CPUParticles3D
 var wetness: float = 0.0  ## read by the wet-asphalt shader (M5)
 
+## Map theme (lobby "map" / Practice): same layout and collision everywhere, different look.
+const MAPS: PackedStringArray = ["harbor", "jungle", "winter", "underwater", "galactic", "desert"]
+@export var theme_id: String = "harbor"
+var theme: MapTheme
+var lights_out: bool = false  ## Blackout shift (every map: kart headlights come on)
+
+static func load_theme(id: String) -> MapTheme:
+	var path := "res://data/maps/%s.tres" % id
+	if not MAPS.has(id) or not ResourceLoader.exists(path):
+		path = "res://data/maps/harbor.tres"
+	return load(path) as MapTheme
+
 func floodlights_on() -> bool:
-	return not _floodlights.is_empty() and _floodlights[0].visible
+	return not lights_out
 
 signal floodlights_changed(on: bool)
 
 func set_floodlights(on: bool) -> void:
+	lights_out = not on
 	for f in _floodlights:
 		f.visible = on
 	floodlights_changed.emit(on)
@@ -94,6 +107,7 @@ func _on_graphics(p: GraphicsPreset) -> void:
 		probe.visible = p.reflection_probes
 
 func _ready() -> void:
+	theme = load_theme(theme_id)
 	var asphalt := _pbr(ASPHALT, 0.25)
 	var metal := _pbr(METAL, 0.5)
 	var concrete := StandardMaterial3D.new()
@@ -139,7 +153,10 @@ func _ready() -> void:
 	_rain.emitting = false
 	_rain.visible = false
 	add_child(_rain)
-	if wants_dressing():
+	if wants_dressing() and theme.id != "harbor":
+		var themed := ThemeKit.dress(self, theme)
+		_floor_mat = themed.get("floor_mat")
+	elif wants_dressing():
 		var dressed := HarborDressing.dress(self)
 		for f: Light3D in dressed["floodlights"]:
 			_floodlights.append(f)
@@ -177,6 +194,57 @@ func get_waypoints() -> PackedVector3Array:
 func get_spawn_points() -> PackedVector3Array:
 	return spawn_points
 
+## Sky, sun, ambient and fog from the map theme (the harbor keeps its own night rig below).
+func _add_map_lighting() -> void:
+	var env := Environment.new()
+	var sky := Sky.new()
+	match theme.sky_mode:
+		"hdri":
+			var pano := PanoramaSkyMaterial.new()
+			pano.panorama = load(theme.hdri)
+			pano.energy_multiplier = theme.sky_energy
+			sky.sky_material = pano
+		_:
+			sky.sky_material = ThemeKit.procedural_sky(theme)
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_energy = theme.ambient_energy
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX
+	env.tonemap_exposure = theme.exposure
+	env.adjustment_enabled = true
+	env.adjustment_contrast = 1.1
+	env.adjustment_saturation = 1.15
+	env.glow_enabled = true
+	env.glow_intensity = 0.5
+	env.glow_bloom = 0.04
+	env.fog_enabled = true
+	env.fog_light_color = theme.fog_color
+	env.fog_density = theme.fog_density
+	env.fog_height = 2.0
+	env.fog_height_density = theme.fog_height_density
+	var we := WorldEnvironment.new()
+	we.environment = env
+	_env = env
+	_base_fog = env.fog_density
+	_ambient = env.ambient_light_energy
+	add_child(we)
+	var sun := DirectionalLight3D.new()
+	sun.light_color = theme.sun_color
+	sun.light_energy = theme.sun_energy
+	sun.rotation_degrees = theme.sun_rotation_deg
+	sun.shadow_enabled = true
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_max_distance = 60.0
+	_moon = sun
+	_moon_energy = sun.light_energy
+	add_child(sun)
+	for p: Vector3 in [Vector3(-34, 9, -34), Vector3(34, 9, -34), Vector3(34, 9, 34), Vector3(-34, 9, 34)]:
+		var pole := ArenaBuilder.box(self, Vector3(0.4, 9.0, 0.4),
+			Transform3D(Basis(), p - Vector3(0, 4.5, 0)), null, "FloodPole")
+		pole.collision_layer = ArenaBuilder.WORLD_LAYER
+
 func _pbr(prefix: String, uv_scale: float) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_texture = load(prefix + "albedo.jpg")
@@ -192,6 +260,9 @@ func _pbr(prefix: String, uv_scale: float) -> StandardMaterial3D:
 	return m
 
 func _add_lighting() -> void:
+	if theme.id != "harbor":
+		_add_map_lighting()
+		return
 	var env := Environment.new()
 	var sky := Sky.new()
 	var pano := PanoramaSkyMaterial.new()

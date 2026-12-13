@@ -18,7 +18,14 @@ func build() -> void:
 	if not Net.last_message.is_empty():
 		UiKit.label(body, Net.last_message, "Message")
 		Net.last_message = ""
+	var names: Array = []
+	for id in GreyboxArena.MAPS:
+		names.append("Map: " + GreyboxArena.load_theme(id).display_name)
+	var map := UiKit.options(names, maxi(0, GreyboxArena.MAPS.find(str(Prefs.get_value("profile", "practice_map")))),
+		func(i: int) -> void: Prefs.set_value("profile", "practice_map", GreyboxArena.MAPS[i]))
+	map.name = "PracticeMap"
 	UiKit.button(body, "Practice (with bots)", func() -> void: UiKit.go(self, PRACTICE), "Practice", "PrimaryButton")
+	body.add_child(map)  # under the Practice button
 	UiKit.button(body, "Multiplayer (LAN)", func() -> void: UiKit.go(self, MULTIPLAYER), "Multiplayer")
 	UiKit.button(body, "Garage", func() -> void: UiKit.go(self, GARAGE), "Garage")
 	UiKit.button(body, "Settings", func() -> void: UiKit.go(self, SETTINGS), "Settings")
@@ -26,6 +33,6 @@ func build() -> void:
 	UiKit.button(body, "Quit", func() -> void: get_tree().quit(), "Quit")
 	# A centred column, not full-width bars.
 	for c in body.get_children():
-		if c is Button:
+		if c is Button or c is OptionButton:
 			(c as Button).size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			(c as Button).custom_minimum_size = MENU_BUTTON

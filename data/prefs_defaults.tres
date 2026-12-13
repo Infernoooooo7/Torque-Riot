@@ -27,6 +27,7 @@ sections = {
 },
 "profile": {
 "car": 0,
+"practice_map": "harbor",
 "decal": 0,
 "howto_seen": 0,
 "horn": 0,

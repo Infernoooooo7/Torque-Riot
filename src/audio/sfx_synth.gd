@@ -111,6 +111,28 @@ static func _reson(st: Array, x: float, freq: float, bw: float) -> float:
 	st[0] = y
 	return y * 6.0
 
+## Rainforest chorus: insect buzz, a cicada pulse and bird calls, seamless 6 s loop.
+static func jungle_ambience() -> AudioStreamWAV:
+	if _cache.has("jungle"):
+		return _cache["jungle"]
+	const SECONDS := 6.0
+	var calls := [[0.4, 1800.0], [1.3, 2600.0], [2.2, 1500.0], [3.5, 2200.0], [4.6, 3000.0], [5.3, 1700.0]]
+	var w := _render(SECONDS, func(t: float, rng: RandomNumberGenerator) -> float:
+		var buzz := rng.randf_range(-1, 1) * 0.05 * (0.6 + 0.4 * sin(TAU * 0.5 * t))
+		var cicada := sin(TAU * 4200.0 * t) * 0.04 * maxf(0.0, sin(TAU * 1.0 / 3.0 * t)) * (0.5 + 0.5 * sin(TAU * 38.0 * t))
+		var birds := 0.0
+		for c: Array in calls:
+			var dt := t - float(c[0])
+			if dt > 0.0 and dt < 0.25:  # a two-note whistle
+				var f := float(c[1]) * (1.0 + 0.25 * sin(TAU * 9.0 * dt))
+				birds += sin(TAU * f * dt) * 0.12 * sin(PI * dt / 0.25)
+		return buzz + cicada + birds)
+	w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	w.loop_begin = 0
+	w.loop_end = int(SECONDS * RATE)
+	_cache["jungle"] = w
+	return w
+
 ## Rain hiss + slow harbor swell, seamless loop (Ambience bus).
 static func ambience() -> AudioStreamWAV:
 	if _cache.has("ambience"):

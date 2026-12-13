@@ -474,7 +474,7 @@ func _host_ghost_steals() -> void:
 func _host_surfaces(tick: int) -> void:
 	for id: int in session.karts:
 		var k := kart(id)
-		var grip := env_grip_mult
+		var grip := env_grip_mult * session.arena.theme.grip_mult  # ice maps are slippery
 		var speed := session.mode.speed_mult_for(id)
 		var in_tar := false
 		var h := hull(id)

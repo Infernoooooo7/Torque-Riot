@@ -66,6 +66,14 @@ func _host_controls(v: VBoxContainer) -> Array:
 			sl.editable = MODES[i][0] != "beacon_hold")
 	v.add_child(mode)
 	out.append(mode)
+	var maps := OptionButton.new()
+	maps.name = "Map"
+	for id in GreyboxArena.MAPS:
+		maps.add_item(GreyboxArena.load_theme(id).display_name)
+	maps.select(maxi(0, GreyboxArena.MAPS.find(str(Net.settings.get("map", "harbor")))))
+	maps.item_selected.connect(func(i: int) -> void: Net.set_setting("map", GreyboxArena.MAPS[i]))
+	v.add_child(maps)
+	out.append(maps)
 	out.append(_spin(v, "TimeLimit", "Time (min):", 1, 10, float(Net.settings.get("round_time", 180.0)) / 60.0,
 		func(x: float) -> void: Net.set_setting("round_time", x * 60.0)))
 	out.append(_spin(v, "ScoreLimit", "Score limit (0 = none):", 0, 50, _score_limit_for(str(Net.settings.get("mode", "scrap_brawl"))),
