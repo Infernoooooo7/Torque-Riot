@@ -5,6 +5,9 @@ extends Node
 ## Args (after --): --lan-role=host|client --name=N --ip=A --port=P --expect=N --start-after=S
 ## --duration=S --script=gas|idle|circle --result=path --server --bots=N --set-at=S:key=value
 
+const DEDICATED_DEFAULTS := {"expect": "2", "start-after": "15", "duration": "0", "timeout": "0", "loop": "1"}
+const REMATCH_DELAY_S := 10.0
+
 var role: String = "client"
 var opts: Dictionary = {}
 var report: Dictionary = {"events": [], "positions": [], "lobby": [], "snap_ticks_by_second": {}}
@@ -14,6 +17,8 @@ var _hosting_ms: int = -1
 var _done: bool = false
 var _sample_timer: float = 0.0
 var _set_done: bool = false
+var _over_ms: int = -1
+var _stalled_once: bool = false
 
 static func parse_args(args: PackedStringArray) -> Dictionary:
 	var o := {}
@@ -27,6 +32,12 @@ static func parse_args(args: PackedStringArray) -> Dictionary:
 
 func _ready() -> void:
 	opts = parse_args(OS.get_cmdline_user_args())
+	if opts.has("server") and not opts.has("lan-role"):
+		# Real dedicated host (not a test): wait for 2+ players, start after a 15 s lobby, play full
+		# rounds back to back, never quit on its own.
+		for k: String in DEDICATED_DEFAULTS:
+			if not opts.has(k):
+				opts[k] = DEDICATED_DEFAULTS[k]
 	role = str(opts.get("lan-role", "host" if opts.has("server") else "client"))
 	report["role"] = role
 	report["name"] = str(opts.get("name", role))
@@ -112,14 +123,30 @@ func _physics_process(delta: float) -> void:
 				_event("setting_changed", {"key": kv[0], "value": kv[1]})
 		if Net.human_count() >= expect and (now - _hosting_ms) / 1000.0 >= start_after:
 			Net.start_match()
+	if _match_start_ms >= 0 and opts.has("stall-at") and not _stalled_once:
+		# Test hook: freeze this process (like an app switch / GC hitch on a phone).
+		var spec := str(opts["stall-at"]).split(":")
+		if (now - _match_start_ms) / 1000.0 >= float(spec[0]):
+			_stalled_once = true
+			_event("stall", {"ms": int(spec[1])})
+			OS.delay_msec(int(spec[1]))
 	if _match_start_ms >= 0:
 		_sample_timer -= delta
 		if _sample_timer <= 0.0:
 			_sample_timer = 0.5
 			_sample_positions()
-		if (now - _match_start_ms) / 1000.0 >= float(opts.get("duration", "10")):
+		var duration := float(opts.get("duration", "10"))
+		if duration > 0.0 and (now - _match_start_ms) / 1000.0 >= duration:
 			_finish()
-	elif (now - _t_start_ms) / 1000.0 > float(opts.get("timeout", "60")):
+		elif opts.has("loop") and Net.session != null and Net.session.mode.over:
+			if _over_ms < 0:
+				_over_ms = now
+			elif (now - _over_ms) / 1000.0 >= REMATCH_DELAY_S:
+				_over_ms = -1
+				_match_start_ms = -1
+				_hosting_ms = now
+				Net.end_match()
+	elif float(opts.get("timeout", "60")) > 0.0 and (now - _t_start_ms) / 1000.0 > float(opts.get("timeout", "60")):
 		_event("timeout")
 		_finish()
 

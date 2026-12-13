@@ -14,9 +14,6 @@ signal match_ended
 enum State { OFFLINE, HOSTING, CONNECTING, IN_LOBBY, IN_MATCH }
 
 const MATCH_SCENE := preload("res://src/net/match_session.gd")
-## ENet peer timeouts (ms): drop a silent peer within ~2.5 s instead of ENet's 30 s default.
-const PEER_TIMEOUT_MIN_MS := 500
-const PEER_TIMEOUT_MAX_MS := 2000
 
 var state: int = State.OFFLINE
 var dedicated: bool = false
@@ -150,7 +147,7 @@ func _on_peer_connected(id: int) -> void:
 	if enet != null:
 		var p := enet.get_peer(id)
 		if p != null:
-			p.set_timeout(0, PEER_TIMEOUT_MIN_MS, PEER_TIMEOUT_MAX_MS)
+			p.set_timeout(0, NetConstants.PEER_TIMEOUT_MIN_MS, NetConstants.PEER_TIMEOUT_MAX_MS)
 
 func _on_peer_disconnected(id: int) -> void:
 	if not multiplayer.has_multiplayer_peer() or not multiplayer.is_server():
@@ -167,7 +164,7 @@ func _on_connected_to_server() -> void:
 	if enet != null:
 		var p := enet.get_peer(1)
 		if p != null:
-			p.set_timeout(0, PEER_TIMEOUT_MIN_MS, PEER_TIMEOUT_MAX_MS)
+			p.set_timeout(0, NetConstants.PEER_TIMEOUT_MIN_MS, NetConstants.PEER_TIMEOUT_MAX_MS)
 	_hello.rpc_id(1, local_name, NetConstants.PROTOCOL_VERSION)
 
 func _on_connection_failed() -> void:
@@ -218,6 +215,12 @@ func _bye() -> void:
 		var id := multiplayer.get_remote_sender_id()
 		_dropped[id] = true
 		_on_peer_disconnected(id)
+
+@rpc("authority", "call_remote", "reliable")
+func _kicked(reason: String) -> void:
+	_refused = true
+	leave(reason)
+	host_left.emit(reason)
 
 @rpc("authority", "call_remote", "reliable")
 func _refused_rpc(reason: String) -> void:
@@ -290,8 +293,8 @@ func send_input(kart_id: int, frame: InputFrame) -> void:
 func _to_clients(method: Callable, args: Array = []) -> void:
 	if not multiplayer.has_multiplayer_peer() or not multiplayer.is_server():
 		return
-	for id in multiplayer.get_peers():
-		if _peer_connected(id):
+	for id: int in players:
+		if id != 1 and _peer_connected(id):
 			method.rpc_id.callv([id] + args)
 
 func _peer_connected(id: int) -> bool:
@@ -310,10 +313,13 @@ func drop_peer(id: int) -> void:
 		return
 	if _dropped.has(id):
 		return
+	if _peer_connected(id):
+		_kicked.rpc_id(id, "The host stopped hearing from your device (weak Wi-Fi?), so you were taken out of the match. Rejoin from the lobby.")
 	_dropped[id] = true
-	if multiplayer.get_peers().has(id):
-		(multiplayer.multiplayer_peer as ENetMultiplayerPeer).disconnect_peer(id, true)
 	_on_peer_disconnected(id)
+	await get_tree().create_timer(NetConstants.REFUSE_DISCONNECT_DELAY_S).timeout
+	if multiplayer.has_multiplayer_peer() and multiplayer.is_server() and multiplayer.get_peers().has(id):
+		(multiplayer.multiplayer_peer as ENetMultiplayerPeer).disconnect_peer(id)
 
 ## Client: the host went silent mid-match.
 func host_timed_out() -> void:

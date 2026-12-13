@@ -44,7 +44,7 @@ func test_client_returns_to_menu_when_host_dies() -> void:
 	var t0 := Time.get_ticks_msec()
 	var noticed: bool = await _wait_real(5.0, func() -> bool: return left[0])
 	assert_true(noticed, "host_left signalled")
-	assert_lt(float(Time.get_ticks_msec() - t0), 4000.0, "within 4 s in the lobby (ENet timeout)")
+	assert_lt(float(Time.get_ticks_msec() - t0), 6000.0, "within 6 s in the lobby (ENet timeout, raised to tolerate phone stalls)")
 	assert_eq(Net.state, Net.State.OFFLINE, "back to offline/menu state")
 	assert_true(str(left[1]).to_lower().contains("host left"), "message: " + str(left[1]))
 	assert_true(Net.last_message.to_lower().contains("host left"), "menu will show the message")

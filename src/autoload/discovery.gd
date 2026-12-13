@@ -7,6 +7,9 @@ extends Node
 
 signal hosts_changed
 
+## Tests can turn off the 127.0.0.1 target to prove broadcast delivery on its own.
+static var include_loopback_target: bool = true
+
 var hosts: Dictionary = {}  ## "ip:port" -> {ip, port, host_name, players, max_players, mode, version, last_seen, ping_ms}
 
 var _beacon: PacketPeerUDP
@@ -56,7 +59,9 @@ static func broadcast_targets() -> PackedStringArray:
 ## Global broadcast, loopback, and the /24 broadcast of every LAN address (Godot exposes no
 ## netmask; phone hotspots and home routers are /24 in practice).
 static func broadcast_targets_for(lan_ips: PackedStringArray) -> PackedStringArray:
-	var out: PackedStringArray = ["255.255.255.255", "127.0.0.1"]
+	var out: PackedStringArray = ["255.255.255.255"]
+	if include_loopback_target:
+		out.append("127.0.0.1")
 	for addr in lan_ips:
 		var parts := addr.split(".")
 		var bcast := "%s.%s.%s.255" % [parts[0], parts[1], parts[2]]
@@ -64,9 +69,27 @@ static func broadcast_targets_for(lan_ips: PackedStringArray) -> PackedStringArr
 			out.append(bcast)
 	return out
 
+## Interfaces that carry mobile data / VPN / tunnels on Android, never the hotspot or Wi-Fi.
+const NON_LAN_IFACE_PREFIXES: PackedStringArray = ["rmnet", "ccmni", "v4-", "pdp", "wwan", "clat",
+	"dummy", "tun", "ppp", "ipsec", "seth", "radio"]
+
 ## This device's LAN IPv4 addresses, best first (shown on the host screen for "Join by IP").
 static func local_ipv4() -> PackedStringArray:
-	return filter_lan_ipv4(IP.get_local_addresses())
+	return lan_ipv4_from_interfaces(IP.get_local_interfaces())
+
+## Addresses from Wi-Fi / hotspot / Ethernet interfaces only (mobile data often uses 10.x too).
+static func lan_ipv4_from_interfaces(ifaces: Array) -> PackedStringArray:
+	var addrs: PackedStringArray = []
+	for iface: Dictionary in ifaces:
+		var iname := str(iface.get("name", "")).to_lower()
+		var skip := false
+		for pre in NON_LAN_IFACE_PREFIXES:
+			if iname.begins_with(pre):
+				skip = true
+		if not skip:
+			for a: String in iface.get("addresses", []):
+				addrs.append(a)
+	return filter_lan_ipv4(addrs)
 
 ## Keep private LAN IPv4 only (drops loopback, link-local, IPv6, public and carrier-NAT 100.64/10
 ## mobile-data addresses) and order hotspot/home ranges first: 192.168, then 172.16–31, then 10.

@@ -26,6 +26,13 @@ func _ready() -> void:
 		bots.value_changed.connect(func(x: float) -> void: Net.set_setting("bots", int(x)))
 		v.add_child(bots)
 		focus.append(bots)
+		var takeover := CheckButton.new()
+		takeover.name = "BotTakeover"
+		takeover.text = "Bots take over players who disconnect"
+		takeover.button_pressed = bool(Net.settings.get("bot_takeover", false))
+		takeover.toggled.connect(func(on: bool) -> void: Net.set_setting("bot_takeover", on))
+		v.add_child(takeover)
+		focus.append(takeover)
 		focus.append(UiKit.button(v, "Start match", Net.start_match, "Start"))
 	else:
 		info.text = "Waiting for the host to start…"

@@ -337,7 +337,7 @@
   "test": "tests/net/test_discovery.gd",
   "verify": "auto",
   "passes": true,
-  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=99 failed=0; tests/net/test_discovery.gd 6/6 PASS (beacon found over loopback/broadcast with ping, payload fields, version/game filter, 3 s expiry, hotspot IP filter, private /24 broadcast targets)"
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=99 failed=0; tests/net/test_discovery.gd 6/6 PASS (beacon found over loopback/broadcast with ping, payload fields, version/game filter, 3 s expiry, hotspot IP filter, private /24 broadcast targets); test_found_via_broadcast_only PASS (no loopback target); mobile-data interfaces hidden"
  },
  {
   "id": "M2-09",
@@ -357,7 +357,7 @@
   "test": "scripts/run_lan_test.sh --scenario disconnect",
   "verify": "auto",
   "passes": true,
-  "evidence": "scripts/run_lan_test.sh --scenario all -> basic/dedicated/disconnect/hostquit/full/latejoin all PASS (2 consecutive clean runs); disconnect: clientB killed with SIGKILL; host and clientA removed its kart within 3 s (app-level 1.5 s silent-peer drop + ENet timeouts 0.5-2 s)"
+  "evidence": "scripts/run_lan_test.sh --scenario all -> basic/dedicated/disconnect/hostquit/full/latejoin all PASS (2 consecutive clean runs); disconnect: clientB killed with SIGKILL; host and clientA removed its kart within 3 s (app-level 1.5 s silent-peer drop + ENet timeouts 0.5-2 s); after review: hoststall (host frozen 1.6 s) and clientstall (client frozen 2.5 s at start) scenarios PASS with nobody dropped (mutation without the stall guard: both clients dropped -> FAIL)"
  },
  {
   "id": "M2-11",
@@ -397,7 +397,7 @@
   "test": "scripts/run_lan_test.sh --dedicated",
   "verify": "auto",
   "passes": true,
-  "evidence": "scripts/run_lan_test.sh --scenario all -> basic/dedicated/disconnect/hostquit/full/latejoin all PASS (2 consecutive clean runs); dedicated: `--server` host with no local kart, 2 karts spawned, both clients 30 snapshots/s, input moved the right kart"
+  "evidence": "scripts/run_lan_test.sh --scenario all -> basic/dedicated/disconnect/hostquit/full/latejoin all PASS (2 consecutive clean runs); dedicated: `--server` host with no local kart, 2 karts spawned, both clients 30 snapshots/s, input moved the right kart; after review: `--server` alone waits for 2+ players, 15 s lobby, loops rounds, never auto-quits"
  },
  {
   "id": "M2-15",

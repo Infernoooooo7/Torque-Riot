@@ -145,6 +145,27 @@ class Checker:
         self.check(len(ok) == 7, f"the other 7 clients stayed connected into the match ({len(ok)})")
         self.logs_clean()
 
+    def _nobody_dropped(self):
+        h = self.r.get("host", {})
+        start = events(h, "match_started")[0]["t_ms"] if events(h, "match_started") else 0
+        # Clients finish 10 s into the match; any removal before 9 s is a wrongful drop.
+        early = [e for e in events(h, "kart_removed") if e["t_ms"] - start < 9000]
+        self.check(not early, f"host removed no karts during the match {early}")
+        for name in ("clientA", "clientB"):
+            c = self.r.get(name, {})
+            self.check(bool(c), f"{name} report exists")
+            self.check(not events(c, "host_left"), f"{name} was not dropped ({events(c, 'host_left')})")
+            late = sum(v for k, v in c.get("snap_ticks_by_second", {}).items() if int(k) >= 6)
+            self.check(late > 60, f"{name} still receiving snapshots after the stall ({late} from 6 s on)")
+
+    def s_hoststall(self):
+        self._nobody_dropped()
+        self.logs_clean()
+
+    def s_clientstall(self):
+        self._nobody_dropped()
+        self.logs_clean()
+
     def s_latejoin(self):
         late = self.r.get("clientLate", {})
         lob = late.get("lobby", [])

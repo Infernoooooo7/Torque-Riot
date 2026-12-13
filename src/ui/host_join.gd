@@ -43,6 +43,7 @@ func _ready() -> void:
 	Net.connection_failed.connect(_on_failed)
 	Net.join_refused.connect(_on_failed)
 	Net.lobby_changed.connect(_on_lobby)
+	Net.host_left.connect(_on_failed)
 	host_btn.grab_focus.call_deferred()
 
 func _exit_tree() -> void:

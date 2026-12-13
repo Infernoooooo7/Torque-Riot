@@ -43,6 +43,9 @@ var _clock_synced: bool = false
 var _camera: KartCamera
 var _last_heard_ms: Dictionary = {}  ## host: peer -> msec of last input
 var _last_snapshot_ms: int = 0  ## client
+var _last_process_ms: int = 0  ## wall time of the last idle frame (network polls happen there)
+var _fire_latch: int = 0
+var _latched_rear: bool = false
 
 ## `players`: peer id -> {"name"} (defaults to the lobby; practice passes its own).
 func setup(as_host: bool, p_settings: Dictionary, players: Dictionary = {}) -> void:
@@ -135,7 +138,7 @@ func on_peer_left(peer: int) -> void:
 		if owners[kart_id] != peer:
 			continue
 		if bool(Net.settings.get("bot_takeover", false)):
-			owners[kart_id] = BOT_OWNER
+			emit_event("owner_changed", [kart_id, BOT_OWNER])
 			_bots[kart_id] = BotDriver.new(arena.get_waypoints(), kart_id)
 		else:
 			_remove_kart(kart_id)
@@ -171,14 +174,27 @@ func _host_tick() -> void:
 	if tick % NetConstants.SNAPSHOT_EVERY_TICKS == 0:
 		Net.broadcast_snapshot(build_snapshot().encode())
 
+func _process(_delta: float) -> void:
+	_last_process_ms = Time.get_ticks_msec()
+
+## True while catching up after a stall: packets that arrived meanwhile haven't been polled yet,
+## so silence can't be judged (a hitch on the host must not drop every client).
+func _stalled() -> bool:
+	return _last_process_ms != 0 and Time.get_ticks_msec() - _last_process_ms > NetConstants.HITCH_MS
+
 func _drop_silent_peers() -> void:
 	var now := Time.get_ticks_msec()
+	if _stalled():
+		for p: int in _last_heard_ms:
+			_last_heard_ms[p] = now
+		return
 	for kart_id: int in owners.keys():
 		var peer: int = owners.get(kart_id, BOT_OWNER)
 		if peer == BOT_OWNER or peer == multiplayer.get_unique_id():
 			continue
 		if not _last_heard_ms.has(peer):
-			_last_heard_ms[peer] = now  # grace from spawn
+			# Grace from spawn: a phone may take a few seconds to load before its first input.
+			_last_heard_ms[peer] = now + NetConstants.JOIN_GRACE_MS - NetConstants.PEER_SILENT_DROP_MS
 		elif now - int(_last_heard_ms[peer]) > NetConstants.PEER_SILENT_DROP_MS:
 			_last_heard_ms.erase(peer)
 			Net.drop_peer(peer)
@@ -196,6 +212,8 @@ func on_event(kind: String, args: Array) -> void:
 	if kind == "smash" and is_host:
 		var attacker_hull := combat.hull(int(args[1]))
 		revenge = attacker_hull != null and attacker_hull.last_smashed_by == int(args[0])
+	if kind == "owner_changed" and owners.has(int(args[0])):
+		owners[int(args[0])] = int(args[1])
 	combat.apply_event(kind, args)
 	mode.apply_event(kind, args)
 	if kind == "smash" and is_host:
@@ -252,13 +270,23 @@ func client_snapshot(data: PackedByteArray) -> void:
 	snapshot_received.emit(s.tick)
 
 func _client_tick() -> void:
-	if _last_snapshot_ms == 0:
-		_last_snapshot_ms = Time.get_ticks_msec()  # grace from match start
+	if _last_snapshot_ms == 0 or _stalled():
+		_last_snapshot_ms = Time.get_ticks_msec()  # grace from match start / after our own stall
 	elif Time.get_ticks_msec() - _last_snapshot_ms > NetConstants.HOST_SILENT_DROP_MS:
 		Net.host_timed_out()
 		return
 	if local_kart_id != -1:
 		var frame: InputFrame = input_source.call(tick)
+		# Inputs travel unreliably: repeat a Fire press for a few ticks (the host fires on the
+		# rising edge, so this is still one shot) so a single lost packet can't swallow it.
+		if frame.fire:
+			if _fire_latch <= 0:
+				_latched_rear = frame.rear_modifier
+			_fire_latch = NetConstants.FIRE_LATCH_TICKS
+		elif _fire_latch > 0:
+			_fire_latch -= 1
+			frame.fire = true
+			frame.rear_modifier = _latched_rear
 		Net.send_input(local_kart_id, frame)
 		if karts.has(local_kart_id):
 			# Remote karts don't simulate; this only feeds the camera (look-back) and wheel visuals.

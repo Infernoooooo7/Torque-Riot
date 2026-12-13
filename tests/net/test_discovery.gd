@@ -75,3 +75,27 @@ func test_broadcast_targets_cover_private_subnets() -> void:
 	assert_true(t.has("255.255.255.255"))
 	assert_true(t.has("192.168.43.255"), "hotspot subnet broadcast")
 	assert_true(t.has("10.0.5.255"))
+
+func test_mobile_data_interfaces_hidden() -> void:
+	var ifaces := [
+		{"name": "rmnet_data0", "addresses": ["10.143.22.7"]},
+		{"name": "wlan1", "addresses": ["192.168.43.1"]},
+		{"name": "v4-rmnet_data0", "addresses": ["192.0.0.4"]},
+		{"name": "ap0", "addresses": ["10.20.30.1"]}]
+	assert_eq(Discovery.lan_ipv4_from_interfaces(ifaces), PackedStringArray(["192.168.43.1", "10.20.30.1"]))
+
+func test_found_via_broadcast_only() -> void:
+	# No loopback unicast: the beacon must arrive through a broadcast address.
+	Discovery.include_loopback_target = false
+	Discovery.start_listening()
+	Discovery.start_beacon(47878, Net)
+	await _wait_real(3.5, func() -> bool:
+		for h: Dictionary in Discovery.hosts.values():
+			if int(h["port"]) == 47878:
+				return true
+		return false)
+	Discovery.include_loopback_target = true
+	var found := false
+	for h: Dictionary in Discovery.hosts.values():
+		found = found or int(h["port"]) == 47878
+	assert_true(found, "beacon heard via 255.255.255.255 / subnet broadcast")
