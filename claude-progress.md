@@ -345,7 +345,26 @@
   plate breaks, fading over 0.25 s, with a UI tick. Test in test_aim_assist.
 - Tests 327/327.
 
+## 2026-12-13 — 0.9.3 (new round, step 1: soak + optimization)
+- Owner's new round (via session_0112WPKCxE3QNNupwUTws9EA): (1) optimize + bug-fix pass from full
+  matches, (2) more maps, (3) roof-mounted turret gun with realistic mechanics, LAN-synced, same hitbox;
+  push toward hyper-real look without costing frame rate. Told the owner plainly: GTA-6 look is not
+  reachable on a phone renderer; mobile-feasible techniques listed.
+- tools/soak/soak.tscn: full match headless at full speed, dressing forced on, per map. Reports events,
+  stuck/out-of-bounds/fallen karts, wall-clock ms per tick, hitches > 12 ms with their time.
+  `$GODOT --headless --path . --fixed-fps 60 res://tools/soak/soak.tscn -- --map=<id> --autodrive`
+  All 6 maps: full 3-min match, ~30 smashes, ~150 crate pickups, ~370 shots, 0 stuck, 0 out of
+  bounds, 0 fallen, 0 script errors. CPU per tick 1.3–1.5 ms avg, p99 ~2.5 ms (container).
+  NOTE: Performance TIME_PHYSICS_PROCESS/TIME_PROCESS read garbage in headless fixed-fps runs.
+- Found: mid-match hitches of 40–45 ms on the first smash/respawn = sounds synthesised on first use
+  ("Let's go!" 38 ms, horns 7–9 ms; ~2.5x on a phone). Audio.warm_sfx() builds every clip during the
+  menus, one per frame. Mid-match hitches: gone.
+- Tests 328/328.
+
 ## QUEUED (owner, via coordinator) — do in this order
+0. NEW ROUND (2026-12-13 19:24Z): 1 optimize+hotfix (soak) → 2 more maps → 3 roof turret gun
+   (visible, aims, recoils; muzzle flash, recoil, spread, tracers, impacts, reloads; LAN-synced;
+   same hitbox). Realism push only where it costs no frame rate.
 1. ~~Desert map (0.8.6)~~ done.
 2. ~~HOTFIX~~ done in 0.8.7. Was: right after the maps (owner: "After the maps"), from his 0.8.1 phone play test:
    (a) FPS capped at 60, never 120 → respect display refresh rate on High/Ultra;

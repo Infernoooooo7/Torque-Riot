@@ -5,6 +5,8 @@ extends RefCounted
 
 const RATE := 22050
 
+const NAMES: PackedStringArray = ["explosion", "hit", "fire", "pickup", "boost", "beep", "horn", "horn_tri", "horn_fog", "horn_squeak", "ui_error", "ui_back", "ui_tick", "ui_click", "ui_confirm"]  ## every clip _make builds
+
 static var _cache: Dictionary = {}
 
 static func get_stream(sfx_name: String) -> AudioStreamWAV:

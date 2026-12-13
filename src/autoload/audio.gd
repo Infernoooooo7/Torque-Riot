@@ -26,8 +26,20 @@ var _rng := RandomNumberGenerator.new()
 var duck_db: float = 0.0  ## current extra attenuation on ducked buses
 var user_db: Dictionary = {}  ## bus name -> player volume in dB (Settings > Audio)
 
+var sfx_warm: bool = false  ## every synthesised clip is built (no first-use hitch mid-match)
+
+## Build every synthesised clip ahead of use, one per frame, so none is generated mid-fight.
+func warm_sfx() -> void:
+	sfx_warm = false
+	for n in SfxSynth.NAMES:
+		SfxSynth.get_stream(n)
+		await get_tree().process_frame
+	SfxSynth.lets_go()
+	sfx_warm = true
+
 func _ready() -> void:
 	ensure_buses()
+	warm_sfx.call_deferred()
 	for i in SFX_POOL:
 		var p3 := AudioStreamPlayer3D.new()
 		p3.bus = "SFX"
