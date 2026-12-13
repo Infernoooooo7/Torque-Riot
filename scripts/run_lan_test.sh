@@ -34,7 +34,8 @@ run_one() {
       launch clientA "$dir" --lan-role=client --script=gas --duration=10 --paint=5; pids+=($LAST_PID)
       launch clientB "$dir" --lan-role=client --script=idle --duration=10; pids+=($LAST_PID) ;;
     dedicated)
-      launch host "$dir" --lan-role=host --server --expect=2 --duration=12; pids+=($LAST_PID); sleep 1
+      # Real dedicated hosts wait 15 s in the lobby; 3 s here lets the joiners finish loading first.
+      launch host "$dir" --lan-role=host --server --expect=2 --start-after=3 --duration=12; pids+=($LAST_PID); sleep 1
       launch clientA "$dir" --lan-role=client --script=gas --duration=10; pids+=($LAST_PID)
       launch clientB "$dir" --lan-role=client --script=idle --duration=10; pids+=($LAST_PID) ;;
     disconnect)

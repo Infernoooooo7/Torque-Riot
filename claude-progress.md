@@ -188,4 +188,4 @@
 - New: yellow lane lines + crate bay boxes painted on the floor, hazard stripes along the walls,
   steel ramps (each one draw call).
 - Tests 273/273. LAN 15/15 except one `dedicated` first-second snapshot ramp ([16,21,24,29,30])
-  in the long back-to-back run (passed alone). Second sighting: investigate next.
+  in the long back-to-back run → cause: match started while clientB was still loading on 4 cores; the dedicated test host now waits 3 s in the lobby (real ones wait 15 s). 3/3 at 30/s.
