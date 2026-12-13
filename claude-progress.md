@@ -379,6 +379,17 @@
   burned_ground_01, dark_rock_02, asphalt_02, concrete_block_wall (Neon City next).
 - Tests 331/331.
 
+## 2026-12-13 — 0.9.6 (step 2: new map Neon City + transform fix)
+- Neon City: skyscraper rooftop at night in the rain (modern_buildings_night HDRI, glossy asphalt_02
+  roof, concrete parapets with neon strips), cover = AC units with spinning fans, corners = antenna
+  masts with blinking aircraft lights, skyline MultiMesh with a procedural lit-window facade shader
+  (src/shaders/tower_windows.gdshader), flickering neon signs, colour-cycling billboards, sweeping
+  searchlights, drones. Always drizzling; DOWNPOUR, SMOG, FALLING SIGN, POWER CUT (all neon/windows dim
+  via floodlights_changed). Soak clean; ULTRA lavapipe 135 draws / 56k prims.
+- Fix: ThemeKit.xf used Basis.scaled (world-axis scale) → rotated non-uniform scenery was sheared and
+  every Volcano vein lay along a world axis. Now from_euler * from_scale (local). Test added.
+- Tests 333/333.
+
 ## QUEUED (owner, via coordinator) — do in this order
 0. NEW ROUND (2026-12-13 19:24Z): 1 optimize+hotfix (soak) → 2 more maps → 3 roof turret gun
    (visible, aims, recoils; muzzle flash, recoil, spread, tracers, impacts, reloads; LAN-synced;

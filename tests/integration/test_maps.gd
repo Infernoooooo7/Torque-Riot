@@ -2,7 +2,7 @@ extends TestCase
 ## 0.8.2+: themed maps (owner request). Every map keeps the yard's collision layout (bots, spawns,
 ## modes unchanged) and brings its own sky, ground, cover, weather and wildlife.
 
-const BUILT: PackedStringArray = ["harbor", "jungle", "winter", "underwater", "galactic", "desert", "volcano"]  ## grows as each map lands
+const BUILT: PackedStringArray = ["harbor", "jungle", "winter", "underwater", "galactic", "desert", "volcano", "neon"]  ## grows as each map lands
 
 func after_each() -> void:
 	GreyboxArena.force_dressing = false
@@ -194,7 +194,7 @@ func test_sandstorm_thickens_the_air() -> void:
 ## Scenery scattered "outside the walls" must really be outside the square yard, corners included
 ## (a circular ring dips inside the walls on the diagonals; cars would drive through trees).
 func test_outside_scenery_stays_outside_the_walls() -> void:
-	var outside := ["Trunks", "Canopy", "Pines", "PineSnow", "Kelp", "Reef", "Craters", "Rocks", "Dunes", "Cacti", "Mesas", "VolcanoRocks"]
+	var outside := ["Trunks", "Canopy", "Pines", "PineSnow", "Kelp", "Reef", "Craters", "Rocks", "Dunes", "Cacti", "Mesas", "VolcanoRocks", "Skyline"]
 	for id in BUILT:
 		var a := _arena(id)
 		await get_tree().process_frame
@@ -249,4 +249,24 @@ func test_volcano_has_lava_ash_and_an_erupting_cone() -> void:
 	var half := a.tiles * a.tile_size * 0.5
 	assert_gt((moat.mesh as TorusMesh).inner_radius, half * sqrt(2.0), "the lava moat runs outside the corners")
 	assert_true(a._env.sky.sky_material is ShaderMaterial and (a._env.sky.sky_material as ShaderMaterial).shader.resource_path.contains("volcano_sky"), "volcanic sky")
+	a.queue_free()
+
+func test_neon_city_rooftop_with_skyline_rain_and_power_cut() -> void:
+	var a := _arena("neon")
+	await get_tree().process_frame
+	for n in ["Skyline", "NeonSigns", "Billboards", "Searchlights", "Drone0", "Drone1", "CityRain", "WallNeon"]:
+		assert_true(a.find_child(n, true, false) != null, "neon: " + n)
+	assert_true(a.find_child("HVAC", true, false) != null, "cover boxes became rooftop AC units")
+	assert_true(a.find_child("Antenna", true, false) != null, "corner pillars became antenna masts")
+	assert_true((a.find_child("CityRain", true, false) as CPUParticles3D).emitting, "it always drizzles")
+	assert_eq(a.theme.weather_name, "DOWNPOUR")
+	assert_eq(a.theme.shift_label("blackout"), "POWER CUT")
+	var neon := (a.find_child("WallNeon", true, false) as MeshInstance3D).material_override as StandardMaterial3D
+	var lit := neon.emission_energy_multiplier
+	a.set_floodlights(false)
+	assert_lt(neon.emission_energy_multiplier, lit * 0.5, "power cut: the neon goes dark")
+	a.set_floodlights(true)
+	assert_near(neon.emission_energy_multiplier, lit, 0.001, "and comes back")
+	var sky := a._env.sky.sky_material as PanoramaSkyMaterial
+	assert_true(sky != null and sky.panorama.resource_path.contains("modern_buildings_night"), "night city sky")
 	a.queue_free()

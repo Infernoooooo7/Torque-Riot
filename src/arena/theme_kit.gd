@@ -154,7 +154,7 @@ static func box(size: Vector3) -> BoxMesh:
 	return b
 
 static func xf(pos: Vector3, rot_deg: Vector3 = Vector3.ZERO, scale: Vector3 = Vector3.ONE) -> Transform3D:
-	return Transform3D(Basis.from_euler(rot_deg * PI / 180.0).scaled(scale), pos)
+	return Transform3D(Basis.from_euler(rot_deg * PI / 180.0) * Basis.from_scale(scale), pos)  # local scale (Basis.scaled would scale in world axes and shear)
 
 ## Something that circles a centre at a height, banking into the turn (birds, fish, sharks).
 static func orbit(parent: Node3D, node: Node3D, centre: Vector3, radius: float, height: float, period: float,

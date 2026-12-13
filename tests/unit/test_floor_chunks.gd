@@ -27,3 +27,11 @@ func test_odd_grids_are_fully_covered() -> void:
 		area += sz.x * sz.y
 	assert_near(area, 3 * 2.0 * 5 * 2.0, 0.001, "chunks cover the whole floor exactly")
 	world.queue_free()
+
+## ThemeKit.xf scales in the object's own axes: a long thin vein rotated 90° stays long along its
+## rotated axis (world-axis scaling sheared rotated scenery and lined every vein up with the world axes).
+func test_theme_transform_scales_locally() -> void:
+	var t := ThemeKit.xf(Vector3.ZERO, Vector3(0, 90, 0), Vector3(0.1, 1, 5))
+	var long_axis := t.basis * Vector3(0, 0, 1)
+	assert_near(absf(long_axis.x), 5.0, 0.01, "the 5 m length turned with the object onto world X")
+	assert_near(absf(long_axis.z), 0.0, 0.01, "no shear")
