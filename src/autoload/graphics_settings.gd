@@ -38,7 +38,7 @@ static func next_render_scale(scale: float, gpu_ms: float, budget_ms: float, min
 		next = scale - ADAPT_STEP_DOWN
 	elif gpu_ms < budget_ms * ADAPT_LOW:
 		next = scale + ADAPT_STEP_UP
-	return clampf(next, min_scale, max_scale)
+	return clampf(next, minf(min_scale, max_scale), max_scale)  # a lower chosen scale wins over the floor
 
 ## Target frame rate: the cap, or the display's refresh rate when uncapped.
 func target_fps() -> float:
@@ -97,6 +97,9 @@ func apply() -> void:
 		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR  # FSR is Forward+-only (DECISIONS audit)
 		vp.scaling_3d_scale = current.render_scale
 		adaptive_scale = current.render_scale
+		_adapt_clock = 0.0  # fresh measurements for the new settings
+		_gpu_ms_sum = 0.0
+		_gpu_samples = 0
 		RenderingServer.viewport_set_measure_render_time(vp.get_viewport_rid(), current.adaptive_resolution)
 		vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][clampi([0, 2, 4].find(current.msaa), 0, 2)]
 		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if current.fxaa else Viewport.SCREEN_SPACE_AA_DISABLED

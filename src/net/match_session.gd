@@ -60,6 +60,7 @@ var juice: Juice
 var _last_heard_ms: Dictionary = {}  ## host: peer -> msec of last input
 var _last_snapshot_ms: int = 0  ## client
 var _last_process_ms: int = 0  ## wall time of the last idle frame (network polls happen there)
+var _fire_held: int = 0  ## ticks the current Fire press has lasted (client)
 var _fire_latch: int = 0
 var _latched_rear: bool = false
 
@@ -351,6 +352,23 @@ func client_snapshot(data: PackedByteArray) -> void:
 			(_interps[k.id] as SnapshotInterpolator).push(host_ms, k.position, k.velocity, k.rotation, k.flags)
 	snapshot_received.emit(s.tick)
 
+## Inputs travel unreliably: a Fire press is held for at least FIRE_LATCH_TICKS in total so one lost
+## packet can't swallow it (the host fires on the edge: still one shot). Only short presses are topped
+## up: a long hold already reached the host many times, and stretching it would add a full-auto shot.
+func apply_fire_latch(frame: InputFrame) -> InputFrame:
+	if frame.fire:
+		if _fire_held == 0:
+			_latched_rear = frame.rear_modifier
+		_fire_held += 1
+		_fire_latch = maxi(0, NetConstants.FIRE_LATCH_TICKS - _fire_held)
+	else:
+		_fire_held = 0
+		if _fire_latch > 0:
+			_fire_latch -= 1
+			frame.fire = true
+			frame.rear_modifier = _latched_rear
+	return frame
+
 func _client_tick() -> void:
 	combat.tick_hulls(1.0 / NetConstants.TICK_RATE)  # display timers (respawn, shields)
 	if _last_snapshot_ms == 0 or _stalled():
@@ -359,17 +377,7 @@ func _client_tick() -> void:
 		Net.host_timed_out()
 		return
 	if local_kart_id != -1:
-		var frame: InputFrame = input_source.call(tick)
-		# Inputs travel unreliably: repeat a Fire press for a few ticks (the host fires on the
-		# rising edge, so this is still one shot) so a single lost packet can't swallow it.
-		if frame.fire:
-			if _fire_latch <= 0:
-				_latched_rear = frame.rear_modifier
-			_fire_latch = NetConstants.FIRE_LATCH_TICKS
-		elif _fire_latch > 0:
-			_fire_latch -= 1
-			frame.fire = true
-			frame.rear_modifier = _latched_rear
+		var frame: InputFrame = apply_fire_latch(input_source.call(tick))
 		Net.send_input(local_kart_id, frame)
 		if karts.has(local_kart_id):
 			# Remote karts don't simulate; this only feeds the camera (look-back) and wheel visuals.

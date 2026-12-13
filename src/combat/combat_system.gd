@@ -78,6 +78,7 @@ var env_grip_mult: float = 1.0
 
 var _next_id: int = 1
 var _prev_fire: Dictionary = {}  ## kart_id -> bool
+var _auto_armed: Dictionary = {}  ## kart_id -> this held press may keep the pistol firing
 var _fire_buffer: Dictionary = {}  ## kart_id -> last tick a recent Fire press may still fire
 var _ram_cooldown: Dictionary = {}  ## "a:b" -> tick
 
@@ -256,6 +257,7 @@ func unregister_kart(kart_id: int) -> void:
 	hulls.erase(kart_id)
 	_prev_fire.erase(kart_id)
 	_fire_buffer.erase(kart_id)
+	_auto_armed.erase(kart_id)
 
 func add_crate_points(points: PackedVector3Array) -> void:
 	if enabled_weapons.is_empty():
@@ -321,12 +323,15 @@ func _host_fire_check(id: int, f: InputFrame, tick: int) -> void:
 	if weapon != &"":
 		if not edge:
 			return  # crate items: one use per fresh press (a held or buffered pistol press never spends one)
+		_auto_armed[id] = false  # the press that used the item must not roll on into pistol fire
 	else:
 		# Pistol: a fresh press stays wanted for a moment (fires when the cooldown ends), and
 		# holding Fire keeps it shooting at its own cadence (full auto).
 		if edge:
 			_fire_buffer[id] = tick + int(round(mode.fire_buffer_time * NetConstants.TICK_RATE))
-		var auto_held := pressed and SIDEARM_DEF.automatic
+		if edge:
+			_auto_armed[id] = true  # full auto only from a press that started on the pistol
+		var auto_held := pressed and SIDEARM_DEF.automatic and bool(_auto_armed.get(id, false))
 		if not auto_held and tick > int(_fire_buffer.get(id, -1)):
 			return
 		if not mode.sidearm or tick < int(_sidearm_ready.get(id, 0)) or h.ammo <= 0:

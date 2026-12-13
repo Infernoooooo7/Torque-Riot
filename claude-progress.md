@@ -327,6 +327,19 @@
   frame while the scene is still) = llvmpipe tiling artifact, not game geometry. Confirm on phone.
 - Tests 322/322.
 
+## 2026-12-13 — 0.9.1 (reviewer fixes + Random map)
+- Fresh-context review of 0.8.7–0.9.0 found 3 confirmed bugs, all fixed with tests:
+  (1) using a crate item with a normal press (>= 2 ticks) also fired the pistol the next tick (auto
+  fire rolled on) → full auto only from a press that started on the pistol (_auto_armed);
+  (2) the client fire latch stretched every release by 6 ticks → extra full-auto shot on ~1/3 of holds
+  → MatchSession.apply_fire_latch tops presses up to FIRE_LATCH_TICKS in total only;
+  (3) adaptive resolution clamped a lower Settings render scale UP to its floor → floor = min(floor, chosen).
+  Also: stale Fire tap cleared when touch controls hide; damage smoke uses hull.max_plates; skid guard
+  for zero ground direction; adaptive stats reset on apply.
+- Random map choice in lobby/practice pickers: GreyboxArena.resolve_map("random", seed), same on
+  every peer (shared match seed). Screenshots of all maps committed.
+- Tests 326/326, LAN 15/15.
+
 ## QUEUED (owner, via coordinator) — do in this order
 1. ~~Desert map (0.8.6)~~ done.
 2. ~~HOTFIX~~ done in 0.8.7. Was: right after the maps (owner: "After the maps"), from his 0.8.1 phone play test:

@@ -382,6 +382,8 @@ func _add_skid(from: Vector3, to: Vector3) -> void:
 		session.add_child(_skids)
 	var mm := _skids.multimesh
 	var dir := to - from
+	if Vector2(dir.x, dir.z).length() < 0.01:
+		return  # no ground direction (marks differ only in height)
 	var basis := Basis.looking_at(Vector3(dir.x, 0, dir.z).normalized(), Vector3.UP)
 	basis = basis * Basis.from_scale(Vector3(SKID_WIDTH, 1.0, dir.length() + 0.05))  # local axes: width across, length along
 	mm.set_instance_transform(_skid_next, Transform3D(basis, (from + to) * 0.5))
@@ -403,7 +405,7 @@ func _update_damage_smoke() -> void:
 		var h := session.combat.hull(id)
 		if k == null or h == null:
 			continue
-		var hurt := not h.smashed and h.plates > 0 and h.plates < session.combat.mode.hull_plates
+		var hurt := not h.smashed and h.plates > 0 and h.plates < h.max_plates
 		var smoke := k.get_node_or_null("DamageSmoke") as CPUParticles3D
 		if smoke == null:
 			if not hurt:

@@ -184,6 +184,10 @@ static func _default_layout(safe: Rect2, dpi: float, scale: float) -> Dictionary
 	out["stick_radius"] = px.call(STICK_RADIUS_DP)
 	return out
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and not is_visible_in_tree():
+		_fire_tapped = false  # a tap just before hiding (pause, round end) must not fire on return
+
 func _input(event: InputEvent) -> void:
 	if is_visible_in_tree() and handle_event(event):
 		get_viewport().set_input_as_handled()

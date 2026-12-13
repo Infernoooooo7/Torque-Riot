@@ -105,3 +105,46 @@ func test_shield_is_visible() -> void:
 	await get_tree().process_frame
 	assert_false(bubble.is_visible_in_tree(), "gone when the shield ends")
 	s.queue_free()
+
+# ---------------------------------------------------------------- review fixes (0.9.1)
+
+## Using a crate item with an ordinary press (a few ticks long) must not also fire the pistol next tick.
+func test_crate_use_does_not_also_fire_the_pistol() -> void:
+	var s := CombatHarness.session(self, {"sidearm": true})
+	var a := CombatHarness.kart(s, Vector3(10, 0, LANE_Z), FACE_WEST, "A")
+	await physics_frames(3)
+	var log := _fired_log(s, a)
+	CombatHarness.give(s, a, &"bulwark_plate")
+	await physics_frames(1)
+	var hold := InputFrame.new()
+	hold.fire = true
+	await CombatHarness.frames(self, s, a, hold, 7)  # a client press is >= 7 ticks (fire latch)
+	await CombatHarness.frames(self, s, a, InputFrame.new(), 2)
+	assert_eq(log, [&"bulwark_plate"], "one press, one use (%s)" % str(log))
+	s.queue_free()
+
+## Clients repeat a Fire press so a lost packet can't eat it, but only up to the latch length in total:
+## a long hold ends when released (no extra full-auto shot), a quick tap still lasts the latch window.
+func test_client_fire_latch_tops_up_short_presses_only() -> void:
+	var s := MatchSession.new()
+	add_child(s)
+	var sent: Array = []
+	var presses := [true, false, false, false, false, false, false, false]  # 1-tick tap
+	for p: bool in presses:
+		var f := InputFrame.new()
+		f.fire = p
+		sent.append(s.apply_fire_latch(f).fire)
+	assert_eq(sent.count(true), NetConstants.FIRE_LATCH_TICKS, "a tap is held for the latch window: %s" % str(sent))
+	sent.clear()
+	for i in 20:
+		var f := InputFrame.new()
+		f.fire = i < 13  # 13-tick hold, then release
+		sent.append(s.apply_fire_latch(f).fire)
+	assert_eq(sent.count(true), 13, "a long hold is not stretched: %s" % str(sent))
+	s.queue_free()
+
+## Adaptive resolution never lifts the scale above one the player chose in Settings.
+func test_adaptive_scale_respects_a_lower_chosen_scale() -> void:
+	var budget := 1000.0 / 120.0
+	assert_near(GraphicsSettings.next_render_scale(0.5, budget * 0.2, budget, 0.75, 0.5), 0.5, 0.0001, "chosen 0.5 stays")
+	assert_near(GraphicsSettings.next_render_scale(0.5, budget * 2.0, budget, 0.75, 0.5), 0.5, 0.0001, "never raised to the floor")
