@@ -41,3 +41,14 @@
   ambientCG host (acg-download.struffelproductions.com) or owner accepting Poly Haven materials.
 - Next: M2 review fixes (running), then M3 combat (plan docs/superpowers/plans/ — write at start).
 - Wake-ups: send_later at 2026-12-13T07:40Z.
+
+## 2026-12-13 — M2 review fixes + M3 Combat core (done, review running)
+- M2 review (9 findings) fixed: stall-tolerant silence checks, join grace, kick message, accepted-only
+  broadcasts, dedicated host loop, mobile-data iface filter, bot takeover toggle, fire latch. New LAN
+  scenarios hoststall/clientstall (mutation-checked).
+- M3: CombatSystem (event-sourced: host decides, `emit_event` applies + replicates), 6 weapons with
+  Flip-Fire, hulls/smash/respawn/shield, crates (seeded weighted), Scrap Brawl (time/score limit,
+  awards), bots that fight, HUD (kill feed, popup, plates, weapon hint, results podium), juice
+  (hitstop/shake/duck/haptics/pool), Audio buses, practice = offline MatchSession. LAN `smash` scenario.
+- Tests: 138/138; LAN 9/9 scenarios PASS. APK 0.3.0 sent. Manual pending: M0-09, M1-17, M2-18/19, M3-18.
+- Next: M3 review fixes, then M4 (plan: docs/superpowers/plans/2026-12-13-m4-signature.md).
