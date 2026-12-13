@@ -412,6 +412,17 @@
   it helped Android. Version moved forward to 0.9.9 (code 35) so the APK installs over 0.9.8.
 - Order restored: optimization/bug fixes → more maps → roof-turret gun polish, Android only.
 
+## 2026-12-13 — 0.10.0 (mobile maxing, part 1)
+- Owner (via coordinator 19:34Z): focus fully on mobile; mobile optimization is top priority; push
+  graphics/feel as far as a flagship allows while frame rate stays solid.
+- BIG: all 52 scanned PBR textures were imported lossless with NO mipmaps (materials are built in code,
+  so Godot never auto-detected them as 3D): uncompressed in GPU memory, shimmering and bandwidth-heavy at
+  distance. Now VRAM-compressed (ETC2/ASTC) + mipmaps, normal maps flagged. tools/fix_texture_imports.py
+  (run after fetching assets; CLAUDE.md updated) + test_texture_imports. APK 92 → 81 MB.
+- Every map now has a box-projected ReflectionProbe (UPDATE_ONCE, HIGH/ULTRA via reflection_probes):
+  car paint / glossy floors reflect the arena, not just the sky. Test in test_maps.
+- Tests 340/340.
+
 ## QUEUED (owner, via coordinator) — do in this order
 0. NEW ROUND (2026-12-13 19:24Z): 1 optimize+hotfix (soak) → 2 more maps → 3 roof turret gun
    (visible, aims, recoils; muzzle flash, recoil, spread, tracers, impacts, reloads; LAN-synced;

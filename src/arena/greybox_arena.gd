@@ -166,6 +166,7 @@ func _ready() -> void:
 	if wants_dressing() and theme.id != "harbor":
 		var themed := ThemeKit.dress(self, theme)
 		_floor_mat = themed.get("floor_mat")
+		probe = themed.get("probe")
 	elif wants_dressing():
 		var dressed := HarborDressing.dress(self)
 		for f: Light3D in dressed["floodlights"]:

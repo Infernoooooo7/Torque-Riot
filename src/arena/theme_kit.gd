@@ -7,6 +7,8 @@ extends RefCounted
 
 const TEX := "res://assets/textures/%s/%s_1k_"
 
+const PROBE_HEIGHT := 24.0  ## m: reflection probe box height
+
 static func dress(arena: GreyboxArena, theme: MapTheme) -> Dictionary:
 	var out := {}
 	if not theme.floor_texture.is_empty():
@@ -14,6 +16,16 @@ static func dress(arena: GreyboxArena, theme: MapTheme) -> Dictionary:
 		for mi in meshes_of(arena, "Floor"):
 			mi.material_override = fm
 		out["floor_std"] = fm
+	# One box-projected probe over the yard, rendered once: local reflections on paint and glossy floors.
+	var half := arena.tiles * arena.tile_size * 0.5
+	var probe := ReflectionProbe.new()
+	probe.name = "ReflectionProbe"
+	probe.size = Vector3(half * 2.0, PROBE_HEIGHT, half * 2.0)
+	probe.position = Vector3(0, PROBE_HEIGHT * 0.25, 0)
+	probe.box_projection = true
+	probe.update_mode = ReflectionProbe.UPDATE_ONCE
+	arena.add_child(probe)
+	out["probe"] = probe
 	var script: GDScript = load("res://src/arena/themes/%s.gd" % theme.id)
 	var extra: Dictionary = script.call("dress", arena, theme)
 	out.merge(extra, true)

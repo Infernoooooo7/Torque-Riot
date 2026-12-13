@@ -270,3 +270,17 @@ func test_neon_city_rooftop_with_skyline_rain_and_power_cut() -> void:
 	var sky := a._env.sky.sky_material as PanoramaSkyMaterial
 	assert_true(sky != null and sky.panorama.resource_path.contains("modern_buildings_night"), "night city sky")
 	a.queue_free()
+
+## Mobile maxing (0.10.0): every map gets a reflection probe (rendered once at load, box-projected over
+## the yard) so car paint and glossy floors reflect the arena, not just the sky. HIGH/ULTRA only.
+func test_every_map_has_a_preset_driven_reflection_probe() -> void:
+	for id in BUILT:
+		var a := _arena(id)
+		await get_tree().process_frame
+		assert_true(a.probe != null, id + ": reflection probe")
+		assert_eq(a.probe.update_mode, ReflectionProbe.UPDATE_ONCE, id + ": rendered once (no per-frame cost)")
+		a._on_graphics(GraphicsSettings.PRESETS.find("LOW"))
+		assert_false(a.probe.visible, id + ": off on LOW")
+		a._on_graphics(GraphicsSettings.PRESETS.find("ULTRA"))
+		assert_true(a.probe.visible, id + ": on on ULTRA")
+		a.queue_free()
