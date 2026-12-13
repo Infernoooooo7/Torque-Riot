@@ -97,7 +97,8 @@ func leave(message: String = "") -> void:
 	Discovery.stop_beacon()
 	_end_session()
 	var enet := multiplayer.multiplayer_peer as ENetMultiplayerPeer
-	if enet != null and not multiplayer.is_server() and state in [State.IN_LOBBY, State.IN_MATCH]:
+	if enet != null and enet.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED \
+			and not multiplayer.is_server() and state in [State.IN_LOBBY, State.IN_MATCH]:
 		# Tell the host first so it stops sending to us before ENet tears the link down.
 		_bye.rpc_id(1)
 		if enet.host != null:

@@ -63,5 +63,5 @@ func _physics_process(_delta: float) -> void:
 	var kmh := int(round(player.get_speed() * 3.6))
 	var drift := "  DRIFT T%d" % player.drift_tier if player.is_drifting() else ""
 	var boost := "  BOOST" if player.is_boosting() else ""
-	_speed_label.text = "%d km/h%s%s\nTorque Riot %s (M1 greybox)" % [kmh, drift, boost,
+	_speed_label.text = "%d km/h%s%s\nTorque Riot %s (practice)" % [kmh, drift, boost,
 		ProjectSettings.get_setting("application/config/version")]

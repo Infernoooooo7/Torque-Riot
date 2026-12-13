@@ -4,6 +4,17 @@ extends RefCounted
 
 const BUTTON_MIN := Vector2(360, 72)
 
+## Last navigation target requested by a screen (tests read this).
+static var last_navigation: String = ""
+
+## Change to another screen. Only swaps scenes when `from` is the running scene, so screens can be
+## instantiated inside tests without tearing the test runner down.
+static func go(from: Node, scene_path: String) -> void:
+	last_navigation = scene_path
+	var tree := from.get_tree()
+	if tree != null and tree.current_scene == from:
+		tree.change_scene_to_file.call_deferred(scene_path)
+
 static func vbox(parent: Control, gap: int = 16) -> VBoxContainer:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", gap)

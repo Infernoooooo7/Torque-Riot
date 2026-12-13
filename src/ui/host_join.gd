@@ -64,7 +64,7 @@ func _on_host() -> void:
 	if Net.host() != OK:
 		status.text = Net.last_message
 		return
-	get_tree().change_scene_to_file(LOBBY)
+	UiKit.go(self, LOBBY)
 
 func _join(ip: String, port: int = NetConstants.GAME_PORT) -> void:
 	status.text = "Connecting to %s…" % ip.strip_edges()
@@ -72,11 +72,11 @@ func _join(ip: String, port: int = NetConstants.GAME_PORT) -> void:
 
 func _on_lobby() -> void:
 	if Net.state == Net.State.IN_LOBBY:
-		get_tree().change_scene_to_file(LOBBY)
+		UiKit.go(self, LOBBY)
 
 func _on_failed(reason: String) -> void:
 	status.text = reason
 
 func _back() -> void:
 	Net.leave("")
-	get_tree().change_scene_to_file(MENU)
+	UiKit.go(self, MENU)

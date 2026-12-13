@@ -25,7 +25,19 @@ Steps are added as each milestone delivers the feature. Report results in chat a
 6. Report: pass/fail plus anything that feels off (too fast/slow, turning, drift, stick size/placement, FPS).
 
 ## M2-18 — Phone + laptop LAN match
+1. Laptop: `git pull` the session branch, open the project in Godot 4.7.2, press Play.
+   Phone: install the M2 APK (0.2.0). Both on the same Wi-Fi (or laptop on the phone's hotspot).
+2. Laptop: Multiplayer → Host a game (allow the Windows Firewall prompt on Private networks).
+3. Phone: Multiplayer → the laptop's game should appear in the list with players and ping; tap it.
+   If not, type the IP shown in the laptop lobby into Join by IP.
+4. Laptop: set Bots to 2, Start match. Drive on both: each sees the other kart move smoothly.
+5. Close the game on the laptop: the phone returns to the menu saying the host left.
+6. Swap roles: host on the phone, join from the laptop.
+Report: pass/fail, whether discovery listed the game, how smooth the other kart looked, any lag.
+
 ## M2-19 — Two-window test on one laptop
+Steps are in README.md ("Two-window test on one laptop"). Pass if both windows connect and the kart
+driven in window 2 moves in window 1.
 ## M3-18 — Combat feel on the phone
 ## M5-11 — Phone look check per preset
 ## M5-12 — MEDIUM at 60 fps benchmark

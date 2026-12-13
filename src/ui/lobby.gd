@@ -33,7 +33,7 @@ func _ready() -> void:
 	UiKit.chain_focus(focus)
 	(focus[0] as Control).grab_focus.call_deferred()
 	Net.lobby_changed.connect(_refresh)
-	Net.host_left.connect(func(_r: String) -> void: get_tree().change_scene_to_file(MENU))
+	Net.host_left.connect(func(_r: String) -> void: UiKit.go(self, MENU))
 	Net.match_started.connect(_on_match_started)
 	_refresh()
 
@@ -53,4 +53,4 @@ func _on_match_started() -> void:
 
 func _leave() -> void:
 	Net.leave("")
-	get_tree().change_scene_to_file(MENU)
+	UiKit.go(self, MENU)
