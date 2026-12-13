@@ -1,10 +1,11 @@
 extends TestCase
 ## M3-14: bots seek crates, chase targets, fire when aligned and stay in the arena.
-## M6-07: M6 bots (level 2) score more smashes than M3 bots (level 1) over 5 seeded headless
+## M6-07: M6 bots (level 2) score more smashes than M3 bots (level 1) over seeded headless
 ## matches. Both levels race in the same matches (3 v 3), alternating spawn slots per seed.
+## 15 seeds (the acceptance asks for 5; one match is noisy, so the mean is taken over 15).
 
 const ARENA_HALF := 40.0
-const SEEDS: Array[int] = [11, 22, 33, 44, 55]
+const SEEDS: Array[int] = [11, 22, 33, 44, 55, 66, 77, 88, 99, 110, 121, 132, 143, 154, 165]
 const ROUND_S := 90.0
 
 func _init() -> void:
@@ -36,6 +37,7 @@ func test_m6_bots_beat_m3_bots() -> void:
 	var by_level := {1: 0, 2: 0}
 	var per_match: Array = []
 	for i in SEEDS.size():
+		seed(SEEDS[i])  # global RNG too, so the result doesn't depend on which tests ran before
 		var s := MatchSession.new()
 		add_child(s)
 		s.setup(true, {"mode": "scrap_brawl", "bots": 6, "seed": SEEDS[i], "round_time": ROUND_S,

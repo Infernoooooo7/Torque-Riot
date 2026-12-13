@@ -229,6 +229,18 @@ class Checker:
         self.check(bool(events(late, "match_started")), "late joiner entered the match")
         self.logs_clean()
 
+    def s_tolobby(self):
+        h, a, late = self.r.get("host"), self.r.get("clientA"), self.r.get("clientLate")
+        if not self.check(h and a and late, "host, clientA, clientLate reports exist"):
+            return
+        self.check(len(events(h, "round_end")) >= 1, "round 1 ended on the host")
+        back = events(a, "back_in_lobby")
+        self.check(bool(back), f"clientA returned to the lobby ({len(back)})")
+        self.check(len(events(a, "match_started")) >= 2, f"clientA played the rematch ({len(events(a, 'match_started'))} matches)")
+        self.check(not events(late, "refused"), "late player was not refused")
+        self.check(bool(events(late, "match_started")), "late player joined in the lobby and played the next match")
+        self.logs_clean()
+
 
 if __name__ == "__main__":
     sys.exit(Checker(sys.argv[1], sys.argv[2]).run())

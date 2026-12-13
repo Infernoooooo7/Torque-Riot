@@ -117,3 +117,20 @@
 - Manual: M6-11 (menus on phone), M5-11/12, earlier items.
 - Stretch modes (M6-S1..S4, optional) not done.
 - Next: fresh-context final reviewer (M6-12), fix findings.
+
+## 2026-12-13 — M6 final review fixes (0.6.1)
+- Reviewer (fresh context) found these; all fixed with tests:
+  - The layout editor froze over a paused match.
+  - One back gesture closed two screens.
+  - The phone keyboard popped up on Garage/Multiplayer entry.
+  - A LAN round had no way back to the lobby (new results button + `tolobby` LAN scenario).
+  - The HUD ignored the safe area.
+  - Added: vibration strength setting; stronger focus test.
+- Bot comparison now uses 15 seeds; the M6 bot advantage is real but thin (see M6-07 evidence).
+- Tests 248/248; LAN 12/12 from source and from the exported Linux build. APK 0.6.1.
+- Open for the owner:
+  - M0-05: allow the ambientCG download host, or accept Poly Haven materials.
+  - M5-06: no lightmap — accept probe + ambient lighting, or ask me for a bake tool.
+  - Manual checks: M0-09, M1-17, M2-18/19, M3-18, M5-11/12, M6-11.
+  - M6-12 is flipped by the owner.
+- Optional, not done: stretch modes M6-S1..S4; lobby ready/team picker; animated title background.

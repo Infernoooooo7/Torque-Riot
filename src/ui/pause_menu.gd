@@ -26,8 +26,7 @@ func build() -> void:
 func open_settings() -> void:
 	var s: Screen = load(SETTINGS).instantiate()
 	s.overlay = true
-	s.process_mode = Node.PROCESS_MODE_ALWAYS
-	get_parent().add_child(s)
+	get_parent().add_child.call_deferred(s)
 	s.closed.connect(func() -> void:
 		if is_inside_tree():
 			refocus())
@@ -41,4 +40,5 @@ func _unpause() -> void:
 		get_tree().paused = false
 
 func _exit_tree() -> void:
+	super._exit_tree()
 	_unpause()

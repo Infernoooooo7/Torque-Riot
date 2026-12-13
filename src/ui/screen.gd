@@ -20,7 +20,24 @@ var body: VBoxContainer
 var back_button: Button
 var frame: Control
 
+## Open screens, oldest first: only the newest one answers Back (one gesture = one screen).
+static var _open: Array[Screen] = []
+
+static func top() -> Screen:
+	for i in range(_open.size() - 1, -1, -1):
+		if is_instance_valid(_open[i]) and _open[i].is_inside_tree() and _open[i].is_visible_in_tree():
+			return _open[i]
+	return null
+
+func _enter_tree() -> void:
+	_open.append(self)
+
+func _exit_tree() -> void:
+	_open.erase(self)
+
 func _ready() -> void:
+	if overlay:
+		process_mode = Node.PROCESS_MODE_ALWAYS  # usable over a paused practice match
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var bg := Panel.new()
@@ -87,8 +104,9 @@ func refocus(first: Control = null) -> void:
 	var list := UiKit.auto_focus(self)
 	var target: Control = first
 	if target == null:
+		# First control that isn't Back or a text field (focusing a LineEdit pops the phone keyboard).
 		for c: Control in list:
-			if c != back_button:
+			if c != back_button and not c is LineEdit:
 				target = c
 				break
 	if target == null and not list.is_empty():
@@ -122,7 +140,7 @@ func _notification(what: int) -> void:
 		go_back()
 
 func can_go_back() -> bool:
-	return back_button != null and back_button.visible and is_visible_in_tree()
+	return back_button != null and back_button.visible and is_visible_in_tree() and top() == self
 
 func _unhandled_input(event: InputEvent) -> void:
 	if (event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause")) and can_go_back():

@@ -100,6 +100,10 @@ func shake_scale() -> float:
 func flash_scale() -> float:
 	return clampf(float(get_value("access", "flash")), 0.0, 1.0)
 
+## Vibration strength 0..1 (0 = off). Android vibrates for a duration, so this scales the length.
+func haptics_scale() -> float:
+	return clampf(float(get_value("access", "haptics")), 0.0, 1.0)
+
 func captions_on() -> bool:
 	return bool(get_value("access", "captions"))
 

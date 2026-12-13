@@ -5,6 +5,9 @@ extends Node
 ## Args (after --): --lan-role=host|client --name=N --ip=A --port=P --expect=N --start-after=S
 ## --duration=S --script=gas|idle|circle --result=path --server --bots=N --set-at=S:key=value
 
+var _matches_started: int = 0
+var _rounds: int = 0
+const MATCHES_DONE_DELAY_S := 1.5  ## --matches=N: leave this long after the Nth round ends
 const DEDICATED_DEFAULTS := {"expect": "2", "start-after": "15", "duration": "0", "timeout": "0", "loop": "1"}
 const REMATCH_DELAY_S := 10.0
 
@@ -59,6 +62,7 @@ func _ready() -> void:
 		_event("host_left", {"message": r, "state": Net.state}); _finish())
 	Net.connection_failed.connect(func(r: String) -> void: _event("connection_failed", {"message": r}); _finish())
 	Net.match_started.connect(_on_match_started)
+	Net.match_ended.connect(func() -> void: _event("back_in_lobby", {"state": Net.state}))
 	var port := int(opts.get("port", NetConstants.GAME_PORT))
 	if role == "host":
 		Net.settings["bots"] = int(opts.get("bots", 0))
@@ -94,6 +98,7 @@ func _on_lobby() -> void:
 		_event("connected")
 
 func _on_match_started() -> void:
+	_matches_started += 1
 	_match_start_ms = Time.get_ticks_msec()
 	_event("match_started")
 	var s := Net.session
@@ -123,6 +128,9 @@ func _on_game_event(kind: String, a: Array) -> void:
 			for r: Array in Net.session.mode.standings():
 				own.append([int(r[0]), str(r[1]), int(r[2])])
 			_event("round_end", {"standings": rows, "own_standings": own, "mode": str(Net.settings.get("mode", ""))})
+			_rounds += 1
+			if opts.has("matches") and _rounds >= int(opts["matches"]):
+				get_tree().create_timer(MATCHES_DONE_DELAY_S).timeout.connect(_finish)
 
 
 ## Client: a projectile was removed when the displayed time reached the host's end tick.
@@ -158,6 +166,8 @@ func _physics_process(delta: float) -> void:
 	if role == "host" and Net.state == Net.State.HOSTING:
 		var start_after := float(opts.get("start-after", "0"))
 		var expect := int(opts.get("expect", "1"))
+		if _matches_started > 0 and opts.has("lobby-expect"):
+			expect = int(opts["lobby-expect"])  # after "Back to lobby": wait for the late joiner
 		if opts.has("set-at") and not _set_done:
 			var spec := str(opts["set-at"]).split(":", true, 1)
 			if (now - _hosting_ms) / 1000.0 >= float(spec[0]):

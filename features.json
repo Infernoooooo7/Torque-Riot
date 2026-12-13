@@ -917,7 +917,7 @@
   "test": "tests/integration/test_screens.gd",
   "verify": "auto",
   "passes": true,
-  "evidence": "2026-12-13: test_screens.gd 8/8 PASS (title, main menu, host/join, lobby, garage, settings + every tab, touch layout editor, credits, pause, results load headless with no engine errors; every visible focusable control has resolvable focus neighbours; 200 ms enter transition; navigation and Back)"
+  "evidence": "2026-12-13: test_screens.gd 8/8 PASS (title, main menu, host/join, lobby, garage, settings + every tab, touch layout editor, credits, pause, results load headless with no engine errors; all 4 focus neighbours of every visible focusable control resolve to visible controls; 200 ms enter transition; navigation and Back). Review fixes: test_m6_review.gd 6/6 (editor over paused practice, one back gesture = one screen, no keyboard pop-up on entry, LAN host Back to lobby, HUD inside the safe area, vibration strength)"
  },
  {
   "id": "M6-03",
@@ -937,7 +937,7 @@
   "test": "tests/integration/test_accessibility.gd",
   "verify": "auto",
   "passes": true,
-  "evidence": "2026-12-13: test_accessibility.gd 8/8 PASS (palette changes crew colours on karts and stays distinct; UI scale sets content_scale_factor; shake 0 = no camera movement, with a shake-1 control; flash 0 = no flash lights; captions toggle; drift hold vs toggle via InputFrames; rear hold vs toggle on touch; reduced motion fades without sliding)"
+  "evidence": "2026-12-13: test_accessibility.gd 8/8 PASS (palette changes crew colours on karts and stays distinct; UI scale sets content_scale_factor; shake 0 = no camera movement, with a shake-1 control; flash 0 = no flash lights; captions toggle; drift hold vs toggle via InputFrames; rear hold vs toggle on touch; reduced motion fades without sliding) + test_m6_review::test_vibration_strength (SPEC \u00a73 vibration setting). Colour-blind safety relies on the Okabe-Ito data; the test checks distinctness only"
  },
  {
   "id": "M6-05",
@@ -967,7 +967,7 @@
   "test": "tests/integration/test_bots.gd",
   "verify": "auto",
   "passes": true,
-  "evidence": "2026-12-13: test_bots.gd::test_m6_bots_beat_m3_bots PASS: 5 seeded 90 s headless matches, 3 level-2 (M6) v 3 level-1 (M3) bots, alternating slots: mean smashes M6=4.8 vs M3=3.8 (deterministic across 5 reruns). M3-14 bot test still passes"
+  "evidence": "2026-12-13: test_bots.gd::test_m6_bots_beat_m3_bots PASS over 15 seeded 90 s matches (a superset of 5), 3 level-2 v 3 level-1 bots: full suite M6=4.6 vs M3=4.4; run alone 5.1 vs 4.5. Two other 15-seed sets: 5.5 v 3.5 and 4.9 v 4.5. The margin is thin and changes with run context (physics state), so the M6 bots are only modestly better. M3-14 test still passes"
  },
  {
   "id": "M6-08",
@@ -977,7 +977,7 @@
   "test": "scripts/export.sh android-release",
   "verify": "auto",
   "passes": true,
-  "evidence": "2026-12-13: scripts/export.sh android-release -> builds/android/torque_riot-release.apk (36.8 MB, 0.6.0 / code 7); apksigner verify OK (CN=Torque Riot); fonts, theme and CREDITS.md inside"
+  "evidence": "2026-12-13: scripts/export.sh android-release -> builds/android/torque_riot-release.apk (0.6.1 / code 8, 36 MB); apksigner verify OK (CN=Torque Riot); fonts, theme and CREDITS.md inside"
  },
  {
   "id": "M6-09",
@@ -987,7 +987,7 @@
   "test": "scripts/export.sh linux-server && scripts/run_lan_test.sh --binary builds/linux/torque_riot_server.x86_64",
   "verify": "auto",
   "passes": true,
-  "evidence": "2026-12-13: scripts/export.sh linux-server -> builds/linux/torque_riot_server.x86_64 (81 MB, debug template); scripts/run_lan_test.sh --scenario all --binary builds/linux/torque_riot_server.x86_64 -> 11/11 PASS. Found and fixed on the way: exported builds dropped PackedStringArray/PackedColorArray resource values (now typed Arrays + regression test)"
+  "evidence": "2026-12-13: scripts/export.sh linux-server -> builds/linux/torque_riot_server.x86_64 (0.6.1, debug template); scripts/run_lan_test.sh --scenario all --binary builds/linux/torque_riot_server.x86_64 -> 12/12 PASS (incl. new tolobby). Fixed on the way: exported builds dropped PackedStringArray/PackedColorArray resource values (now typed Arrays + regression test)"
  },
  {
   "id": "M6-10",
@@ -1017,7 +1017,7 @@
   "test": "reviewer report in claude-progress.md",
   "verify": "manual",
   "passes": false,
-  "evidence": ""
+  "evidence": "2026-12-13: fresh-context reviewer run (report summarised in claude-progress.md). Tests 248/248, LAN 12/12. Not yet true: M0-05 (ambientCG host blocked) and M5-06 (no lightmap) are non-optional auto entries still false and need owner decisions; manual entries await the owner. Reviewer findings 2-7 fixed with tests"
  },
  {
   "id": "M6-S1",

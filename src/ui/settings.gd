@@ -137,6 +137,9 @@ func _access() -> void:
 	var flash := UiKit.slider(0.0, 1.0, 0.1, Prefs.flash_scale(), func(v: float) -> void: Prefs.set_value("access", "flash", v))
 	flash.name = "Flash"
 	UiKit.row(content, "Explosion flashes", flash)
+	var hap := UiKit.slider(0.0, 1.0, 0.25, Prefs.haptics_scale(), func(v: float) -> void: Prefs.set_value("access", "haptics", v))
+	hap.name = "Haptics"
+	UiKit.row(content, "Vibration", hap)
 	var cap := UiKit.check(Prefs.captions_on(), func(on: bool) -> void: Prefs.set_value("access", "captions", on))
 	cap.name = "Captions"
 	UiKit.row(content, "Announcer captions", cap)
@@ -159,7 +162,7 @@ func open_layout_editor() -> void:
 	if overlay:
 		var ed: Screen = load(LAYOUT_EDITOR).instantiate()
 		ed.overlay = true
-		get_parent().add_child(ed)
+		get_parent().add_child.call_deferred(ed)
 	else:
 		UiKit.go(self, LAYOUT_EDITOR)
 

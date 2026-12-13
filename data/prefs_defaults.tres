@@ -9,6 +9,7 @@ sections = {
 "captions": true,
 "drift_toggle": false,
 "flash": 1.0,
+"haptics": 1.0,
 "palette": "okabe_ito",
 "rear_toggle": true,
 "reduced_motion": false,

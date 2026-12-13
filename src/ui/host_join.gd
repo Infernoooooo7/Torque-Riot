@@ -49,6 +49,7 @@ func build() -> void:
 	Net.host_left.connect(_on_failed)
 
 func _exit_tree() -> void:
+	super._exit_tree()
 	Discovery.stop_listening()
 
 func _refresh_hosts() -> void:

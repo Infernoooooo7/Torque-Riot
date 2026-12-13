@@ -3,6 +3,7 @@ extends Screen
 
 signal rematch_requested
 signal menu_requested
+signal lobby_requested
 
 const PODIUM_H: Array[float] = [120.0, 170.0, 90.0]  ## 2nd, 1st, 3rd block heights
 const PODIUM_COLORS: Array[Color] = [Color(0.6, 0.62, 0.66), Color(1.0, 0.54, 0.12), Color(0.55, 0.35, 0.2)]
@@ -10,6 +11,7 @@ const PODIUM_COLORS: Array[Color] = [Color(0.6, 0.62, 0.66), Color(1.0, 0.54, 0.
 var standings: Array = []  ## [[kart_id, name, score], ...] best first
 var awards: Dictionary = {}
 var can_rematch: bool = false
+var lan: bool = false  ## LAN match: the host can take everyone back to the lobby
 
 func _init() -> void:
 	title_text = "Round over"
@@ -53,7 +55,11 @@ func build() -> void:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	var rematch := UiKit.button(row, "Rematch", func() -> void: rematch_requested.emit(), "Rematch", "PrimaryButton")
 	rematch.visible = can_rematch
+	var lobby := UiKit.button(row, "Back to lobby", func() -> void: lobby_requested.emit(), "Lobby")
+	lobby.visible = can_rematch and lan
 	UiKit.button(row, "Menu", func() -> void: menu_requested.emit(), "Menu")
+	if lan and not can_rematch:
+		UiKit.label(body, "The host can start a rematch or take everyone back to the lobby.", "WaitHost", "DimLabel")
 
 func _unhandled_input(_event: InputEvent) -> void:
 	pass  # no Back here

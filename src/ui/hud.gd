@@ -7,6 +7,7 @@ extends CanvasLayer
 signal rematch_requested
 signal menu_requested
 signal leave_requested  ## Pause > Leave match
+signal lobby_requested  ## Results > Back to lobby (LAN host)
 
 const RESULTS_SCENE := "res://src/ui/results_screen.tscn"
 const PAUSE_SCENE := "res://src/ui/pause_menu.tscn"
@@ -142,16 +143,25 @@ func kill_feed_lines() -> PackedStringArray:
 	return out
 
 ## Place the centred/right-aligned pieces for the current viewport size (works with any aspect).
+## Everything sits inside the display safe area (notches, punch-hole cameras, rounded corners).
 func _layout() -> void:
 	var vp := get_viewport().get_visible_rect().size
-	_scores.position = Vector2(vp.x - _scores.size.x - 96, 12)  # left of the top-right BACK button
-	_feed.position = Vector2((vp.x - _feed.size.x) * 0.5, 12)
-	popup.position = Vector2((vp.x - popup.size.x) * 0.5, vp.y * 0.28)
-	_status.position = Vector2((vp.x - _status.size.x) * 0.5, vp.y * 0.5 + 40)
-	_weapon.position = Vector2((vp.x - _weapon.size.x) * 0.5, vp.y - 110)
-	banner.position = Vector2((vp.x - banner.size.x) * 0.5, 150)
-	caption.position = Vector2((vp.x - caption.size.x) * 0.5, vp.y - 150)
-	pause_button.position = Vector2(150, 12)  # beside the timer, clear of thumbs and the weapon hint
+	var safe := TouchControls.safe_rect(vp)
+	var o := safe.position
+	var cx := safe.position.x + safe.size.x * 0.5
+	var bottom := safe.end.y
+	_timer.position = o + Vector2(24, 12)
+	pause_button.position = o + Vector2(150, 12)  # beside the timer, clear of thumbs and the weapon hint
+	_speed.position = o + Vector2(24, 56)
+	_plates.position = o + Vector2(24, 92)
+	minimap.position = o + Vector2(24, 132)
+	_scores.position = Vector2(safe.end.x - _scores.size.x - 96, o.y + 12)  # left of the top-right BACK button
+	_feed.position = Vector2(cx - _feed.size.x * 0.5, o.y + 12)
+	popup.position = Vector2(cx - popup.size.x * 0.5, o.y + safe.size.y * 0.28)
+	_status.position = Vector2(cx - _status.size.x * 0.5, o.y + safe.size.y * 0.5 + 40)
+	_weapon.position = Vector2(cx - _weapon.size.x * 0.5, bottom - 110)
+	banner.position = Vector2(cx - banner.size.x * 0.5, o.y + 150)
+	caption.position = Vector2(cx - caption.size.x * 0.5, bottom - 150)
 
 func _process(delta: float) -> void:
 	if session == null or session.mode == null:
@@ -219,8 +229,10 @@ func _on_round_end(standings: Array, awards: Dictionary) -> void:
 	r.set("standings", standings)
 	r.set("awards", awards)
 	r.set("can_rematch", session.is_host)
+	r.set("lan", Net.state != Net.State.OFFLINE)
 	r.connect("rematch_requested", func() -> void: rematch_requested.emit())
 	r.connect("menu_requested", func() -> void: menu_requested.emit())
+	r.connect("lobby_requested", func() -> void: lobby_requested.emit())
 	results = r
 	add_child(r)
 	pause_button.visible = false
@@ -234,6 +246,11 @@ func open_pause() -> void:
 	p.connect("leave_requested", func() -> void: leave_requested.emit())
 	pause_menu = p
 	add_child(p)
+
+## Android back gesture during a match opens Pause (menus handle their own Back).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and session != null and Screen.top() == null:
+		open_pause.call_deferred()  # the notification is still propagating through the tree
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause") and (pause_menu == null or not is_instance_valid(pause_menu)):

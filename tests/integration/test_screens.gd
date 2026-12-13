@@ -33,10 +33,9 @@ func _assert_focus_chained(s: Screen, label: String) -> void:
 	var list := UiKit.focusables(s)
 	assert_gt(float(list.size()), 0.0, label + ": has focusable controls")
 	for c: Control in list:
-		assert_false(c.focus_neighbor_top.is_empty() or c.focus_neighbor_bottom.is_empty(),
-			"%s: %s has focus neighbours" % [label, c.name])
-		var top := c.get_node_or_null(c.focus_neighbor_top)
-		assert_true(top is Control, "%s: %s top neighbour resolves" % [label, c.name])
+		for side: NodePath in [c.focus_neighbor_top, c.focus_neighbor_bottom, c.focus_neighbor_left, c.focus_neighbor_right]:
+			assert_true(c.get_node_or_null(side) is Control and (c.get_node(side) as Control).is_visible_in_tree(),
+				"%s: %s neighbour %s resolves to a visible control" % [label, c.name, side])
 
 func test_every_screen_loads_with_focus_chain() -> void:
 	for key: String in SCREENS:

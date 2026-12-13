@@ -26,6 +26,8 @@ const BUTTONS: PackedStringArray = ["fire", "drift", "rear", "look_back"]
 const MIN_BUTTON_SCALE := 0.6
 const MAX_BUTTON_SCALE := 1.6
 
+## Tests only: pretend the display has this safe area (headless has no notch to test with).
+static var test_safe_rect: Rect2 = Rect2()
 var ui_scale: float = 1.0
 var rear_toggle_mode: bool = true  ## false = Rear is held, not toggled
 var rects: Dictionary = {}
@@ -88,6 +90,8 @@ func relayout() -> void:
 ## Display safe area converted to viewport coordinates (notches, rounded corners). The safe area is
 ## in screen pixels; the window may not start at the screen origin or cover the whole screen.
 static func safe_rect(viewport_size: Vector2) -> Rect2:
+	if test_safe_rect.has_area():
+		return test_safe_rect
 	var win_pos := Vector2(DisplayServer.window_get_position())
 	var win_size := Vector2(DisplayServer.window_get_size())
 	var safe := Rect2(DisplayServer.get_display_safe_area())

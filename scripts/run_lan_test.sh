@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Multi-process LAN test on 127.0.0.1: separate headless host and client processes.
-# Usage: scripts/run_lan_test.sh [--scenario basic|disconnect|full|latejoin|dedicated|hostquit|all]
+# Usage: scripts/run_lan_test.sh [--scenario basic|disconnect|full|latejoin|dedicated|hostquit|tolobby|all]
 #                                [--dedicated] [--binary path/to/exported_build]
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -73,6 +73,11 @@ run_one() {
       launch clientA "$dir" --lan-role=client --duration=3; pids+=($LAST_PID)
       sleep 4
       launch clientLate "$dir" --lan-role=client --duration=3; pids+=($LAST_PID) ;;
+    tolobby)  # round ends -> host takes everyone back to the lobby -> a late player joins -> rematch
+      launch host "$dir" --lan-role=host --expect=2 --lobby-expect=3 --bots=1 --round-time=6 --loop=1 --duration=0 --matches=2; pids+=($LAST_PID); sleep 1
+      launch clientA "$dir" --lan-role=client --duration=0 --matches=2; pids+=($LAST_PID)
+      sleep 20  # round (6 s) + results pause (10 s): the host is back in the lobby
+      launch clientLate "$dir" --lan-role=client --duration=0 --matches=1; pids+=($LAST_PID) ;;
     *) echo "unknown scenario $scen"; return 2 ;;
   esac
   local deadline=$(( $(date +%s) + 90 ))
@@ -89,7 +94,7 @@ STATUS=0
 if [ "$SCEN" = "modes" ]; then
   for s in smash crew beacon; do run_one "$s" || STATUS=1; done
 elif [ "$SCEN" = "all" ]; then
-  for s in basic dedicated disconnect hostquit full latejoin hoststall clientstall smash crew beacon; do run_one "$s" || STATUS=1; done
+  for s in basic dedicated disconnect hostquit full latejoin hoststall clientstall smash crew beacon tolobby; do run_one "$s" || STATUS=1; done
 else
   run_one "$SCEN" || STATUS=1
 fi

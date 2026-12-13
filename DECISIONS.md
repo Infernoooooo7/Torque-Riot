@@ -49,3 +49,14 @@ One line per notable decision: date — decision — reason.
 | Decals, GPU/CPU particles, reflection probes, omni/spot shadows | supported | per preset budgets |
 - 2026-12-13 — M4 review fixes: friendly fire off covers rams, Tick Charge and sticky hits (smash() checks the mode); lives rank survivors first (last kart standing wins); beacon drops carry the exact countdown; per-mode score limits (Beacon Hold ignores them); empty weapon list = crates off; strips arm before boosting; a second Tick Charge is kept while one is live; Harbor Shifts start every interval; steals need a point to steal; blackout dims moon/ambient; shifts revert at round end; eliminated players spectate.
 - 2026-12-13 — Headless processes skip purely visual dressing/particles (LAN harness CPU hitches at match start); ENet timeouts 3–6 s (ENet's fast retransmit backoff on LAN dropped peers ~1.2 s into a host hitch; in-match drops use the stall-aware app-level checks); screenshots/ and benchmarks/ have .gdignore so they never ship in the APK; container-local release keystore (store releases need the owner's key).
+
+## M6 (2026-12-13)
+- Data resources use typed Arrays, not PackedStringArray/PackedColorArray: in Godot 4.7.2 exported builds
+  those came back empty (editor fine). Guarded by test_export_presets.
+- The Linux server build uses the debug template: the 4.7.2 release template logs a spurious
+  "disconnect a nonexistent connection ... tree_exited" engine error at quit. It is a test/host tool, not shipped.
+- Bots: level 1 = M3 behaviour (kept as the benchmark opponent), level 2 = default (aim leads, weak
+  and near targets, turn-cost goal choice, uses utility pickups at once). Lobby setting "bot_level".
+- Screens share a Screen base; only the newest open screen answers Back (Android sends the back
+  notification to every node). In a match, Back opens Pause.
+- LAN results: the host can take everyone back to the lobby (Net.end_match); late joiners can then join.

@@ -13,6 +13,7 @@ var shake_left_ms: float = 0.0
 ## Accessibility (Settings): 0..1 multipliers on camera shake and light flashes.
 var shake_scale: float = 1.0
 var flash_scale: float = 1.0
+var haptics_scale: float = 1.0
 var hitstop_left_ms: float = 0.0
 
 func setup(p_session: MatchSession, p_camera: KartCamera) -> void:
@@ -39,6 +40,7 @@ func setup(p_session: MatchSession, p_camera: KartCamera) -> void:
 func _read_prefs() -> void:
 	shake_scale = Prefs.shake_scale()
 	flash_scale = Prefs.flash_scale()
+	haptics_scale = Prefs.haptics_scale()
 
 const FLASH_TIME := 0.12  ## s
 const RING_TIME := 0.45  ## s
@@ -118,8 +120,11 @@ func _on_smash(victim: int, attacker: int) -> void:
 func _kick(haptic_ms: int) -> void:
 	hitstop_left_ms = def.hitstop_ms
 	shake_left_ms = minf(def.shake_ms, 120.0)
-	haptic_calls.append(haptic_ms)
-	Input.vibrate_handheld(haptic_ms)
+	var ms := int(round(haptic_ms * haptics_scale))
+	if ms <= 0:
+		return
+	haptic_calls.append(ms)
+	Input.vibrate_handheld(ms)
 
 func _process(delta: float) -> void:
 	var ms := delta * 1000.0

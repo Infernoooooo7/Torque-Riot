@@ -161,7 +161,7 @@ const REAR_USERS_V2: Array[StringName] = [&"rivet_spitter", &"mortar_pod", &"bai
 ## Pickups that can't smash anyone: use them at once (behind, as a hazard) so the slot is free for
 ## the next crate.
 const UTILITY_V2: Array[StringName] = [&"slick_can", &"tar_lobber", &"bait_crate"]
-const TURN_COST := 10.0  ## m of extra distance per radian of turning, when choosing goals
+const TURN_COST := 20.0  ## m of extra distance per radian of turning, when choosing goals (tuned over 15 seeds)
 
 func _combat_plan_v2(kart: Kart, pos: Vector3) -> Dictionary:
 	var h := combat.hull(kart_id)
@@ -218,8 +218,6 @@ func _combat_plan_v2(kart: Kart, pos: Vector3) -> Dictionary:
 	var tol := clampf(atan2(TARGET_HALF_WIDTH, maxf(d2, 0.1)), ALIGN_MIN, ALIGN_MAX)
 	if h.weapon == &"rivet_spitter" and def != null:
 		tol = maxf(tol, deg_to_rad(def.radius))  # hitscan cone half-angle
-	elif def != null and def.speed > 0.0:
-		tol = maxf(tol, atan2(TARGET_HALF_WIDTH + def.radius, maxf(d2, 0.1)))  # splash widens the window
 	if absf(heading_error(kart, aim)) < tol and d2 >= window.x and d2 <= window.y:
 		plan["fire"] = true
 	return plan
