@@ -21,4 +21,4 @@ extends Resource
 @export var reflection_probes: bool = true
 @export var camera_rain: bool = false
 @export var speed_lines: bool = false
-@export var fps_cap: int = 60
+@export var fps_cap: int = 60  ## 0 = no engine cap: vsync / Android frame pacing match the display

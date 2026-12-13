@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = &"rivet_spitter"
 display_name = "Rivet Spitter"
+use_callout = "RIVET BURST!"
 rarity_weight = 3.0
 hint_forward = "Rapid rivet burst ahead"
 hint_rear = "Spray rivets behind"

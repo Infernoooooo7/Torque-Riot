@@ -278,9 +278,24 @@
   pushed out by their own size; jaguar/fox/tumbleweed circles clear the corners. Tests for both.
 - Tests 308/308, LAN 15/15.
 
+## 2026-12-13 — 0.8.7 HOTFIX (owner's 0.8.1 phone play test)
+- 120 fps: HIGH preset caps at 120, ULTRA = 0 (no engine cap; vsync + Android frame pacing/Swappy
+  match the panel), Settings "Max (display)" option; frame pacing set explicitly in project.godot.
+  Physics interpolation was already on, so 120 Hz rendering is smooth at 60 Hz sim.
+- Full auto: WeaponDef.automatic (Scrap Pistol): holding Fire keeps shooting at its cadence.
+- Misfires, causes found: (1) a press during the pistol's 0.3 s cooldown was dropped (edge-only), so the
+  player had to release and press again → now buffered for ModeDef.fire_buffer_time (0.3 s), pistol only
+  (crate items still need a fresh press, so a buffered press can't spend one); (2) a tap shorter than one
+  60 Hz input sample was never seen → TouchControls._fire_tapped latch; (3) the button hit area was
+  only 4 px larger than the button → 16 dp grace, nearest button wins.
+- Crate items: all 10 fire from the touch button (test). The Bulwark Plate shield had NO visual → glowing
+  bubble (and a rear plate for rear use; the spawn shield shows it too). Every item now shows a use
+  callout saying what it did (WeaponDef.use_callout: ROCKET AWAY!, SHIELD UP! RAM TO SMASH, ...).
+- Tests 314/314, LAN 15/15.
+
 ## QUEUED (owner, via coordinator) — do in this order
 1. ~~Desert map (0.8.6)~~ done.
-2. HOTFIX build right after the maps (owner: "After the maps"), from his 0.8.1 phone play test:
+2. ~~HOTFIX~~ done in 0.8.7. Was: right after the maps (owner: "After the maps"), from his 0.8.1 phone play test:
    (a) FPS capped at 60, never 120 → respect display refresh rate on High/Ultra;
    (b) full-auto: holding Fire keeps shooting automatic weapons;
    (c) Fire unreliable / sometimes doesn't fire → find cause on the real touch path;

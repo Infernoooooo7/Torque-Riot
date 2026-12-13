@@ -27,6 +27,7 @@ const LABELS := {"fire": "FIRE", "drift": "DRIFT", "rear": "REAR", "look_back": 
 const COLOR_IDLE := Color(1, 1, 1, 0.22)
 const COLOR_ACTIVE := Color(1.0, 0.55, 0.15, 0.55)
 const COLOR_ARMED := Color(0.2, 0.9, 1.0, 0.55)
+const HIT_GRACE_DP := 16.0  ## touches this close outside a button still press it
 const BUTTONS: PackedStringArray = ["fire", "drift", "rear", "look_back"]
 const MIN_BUTTON_SCALE := 0.6
 const MAX_BUTTON_SCALE := 1.6
@@ -56,6 +57,7 @@ var _stick_vec: Vector2 = Vector2.ZERO  ## -1..1 each axis, y up = forward
 var _button_touch: Dictionary = {}  ## touch index -> button name
 var _rear_armed: bool = false
 var _fire_seen: bool = false
+var _fire_tapped: bool = false  ## a Fire touch began since the last merge_into
 var _last_safe: Rect2i
 var _safe_poll: float = 0.0
 
@@ -265,13 +267,27 @@ func _touch(index: int, pos: Vector2, pressed: bool) -> bool:
 			queue_redraw()
 			return true
 		return false
+	# A thumb that lands just outside a button still counts (owner: Fire sometimes did nothing);
+	# where grace zones overlap, the nearest button wins.
+	var grace := dp_to_px(HIT_GRACE_DP, viewport_dpi(get_viewport_rect().size), 1.0) if is_inside_tree() else 0.0
+	var best := ""
+	var best_d := INF
 	for b: String in BUTTONS:
-		if (rects.get(b, Rect2()) as Rect2).grow(4.0).has_point(pos):
-			_button_touch[index] = b
-			if b == "rear":
-				_rear_armed = (not _rear_armed) if rear_toggle_mode else true
-			queue_redraw()
-			return true
+		var r: Rect2 = rects.get(b, Rect2())
+		if r.size == Vector2.ZERO or not r.grow(grace).has_point(pos):
+			continue
+		var d := 0.0 if r.has_point(pos) else pos.distance_to(r.get_center())
+		if d < best_d:
+			best_d = d
+			best = b
+	if best != "":
+		_button_touch[index] = best
+		if best == "rear":
+			_rear_armed = (not _rear_armed) if rear_toggle_mode else true
+		if best == "fire":
+			_fire_tapped = true  # reaches the next input frame even if released before it
+		queue_redraw()
+		return true
 	if _stick_index == -1 and (rects.get("stick_zone", Rect2()) as Rect2).has_point(pos):
 		_stick_index = index
 		_stick_center = pos
@@ -300,7 +316,8 @@ func merge_into(f: InputFrame) -> void:
 	if _stick_index != -1 and _stick_vec != Vector2.ZERO:
 		f.steer = signf(_stick_vec.x) * pow(absf(_stick_vec.x), STEER_CURVE)
 		f.throttle = 1.0 if _stick_vec.y >= STICK_BRAKE_Y else _stick_vec.y
-	var fire := is_pressed("fire")
+	var fire := is_pressed("fire") or _fire_tapped
+	_fire_tapped = false
 	f.fire = f.fire or fire
 	f.drift = f.drift or is_pressed("drift")
 	f.look_back = f.look_back or is_pressed("look_back")

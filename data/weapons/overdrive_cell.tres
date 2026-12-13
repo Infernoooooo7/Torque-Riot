@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = &"overdrive_cell"
 display_name = "Overdrive Cell"
+use_callout = "OVERDRIVE!"
 rarity_weight = 2.5
 hint_forward = "Instant tier-3 boost"
 hint_rear = "Sideways dodge"

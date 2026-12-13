@@ -78,6 +78,7 @@ var env_grip_mult: float = 1.0
 
 var _next_id: int = 1
 var _prev_fire: Dictionary = {}  ## kart_id -> bool
+var _fire_buffer: Dictionary = {}  ## kart_id -> last tick a recent Fire press may still fire
 var _ram_cooldown: Dictionary = {}  ## "a:b" -> tick
 
 ## `weapons`: null = all weapons; an explicit list (possibly empty = crates off) from the lobby.
@@ -254,6 +255,7 @@ func register_kart(kart_id: int) -> void:
 func unregister_kart(kart_id: int) -> void:
 	hulls.erase(kart_id)
 	_prev_fire.erase(kart_id)
+	_fire_buffer.erase(kart_id)
 
 func add_crate_points(points: PackedVector3Array) -> void:
 	if enabled_weapons.is_empty():
@@ -310,17 +312,28 @@ func _host_fire_check(id: int, f: InputFrame, tick: int) -> void:
 	var pressed := f.fire
 	var was: bool = _prev_fire.get(id, false)
 	_prev_fire[id] = pressed
-	if not pressed or was:
-		return
+	var edge := pressed and not was
 	var h := hull(id)
 	if h == null or h.smashed or not session.karts.has(id):
+		_fire_buffer.erase(id)
 		return
 	var weapon := h.weapon
-	if weapon == &"":
+	if weapon != &"":
+		if not edge:
+			return  # crate items: one use per fresh press (a held or buffered pistol press never spends one)
+	else:
+		# Pistol: a fresh press stays wanted for a moment (fires when the cooldown ends), and
+		# holding Fire keeps it shooting at its own cadence (full auto).
+		if edge:
+			_fire_buffer[id] = tick + int(round(mode.fire_buffer_time * NetConstants.TICK_RATE))
+		var auto_held := pressed and SIDEARM_DEF.automatic
+		if not auto_held and tick > int(_fire_buffer.get(id, -1)):
+			return
 		if not mode.sidearm or tick < int(_sidearm_ready.get(id, 0)) or h.ammo <= 0:
-			return  # off, between rounds, or reloading
+			return  # off, between rounds, or reloading (a buffered press waits)
 		weapon = SIDEARM_ID
 		_sidearm_ready[id] = tick + int(round(SIDEARM_DEF.duration * NetConstants.TICK_RATE))
+	_fire_buffer.erase(id)
 	if weapon == &"tick_charge" and tick_holder != -1:
 		return  # one live Tick Charge at a time: keep it for later
 	var seed_value := rng.randi()

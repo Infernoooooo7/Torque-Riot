@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = &"bulwark_plate"
 display_name = "Bulwark Plate"
+use_callout = "SHIELD UP! RAM TO SMASH"
 rarity_weight = 2.0
 hint_forward = "Shield up (ram to smash)"
 hint_rear = "Rear shield + reflect"

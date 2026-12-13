@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = &"magnet_pulse"
 display_name = "Magnet Pulse"
+use_callout = "MAGNET PULSE DEPLOYED!"
 rarity_weight = 1.2
 hint_forward = "Place a magnet vortex ahead"
 hint_rear = "Drop the vortex behind"

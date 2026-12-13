@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = &"tar_lobber"
 display_name = "Tar Lobber"
+use_callout = "TAR LOBBED!"
 rarity_weight = 2.5
 hint_forward = "Lob a tar patch ahead"
 hint_rear = "Drop tar behind"

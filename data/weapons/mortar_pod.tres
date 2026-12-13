@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = &"mortar_pod"
 display_name = "Mortar Pod"
+use_callout = "MORTAR BARRAGE!"
 rarity_weight = 2.0
 hint_forward = "Lob 3 mortar shells"
 hint_rear = "Drop 3 proximity mines"

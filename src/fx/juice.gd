@@ -240,6 +240,7 @@ func _kick(haptic_ms: int) -> void:
 
 func _process(delta: float) -> void:
 	var ms := delta * 1000.0
+	_update_shields()
 	if camera == null:
 		return
 	if hitstop_left_ms > 0.0:
@@ -251,3 +252,60 @@ func _process(delta: float) -> void:
 		camera.shake_offset = Vector3(randf_range(-amp, amp), randf_range(-amp, amp), 0.0)
 	else:
 		camera.shake_offset = Vector3.ZERO
+
+# ---------------------------------------------------------------- shields (owner: "items have no effect")
+
+const SHIELD_RADIUS := 1.7  ## m, bubble around the car (full shield: Bulwark Plate, spawn shield)
+const SHIELD_COLOR := Color(0.35, 0.85, 1.0, 0.22)
+var _shield_mat: StandardMaterial3D
+
+## A glowing bubble while a car is fully shielded, a glowing plate behind it for the rear shield.
+func _update_shields() -> void:
+	if session == null or session.combat == null:
+		return
+	for id: int in session.karts:
+		var k: Node3D = session.karts[id]
+		var h := session.combat.hull(id)
+		if k == null or h == null:
+			continue
+		var full := h.is_shielded() and not h.smashed
+		var rear := h.rear_shield_left > 0.0 and not h.smashed
+		var bubble := k.get_node_or_null("ShieldBubble") as MeshInstance3D
+		if bubble == null and not (full or rear):
+			continue
+		if bubble == null:
+			bubble = _make_shield(k)
+		bubble.visible = full
+		(k.get_node("RearShield") as Node3D).visible = rear and not full
+
+func _make_shield(k: Node3D) -> MeshInstance3D:
+	if _shield_mat == null:
+		_shield_mat = StandardMaterial3D.new()
+		_shield_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_shield_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_shield_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		_shield_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_shield_mat.albedo_color = SHIELD_COLOR
+	var s := SphereMesh.new()
+	s.radius = SHIELD_RADIUS
+	s.height = SHIELD_RADIUS * 1.5
+	s.material = _shield_mat
+	var bubble := MeshInstance3D.new()
+	bubble.name = "ShieldBubble"
+	bubble.mesh = s
+	bubble.position.y = 0.6
+	bubble.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	k.add_child(bubble)
+	var pulse := bubble.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+	pulse.tween_property(bubble, "scale", Vector3.ONE * 1.06, 0.4).from(Vector3.ONE)
+	pulse.tween_property(bubble, "scale", Vector3.ONE, 0.4)
+	var plate := MeshInstance3D.new()
+	plate.name = "RearShield"
+	var b := BoxMesh.new()
+	b.size = Vector3(2.0, 1.1, 0.08)
+	b.material = _shield_mat
+	plate.mesh = b
+	plate.position = Vector3(0, 0.7, 1.5)  # behind the car (it faces -Z)
+	plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	k.add_child(plate)
+	return bubble

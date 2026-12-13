@@ -7,6 +7,8 @@ extends Resource
 @export var rarity_weight: float = 1.0  ## relative crate odds
 @export var hint_forward: String  ## HUD hint for Fire
 @export var hint_rear: String  ## HUD hint for Rear + Fire
+@export var use_callout: String  ## big HUD line when you use it: says what just happened
+@export var automatic: bool = false  ## holding Fire keeps shooting at the weapon's cadence
 @export_group("Numbers")
 @export var speed: float = 0.0  ## m/s (projectiles) or dash speed
 @export var range: float = 0.0  ## m (hitscan reach, lob distance)

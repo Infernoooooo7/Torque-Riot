@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = &"flare_rocket"
 display_name = "Flare Rocket"
+use_callout = "ROCKET AWAY!"
 rarity_weight = 3.0
 hint_forward = "Fire a rocket"
 hint_rear = "Drop a decoy flare"

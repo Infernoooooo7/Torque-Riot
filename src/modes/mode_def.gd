@@ -40,6 +40,7 @@ extends Resource
 @export var shield_pickup_radius: float = 2.0  ## m
 @export_group("Surface Shots")
 @export var zone_life: float = 8.0  ## s
+@export var fire_buffer_time: float = 0.3  ## s: a Fire press during a cooldown fires when ready
 @export var oil_grip_mult: float = 0.25
 @export var tar_speed_mult: float = 0.5
 @export var strip_boost_tier: int = 1

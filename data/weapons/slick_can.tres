@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = &"slick_can"
 display_name = "Slick Can"
+use_callout = "OIL SLICK DROPPED!"
 rarity_weight = 2.5
 hint_forward = "Lob an oil slick ahead"
 hint_rear = "Drop oil behind"

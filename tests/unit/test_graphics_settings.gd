@@ -52,3 +52,20 @@ func test_changed_signal() -> void:
 	GraphicsSettings.changed.connect(func(p: GraphicsPreset) -> void: got.append(p.name), CONNECT_ONE_SHOT)
 	GraphicsSettings.set_preset("LOW")
 	assert_eq(got, ["LOW"])
+
+## Hotfix (owner's phone stuck at 60): High runs at 120, Ultra follows the display's own refresh rate
+## (0 = no engine cap; vsync / Android frame pacing hold it to the panel), and Settings offers both.
+func test_high_refresh_presets() -> void:
+	assert_eq(GraphicsSettings.PRESETS.find("HIGH").fps_cap, 120, "HIGH = 120 fps")
+	assert_eq(GraphicsSettings.PRESETS.find("ULTRA").fps_cap, 0, "ULTRA = match the display")
+	assert_true(ProjectSettings.get_setting("display/window/frame_pacing/android/enable_frame_pacing", false),
+		"Android frame pacing on (it picks the panel's refresh rate)")
+	var s: Node = load("res://src/ui/settings.tscn").instantiate()
+	add_child(s)
+	await get_tree().process_frame
+	var opt := s.find_child("FpsCap", true, false) as OptionButton
+	var labels: Array = []
+	for i in opt.item_count:
+		labels.append(opt.get_item_text(i))
+	assert_true(labels.has("120 fps") and labels.has("Max (display)"), "cap choices: %s" % str(labels))
+	s.queue_free()

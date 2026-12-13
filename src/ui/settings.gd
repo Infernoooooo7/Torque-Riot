@@ -6,7 +6,7 @@ extends Screen
 
 const TABS: PackedStringArray = ["Graphics", "Audio", "Controls", "Accessibility"]
 const PRESETS: PackedStringArray = ["LOW", "MEDIUM", "HIGH", "ULTRA"]
-const FPS_CAPS: Array[int] = [30, 60, 90, 120]
+const FPS_CAPS: Array[int] = [30, 60, 90, 120, 0]  ## 0 = match the display refresh rate
 const BENCHMARK := "res://src/main/benchmark.tscn"
 const LAYOUT_EDITOR := "res://src/ui/touch_layout_editor.tscn"
 ## Advanced graphics toggles: preset field -> label.
@@ -70,7 +70,7 @@ func _graphics() -> void:
 		show_tab("Graphics", false))
 	preset.name = "Preset"
 	UiKit.row(content, "Quality preset%s" % (" (customised)" if not gs.overrides.is_empty() else ""), preset)
-	UiKit.label(content, "LOW for long battery life, MEDIUM for 60 fps on most flagships, HIGH/ULTRA for the newest phones.",
+	UiKit.label(content, "LOW for long battery life, MEDIUM for 60 fps, HIGH for 120 fps, ULTRA runs at your display's full refresh rate.",
 		"", "DimLabel")
 	var cur := gs.current
 	var rs := UiKit.slider(0.5, 1.0, 0.05, cur.render_scale, func(v: float) -> void: gs.set_override("render_scale", v))
@@ -78,7 +78,7 @@ func _graphics() -> void:
 	UiKit.row(content, "Render scale", rs)
 	var caps: PackedStringArray = []
 	for c in FPS_CAPS:
-		caps.append("%d fps" % c)
+		caps.append("Max (display)" if c == 0 else "%d fps" % c)
 	var fps := UiKit.options(caps, FPS_CAPS.find(cur.fps_cap), func(i: int) -> void: gs.set_override("fps_cap", FPS_CAPS[i]))
 	fps.name = "FpsCap"
 	UiKit.row(content, "Frame rate cap", fps)

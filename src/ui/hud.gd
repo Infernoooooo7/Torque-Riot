@@ -132,6 +132,11 @@ func setup(p_session: MatchSession, with_touch: bool) -> void:
 	session.combat.crate_taken.connect(func(_c: int, kart_id: int, w: StringName) -> void:
 		if kart_id == session.local_kart_id and kart_id != -1:
 			show_popup("GOT %s!" % CombatSystem.weapon_def(w).display_name.to_upper()))
+	session.combat.weapon_fired.connect(func(kart_id: int, w: StringName, _rear: bool) -> void:
+		if kart_id == session.local_kart_id and kart_id != -1:
+			var callout := CombatSystem.weapon_def(w).use_callout
+			if not callout.is_empty():  # say what the crate item just did (owner: "items have no effect")
+				show_popup(callout))
 	session.mode.round_ended.connect(_on_round_end)
 
 func _label(parent: Control, pos: Vector2, variation: String, node_name: String) -> Label:

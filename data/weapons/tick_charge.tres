@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = &"tick_charge"
 display_name = "Tick Charge"
+use_callout = "TICK CHARGE LAUNCHED!"
 rarity_weight = 1.0
 hint_forward = "Throw a sticky timer bomb"
 hint_rear = "Drop a sticky trap behind"

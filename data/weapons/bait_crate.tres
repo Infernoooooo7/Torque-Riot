@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = &"bait_crate"
 display_name = "Bait Crate"
+use_callout = "BAIT CRATE DROPPED!"
 rarity_weight = 1.5
 hint_forward = "Lob a fake crate ahead"
 hint_rear = "Drop a fake crate behind"
