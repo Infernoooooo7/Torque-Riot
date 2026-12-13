@@ -313,6 +313,20 @@
   +0.025, clamped [adaptive_min_scale, preset render_scale]. No GPU timing → no-op. Pure step rule tested.
 - Tests 320/320.
 
+## 2026-12-13 — 0.9.0 (realism FX + green-screen fix)
+- Skid marks: tyres lay marks while drifting or sliding > 3.5 m/s sideways; one MultiMesh ring buffer
+  (600 marks, use_colors, older half faded) = 1 draw call. (Basis.scaled scales in world axes:
+  use basis * Basis.from_scale for local scale.)
+- Damage smoke: a car missing armour (plates below the mode's max) trails dark engine smoke until a
+  respawn repairs it.
+- Shield bubble: rim-only shader (src/shaders/shield.gdshader), front faces, so it never washes the view.
+- Fix: a crate's light beam crossing the camera's near plane washed big screen areas green (seen at
+  spawn on a crate) → beam distance-fades inside 1–5 m of the camera. Test asserts the fade.
+- Practice scene args for A/B renders: --seed=N, --gfx=field:value[,..] (GraphicsSettings overrides).
+- Known, renderer-only (lavapipe): dark screen-aligned blocks (half-screen boundaries, change every
+  frame while the scene is still) = llvmpipe tiling artifact, not game geometry. Confirm on phone.
+- Tests 322/322.
+
 ## QUEUED (owner, via coordinator) — do in this order
 1. ~~Desert map (0.8.6)~~ done.
 2. ~~HOTFIX~~ done in 0.8.7. Was: right after the maps (owner: "After the maps"), from his 0.8.1 phone play test:

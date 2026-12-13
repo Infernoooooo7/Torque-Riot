@@ -49,6 +49,8 @@ func test_real_crates_have_a_beam_bait_does_not() -> void:
 	var s := CombatHarness.session(self)
 	var real: Node3D = s.combat.crates.values()[0]["node"]
 	assert_true(real.find_child("Beam", true, false) != null, "real crate: green light beam")
+	var bm := ((real.find_child("Beam", true, false) as MeshInstance3D).mesh.surface_get_material(0)) as StandardMaterial3D
+	assert_eq(bm.distance_fade_mode, BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA, "beam fades near the camera (no green screen)")
 	var bait: Node3D = s.combat._make_crate_visual(Vector3.ZERO, true)
 	assert_true(bait.find_child("Beam", true, false) == null, "bait: no beam (the tell)")
 	s.queue_free()

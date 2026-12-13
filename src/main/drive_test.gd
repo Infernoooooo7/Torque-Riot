@@ -14,10 +14,19 @@ func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	var bot_count := DEFAULT_BOTS
 	var map_override := ""
+	var seed_value := randi()
 	for a in args:
 		if a.begins_with("--preset="):
 			GraphicsSettings.preset_name = a.substr(9).to_upper()
 			GraphicsSettings.apply()
+		if a.begins_with("--gfx="):  # A/B renders: --gfx=headlight_shadows:false,render_scale:0.8
+			for kv in a.substr(6).split(","):
+				var parts := kv.split(":")
+				if parts.size() == 2:
+					GraphicsSettings.overrides[parts[0]] = str_to_var(parts[1])
+			GraphicsSettings.apply()
+		if a.begins_with("--seed="):  # deterministic A/B renders
+			seed_value = a.substr(7).to_int()
 		if a.begins_with("--map="):
 			map_override = a.substr(6)
 		if a.begins_with("--bots="):
@@ -25,7 +34,7 @@ func _ready() -> void:
 	session = MatchSession.new()
 	session.name = "Practice"
 	add_child(session)
-	var settings := {"mode": "scrap_brawl", "bots": bot_count, "seed": randi(), "sidearm": true, "aim_assist": true, "wreck_echo": false,
+	var settings := {"mode": "scrap_brawl", "bots": bot_count, "seed": seed_value, "sidearm": true, "aim_assist": true, "wreck_echo": false,
 		"map": map_override if not map_override.is_empty() else str(Prefs.get_value("profile", "practice_map"))}
 	session.setup(true, settings, {1: {"name": Net.local_name, "look": Prefs.look()}})
 	var hud := session.create_presentation(args.has("--touch") or TouchControls.wanted())

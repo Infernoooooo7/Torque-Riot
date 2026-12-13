@@ -241,6 +241,8 @@ func _kick(haptic_ms: int) -> void:
 func _process(delta: float) -> void:
 	var ms := delta * 1000.0
 	_update_shields()
+	_update_skids()
+	_update_damage_smoke()
 	if camera == null:
 		return
 	if hitstop_left_ms > 0.0:
@@ -257,7 +259,8 @@ func _process(delta: float) -> void:
 
 const SHIELD_RADIUS := 1.7  ## m, bubble around the car (full shield: Bulwark Plate, spawn shield)
 const SHIELD_COLOR := Color(0.35, 0.85, 1.0, 0.22)
-var _shield_mat: StandardMaterial3D
+var _shield_mat: ShaderMaterial
+var _shield_plate_mat: StandardMaterial3D
 
 ## A glowing bubble while a car is fully shielded, a glowing plate behind it for the rear shield.
 func _update_shields() -> void:
@@ -280,12 +283,13 @@ func _update_shields() -> void:
 
 func _make_shield(k: Node3D) -> MeshInstance3D:
 	if _shield_mat == null:
-		_shield_mat = StandardMaterial3D.new()
-		_shield_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_shield_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_shield_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		_shield_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		_shield_mat.albedo_color = SHIELD_COLOR
+		_shield_mat = ShaderMaterial.new()
+		_shield_mat.shader = load("res://src/shaders/shield.gdshader")
+		_shield_plate_mat = StandardMaterial3D.new()
+		_shield_plate_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_shield_plate_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_shield_plate_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		_shield_plate_mat.albedo_color = SHIELD_COLOR
 	var s := SphereMesh.new()
 	s.radius = SHIELD_RADIUS
 	s.height = SHIELD_RADIUS * 1.5
@@ -303,9 +307,136 @@ func _make_shield(k: Node3D) -> MeshInstance3D:
 	plate.name = "RearShield"
 	var b := BoxMesh.new()
 	b.size = Vector3(2.0, 1.1, 0.08)
-	b.material = _shield_mat
+	b.material = _shield_plate_mat
 	plate.mesh = b
 	plate.position = Vector3(0, 0.7, 1.5)  # behind the car (it faces -Z)
 	plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	k.add_child(plate)
 	return bubble
+
+# ---------------------------------------------------------------- realism: skid marks, damage smoke
+
+const SKID_MAX := 600  ## marks kept per match (ring buffer: the oldest are reused)
+const SKID_STEP := 0.35  ## m between marks along a tyre's path
+const SKID_WIDTH := 0.24  ## m
+const SKID_SLIP := 3.5  ## m/s sideways slide that marks the ground without a drift
+const SKID_COLOR := Color(0.05, 0.05, 0.05, 0.55)
+const SKID_FADE := 0.6  ## the oldest marks keep this share of their opacity
+const REAR_AXLE := Vector2(0.62, 0.85)  ## m: half-track, distance behind the kart's centre
+const SMOKE_COLOR := Color(0.18, 0.18, 0.2, 0.55)
+var skid_count: int = 0  ## marks laid this match (tests)
+var _skids: MultiMeshInstance3D
+var _skid_next: int = 0
+var _last_mark: Dictionary = {}  ## "id:side" -> Vector3
+
+func _update_skids() -> void:
+	if session == null:
+		return
+	for id: int in session.karts:
+		var k := session.karts[id] as Kart
+		if k == null or k.ghost or not k.is_grounded():
+			_last_mark.erase("%d:0" % id)
+			_last_mark.erase("%d:1" % id)
+			continue
+		var v := k.get_velocity()
+		var fwd := k.forward_dir()
+		var side_slip := (Vector3(v.x, 0, v.z) - fwd * Vector3(v.x, 0, v.z).dot(fwd)).length()
+		var marking := k.is_drifting() or side_slip > SKID_SLIP
+		var right := Vector3(-fwd.z, 0, fwd.x)
+		for side in 2:
+			var key := "%d:%d" % [id, side]
+			if not marking:
+				_last_mark.erase(key)
+				continue
+			var p := k.get_kart_position() + right * (REAR_AXLE.x if side == 0 else -REAR_AXLE.x) - fwd * REAR_AXLE.y
+			p.y = k.get_kart_position().y + 0.03
+			if not _last_mark.has(key):
+				_last_mark[key] = p
+				continue
+			var last: Vector3 = _last_mark[key]
+			if last.distance_to(p) >= SKID_STEP:
+				_add_skid(last, p)
+				_last_mark[key] = p
+
+func _add_skid(from: Vector3, to: Vector3) -> void:
+	if _skids == null:
+		var q := QuadMesh.new()
+		q.size = Vector2(1, 1)
+		q.orientation = PlaneMesh.FACE_Y
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.vertex_color_use_as_albedo = true
+		m.albedo_color = Color.WHITE
+		q.material = m
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = q
+		mm.instance_count = SKID_MAX
+		mm.visible_instance_count = 0
+		_skids = MultiMeshInstance3D.new()
+		_skids.name = "SkidMarks"
+		_skids.multimesh = mm
+		_skids.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		session.add_child(_skids)
+	var mm := _skids.multimesh
+	var dir := to - from
+	var basis := Basis.looking_at(Vector3(dir.x, 0, dir.z).normalized(), Vector3.UP)
+	basis = basis * Basis.from_scale(Vector3(SKID_WIDTH, 1.0, dir.length() + 0.05))  # local axes: width across, length along
+	mm.set_instance_transform(_skid_next, Transform3D(basis, (from + to) * 0.5))
+	mm.set_instance_color(_skid_next, SKID_COLOR)
+	_skid_next = (_skid_next + 1) % SKID_MAX
+	skid_count += 1
+	mm.visible_instance_count = mini(skid_count, SKID_MAX)
+	# Age the marks: the one about to be overwritten next is faintest.
+	var old := (_skid_next + SKID_MAX / 2) % SKID_MAX
+	if old < mm.visible_instance_count:
+		mm.set_instance_color(old, Color(SKID_COLOR, SKID_COLOR.a * SKID_FADE))
+
+## A car missing armour smokes from the engine bay (gone again after a respawn repairs it).
+func _update_damage_smoke() -> void:
+	if session == null or session.combat == null:
+		return
+	for id: int in session.karts:
+		var k := session.karts[id] as Node3D
+		var h := session.combat.hull(id)
+		if k == null or h == null:
+			continue
+		var hurt := not h.smashed and h.plates > 0 and h.plates < session.combat.mode.hull_plates
+		var smoke := k.get_node_or_null("DamageSmoke") as CPUParticles3D
+		if smoke == null:
+			if not hurt:
+				continue
+			smoke = _make_smoke(k)
+		smoke.emitting = hurt
+
+func _make_smoke(k: Node3D) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.name = "DamageSmoke"
+	p.amount = int(round(18 * particle_count_scale()))
+	p.lifetime = 1.4
+	p.local_coords = false
+	p.position = Vector3(0, 0.9, 0.3)
+	p.direction = Vector3(0, 1, 0.4)
+	p.spread = 20.0
+	p.initial_velocity_min = 1.2
+	p.initial_velocity_max = 2.2
+	p.gravity = Vector3(0, 0.6, 0)
+	p.scale_amount_min = 0.6
+	p.scale_amount_max = 1.6
+	var q := QuadMesh.new()
+	q.size = Vector2(0.7, 0.7)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.albedo_texture = HarborLife._puff_texture()
+	m.albedo_color = SMOKE_COLOR
+	q.material = m
+	p.mesh = q
+	k.add_child(p)
+	return p
+
+func particle_count_scale() -> float:
+	return GraphicsSettings.current.particle_scale if GraphicsSettings.current != null else 1.0

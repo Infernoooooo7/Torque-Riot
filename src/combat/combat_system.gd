@@ -959,6 +959,10 @@ func _make_crate_visual(pos: Vector3, bait: bool) -> Node3D:
 	bm.cull_mode = BaseMaterial3D.CULL_DISABLED
 	bm.albedo_color = Color(0.25, 1.0, 0.4, 0.22)
 	bm.disable_receive_shadows = true
+	# Fade out near the camera: a beam crossing the near plane would wash the whole screen green.
+	bm.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	bm.distance_fade_min_distance = CRATE_BEAM_FADE.x
+	bm.distance_fade_max_distance = CRATE_BEAM_FADE.y
 	cyl.material = bm
 	beam.mesh = cyl
 	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1013,6 +1017,7 @@ const CRATE_BOB := 0.12  ## m
 const CRATE_BOB_RATE := 0.05  ## rad per tick
 const CRATE_BEAM_RADIUS := 0.18
 const CRATE_BEAM_HEIGHT := 9.0
+const CRATE_BEAM_FADE := Vector2(1.0, 5.0)  ## m: invisible inside 1 m of the camera, full from 5 m
 
 func _make_projectile_visual(p: Projectile) -> Node3D:
 	var mi := MeshInstance3D.new()
