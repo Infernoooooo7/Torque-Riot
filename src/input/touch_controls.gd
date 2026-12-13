@@ -34,6 +34,11 @@ var rects: Dictionary = {}
 ## Player layout (Settings > Controls): {"left_handed": bool, "opacity": float,
 ## "buttons": {name: {"offset": Vector2 (fraction of the safe area), "scale": float}}}.
 var custom: Dictionary = {}
+var fire_label: String = "":  ## what Fire will shoot (set by the HUD); drawn under FIRE
+	set(v):
+		if v != fire_label:
+			fire_label = v
+			queue_redraw()
 var use_prefs: bool = true  ## read Prefs "touch"/"access" (editor previews set custom directly)
 var edit_mode: bool = false  ## layout editor: touches move buttons instead of driving
 var selected: String = ""
@@ -321,8 +326,14 @@ func _draw() -> void:
 		var label: String = LABELS[b]
 		var fs := int(maxf(8.0, r.size.x * 0.22))
 		var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		draw_string(font, r.get_center() + Vector2(-w * 0.5, fs * 0.35), label,
+		var y_off := fs * 0.35 if not (b == "fire" and not fire_label.is_empty()) else 0.0
+		draw_string(font, r.get_center() + Vector2(-w * 0.5, y_off), label,
 			HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, opacity))
+		if b == "fire" and not fire_label.is_empty():
+			var sfs := int(maxf(8.0, fs * 0.5))
+			var sw := font.get_string_size(fire_label, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs).x
+			draw_string(font, r.get_center() + Vector2(-sw * 0.5, fs * 0.9), fire_label,
+				HORIZONTAL_ALIGNMENT_LEFT, -1, sfs, Color(1, 1, 1, opacity))
 	if edit_mode:
 		var z: Rect2 = rects.get("stick_zone", Rect2())
 		draw_rect(z, Color(1, 1, 1, 0.08 * opacity))

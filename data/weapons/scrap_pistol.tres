@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="WeaponDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/combat/weapon_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"scrap_pistol"
+display_name = "Scrap Pistol"
+rarity_weight = 0.0
+hint_forward = "Always loaded: single rivet ahead"
+hint_rear = "Single rivet behind"
+speed = 0
+range = 22
+radius = 7
+count = 1
+duration = 0.9
+arm_time = 0
+lifetime = 0
+rear_range = 14
+rear_radius = 12
+rear_duration = 0

@@ -79,6 +79,8 @@ func _host_controls(v: VBoxContainer) -> Array:
 		func(x: float) -> void: Net.set_setting("bots", int(x))))
 	out.append(_spin(v, "Teams", "Crews (Crew Brawl):", 2, 4, int(Net.settings.get("teams", 2)),
 		func(x: float) -> void: Net.set_setting("teams", int(x))))
+	out.append(_check(v, "Sidearm", "Scrap Pistol: Fire always works, even without a crate", bool(Net.settings.get("sidearm", false)),
+		func(on: bool) -> void: Net.set_setting("sidearm", on)))
 	out.append(_check(v, "GlassHull", "Glass Hull (one hit smashes)", bool(Net.settings.get("glass_hull", false)),
 		func(on: bool) -> void: Net.set_setting("glass_hull", on)))
 	out.append(_check(v, "BotTakeover", "Bots take over players who disconnect", bool(Net.settings.get("bot_takeover", false)),

@@ -59,6 +59,38 @@ func _on_fired(kart_id: int, _weapon: StringName, rear: bool) -> void:
 	var dir := -k.forward_dir() if rear else k.forward_dir()
 	Audio.play_at("fire", k.get_kart_position())
 	_flash(k.get_kart_position() + Vector3.UP * 0.7 + dir * 1.4, Color(1.0, 0.8, 0.45), 4.0, 6.0)
+	if _weapon == &"rivet_spitter" or _weapon == CombatSystem.SIDEARM_ID:
+		var def := CombatSystem.weapon_def(_weapon)
+		_tracers(k.get_kart_position() + Vector3.UP * 0.7 + dir * 1.2, dir,
+			def.rear_range if rear else def.range, def.rear_radius if rear else def.radius)
+
+## Rivet Spitter burst: a few bright streaks fanning across the cone (the shot is hitscan, so
+## without these there would be nothing to see).
+const TRACER_COUNT := 3
+const TRACER_TIME := 0.12  ## s
+const TRACER_WIDTH := 0.05
+func _tracers(from: Vector3, dir: Vector3, reach: float, half_angle_deg: float) -> void:
+	for i in TRACER_COUNT:
+		var spread := deg_to_rad(half_angle_deg) * (float(i) / float(TRACER_COUNT - 1) * 2.0 - 1.0) * 0.6
+		var d := dir.rotated(Vector3.UP, spread)
+		var mi := MeshInstance3D.new()
+		mi.name = "Tracer"
+		var box := BoxMesh.new()
+		box.size = Vector3(TRACER_WIDTH, TRACER_WIDTH, reach)
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		mat.albedo_color = Color(1.0, 0.85, 0.5, 0.9)
+		box.material = mat
+		mi.mesh = box
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		session.add_child(mi)
+		mi.global_position = from + d * reach * 0.5
+		mi.look_at(from + d * reach, Vector3.UP)
+		var tw := mi.create_tween()
+		tw.tween_property(mat, "albedo_color:a", 0.0, TRACER_TIME)
+		tw.tween_callback(mi.queue_free)
 
 ## Brief light flash (explosions, muzzle flashes): lights the wet ground around it.
 func _flash(at: Vector3, color: Color, energy: float, light_range: float) -> void:

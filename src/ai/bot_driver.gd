@@ -166,7 +166,7 @@ const REAR_USERS_V2: Array[StringName] = [&"rivet_spitter", &"mortar_pod", &"bai
 
 ## Pickups that can't smash anyone: use them at once (behind, as a hazard) so the slot is free for
 ## the next crate.
-const UTILITY_V2: Array[StringName] = [&"slick_can", &"tar_lobber", &"bait_crate"]
+const UTILITY_V2: Array[StringName] = [&"slick_can", &"tar_lobber"]  ## bait is a trap: kept for chasers
 const TURN_COST := 20.0  ## m of extra distance per radian of turning, when choosing goals (tuned over 15 seeds)
 
 func _combat_plan_v2(kart: Kart, pos: Vector3) -> Dictionary:
@@ -175,6 +175,17 @@ func _combat_plan_v2(kart: Kart, pos: Vector3) -> Dictionary:
 		return _combat_plan(kart, pos)  # beacon logic is shared
 	var plan := {}
 	if h.weapon == &"":
+		# On the way to a crate, snipe with the always-loaded Scrap Pistol when a rival lines up.
+		if combat.mode.sidearm:
+			var pd := CombatSystem.weapon_def(CombatSystem.SIDEARM_ID)
+			for id in combat.live_karts():
+				if id == kart_id or not combat.session.mode.allows_damage(kart_id, id):
+					continue
+				var ep := combat.kart(id).get_kart_position()
+				var d := pos.distance_to(ep)
+				if d <= pd.range and absf(heading_error(kart, ep)) < deg_to_rad(pd.radius):
+					plan["fire"] = true
+					break
 		var best_c := INF
 		for cid: int in combat.crates:
 			var c: Dictionary = combat.crates[cid]

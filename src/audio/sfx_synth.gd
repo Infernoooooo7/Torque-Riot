@@ -51,6 +51,9 @@ static func _make(sfx_name: String) -> AudioStreamWAV:
 			return _render(0.5, func(t: float, _rng: RandomNumberGenerator) -> float:
 				var f := 900.0 + 300.0 * sin(TAU * 7.0 * t)
 				return sin(TAU * f * t) * 0.3 * minf(1.0, (0.5 - t) * 8.0))
+		"ui_error":
+			return _render(0.16, func(t: float, _rng: RandomNumberGenerator) -> float:
+				return signf(sin(TAU * 140.0 * t)) * 0.18 * (1.0 - t / 0.16))
 		"ui_back":
 			return _render(0.1, func(t: float, _rng: RandomNumberGenerator) -> float:
 				return sin(TAU * (420.0 - 1200.0 * t) * t) * 0.35 * (1.0 - t / 0.1))

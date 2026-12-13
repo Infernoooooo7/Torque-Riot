@@ -92,7 +92,15 @@ func setup(p_session: MatchSession, p_mode: ModeDef, host: bool, seed_value: int
 			if WEAPON_DEFS.has(StringName(w)):
 				enabled_weapons.append(StringName(w))
 
+## Always-available sidearm when the crate slot is empty (owner play-test: a Fire button that
+## does nothing reads as broken). Not in the crate pool; host-owned cooldown = def.duration.
+const SIDEARM_ID := &"scrap_pistol"
+const SIDEARM_DEF: WeaponDef = preload("res://data/weapons/scrap_pistol.tres")
+var _sidearm_ready: Dictionary = {}  ## kart id -> tick the pistol can fire again
+
 static func weapon_def(id: StringName) -> WeaponDef:
+	if id == SIDEARM_ID:
+		return SIDEARM_DEF
 	return WEAPON_DEFS.get(id) as WeaponDef
 
 ## Weighted random weapon (SPEC §4: rarity-weighted, seeded on the host).
@@ -179,14 +187,19 @@ func _host_fire_check(id: int, f: InputFrame, tick: int) -> void:
 	if not pressed or was:
 		return
 	var h := hull(id)
-	if h == null or h.smashed or h.weapon == &"" or not session.karts.has(id):
+	if h == null or h.smashed or not session.karts.has(id):
 		return
 	var weapon := h.weapon
+	if weapon == &"":
+		if not mode.sidearm or tick < int(_sidearm_ready.get(id, 0)):
+			return
+		weapon = SIDEARM_ID
+		_sidearm_ready[id] = tick + int(round(SIDEARM_DEF.duration * NetConstants.TICK_RATE))
 	if weapon == &"tick_charge" and tick_holder != -1:
 		return  # one live Tick Charge at a time: keep it for later
 	var seed_value := rng.randi()
 	session.emit_event("fired", [id, weapon, f.rear_modifier, seed_value, tick])
-	var behaviour: GDScript = BEHAVIOURS[weapon]
+	var behaviour: GDScript = BEHAVIOURS[&"rivet_spitter"] if weapon == SIDEARM_ID else BEHAVIOURS[weapon]
 	behaviour.call("fire", self, id, weapon_def(weapon), f.rear_modifier, seed_value, tick)
 
 func _host_crates(delta: float) -> void:
@@ -753,7 +766,34 @@ func _make_crate_visual(pos: Vector3, bait: bool) -> Node3D:
 	box.material = mat
 	mi.mesh = box
 	root.add_child(mi)
+	if bait:
+		return root  # the tell: fake crates have no light beam
+	# Tall green light beam so crates can be found across the yard (hidden with the crate).
+	var beam := MeshInstance3D.new()
+	beam.name = "Beam"
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = CRATE_BEAM_RADIUS
+	cyl.bottom_radius = CRATE_BEAM_RADIUS
+	cyl.height = CRATE_BEAM_HEIGHT
+	cyl.radial_segments = 8
+	cyl.cap_top = false
+	cyl.cap_bottom = false
+	var bm := StandardMaterial3D.new()
+	bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	bm.albedo_color = Color(0.25, 1.0, 0.4, 0.22)
+	bm.disable_receive_shadows = true
+	cyl.material = bm
+	beam.mesh = cyl
+	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	beam.position.y = CRATE_BEAM_HEIGHT * 0.5
+	root.add_child(beam)
 	return root
+
+const CRATE_BEAM_RADIUS := 0.18
+const CRATE_BEAM_HEIGHT := 9.0
 
 func _make_projectile_visual(p: Projectile) -> Node3D:
 	var mi := MeshInstance3D.new()

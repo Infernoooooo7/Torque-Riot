@@ -103,6 +103,9 @@ func setup(p_session: MatchSession, with_touch: bool) -> void:
 		touch = TouchControls.new()
 		root.add_child(touch)
 	session.combat.kart_smashed.connect(_on_smash)
+	session.combat.crate_taken.connect(func(_c: int, kart_id: int, w: StringName) -> void:
+		if kart_id == session.local_kart_id and kart_id != -1:
+			show_popup("GOT %s!" % CombatSystem.weapon_def(w).display_name.to_upper()))
 	session.mode.round_ended.connect(_on_round_end)
 
 func _label(parent: Control, pos: Vector2, variation: String, node_name: String) -> Label:
@@ -212,11 +215,16 @@ func _process(delta: float) -> void:
 	if k != null:
 		_speed.text = "%d km/h%s" % [int(round(k.get_speed() * 3.6)), ("  DRIFT T%d" % k.drift_tier if k.drift_tier > 0 else "  DRIFT") if k.is_drifting() else ""]
 	_plates.text = "HULL " + "■".repeat(h.plates) + "□".repeat(maxi(0, h.max_plates - h.plates))
-	if h.weapon != &"":
-		var d := CombatSystem.weapon_def(h.weapon)
+	var held := h.weapon if h.weapon != &"" else (CombatSystem.SIDEARM_ID if session.mode.def.sidearm else &"")
+	if held != &"":
+		var d := CombatSystem.weapon_def(held)
 		_weapon.text = "%s\nFIRE: %s   ·   REAR + FIRE: %s" % [d.display_name, d.hint_forward, d.hint_rear]
+		if h.weapon == &"":
+			_weapon.text += "\nDrive through a green light beam for a crate weapon"
 	else:
-		_weapon.text = "Grab a green Scrap Crate"
+		_weapon.text = "Drive through a green light beam for a weapon"
+	if touch != null:
+		touch.fire_label = CombatSystem.weapon_def(held).display_name if held != &"" else ""
 	if h.eliminated:
 		_status.text = "OUT OF LIVES — SPECTATING"
 	elif h.smashed:

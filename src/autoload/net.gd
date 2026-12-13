@@ -19,7 +19,9 @@ var state: int = State.OFFLINE
 var dedicated: bool = false
 var local_name: String = "Driver"
 var players: Dictionary = {}  ## peer id -> {"name": String}
-var settings: Dictionary = {"mode": "scrap_brawl", "bots": 0, "bot_takeover": false}
+## A new lobby's rules. "sidearm": empty-handed Fire shoots the Scrap Pistol (owner play-test).
+const DEFAULT_SETTINGS := {"mode": "scrap_brawl", "bots": 0, "bot_takeover": false, "sidearm": true}
+var settings: Dictionary = DEFAULT_SETTINGS.duplicate()
 var last_message: String = ""  ## shown by menus after a disconnect/refusal
 var session: MatchSession = null
 var host_ip: String = ""

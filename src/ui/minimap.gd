@@ -10,6 +10,8 @@ const COL_OTHER := Color(0.7, 0.72, 0.78)
 const COL_CROWN := Color(1.0, 0.8, 0.2)
 const COL_BEACON := Color(0.3, 1.0, 0.95)
 const COL_TICK := Color(1.0, 0.35, 0.05)
+const COL_CRATE := Color(0.24, 0.86, 0.42)
+const CRATE_DOT := 3.5
 
 var session: MatchSession
 var _t: float = 0.0
@@ -44,6 +46,9 @@ func markers() -> Array:
 			out.append({"id": id, "kind": "tick"})
 	if session.mode is BeaconHold:
 		out.append({"id": (session.mode as BeaconHold).holder, "kind": "beacon"})
+	for cid: int in session.combat.crates:
+		if session.combat.crates[cid]["active"]:
+			out.append({"id": cid, "kind": "crate"})
 	return out
 
 func _draw() -> void:
@@ -53,6 +58,11 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, 0.25), false, 2.0)
 	if session.mode is BeaconHold:
 		draw_circle(to_map((session.mode as BeaconHold).beacon_pos), 6.0, COL_BEACON)
+	for cid: int in session.combat.crates:  # where to get a weapon
+		var c: Dictionary = session.combat.crates[cid]
+		if c["active"]:
+			var cp := to_map(c["pos"])
+			draw_rect(Rect2(cp - Vector2.ONE * CRATE_DOT, Vector2.ONE * CRATE_DOT * 2.0), COL_CRATE)
 	for id: int in session.karts:
 		var k: Kart = session.karts[id]
 		if k.disabled:

@@ -16,3 +16,4 @@ crate_respawn = 10.0
 lives_default = 3
 crates = false
 tick_restart_delay = 2.0
+sidearm = false

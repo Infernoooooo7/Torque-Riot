@@ -78,6 +78,9 @@ func setup(as_host: bool, p_settings: Dictionary, players: Dictionary = {}) -> v
 	var mdef: ModeDef = (MODE_DEFS[mode_id] as ModeDef).duplicate()
 	if bool(settings.get("glass_hull", false)):
 		mdef.hull_plates = 1
+	# Scrap Pistol: a lobby option (on by default in Practice and new lobbies); never in modes
+	# that switch it off (Tick Tock).
+	mdef.sidearm = mdef.sidearm and bool(settings.get("sidearm", false))
 	if settings.has("round_time"):
 		mdef.round_time = float(settings["round_time"])
 	var limits: Dictionary = settings.get("score_limits", {})

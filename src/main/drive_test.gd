@@ -21,7 +21,7 @@ func _ready() -> void:
 	session = MatchSession.new()
 	session.name = "Practice"
 	add_child(session)
-	var settings := {"mode": "scrap_brawl", "bots": bot_count, "seed": randi()}
+	var settings := {"mode": "scrap_brawl", "bots": bot_count, "seed": randi(), "sidearm": true}
 	session.setup(true, settings, {1: {"name": Net.local_name, "look": Prefs.look()}})
 	var hud := session.create_presentation(args.has("--touch") or TouchControls.wanted())
 	hud.rematch_requested.connect(func() -> void: get_tree().reload_current_scene())
