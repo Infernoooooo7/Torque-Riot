@@ -7,7 +7,8 @@ func _ready() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.12, 0.13, 0.15)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.5, 0.52, 0.58)
+	env.ambient_light_color = Color(0.7, 0.72, 0.78)
+	env.ambient_light_energy = 1.4
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	var we := WorldEnvironment.new()
 	we.environment = env
@@ -32,10 +33,10 @@ func _ready() -> void:
 		add_child(v)
 		v.setup_preview()
 		v.apply_look({"car": i, "paint": i % 8}, 6)
-		v.position = Vector3((i - roster.count() * 0.5 + 0.5) * 2.4, 0, 0)
+		v.position = Vector3((i % 4 - 1.5) * 2.7, 0, (i / 4) * 2.8 - 1.4)
 		v.rotation_degrees.y = 145.0  # three-quarter front view
 	var cam := Camera3D.new()
 	cam.fov = 40.0
 	add_child(cam)
-	cam.look_at_from_position(Vector3(0, 3.2, 7.5), Vector3(0, 0.4, 0))
+	cam.look_at_from_position(Vector3(0, 4.2, 7.0), Vector3(0, 0.2, 0))
 	cam.current = true

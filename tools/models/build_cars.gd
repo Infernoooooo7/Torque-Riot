@@ -183,7 +183,7 @@ func base(name: String, body: Color, extra: Dictionary = {}) -> Array:
 	var mb := BM.MeshBuilder.new()
 	mb.material("paint", BM.mat(body, 0.55, 0.3))
 	mb.material("carbon", BM.mat(Color(0.06, 0.06, 0.07), 0.5, 0.45))
-	mb.material("glass", BM.mat(Color(0.03, 0.05, 0.08), 0.9, 0.08))
+	mb.material("glass", BM.mat(Color(0.08, 0.11, 0.16), 0.85, 0.06))
 	mb.material("chrome", BM.mat(Color(0.75, 0.75, 0.78), 1.0, 0.15))
 	mb.material("caliper", BM.mat(Color(0.8, 0.08, 0.05), 0.3, 0.4))
 	mb.material("headlight", BM.mat(Color(1, 0.97, 0.9), 0.0, 0.2, Color(1.0, 0.95, 0.85), 4.0))
@@ -236,36 +236,62 @@ func lights(mb: BM.MeshBuilder, head_y: float, head_z: float, tail_y: float, tai
 func _nordvind() -> Node3D:
 	var r: Array = base("Nordvind", Color(0.85, 0.85, 0.88))
 	var mb: BM.MeshBuilder = r[1]
-	prism(mb, "paint", PackedVector2Array([Vector2(-1.15, 0.2), Vector2(-1.18, 0.36), Vector2(-0.6, 0.48),
-		Vector2(0.75, 0.52), Vector2(1.15, 0.5), Vector2(1.17, 0.22)]), 1.22, 1.3, 0.2)
-	prism(mb, "glass", PackedVector2Array([Vector2(-0.55, 0.48), Vector2(-0.15, 0.74), Vector2(0.35, 0.76),
-		Vector2(0.8, 0.52)]), 0.88, 0.8, 0.25)
-	mb.box("carbon", Vector3(1.1, 0.04, 0.22), Vector3(0, 0.82, 1.0), Vector3(-6, 0, 0))  # wing
+	loft(mb, "paint", [
+		{"z": -1.18, "w": 0.5, "yb": 0.2, "yt": 0.3, "tw": 0.85, "n": 3.5},
+		{"z": -0.95, "w": 0.62, "yb": 0.17, "yt": 0.4, "tw": 0.8, "n": 3.5},
+		{"z": -0.6, "w": 0.66, "yb": 0.16, "yt": 0.48, "tw": 0.72, "n": 3.5},
+		{"z": 0.0, "w": 0.62, "yb": 0.16, "yt": 0.5, "tw": 0.8, "n": 3.5},
+		{"z": 0.6, "w": 0.68, "yb": 0.17, "yt": 0.54, "tw": 0.72, "n": 3.5},
+		{"z": 1.05, "w": 0.65, "yb": 0.19, "yt": 0.5, "tw": 0.8, "n": 4.0},
+		{"z": 1.17, "w": 0.6, "yb": 0.22, "yt": 0.46, "tw": 0.85, "n": 4.0}])
+	loft(mb, "glass", [  # bubble roof
+		{"z": -0.55, "w": 0.34, "yb": 0.46, "yt": 0.49, "tw": 0.9, "n": 2.6},
+		{"z": -0.2, "w": 0.44, "yb": 0.47, "yt": 0.72, "tw": 0.65, "n": 2.6},
+		{"z": 0.3, "w": 0.45, "yb": 0.5, "yt": 0.76, "tw": 0.62, "n": 2.6},
+		{"z": 0.75, "w": 0.38, "yb": 0.52, "yt": 0.56, "tw": 0.85, "n": 2.6}])
+	mb.box("carbon", Vector3(1.1, 0.035, 0.24), Vector3(0, 0.84, 1.0), Vector3(-6, 0, 0))  # wing
 	for s in [-0.3, 0.3]:
-		mb.box("carbon", Vector3(0.04, 0.28, 0.08), Vector3(s, 0.66, 1.0))
-	mb.box("carbon", Vector3(1.0, 0.06, 0.3), Vector3(0, 0.22, -1.08))  # splitter
+		mb.box("carbon", Vector3(0.035, 0.3, 0.08), Vector3(s, 0.68, 1.0))
+	mb.box("carbon", Vector3(1.05, 0.025, 0.16), Vector3(0, 0.18, -1.16))  # splitter
 	for s in [-1.0, 1.0]:
-		mb.box("carbon", Vector3(0.04, 0.16, 0.32), Vector3(s * 0.63, 0.4, 0.2))  # side intakes
-	lights(mb, 0.4, -1.12, 0.45, 1.16)
+		mb.box("carbon", Vector3(0.04, 0.16, 0.34), Vector3(s * 0.65, 0.4, 0.22), Vector3(0, s * 5.0, 0))  # side intakes
+		mb.box("carbon", Vector3(0.12, 0.05, 0.08), Vector3(s * 0.69, 0.5, -0.36))  # mirror
+		mb.cyl("chrome", 0.035, 0.035, 0.08, Vector3(s * 0.22, 0.3, 1.19), Vector3(90, 0, 0), 10)
+	lights(mb, 0.36, -1.08, 0.44, 1.17)
+	mb.box("carbon", Vector3(0.9, 0.07, 0.2), Vector3(0, 0.22, 1.12))  # diffuser
 	return finish(r[0], mb)
 
 ## French luxury hypercar: rounded, horseshoe grille, two-tone with a sweeping side curve, roof fin.
 func _monarque() -> Node3D:
 	var r: Array = base("Monarque", Color(0.1, 0.2, 0.45), {"accent": BM.mat(Color(0.05, 0.05, 0.06), 0.6, 0.3)})
 	var mb: BM.MeshBuilder = r[1]
-	prism(mb, "paint", PackedVector2Array([Vector2(-1.12, 0.2), Vector2(-1.16, 0.4), Vector2(-0.7, 0.54),
-		Vector2(0.7, 0.56), Vector2(1.13, 0.48), Vector2(1.15, 0.22)]), 1.24, 1.3, 0.25)
-	prism(mb, "glass", PackedVector2Array([Vector2(-0.5, 0.54), Vector2(-0.15, 0.78), Vector2(0.3, 0.8),
-		Vector2(0.75, 0.56)]), 0.9, 0.84, 0.3)
-	prism(mb, "accent", PackedVector2Array([Vector2(-0.35, 0.24), Vector2(-0.25, 0.5), Vector2(0.15, 0.52),
-		Vector2(0.3, 0.26)]), 1.28, 1.32, 0.0)  # the side curve
-	mb.box("accent", Vector3(0.05, 0.1, 0.9), Vector3(0, 0.82, 0.3))  # roof fin
-	mb.cyl("chrome", 0.15, 0.15, 0.04, Vector3(0, 0.36, -1.15), Vector3(90, 0, 0), 14)  # horseshoe grille
-	mb.cyl("carbon", 0.11, 0.11, 0.05, Vector3(0, 0.34, -1.16), Vector3(90, 0, 0), 14)
-	for s in [-1.0, 1.0]:
+	loft(mb, "paint", [
+		{"z": -1.15, "w": 0.52, "yb": 0.2, "yt": 0.36, "tw": 0.85, "n": 3.0},
+		{"z": -0.9, "w": 0.63, "yb": 0.17, "yt": 0.47, "tw": 0.78, "n": 3.0},
+		{"z": -0.55, "w": 0.66, "yb": 0.16, "yt": 0.54, "tw": 0.72, "n": 3.0},
+		{"z": 0.1, "w": 0.64, "yb": 0.16, "yt": 0.56, "tw": 0.78, "n": 3.0},
+		{"z": 0.7, "w": 0.68, "yb": 0.17, "yt": 0.57, "tw": 0.74, "n": 3.0},
+		{"z": 1.1, "w": 0.64, "yb": 0.2, "yt": 0.5, "tw": 0.82, "n": 3.5},
+		{"z": 1.16, "w": 0.6, "yb": 0.22, "yt": 0.47, "tw": 0.86, "n": 3.5}])
+	loft(mb, "glass", [
+		{"z": -0.5, "w": 0.36, "yb": 0.52, "yt": 0.55, "tw": 0.9, "n": 2.8},
+		{"z": -0.15, "w": 0.45, "yb": 0.53, "yt": 0.77, "tw": 0.66, "n": 2.8},
+		{"z": 0.3, "w": 0.46, "yb": 0.55, "yt": 0.8, "tw": 0.64, "n": 2.8},
+		{"z": 0.75, "w": 0.4, "yb": 0.56, "yt": 0.6, "tw": 0.85, "n": 2.8}])
+	for s in [-1.0, 1.0]:  # the dark sweeping side curve (two-tone)
+		loft(mb, "accent", [
+			{"z": -0.38, "w": 0.02, "yb": 0.24, "yt": 0.3, "tw": 1.0, "n": 4.0, "x": s * 0.67},
+			{"z": -0.25, "w": 0.025, "yb": 0.24, "yt": 0.5, "tw": 1.0, "n": 4.0, "x": s * 0.67},
+			{"z": 0.15, "w": 0.025, "yb": 0.26, "yt": 0.52, "tw": 1.0, "n": 4.0, "x": s * 0.665},
+			{"z": 0.32, "w": 0.02, "yb": 0.26, "yt": 0.32, "tw": 1.0, "n": 4.0, "x": s * 0.66}], 8)
 		for k in 4:  # quad-dot headlamps
-			mb.box("headlight", Vector3(0.05, 0.05, 0.03), Vector3(s * (0.28 + k * 0.06), 0.42, -1.1))
-	mb.box("taillight", Vector3(0.9, 0.04, 0.03), Vector3(0, 0.46, 1.15))  # light bar
+			mb.box("headlight", Vector3(0.05, 0.05, 0.03), Vector3(s * (0.26 + k * 0.06), 0.42, -1.1 + k * 0.01))
+		mb.box("accent", Vector3(0.12, 0.05, 0.08), Vector3(s * 0.7, 0.54, -0.34))  # mirror
+	mb.box("accent", Vector3(0.04, 0.1, 0.9), Vector3(0, 0.83, 0.32))  # roof fin
+	mb.cyl("chrome", 0.15, 0.15, 0.04, Vector3(0, 0.34, -1.15), Vector3(90, 0, 0), 20)  # horseshoe grille
+	mb.cyl("carbon", 0.11, 0.11, 0.05, Vector3(0, 0.33, -1.16), Vector3(90, 0, 0), 20)
+	mb.box("taillight", Vector3(0.95, 0.035, 0.03), Vector3(0, 0.45, 1.16))  # light bar
+	mb.box("carbon", Vector3(0.85, 0.07, 0.2), Vector3(0, 0.22, 1.1))
 	return finish(r[0], mb)
 
 ## Italian wedge supercar: one sharp line from nose to roof, low wide haunches, hexagonal intakes,
@@ -309,8 +335,13 @@ func _fulmine() -> Node3D:
 func _apex() -> Node3D:
 	var r: Array = base("ApexF", Color(0.75, 0.1, 0.1))
 	var mb: BM.MeshBuilder = r[1]
-	prism(mb, "paint", PackedVector2Array([Vector2(-1.25, 0.22), Vector2(-1.25, 0.28), Vector2(-0.4, 0.42),
-		Vector2(0.2, 0.44), Vector2(0.9, 0.36), Vector2(1.0, 0.2)]), 0.18, 0.5, 0.1)  # tub + nose
+	loft(mb, "paint", [  # needle nose + tub
+		{"z": -1.26, "w": 0.06, "yb": 0.22, "yt": 0.27, "tw": 0.9, "n": 2.6},
+		{"z": -0.9, "w": 0.1, "yb": 0.21, "yt": 0.33, "tw": 0.85, "n": 2.6},
+		{"z": -0.4, "w": 0.2, "yb": 0.2, "yt": 0.42, "tw": 0.8, "n": 3.0},
+		{"z": 0.2, "w": 0.25, "yb": 0.2, "yt": 0.44, "tw": 0.8, "n": 3.0},
+		{"z": 0.9, "w": 0.2, "yb": 0.2, "yt": 0.36, "tw": 0.8, "n": 3.0},
+		{"z": 1.0, "w": 0.16, "yb": 0.21, "yt": 0.3, "tw": 0.85, "n": 3.0}])
 	prism(mb, "paint", PackedVector2Array([Vector2(-0.3, 0.2), Vector2(-0.25, 0.4), Vector2(0.45, 0.4),
 		Vector2(0.7, 0.22)]), 0.9, 0.6, 0.1)  # sidepods
 	prism(mb, "carbon", PackedVector2Array([Vector2(0.05, 0.44), Vector2(0.15, 0.72), Vector2(0.4, 0.72),
@@ -332,43 +363,69 @@ func _apex() -> Node3D:
 func _vento() -> Node3D:
 	var r: Array = base("VentoArte", Color(0.3, 0.32, 0.36))
 	var mb: BM.MeshBuilder = r[1]
-	prism(mb, "paint", PackedVector2Array([Vector2(-1.14, 0.2), Vector2(-1.17, 0.36), Vector2(-0.75, 0.5),
-		Vector2(0.55, 0.58), Vector2(1.05, 0.52), Vector2(1.14, 0.24)]), 1.2, 1.3, 0.3)
-	prism(mb, "glass", PackedVector2Array([Vector2(-0.6, 0.5), Vector2(-0.2, 0.76), Vector2(0.25, 0.8),
-		Vector2(0.62, 0.58)]), 0.82, 0.7, 0.35)
-	mb.box("carbon", Vector3(0.36, 0.08, 0.5), Vector3(0, 0.62, 0.5))  # spine scoop
+	loft(mb, "paint", [
+		{"z": -1.16, "w": 0.48, "yb": 0.2, "yt": 0.3, "tw": 0.85, "n": 2.8},
+		{"z": -0.9, "w": 0.64, "yb": 0.17, "yt": 0.42, "tw": 0.7, "n": 2.8},  # bulging front arches
+		{"z": -0.55, "w": 0.6, "yb": 0.16, "yt": 0.48, "tw": 0.75, "n": 2.8},
+		{"z": 0.0, "w": 0.57, "yb": 0.16, "yt": 0.5, "tw": 0.8, "n": 2.8},  # pinched waist
+		{"z": 0.55, "w": 0.7, "yb": 0.17, "yt": 0.58, "tw": 0.62, "n": 2.8},  # flowing haunches
+		{"z": 1.0, "w": 0.64, "yb": 0.2, "yt": 0.53, "tw": 0.75, "n": 3.0},
+		{"z": 1.15, "w": 0.55, "yb": 0.24, "yt": 0.46, "tw": 0.85, "n": 3.0}])
+	loft(mb, "glass", [  # teardrop canopy
+		{"z": -0.6, "w": 0.3, "yb": 0.47, "yt": 0.5, "tw": 0.9, "n": 2.4},
+		{"z": -0.2, "w": 0.4, "yb": 0.48, "yt": 0.74, "tw": 0.62, "n": 2.4},
+		{"z": 0.25, "w": 0.38, "yb": 0.52, "yt": 0.79, "tw": 0.6, "n": 2.4},
+		{"z": 0.6, "w": 0.26, "yb": 0.56, "yt": 0.64, "tw": 0.7, "n": 2.4},
+		{"z": 0.75, "w": 0.16, "yb": 0.57, "yt": 0.6, "tw": 0.8, "n": 2.4}])
+	mb.box("carbon", Vector3(0.3, 0.07, 0.48), Vector3(0, 0.62, 0.55))  # spine scoop
 	for k in 4:  # quad exhaust cluster
 		var a := TAU * (float(k) + 0.5) / 4.0
-		mb.cyl("chrome", 0.04, 0.04, 0.08, Vector3(cos(a) * 0.07, 0.36 + sin(a) * 0.07, 1.16), Vector3(90, 0, 0), 8)
-	mb.box("carbon", Vector3(0.7, 0.03, 0.14), Vector3(0, 0.53, 1.08), Vector3(-10, 0, 0))  # ducktail flap
+		mb.cyl("chrome", 0.04, 0.04, 0.08, Vector3(cos(a) * 0.07, 0.36 + sin(a) * 0.07, 1.16), Vector3(90, 0, 0), 10)
+	mb.box("carbon", Vector3(0.7, 0.025, 0.14), Vector3(0, 0.54, 1.06), Vector3(-10, 0, 0))  # ducktail flap
 	for s in [-1.0, 1.0]:
-		mb.cyl("headlight", 0.06, 0.06, 0.03, Vector3(s * 0.34, 0.4, -1.12), Vector3(90, 0, 0), 10)
-		mb.cyl("headlight", 0.045, 0.045, 0.03, Vector3(s * 0.46, 0.38, -1.1), Vector3(90, 0, 0), 10)
-		mb.cyl("taillight", 0.05, 0.05, 0.03, Vector3(s * 0.38, 0.44, 1.14), Vector3(90, 0, 0), 10)
+		mb.cyl("headlight", 0.06, 0.06, 0.03, Vector3(s * 0.34, 0.36, -1.1), Vector3(90, 0, 0), 12)
+		mb.cyl("headlight", 0.045, 0.045, 0.03, Vector3(s * 0.45, 0.35, -1.06), Vector3(90, 0, 0), 12)
+		mb.cyl("taillight", 0.05, 0.05, 0.03, Vector3(s * 0.38, 0.44, 1.14), Vector3(90, 0, 0), 12)
+		mb.box("carbon", Vector3(0.11, 0.05, 0.08), Vector3(s * 0.62, 0.52, -0.38))  # mirror
+	mb.box("carbon", Vector3(1.0, 0.025, 0.14), Vector3(0, 0.18, -1.13))
 	return finish(r[0], mb)
 
 ## British supercar: teardrop glass canopy, deep side scoops, sharp lamp slashes, active wing.
 func _albion() -> Node3D:
 	var r: Array = base("Albion", Color(0.98, 0.45, 0.05))
 	var mb: BM.MeshBuilder = r[1]
-	prism(mb, "paint", PackedVector2Array([Vector2(-1.15, 0.2), Vector2(-1.16, 0.34), Vector2(-0.55, 0.5),
-		Vector2(0.8, 0.54), Vector2(1.15, 0.46), Vector2(1.15, 0.22)]), 1.2, 1.3, 0.25)
-	prism(mb, "glass", PackedVector2Array([Vector2(-0.65, 0.48), Vector2(-0.2, 0.78), Vector2(0.35, 0.78),
-		Vector2(0.85, 0.52)]), 0.9, 0.6, 0.4)
+	loft(mb, "paint", [
+		{"z": -1.16, "w": 0.5, "yb": 0.2, "yt": 0.29, "tw": 0.85, "n": 3.6},
+		{"z": -0.9, "w": 0.62, "yb": 0.17, "yt": 0.4, "tw": 0.78, "n": 3.6},
+		{"z": -0.5, "w": 0.65, "yb": 0.16, "yt": 0.5, "tw": 0.72, "n": 3.6},
+		{"z": 0.15, "w": 0.6, "yb": 0.16, "yt": 0.52, "tw": 0.76, "n": 3.6},
+		{"z": 0.75, "w": 0.67, "yb": 0.17, "yt": 0.54, "tw": 0.72, "n": 3.6},
+		{"z": 1.1, "w": 0.62, "yb": 0.2, "yt": 0.48, "tw": 0.82, "n": 4.0},
+		{"z": 1.16, "w": 0.58, "yb": 0.22, "yt": 0.45, "tw": 0.86, "n": 4.0}])
+	loft(mb, "glass", [  # teardrop canopy, tapering to the tail
+		{"z": -0.62, "w": 0.32, "yb": 0.47, "yt": 0.5, "tw": 0.9, "n": 2.6},
+		{"z": -0.2, "w": 0.44, "yb": 0.48, "yt": 0.76, "tw": 0.64, "n": 2.6},
+		{"z": 0.35, "w": 0.4, "yb": 0.51, "yt": 0.78, "tw": 0.6, "n": 2.6},
+		{"z": 0.85, "w": 0.2, "yb": 0.5, "yt": 0.55, "tw": 0.8, "n": 2.6}])
 	for s in [-1.0, 1.0]:
-		mb.box("carbon", Vector3(0.06, 0.22, 0.42), Vector3(s * 0.64, 0.4, 0.15), Vector3(0, s * 8.0, 0))
-		mb.box("headlight", Vector3(0.26, 0.03, 0.04), Vector3(s * 0.36, 0.36, -1.12), Vector3(0, s * 15.0, s * 18.0))
-		mb.box("taillight", Vector3(0.36, 0.03, 0.03), Vector3(s * 0.28, 0.48, 1.15), Vector3(0, 0, -s * 8.0))
-	mb.box("carbon", Vector3(0.95, 0.03, 0.2), Vector3(0, 0.62, 1.06), Vector3(-14, 0, 0))  # active wing
-	mb.box("carbon", Vector3(1.0, 0.05, 0.25), Vector3(0, 0.22, -1.1))
+		mb.box("carbon", Vector3(0.06, 0.22, 0.44), Vector3(s * 0.63, 0.38, 0.15), Vector3(0, s * 8.0, 0))  # deep scoop
+		mb.box("headlight", Vector3(0.26, 0.03, 0.04), Vector3(s * 0.36, 0.33, -1.1), Vector3(0, s * 15.0, s * 18.0))
+		mb.box("taillight", Vector3(0.36, 0.03, 0.03), Vector3(s * 0.28, 0.46, 1.16), Vector3(0, 0, -s * 8.0))
+		mb.box("carbon", Vector3(0.12, 0.05, 0.08), Vector3(s * 0.68, 0.5, -0.36))
+	mb.box("carbon", Vector3(0.95, 0.03, 0.2), Vector3(0, 0.6, 1.06), Vector3(-14, 0, 0))  # active wing
+	mb.box("carbon", Vector3(1.05, 0.025, 0.16), Vector3(0, 0.18, -1.15))
+	mb.box("carbon", Vector3(0.85, 0.07, 0.2), Vector3(0, 0.22, 1.1))
 	return finish(r[0], mb)
 
 ## Meme car: a cartoon boxy white convertible with big round "eye" headlamps and a grin grille.
 func _letsgo() -> Node3D:
 	var r: Array = base("LetsGo", Color(0.95, 0.95, 0.93), {"interior": BM.mat(Color(0.55, 0.12, 0.1), 0.0, 0.7)})
 	var mb: BM.MeshBuilder = r[1]
-	prism(mb, "paint", PackedVector2Array([Vector2(-1.12, 0.22), Vector2(-1.12, 0.62), Vector2(1.12, 0.62),
-		Vector2(1.12, 0.22)]), 1.26, 1.26, 0.04)  # a box on wheels
+	loft(mb, "paint", [  # a soft rounded box on wheels
+		{"z": -1.13, "w": 0.56, "yb": 0.24, "yt": 0.58, "tw": 0.92, "n": 6.0},
+		{"z": -1.05, "w": 0.63, "yb": 0.2, "yt": 0.62, "tw": 0.94, "n": 6.0},
+		{"z": 1.05, "w": 0.63, "yb": 0.2, "yt": 0.62, "tw": 0.94, "n": 6.0},
+		{"z": 1.13, "w": 0.56, "yb": 0.24, "yt": 0.58, "tw": 0.92, "n": 6.0}])
 	mb.box("interior", Vector3(1.1, 0.06, 1.3), Vector3(0, 0.6, 0.2))  # open top: red seats
 	for z in [-0.05, 0.55]:
 		mb.box("interior", Vector3(0.8, 0.3, 0.12), Vector3(0, 0.76, z))

@@ -451,13 +451,17 @@
 - Click sounds were already on every UiKit control (confirm/tick/back); test asserts menu buttons click.
 - Tests 354/354, LAN basic + tolobby pass.
 
-## 2026-12-13 — car rework IN PROGRESS (checkpoint, no build yet)
+## 2026-12-13 — 0.11.0 car rework (shipped)
 - tools/models/build_cars.gd: loft() = smooth lofted body from rounded cross-sections ({z, w, yb, yt,
   tw, n, x}), shared verts → smooth normals, flat end caps, winding auto-fixed; MeshBuilder.build(name,
   false) keeps those normals. New wheels for every car: tread + rounded shoulders, 5-spoke rim, lip, hub,
   brake disc; red calipers on the body (don't spin). Fulmine redone with loft (canopy, roof, intakes,
   mirrors, splitter, diffuser, exhausts). Review scene: tools/models/car_lineup.tscn (screenshots/cars_*.png).
-- TODO: redo Nordvind, Monarque, ApexF, VentoArte, Albion, LetsGo with loft; check tri budget; ship 0.11.0.
+- All 7 cars lofted: Nordvind (bubble roof, strut wing), Monarque (two-tone side curve, horseshoe
+  grille, fin), Fulmine (wedge canopy), ApexF (needle nose tub), VentoArte (teardrop canopy, haunches,
+  quad exhausts), Albion (teardrop canopy, scoops, active wing), LetsGo (soft rounded box, eyes). Mirrors,
+  splitters, diffusers, exhaust tips; lighter reflective glass. Budget test: < 12k triangles per car,
+  surface/node contract kept (test_cars). Hitbox unchanged (ball). Tests 355/355.
 
 ## QUEUED (owner, via coordinator) — do in this order
 CURRENT (19:37Z, ANDROID ONLY; PC build cancelled 19:34Z and reverted in 0.9.9; mobile maxing = top priority):
@@ -465,7 +469,7 @@ CURRENT (19:37Z, ANDROID ONLY; PC build cancelled 19:34Z and reverted in 0.9.9; 
    (1) DONE 0.10.2/0.10.3. UI update: better main menu with animated background, menu music, click sounds, smooth screen
        transitions; full Profile page (name, age, profile picture from a preset set; device-only);
        player names floating above cars in matches, synced over LAN.
-   (2) Car model rework: sharp, realistic shapes/materials/detail within frame budget, same hitbox.
+   (2) DONE 0.11.0. Car model rework: sharp, realistic shapes/materials/detail within frame budget, same hitbox.
    (3) Then more maps, then the roof-turret gun. Summary per build.
 OLDER ITEMS (done unless noted):
 0. NEW ROUND (2026-12-13 19:24Z): 1 optimize+hotfix (soak) → 2 more maps → 3 roof turret gun

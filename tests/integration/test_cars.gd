@@ -130,3 +130,29 @@ func test_custom_sound_file_replaces_the_shout() -> void:
 	Audio.set_custom_lets_go("")
 	assert_false(Audio.has_custom_lets_go(), "back to the built-in shout")
 	DirAccess.remove_absolute(src)
+
+## 0.11 car rework (owner: sharp, realistic cars within the phone's budget): every car stays under a
+## per-car triangle budget, keeps the node/surface contract (paint, plates, wheels, lights) and is
+## smooth-shaded (lofted bodies), and the hitbox is still the kart's ball.
+const CAR_TRI_BUDGET := 12000
+
+func test_reworked_cars_fit_the_phone_budget_and_contract() -> void:
+	var roster := Prefs.GARAGE.CARS
+	for i in roster.count():
+		if roster.ids[i] == "scrap_kart":
+			continue
+		var root := (load(roster.models[i]) as PackedScene).instantiate() as Node3D
+		var tris := 0
+		var surfaces: Array = []
+		for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+			for s in mi.mesh.get_surface_count():
+				var arr := mi.mesh.surface_get_arrays(s)
+				var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+				tris += (idx.size() if idx.size() > 0 else (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()) / 3
+				surfaces.append(mi.mesh.surface_get_name(s))
+		assert_lt(float(tris), float(CAR_TRI_BUDGET), "%s: %d triangles" % [roster.ids[i], tris])
+		for need in ["paint", "headlight", "taillight", "plate"]:
+			assert_true(surfaces.has(need), "%s keeps the %s surface" % [roster.ids[i], need])
+		for w in ["WheelFL", "WheelFR", "WheelRL", "WheelRR", "HullPlateL", "HullPlateR"]:
+			assert_true(root.find_child(w, true, false) != null, "%s keeps %s" % [roster.ids[i], w])
+		root.free()
