@@ -197,7 +197,7 @@ static func _bombs(arena: GreyboxArena, moat_r: float, rng: RandomNumberGenerato
 static func _puffs(node_name: String, amount: int, life: float, color: Color, size: Vector2, v_min: float, v_max: float) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
 	p.name = node_name
-	p.amount = amount
+	p.amount = ThemeKit.particles(amount)
 	p.lifetime = life
 	p.preprocess = life
 	p.direction = Vector3.UP

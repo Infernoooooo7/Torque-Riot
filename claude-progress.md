@@ -423,6 +423,13 @@
   car paint / glossy floors reflect the arena, not just the sky. Test in test_maps.
 - Tests 340/340.
 
+## 2026-12-13 — 0.10.1 (mobile maxing, part 2: scaling with the device)
+- Ambient particles on the themed maps (snow, ash, sand, city rain, bubbles, embers, plumes) now use
+  ThemeKit.particles(n) = n × preset particle_scale (LOW 0.5 … ULTRA 1.25). Test.
+- Fake volumetrics that are big additive overdraw layers (jungle LightShafts, underwater Caustics, neon
+  Searchlights) join arena._cones → follow the preset's light_cones (off on LOW). Test.
+- Tests 342/342, soak clean.
+
 ## QUEUED (owner, via coordinator) — do in this order
 0. NEW ROUND (2026-12-13 19:24Z): 1 optimize+hotfix (soak) → 2 more maps → 3 roof turret gun
    (visible, aims, recoils; muzzle flash, recoil, spread, tracers, impacts, reloads; LAN-synced;

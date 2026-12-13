@@ -190,6 +190,7 @@ static func _searchlights(arena: GreyboxArena, half: float, rng: RandomNumberGen
 		beam.position.y = 130.0
 		beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		pivot.add_child(beam)
+		arena._cones.append(beam)  # additive sky beams: preset light_cones; a power cut kills them too
 		pivot.rotation_degrees = Vector3(rng.randf_range(15, 30), 0, 0)
 		var tw := pivot.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
 		tw.tween_property(pivot, "rotation:z", deg_to_rad(25.0), rng.randf_range(5.0, 8.0)).from(deg_to_rad(-25.0))
@@ -216,7 +217,7 @@ static func _drones(arena: GreyboxArena, half: float, rng: RandomNumberGenerator
 static func _city_rain(arena: GreyboxArena) -> void:
 	var p := CPUParticles3D.new()
 	p.name = "CityRain"
-	p.amount = RAIN
+	p.amount = ThemeKit.particles(RAIN)
 	p.lifetime = 1.2
 	p.preprocess = 1.2
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX

@@ -284,3 +284,37 @@ func test_every_map_has_a_preset_driven_reflection_probe() -> void:
 		a._on_graphics(GraphicsSettings.PRESETS.find("ULTRA"))
 		assert_true(a.probe.visible, id + ": on on ULTRA")
 		a.queue_free()
+
+## Mobile: ambient particles (snow, ash, sand, rain, bubbles) follow the preset's particle scale.
+func test_ambient_particles_follow_the_preset() -> void:
+	var counts := {}
+	for preset in ["LOW", "ULTRA"]:
+		GraphicsSettings.preset_name = preset
+		GraphicsSettings.apply()
+		var a := _arena("winter")
+		await get_tree().process_frame
+		counts[preset] = (a.find_child("Snowfall", true, false) as CPUParticles3D).amount
+		a.queue_free()
+	GraphicsSettings.preset_name = "MEDIUM"
+	GraphicsSettings.apply()
+	assert_lt(float(counts["LOW"]), float(counts["ULTRA"]) * 0.5, "LOW snows far less than ULTRA (%s)" % str(counts))
+
+## Mobile: big additive layers (jungle light shafts, underwater caustics, neon searchlights) are fake
+## volumetrics and follow the preset's light_cones switch (overdraw on low-end phones).
+func test_fake_volumetrics_follow_the_preset() -> void:
+	for spec in [["jungle", "LightShafts"], ["underwater", "Caustics"], ["neon", "Searchlights"]]:
+		var a := _arena(spec[0])
+		await get_tree().process_frame
+		var low := GraphicsSettings.PRESETS.find("LOW")
+		a._on_graphics(low)
+		var n := a.find_child(spec[1], true, false) as Node3D
+		var shown := false
+		for g in [n] + n.find_children("*", "GeometryInstance3D", true, false):
+			shown = shown or (g as Node3D).is_visible_in_tree() and g is GeometryInstance3D
+		assert_eq(shown, low.light_cones, "%s/%s follows light_cones on LOW" % spec)
+		a._on_graphics(GraphicsSettings.PRESETS.find("ULTRA"))
+		shown = false
+		for g in [n] + n.find_children("*", "GeometryInstance3D", true, false):
+			shown = shown or (g as Node3D).is_visible_in_tree() and g is GeometryInstance3D
+		assert_true(shown, "%s/%s on ULTRA" % spec)
+		a.queue_free()

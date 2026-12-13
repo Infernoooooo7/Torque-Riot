@@ -8,6 +8,7 @@ const SEED := 67
 const KELP_COUNT := 90
 const REEF_COUNT := 36
 const FISH_PER_SCHOOL := 28
+const BUBBLE_COUNT := 160
 const BUBBLE_MARGIN := 1.12  ## bubble radius over the arena's corner distance
 
 static func dress(arena: GreyboxArena, _theme: MapTheme) -> Dictionary:
@@ -101,6 +102,7 @@ static func _caustics(arena: GreyboxArena, half: float) -> void:
 	mi.position.y = 0.03
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	arena.add_child(mi)
+	arena._cones.append(mi)  # a full-floor additive layer: preset light_cones (overdraw on low-end)
 
 ## Cover box → a brain-coral boulder with sea fans and anemones.
 static func _coral_head(body: StaticBody3D, rng: RandomNumberGenerator) -> void:
@@ -170,7 +172,7 @@ static func _reef(arena: GreyboxArena, radius: float, rng: RandomNumberGenerator
 static func _rising_bubbles(arena: GreyboxArena, radius: float) -> void:
 	var p := CPUParticles3D.new()
 	p.name = "RisingBubbles"
-	p.amount = 160
+	p.amount = ThemeKit.particles(BUBBLE_COUNT)
 	p.lifetime = 7.0
 	p.preprocess = 7.0
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING

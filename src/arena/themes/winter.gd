@@ -167,7 +167,7 @@ static func _drifts(arena: GreyboxArena, half: float, rng: RandomNumberGenerator
 static func _snowfall(arena: GreyboxArena) -> void:
 	var p := CPUParticles3D.new()
 	p.name = "Snowfall"
-	p.amount = SNOWFALL
+	p.amount = ThemeKit.particles(SNOWFALL)
 	p.lifetime = 6.0
 	p.preprocess = 6.0
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX

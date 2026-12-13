@@ -140,7 +140,7 @@ static func _mesas(arena: GreyboxArena, half: float, rng: RandomNumberGenerator)
 static func _blowing_sand(arena: GreyboxArena) -> void:
 	var p := CPUParticles3D.new()
 	p.name = "BlowingSand"
-	p.amount = BLOWING_SAND
+	p.amount = ThemeKit.particles(BLOWING_SAND)
 	p.lifetime = 4.0
 	p.preprocess = 4.0
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX

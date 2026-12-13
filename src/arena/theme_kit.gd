@@ -8,6 +8,13 @@ extends RefCounted
 const TEX := "res://assets/textures/%s/%s_1k_"
 
 const PROBE_HEIGHT := 24.0  ## m: reflection probe box height
+const MIN_PARTICLES := 8
+
+## Ambient particle count for this device: the design count times the preset's particle_scale
+## (LOW 0.5 … ULTRA 1.25), so mid-range phones aren't asked for flagship-level snow and ash.
+static func particles(design_count: int) -> int:
+	var sc := GraphicsSettings.current.particle_scale if GraphicsSettings.current != null else 1.0
+	return maxi(MIN_PARTICLES, int(round(design_count * sc)))
 
 static func dress(arena: GreyboxArena, theme: MapTheme) -> Dictionary:
 	var out := {}

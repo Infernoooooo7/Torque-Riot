@@ -147,7 +147,7 @@ static func _shafts(arena: GreyboxArena, rng: RandomNumberGenerator) -> void:
 	var xs: Array = []
 	for i in 6:
 		xs.append(ThemeKit.xf(Vector3(rng.randf_range(-30, 30), 10.0, rng.randf_range(-30, 30)), Vector3(-25, 30, 0)))
-	ThemeKit.scatter(arena, "LightShafts", shaft, xs)
+	arena._cones.append(ThemeKit.scatter(arena, "LightShafts", shaft, xs))  # fake volumetrics: preset light_cones
 
 # ---------------------------------------------------------------- animals (low-poly, animated in code)
 
