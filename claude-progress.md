@@ -293,6 +293,14 @@
   callout saying what it did (WeaponDef.use_callout: ROCKET AWAY!, SHIELD UP! RAM TO SMASH, ...).
 - Tests 314/314, LAN 15/15.
 
+## 2026-12-13 — 0.8.8 (new app icon)
+- Adaptive Android icon rendered from the game's own scrap kart (hot-orange paint, mid-drift, sparks,
+  tyre smoke) by tools/icon/render_icon.gd (Xvfb), composed by tools/icon/compose_icon.py: electric-blue
+  radial background with speed streaks, bold yellow outline from a car-only pass (reads at 48 px),
+  monochrome layer for themed icons, 192 px legacy icon. Wired in export_presets (launcher_icons/*),
+  project icon, ledger (original). Verified the APK's mipmaps carry the new layers. Test test_app_icon.
+- Tests 315/315.
+
 ## QUEUED (owner, via coordinator) — do in this order
 1. ~~Desert map (0.8.6)~~ done.
 2. ~~HOTFIX~~ done in 0.8.7. Was: right after the maps (owner: "After the maps"), from his 0.8.1 phone play test:
@@ -300,7 +308,7 @@
    (b) full-auto: holding Fire keeps shooting automatic weapons;
    (c) Fire unreliable / sometimes doesn't fire → find cause on the real touch path;
    (d) crate items "not usable, no effect" → each crate item must work and visibly do something.
-3. New APK icon (owner: "it's kinda lame"): bold, readable small, adaptive fg/bg, battle car mid-drift
+3. ~~New APK icon~~ done in 0.8.8. Was: (owner: "it's kinda lame"): bold, readable small, adaptive fg/bg, battle car mid-drift
    with sparks on a strong colour; send a picture with the build.
 4. Then overnight improvements (brainstorm/research, pick best, ship builds); Ultra perf pass.
    Re-arm a send_later wake-up ~5 min after each usage reset.

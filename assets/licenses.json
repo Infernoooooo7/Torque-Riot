@@ -259,6 +259,16 @@
       "license": "CC0-1.0",
       "date_fetched": "2026-12-13",
       "modifications": "maps renamed (Diffuse->albedo, nor_gl->normal, Rough->roughness, AO->ao)"
+    },
+    {
+      "path": "assets/icon/",
+      "name": "Torque Riot app icon",
+      "source": "Torque Riot project",
+      "url": "tools/icon/render_icon.gd + tools/icon/compose_icon.py",
+      "author": "Torque Riot (generated)",
+      "license": "original",
+      "date_fetched": "2026-12-13",
+      "modifications": "rendered from the project's own scrap kart model; background, outline and layers composed by script"
     }
   ]
 }

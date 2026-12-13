@@ -28,3 +28,4 @@ Torque Riot uses the following assets. Generated from assets/licenses.json — d
 - **Rusty Metal 02** by Rob Tuytel — CC0-1.0 — Poly Haven (https://polyhaven.com/a/rusty_metal_02)
 - **Sandstone Cracks** by Rob Tuytel — CC0-1.0 — Poly Haven (https://polyhaven.com/a/sandstone_cracks)
 - **Snow 02** by Rob Tuytel — CC0-1.0 — Poly Haven (https://polyhaven.com/a/snow_02)
+- **Torque Riot app icon** by Torque Riot (generated) — original — Torque Riot project (tools/icon/render_icon.gd + tools/icon/compose_icon.py)
