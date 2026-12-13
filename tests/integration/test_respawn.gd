@@ -18,7 +18,8 @@ func test_respawn_at_3s_with_2s_shield() -> void:
 	await CombatHarness.fire(self, s, a)
 	await physics_frames(30)
 	assert_true(s.combat.hull(b).smashed)
-	assert_false(s.karts[b].visual.visible, "smashed kart hidden")
+	assert_true(s.karts[b].ghost, "smashed kart is a Wreck Echo ghost until respawn")
+	assert_eq(s.karts[b].ball.collision_layer, 0, "ghost doesn't block other karts")
 	while respawns.is_empty() and s.tick - smash_tick[0] < 400:
 		await physics_frames(1)
 	var waited: float = (s.tick - int(smash_tick[0])) / 60.0
@@ -26,6 +27,7 @@ func test_respawn_at_3s_with_2s_shield() -> void:
 	assert_false(s.combat.hull(b).smashed)
 	assert_eq(s.combat.hull(b).plates, s.mode.def.hull_plates, "plates restored")
 	assert_true(s.karts[b].visual.visible)
+	assert_false(s.karts[b].ghost, "solid again after respawn")
 	assert_true(s.combat.hull(b).is_shielded(), "spawn shield on")
 	# Shield blocks hits for 2 s...
 	assert_false(s.combat.try_hit(b, a, s.karts[b].get_kart_position() + Vector3(3, 0, 0)), "blocked while shielded")

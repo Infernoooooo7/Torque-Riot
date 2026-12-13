@@ -12,6 +12,14 @@ extends Resource
 @export var smash_points: int = 1
 @export var crate_respawn: float = 10.0
 @export var crate_pickup_radius: float = 1.8
+@export var crown_bonus: int = 2  ## points for smashing the Bounty Crown holder (SPEC §5.2)
+@export var ghost_touch_radius: float = 1.8  ## m, Wreck Echo steal reach
+@export_group("Surface Shots")
+@export var zone_life: float = 8.0  ## s
+@export var oil_grip_mult: float = 0.25
+@export var tar_speed_mult: float = 0.5
+@export var strip_boost_tier: int = 1
+@export var rain_grip_mult: float = 0.75
 @export_group("Knockback")
 @export var knockback_speed: float = 9.0  ## m/s away from the hit
 @export var knockback_up: float = 4.0  ## m/s upward

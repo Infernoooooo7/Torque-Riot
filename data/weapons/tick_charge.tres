@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="WeaponDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/combat/weapon_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"tick_charge"
+display_name = "Tick Charge"
+rarity_weight = 1.0
+hint_forward = "Throw a sticky timer bomb"
+hint_rear = "Drop a sticky trap behind"
+speed = 35
+range = 30
+radius = 0
+count = 1
+duration = 6.0
+arm_time = 0.8
+lifetime = 30
+rear_range = 3
+rear_radius = 2.0
+rear_duration = 0

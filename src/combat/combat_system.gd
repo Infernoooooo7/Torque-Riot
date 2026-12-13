@@ -13,6 +13,9 @@ signal weapon_fired(kart_id: int, weapon: StringName, rear: bool)
 signal weapon_changed(kart_id: int, weapon: StringName)
 signal crate_taken(crate_id: int, kart_id: int, weapon: StringName)
 signal explosion(pos: Vector3, radius: float)
+signal ghost_stole(ghost: int, killer: int)
+signal finished_projectile(pid: int)
+signal tick_changed(holder: int)
 
 const WEAPON_DEFS := {
 	&"rivet_spitter": preload("res://data/weapons/rivet_spitter.tres"),
@@ -21,6 +24,10 @@ const WEAPON_DEFS := {
 	&"bulwark_plate": preload("res://data/weapons/bulwark_plate.tres"),
 	&"overdrive_cell": preload("res://data/weapons/overdrive_cell.tres"),
 	&"bait_crate": preload("res://data/weapons/bait_crate.tres"),
+	&"slick_can": preload("res://data/weapons/slick_can.tres"),
+	&"tar_lobber": preload("res://data/weapons/tar_lobber.tres"),
+	&"magnet_pulse": preload("res://data/weapons/magnet_pulse.tres"),
+	&"tick_charge": preload("res://data/weapons/tick_charge.tres"),
 }
 const BEHAVIOURS := {
 	&"rivet_spitter": preload("res://src/combat/weapons/rivet_spitter.gd"),
@@ -29,9 +36,14 @@ const BEHAVIOURS := {
 	&"bulwark_plate": preload("res://src/combat/weapons/bulwark_plate.gd"),
 	&"overdrive_cell": preload("res://src/combat/weapons/overdrive_cell.gd"),
 	&"bait_crate": preload("res://src/combat/weapons/bait_crate.gd"),
+	&"slick_can": preload("res://src/combat/weapons/slick_can.gd"),
+	&"tar_lobber": preload("res://src/combat/weapons/tar_lobber.gd"),
+	&"magnet_pulse": preload("res://src/combat/weapons/magnet_pulse.gd"),
+	&"tick_charge": preload("res://src/combat/weapons/tick_charge.gd"),
 }
+const MAGNET_PULL := 14.0  ## m/s² towards a vortex centre
+const TICK_PASS_COOLDOWN_TICKS := 30
 const KART_HIT_RADIUS := 1.0  ## m, projectile vs kart
-const DECOY_PULL_RADIUS := 12.0  ## m, rockets within this of an enemy decoy turn to it
 const DECOY_ABSORB_RADIUS := 1.2  ## m: a diverted rocket within this of its decoy is caught
 const RAM_DISTANCE := 1.4  ## m between ball centres
 const RAM_COOLDOWN_TICKS := 30
@@ -50,6 +62,14 @@ var round_over: bool = false
 ## Last projectile end: where the host said it stopped vs where this peer's own simulation of the
 ## proj_add data puts it at that host tick (LAN sync check).
 var last_proj_end: Dictionary = {}
+## Tick Charge: holder kart id (-1 none), who threw it, host tick it explodes.
+var tick_holder: int = -1
+var tick_owner: int = -1
+var tick_expire: int = 0
+var _tick_pass_ok_at: int = 0
+var _strip_inside: Dictionary = {}  ## "kart:zone" -> true (boost on entry only)
+## Global handling modifiers from Harbor Shifts (rain).
+var env_grip_mult: float = 1.0
 
 var _next_id: int = 1
 var _prev_fire: Dictionary = {}  ## kart_id -> bool
@@ -122,17 +142,29 @@ func live_karts() -> Array[int]:
 func host_tick(frames: Dictionary, tick: int, delta: float) -> void:
 	if round_over:
 		return
+	tick_hulls(delta)
 	for id: int in hulls:
 		var h: Hull = hulls[id]
-		h.tick(delta)
-		if h.smashed and h.respawn_left <= 0.0 and session.karts.has(id):
-			_host_respawn(id)
+		if h.smashed and not h.eliminated and h.respawn_left <= 0.0 and session.karts.has(id):
+			if session.mode.can_respawn(id):
+				_host_respawn(id)
+			else:
+				session.emit_event("eliminated", [id])
+	_host_ghost_steals()
+	_host_surfaces()
+	_host_magnets(tick)
+	_host_tick_charge(tick)
 	for id: int in frames:
 		_host_fire_check(id, frames[id] as InputFrame, tick)
 	_host_crates(delta)
 	_host_projectiles(tick)
 	_host_entities(tick)
 	_host_rams(tick)
+
+## Shield/respawn timers run on every peer (clients only display them; respawn itself is an event).
+func tick_hulls(delta: float) -> void:
+	for id: int in hulls:
+		(hulls[id] as Hull).tick(delta)
 
 func _host_fire_check(id: int, f: InputFrame, tick: int) -> void:
 	var pressed := f.fire
@@ -185,6 +217,11 @@ func _host_projectiles(tick: int) -> void:
 				session.emit_event("proj_end", [pid, dpos, true, tick])
 				continue
 		var hit_id := _segment_hits_kart(a, b, p.owner)
+		if hit_id != -1 and p.sticky:
+			session.emit_event("proj_end", [pid, b, false, tick])
+			if tick_holder == -1:
+				attach_tick(hit_id, p.owner, tick)
+			continue
 		if hit_id != -1:
 			var victim := hull(hit_id)
 			var from_behind := _is_from_behind(hit_id, a)
@@ -202,6 +239,9 @@ func _host_projectiles(tick: int) -> void:
 			continue
 		if p.origin.distance_to(b) > p.max_range:
 			session.emit_event("proj_end", [pid, b, false, tick])
+			if p.sticky:  # a missed Tick Charge lands as a trap
+				var td := weapon_def(&"tick_charge")
+				spawn_entity(WorldEntity.Kind.TICK_TRAP, p.owner, ground_at(b), td.rear_radius, 0.0, td.lifetime, tick)
 
 func _maybe_home_on_decoy(p: Projectile, tick: int) -> void:
 	if p.homing:
@@ -209,7 +249,7 @@ func _maybe_home_on_decoy(p: Projectile, tick: int) -> void:
 	var here := p.pos_at(float(tick))
 	for eid: int in entities:
 		var e: WorldEntity = entities[eid]
-		if e.kind == WorldEntity.Kind.DECOY and e.owner != p.owner and e.pos.distance_to(here) < DECOY_PULL_RADIUS:
+		if e.kind == WorldEntity.Kind.DECOY and e.owner != p.owner and e.pos.distance_to(here) < weapon_def(&"flare_rocket").rear_radius:
 			var aim_at := e.pos + Vector3.UP * BaseWeapon.MUZZLE_HEIGHT
 			var v := (aim_at - here).normalized() * p.velocity.length()
 			session.emit_event("proj_redirect", [p.id, here, v, tick, p.owner])
@@ -262,10 +302,131 @@ func _host_rams(tick: int) -> void:
 			_ram_cooldown[key] = tick
 			var ha := hull(a)
 			var hb := hull(b)
-			if ha.ram_shield_left > 0.0 and not hb.is_shielded():
+			if ha.ram_shield_left > 0.0 and not hb.is_shielded() and _drives_into(a, b):
 				smash(b, a)
-			elif hb.ram_shield_left > 0.0 and not ha.is_shielded():
+			elif hb.ram_shield_left > 0.0 and not ha.is_shielded() and _drives_into(b, a):
 				smash(a, b)
+
+func _host_ghost_steals() -> void:
+	for id: int in hulls:
+		var h: Hull = hulls[id]
+		if not h.smashed or not h.steal_ready or h.eliminated or not session.karts.has(id):
+			continue
+		var killer := h.last_smashed_by
+		var kh := hull(killer)
+		if kh == null or kh.smashed or not session.karts.has(killer):
+			continue
+		if kart(id).get_kart_position().distance_to(kart(killer).get_kart_position()) <= mode.ghost_touch_radius:
+			session.emit_event("ghost_steal", [id, killer])
+
+## Surface Shots: oil/tar change handling while inside; boost strips fire on entry.
+func _host_surfaces() -> void:
+	for id: int in session.karts:
+		var k := kart(id)
+		var grip := env_grip_mult
+		var speed := session.mode.speed_mult_for(id)
+		var h := hull(id)
+		if h != null and not h.smashed:
+			var p := k.get_kart_position()
+			for eid: int in entities:
+				var e: WorldEntity = entities[eid]
+				if not WorldEntity.is_zone(e.kind):
+					continue
+				var key := "%d:%d" % [id, eid]
+				var inside := Vector2(p.x - e.pos.x, p.z - e.pos.z).length() <= e.radius
+				match e.kind:
+					WorldEntity.Kind.OIL:
+						if inside:
+							grip *= mode.oil_grip_mult
+					WorldEntity.Kind.TAR:
+						if inside:
+							speed *= mode.tar_speed_mult
+					WorldEntity.Kind.STRIP:
+						if inside and not _strip_inside.has(key):
+							_strip_inside[key] = true
+							k.apply_boost(mode.strip_boost_tier)
+						elif not inside:
+							_strip_inside.erase(key)
+		k.grip_mult = grip
+		k.speed_mult = speed
+
+## Magnet Pulse: pull karts (and divert rockets) towards the centre, then pop with a hit.
+func _host_magnets(tick: int) -> void:
+	for eid: int in entities.keys():
+		if not entities.has(eid):
+			continue
+		var e: WorldEntity = entities[eid]
+		if e.kind != WorldEntity.Kind.MAGNET:
+			continue
+		if tick >= e.expire_tick:
+			session.emit_event("ent_end", [eid, true])
+			for id in live_karts():
+				if id != e.owner and kart(id).get_kart_position().distance_to(e.pos) <= e.radius * 0.6:
+					try_hit(id, e.owner, e.pos)
+			continue
+		if tick < e.armed_tick:
+			continue
+		for id in live_karts():
+			var k := kart(id)
+			var to := e.pos - k.get_kart_position()
+			to.y = 0.0
+			var d := to.length()
+			if d > 0.5 and d <= e.radius:
+				k.ball.linear_velocity += to / d * MAGNET_PULL / NetConstants.TICK_RATE
+		for pid: int in projectiles:
+			var p: Projectile = projectiles[pid]
+			var here := p.pos_at(float(tick))
+			if p.kind == Projectile.Kind.ROCKET and not p.homing and here.distance_to(e.pos) <= e.radius:
+				var v := (e.pos + Vector3.UP * BaseWeapon.MUZZLE_HEIGHT - here).normalized() * p.velocity.length()
+				session.emit_event("proj_redirect", [pid, here, v, tick, p.owner])
+				p.homing = true
+
+## Tick Charge: sticks to a kart, passes on ramming, smashes the holder when the timer runs out.
+func _host_tick_charge(tick: int) -> void:
+	# Ground traps (rear use / missed throw): first rival to touch becomes the holder.
+	for eid: int in entities.keys():
+		if not entities.has(eid):
+			continue
+		var e: WorldEntity = entities[eid]
+		if e.kind != WorldEntity.Kind.TICK_TRAP or tick < e.armed_tick or tick_holder != -1:
+			continue
+		for id in live_karts():
+			if id != e.owner and kart(id).get_kart_position().distance_to(e.pos) <= e.radius:
+				session.emit_event("ent_end", [eid, false])
+				attach_tick(id, e.owner, tick)
+				break
+	if tick_holder == -1:
+		return
+	var h := hull(tick_holder)
+	if h == null or not session.karts.has(tick_holder):
+		session.emit_event("tick_clear", [])
+		return
+	if tick >= tick_expire:
+		var victim := tick_holder
+		var thrower := tick_owner
+		session.emit_event("tick_clear", [])
+		explosion.emit(kart(victim).get_kart_position(), 3.0)
+		if not h.smashed:
+			smash(victim, thrower if thrower != victim else -1)
+		return
+	if h.smashed or tick < _tick_pass_ok_at:
+		return  # a ghost holds on to it until it blows (it can't hurt a ghost)
+	for id in live_karts():
+		if id == tick_holder:
+			continue
+		if kart(id).ball.global_position.distance_to(kart(tick_holder).ball.global_position) <= RAM_DISTANCE:
+			session.emit_event("tick_pass", [tick_holder, id, tick])
+			break
+
+func attach_tick(holder: int, thrower: int, tick: int) -> void:
+	var def := weapon_def(&"tick_charge")
+	session.emit_event("tick_attach", [holder, thrower, tick + int(round(def.duration * NetConstants.TICK_RATE)), tick])
+
+## Is `rammer` the one moving into `other` (not just parked while being hit)?
+func _drives_into(rammer: int, other: int) -> bool:
+	var to := kart(other).get_kart_position() - kart(rammer).get_kart_position()
+	to.y = 0.0
+	return to.length() > 0.01 and kart(rammer).get_velocity().dot(to.normalized()) >= mode.ram_min_speed * 0.5
 
 func _host_respawn(id: int) -> void:
 	var points := session.arena.get_spawn_points()
@@ -289,6 +450,8 @@ func try_hit(victim: int, attacker: int, from_pos: Vector3) -> bool:
 	var h := hull(victim)
 	if h == null or h.smashed or victim == attacker or round_over:
 		return false
+	if attacker >= 0 and not session.mode.allows_damage(attacker, victim):
+		return false  # Crew Brawl: friendly fire off
 	if h.is_shielded() or (h.rear_shield_left > 0.0 and _is_from_behind(victim, from_pos)):
 		session.emit_event("blocked", [victim])
 		return false
@@ -337,6 +500,10 @@ func spawn_projectile(kind: int, owner: int, origin: Vector3, velocity: Vector3,
 	var pid := new_id()
 	session.emit_event("proj_add", [pid, kind, owner, origin, velocity, target, flight, splash, max_range, tick])
 	return pid
+
+## Tick Charge: mark a projectile as sticky on every peer.
+func make_sticky(pid: int) -> void:
+	session.emit_event("proj_sticky", [pid])
 
 func spawn_entity(kind: int, owner: int, pos: Vector3, radius: float, arm_time: float, lifetime: float,
 		tick: int) -> int:
@@ -393,6 +560,10 @@ func apply_event(kind: String, a: Array) -> void:
 			p.start_tick = int(a[9])
 			p.node = _make_projectile_visual(p)
 			projectiles[p.id] = p
+		"proj_sticky":
+			var ps: Projectile = projectiles.get(int(a[0]))
+			if ps != null:
+				ps.sticky = true
 		"proj_redirect":
 			var pr: Projectile = projectiles.get(int(a[0]))
 			if pr != null:
@@ -403,6 +574,13 @@ func apply_event(kind: String, a: Array) -> void:
 				pr.homing = true
 		"proj_end":
 			var pe: Projectile = projectiles.get(int(a[0]))
+			if pe != null and not is_host and a.size() > 3:
+				# Clients draw ~100 ms in the past: keep the projectile flying until the displayed
+				# time reaches the host's end tick, so it visibly arrives where it hit.
+				pe.end_at_tick = int(a[3])
+				pe.end_pos = a[1]
+				pe.end_exploded = bool(a[2])
+				pe = null
 			if pe != null:
 				last_proj_end = {"id": pe.id, "kind": pe.kind, "host_pos": a[1],
 					"local_pos": pe.pos_at(float(a[3])) if a.size() > 3 else a[1]}
@@ -455,8 +633,9 @@ func apply_event(kind: String, a: Array) -> void:
 				hs.shield_left = 0.0
 				hs.ram_shield_left = 0.0
 				hs.last_smashed_by = int(a[1])
+				hs.steal_ready = int(a[1]) >= 0 and int(a[1]) != int(a[0])
 			if session.karts.has(int(a[0])):
-				kart(int(a[0])).set_disabled(true)
+				kart(int(a[0])).set_ghost(true)
 			kart_smashed.emit(int(a[0]), int(a[1]))
 			weapon_changed.emit(int(a[0]), &"")
 		"respawn":
@@ -468,6 +647,31 @@ func apply_event(kind: String, a: Array) -> void:
 				kart(int(a[0])).respawn_at(a[1], float(a[2]))
 			session.on_kart_teleported(int(a[0]))
 			kart_respawned.emit(int(a[0]))
+		"ghost_steal":
+			var hg := hull(int(a[0]))
+			if hg != null:
+				hg.steal_ready = false
+			ghost_stole.emit(int(a[0]), int(a[1]))
+		"eliminated":
+			var he := hull(int(a[0]))
+			if he != null:
+				he.eliminated = true
+			if session.karts.has(int(a[0])):
+				kart(int(a[0])).set_ghost(false)
+				kart(int(a[0])).set_disabled(true)
+		"tick_attach":
+			tick_holder = int(a[0])
+			tick_owner = int(a[1])
+			tick_expire = int(a[2])
+			_tick_pass_ok_at = int(a[3]) + TICK_PASS_COOLDOWN_TICKS
+			tick_changed.emit(tick_holder)
+		"tick_pass":
+			tick_holder = int(a[1])
+			_tick_pass_ok_at = int(a[2]) + TICK_PASS_COOLDOWN_TICKS
+			tick_changed.emit(tick_holder)
+		"tick_clear":
+			tick_holder = -1
+			tick_changed.emit(-1)
 		"shield":
 			var hsh := hull(int(a[0]))
 			if hsh != null:
@@ -478,15 +682,23 @@ func apply_event(kind: String, a: Array) -> void:
 					"rear":
 						hsh.rear_shield_left = float(a[2])
 						hsh.reflect_ready = true
+	if kind.begins_with("tick_"):
+		_update_tick_marker()
 
 # ======================================================================= client-side motion
 
 ## Advance projectile visuals to host time `host_tick` (float, may be fractional).
 func update_visuals(host_tick: float) -> void:
-	for pid: int in projectiles:
+	for pid: int in projectiles.keys():
 		var p: Projectile = projectiles[pid]
+		if p.end_at_tick >= 0 and host_tick >= p.end_at_tick:
+			var drawn: Vector3 = p.pos_at(float(p.end_at_tick))
+			apply_event("proj_end", [pid, p.end_pos, p.end_exploded])
+			last_proj_end = {"id": p.id, "kind": p.kind, "host_pos": p.end_pos, "local_pos": drawn}
+			finished_projectile.emit(p.id)
+			continue
 		if p.node != null:
-			p.node.global_position = p.pos_at(host_tick)
+			p.node.global_position = p.pos_at(minf(host_tick, float(p.end_at_tick)) if p.end_at_tick >= 0 else host_tick)
 	for cid: int in crates:
 		var n: Node3D = crates[cid]["node"]
 		n.rotation.y = host_tick * 0.02
@@ -528,6 +740,61 @@ func _make_projectile_visual(p: Projectile) -> Node3D:
 		p.decal = _make_telegraph(p.target, p.splash)
 	return mi
 
+var _tick_marker: Node3D
+
+## Telegraph for the Tick Charge: a pulsing orange beacon above whoever holds it.
+func _update_tick_marker() -> void:
+	if _tick_marker != null:
+		_tick_marker.queue_free()
+		_tick_marker = null
+	if tick_holder == -1 or not session.karts.has(tick_holder):
+		return
+	var mi := MeshInstance3D.new()
+	mi.name = "TickMarker"
+	var s := SphereMesh.new()
+	s.radius = 0.35
+	s.height = 0.7
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(1.0, 0.35, 0.05)
+	mat.emission_enabled = true
+	mat.emission = Color(1.0, 0.35, 0.05)
+	mat.emission_energy_multiplier = 4.0
+	s.material = mat
+	mi.mesh = s
+	kart(tick_holder).visual.add_child(mi)
+	mi.position = Vector3(0, 1.7, 0)
+	var tw := mi.create_tween().set_loops()
+	tw.tween_property(mi, "scale", Vector3.ONE * 1.5, 0.2)
+	tw.tween_property(mi, "scale", Vector3.ONE, 0.2)
+	_tick_marker = mi
+
+## Flat decal-like disc for Surface Shots: oil (black gloss), tar (brown), boost strip (cyan).
+func _make_zone_visual(e: WorldEntity) -> Node3D:
+	var mi := MeshInstance3D.new()
+	var disc := CylinderMesh.new()
+	disc.top_radius = e.radius
+	disc.bottom_radius = e.radius
+	disc.height = 0.02
+	var mat := StandardMaterial3D.new()
+	match e.kind:
+		WorldEntity.Kind.OIL:
+			mat.albedo_color = Color(0.02, 0.02, 0.03)
+			mat.roughness = 0.05
+			mat.metallic = 0.3
+		WorldEntity.Kind.TAR:
+			mat.albedo_color = Color(0.12, 0.07, 0.03)
+			mat.roughness = 0.6
+		_:
+			mat.albedo_color = Color(0.1, 0.9, 1.0)
+			mat.emission_enabled = true
+			mat.emission = Color(0.1, 0.9, 1.0)
+			mat.emission_energy_multiplier = 1.5
+	disc.material = mat
+	mi.mesh = disc
+	add_child(mi)
+	mi.global_position = e.pos + Vector3.UP * 0.02
+	return mi
+
 ## Pulsing orange ground ring where a big threat lands (SPEC §4 telegraphs).
 func _make_telegraph(at: Vector3, radius: float) -> Node3D:
 	var mi := MeshInstance3D.new()
@@ -553,6 +820,12 @@ func _make_telegraph(at: Vector3, radius: float) -> Node3D:
 func _make_entity_visual(e: WorldEntity) -> Node3D:
 	if e.kind == WorldEntity.Kind.BAIT:
 		return _make_crate_visual(e.pos, true)
+	if WorldEntity.is_zone(e.kind):
+		return _make_zone_visual(e)
+	if e.kind == WorldEntity.Kind.MAGNET:
+		var ring := _make_telegraph(e.pos, e.radius)  # big threat: telegraphed (SPEC §4)
+		ring.name = "MagnetRing"
+		return ring
 	var mi := MeshInstance3D.new()
 	var mat := StandardMaterial3D.new()
 	mat.emission_enabled = true

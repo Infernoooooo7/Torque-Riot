@@ -7,7 +7,7 @@ static func fire(cs: CombatSystem, kart_id: int, def: WeaponDef, rear: bool, _se
 	var k := cs.kart(kart_id)
 	if rear:
 		for i in def.count:
-			var p := k.get_kart_position() - k.forward_dir() * (2.0 + i * def.rear_range)
+			var p := k.get_kart_position() - k.forward_dir() * (MUZZLE_FORWARD + i * def.rear_range)
 			cs.spawn_entity(WorldEntity.Kind.MINE, kart_id, cs.ground_at(p), def.rear_radius, def.arm_time,
 				def.lifetime, tick)
 		return

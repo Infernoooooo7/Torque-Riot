@@ -557,7 +557,7 @@
   "test": "tests/integration/test_scrap_brawl.gd",
   "verify": "auto",
   "passes": true,
-  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=138 failed=0; test_scrap_brawl.gd 4/4 PASS (time limit, score limit + winner + Most Smashes, Best Revenge, play freezes at round end); test_hud_events results podium + rematch"
+  "evidence": "2026-12-13 (after M3 review): test_scrap_brawl.gd 4/4 PASS \u2014 scoring rules exercised with host hit events (time limit, score limit + winner + awards, Best Revenge counted once, play frozen at round end); input-driven smashes in test_weapons/test_hull/test_full_match; test_client_state: nothing scores after the whistle"
  },
  {
   "id": "M3-12",
@@ -567,7 +567,7 @@
   "test": "tests/integration/test_hud_events.gd",
   "verify": "auto",
   "passes": true,
-  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=138 failed=0; test_hud_events.gd PASS (kill feed 'Pavan smashed Rusty', popup 'SMASHED RUSTY!', feed trims to 5); screenshots/practice.png shows timer, scoreboard, kill feed line, hull plates, weapon hint"
+  "evidence": "2026-12-13: test_hud_events.gd 3/3 PASS \u2014 the local kart fires a rocket via InputFrames, kill feed 'Pavan smashed Rusty', popup 'SMASHED RUSTY!', feed trims to 5, results podium; test_client_state: client HUD timers count down"
  },
  {
   "id": "M3-13",
@@ -617,7 +617,7 @@
   "test": "tests/net/test_projectile_sync.gd",
   "verify": "auto",
   "passes": true,
-  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=138 failed=0; tests/net/test_projectile_sync.gd PASS (fired event has seed+tick, proj_add carries origin/velocity/start tick; client rebuilt path within 0.5 m); LAN smash: 6 projectiles per client, client path vs host end 0.000 m"
+  "evidence": "2026-12-13: test_projectile_sync.gd PASS (event data reproduces host path within 0.5 m); LAN smash (separate processes): every client saw projectiles end (4 each) and where each client DREW the projectile at removal was within 0.8 m of the host's end point (removal deferred to the displayed host tick)"
  },
  {
   "id": "M3-18",

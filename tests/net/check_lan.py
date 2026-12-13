@@ -182,9 +182,9 @@ class Checker:
             self.check(sum(r[2] for r in st["host"]) > 0, "points were scored")
         for name, c in (("clientA", a), ("clientB", b)):
             errs = [e["error_m"] for e in events(c, "proj_end")]
-            if errs:
+            if self.check(len(errs) > 0, f"{name}: saw projectiles end ({len(errs)})"):
                 worst = max(errs)
-                self.check(worst <= 0.5, f"{name}: {len(errs)} projectiles, client path vs host end <= 0.5 m (worst {worst:.3f})")
+                self.check(worst <= 0.8, f"{name}: where the client DREW each projectile when removing it vs the host's end point <= 0.8 m (one tick of rocket travel; worst {worst:.3f})")
         self.logs_clean()
 
     def s_latejoin(self):

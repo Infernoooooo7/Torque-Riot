@@ -12,6 +12,8 @@ var rear_shield_left: float = 0.0  ## Bulwark rear use
 var reflect_ready: bool = false  ## rear shield reflects one projectile
 var weapon: StringName = &""
 var last_smashed_by: int = -1  ## kart id, for "Best Revenge"
+var steal_ready: bool = false  ## Wreck Echo: one point steal available during this death
+var eliminated: bool = false  ## out of lives: spectates until the round ends
 
 func reset(p_plates: int) -> void:
 	max_plates = p_plates

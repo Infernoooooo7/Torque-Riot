@@ -19,6 +19,10 @@ var max_range: float = 60.0
 var start_tick: int = 0
 var homing: bool = false
 var decoy_id: int = -1  ## decoy this rocket is diverted to (it detonates harmlessly there)
+var sticky: bool = false  ## Tick Charge: attaches to the first kart it touches
+var end_at_tick: int = -1  ## clients: host tick it stopped (removed when the displayed time reaches it)
+var end_pos: Vector3
+var end_exploded: bool = false
 var node: Node3D
 var decal: Node3D
 

@@ -12,6 +12,7 @@ var _wheels: Array[Node3D] = []
 var _front_pivots: Array[Node3D] = []
 var _body: Node3D
 var _spin_angle: float = 0.0
+var _body_mat: StandardMaterial3D
 
 func setup(kart: Kart) -> void:
 	_kart = kart
@@ -19,6 +20,18 @@ func setup(kart: Kart) -> void:
 	_build_placeholder()
 	global_transform = Transform3D(Basis(Vector3.UP, kart.heading), kart.get_kart_position())
 	reset_physics_interpolation()
+
+## Wreck Echo look: translucent cyan-tinted ghost.
+func set_ghost_look(on: bool) -> void:
+	for mi in find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).transparency = 0.65 if on else 0.0
+	var head := _body.get_node_or_null("Headlight") as SpotLight3D
+	if head != null:
+		head.visible = not on
+
+## Team / paint colour for the body panels.
+func set_body_color(c: Color) -> void:
+	_body_mat.albedo_color = c
 
 ## Jump straight to the kart (after a teleport) without interpolating across the map.
 func snap_to_kart() -> void:
@@ -61,6 +74,7 @@ func _animate_wheels(delta: float) -> void:
 
 func _build_placeholder() -> void:
 	var body_mat := StandardMaterial3D.new()
+	_body_mat = body_mat
 	body_mat.albedo_color = BODY_COLOR
 	body_mat.metallic = 0.6
 	body_mat.roughness = 0.45

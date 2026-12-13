@@ -1,5 +1,7 @@
 extends TestCase
 ## M3-11: round ends on time or at the score limit; winner = most smashes; results data.
+## Scoring-rule tests apply host hit events directly (they test the mode's rules, not driving);
+## input-driven smashes are covered by test_weapons/test_hull/test_full_match.
 
 const LANE_Z := 34.0
 const FACE_WEST := PI * 0.5
@@ -21,9 +23,8 @@ func test_score_limit_ends_round_with_winner() -> void:
 	await physics_frames(10)
 	var ended := CombatHarness.count_events(s, "round_end")
 	for i in 2:
-		s.combat.hull(b).shield_left = 0.0  # setup only: ignore spawn shield between rounds of this test
-		s.combat.try_hit(b, a, Vector3(10, 0, LANE_Z))
-		await physics_frames(int(3.1 * 60))
+		assert_true(s.combat.try_hit(b, a, Vector3(10, 0, LANE_Z)), "hit %d landed" % i)
+		await physics_frames(int(5.2 * 60))  # 3 s respawn + 2 s spawn shield
 	assert_eq(ended.size(), 1, "score limit reached")
 	assert_eq(s.mode.winner_id(), a)
 	var standings: Array = ended[0][0]

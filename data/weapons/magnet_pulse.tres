@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="WeaponDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/combat/weapon_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"magnet_pulse"
+display_name = "Magnet Pulse"
+rarity_weight = 1.2
+hint_forward = "Place a magnet vortex ahead"
+hint_rear = "Drop the vortex behind"
+speed = 0
+range = 14
+radius = 10
+count = 1
+duration = 3.0
+arm_time = 0.4
+lifetime = 0
+rear_range = 4
+rear_radius = 10
+rear_duration = 3.0

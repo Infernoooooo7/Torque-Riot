@@ -17,6 +17,11 @@ static func session(test: Node, extra: Dictionary = {}) -> MatchSession:
 static func kart(s: MatchSession, pos: Vector3, heading: float = 0.0, kart_name: String = "") -> int:
 	return s.host_add_kart(MatchSession.BOT_OWNER, kart_name if not kart_name.is_empty() else "K", pos, heading)
 
+## Route this peer's own (local) kart input through host_set_frame too, so fire()/frames() work for it.
+static func script_local_input(s: MatchSession) -> void:
+	s.input_source = func(_tick: int) -> InputFrame:
+		return s._scripted.get(s.local_kart_id, InputFrame.new())
+
 static func give(s: MatchSession, kart_id: int, weapon: StringName) -> void:
 	s.emit_event("crate_taken", [-1, kart_id, weapon])
 

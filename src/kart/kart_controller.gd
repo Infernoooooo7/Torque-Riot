@@ -12,6 +12,7 @@ signal boost_started(tier: int)
 const UP := Vector3.UP
 const MIN_GROUND_DOT := 0.5  ## cos(60°): steeper surfaces are walls
 const WORLD_MASK := 1
+const KART_LAYER := 2
 const PROBE_RADIUS_FRACTION := 0.6
 
 @export var tuning: KartTuning = preload("res://data/kart_tuning.tres")
@@ -28,6 +29,12 @@ var ground_normal: Vector3 = UP
 
 ## Smashed karts are hidden and frozen until respawn (SPEC §1).
 var disabled: bool = false
+## Wreck Echo: a smashed kart's translucent ghost that its owner still drives (SPEC §5.1).
+var ghost: bool = false
+## Host-set handling modifiers (1 = normal): surface zones (oil/tar), Harbor Shifts (rain), modes
+## (Beacon holder). Multiply together.
+var grip_mult: float = 1.0
+var speed_mult: float = 1.0
 ## Remote karts (clients) don't simulate: they show host state from snapshots (SPEC §10).
 var remote: bool = false
 var _remote_velocity: Vector3 = Vector3.ZERO
@@ -82,6 +89,13 @@ func apply_remote_state(pos: Vector3, velocity: Vector3, rot: Quaternion, flags:
 	boost_time = 1.0 if flags & Snapshot.F_BOOSTING else 0.0
 	stun_time = 1.0 if flags & Snapshot.F_STUNNED else 0.0
 
+## Wreck Echo ghost: see-through, passes through other karts, can't be hit or pick crates.
+func set_ghost(value: bool) -> void:
+	ghost = value
+	visual.set_ghost_look(value)
+	ball.collision_layer = 0 if value else KART_LAYER
+	ball.collision_mask = WORLD_MASK if value else (WORLD_MASK | KART_LAYER)
+
 func set_disabled(value: bool) -> void:
 	disabled = value
 	visual.visible = not value
@@ -89,6 +103,8 @@ func set_disabled(value: bool) -> void:
 		ball.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
 		ball.freeze = value
 		ball.linear_velocity = Vector3.ZERO
+	# A disabled (eliminated) kart must not block anyone (it is invisible).
+	ball.collision_layer = 0 if value else KART_LAYER
 	drift_dir = 0
 	drift_tier = 0
 	boost_time = 0.0
@@ -100,6 +116,7 @@ func respawn_at(pos: Vector3, p_heading: float) -> void:
 	ball.global_position = pos + UP * tuning.ball_radius
 	ball.linear_velocity = Vector3.ZERO
 	_remote_velocity = Vector3.ZERO
+	set_ghost(false)
 	set_disabled(false)
 	visual.snap_to_kart()
 
@@ -191,7 +208,7 @@ func _physics_process(delta: float) -> void:
 	boost_time = maxf(0.0, boost_time - delta)
 	if boost_time <= 0.0:
 		boost_tier = 0
-	var cap := t.speed_cap(boost_tier)
+	var cap := t.speed_cap(boost_tier) * speed_mult
 	var throttle := 1.0 if is_boosting() else input.throttle
 	var dv := Vector3.ZERO
 	var speed_mag := vh.length()
@@ -217,7 +234,7 @@ func _physics_process(delta: float) -> void:
 	# --- grip: turn the velocity towards the heading, keeping its magnitude (arcade: corners and
 	# drifts keep speed; low drift grip = the kart slides at an angle)
 	if grounded and vh.length() > 0.1:
-		var grip := t.drift_grip if is_drifting() else t.grip
+		var grip := (t.drift_grip if is_drifting() else t.grip) * grip_mult
 		var desired := fwd if vh.dot(fwd) >= 0.0 else -fwd
 		var turned := vh.normalized().slerp(desired, minf(1.0, grip * delta)) * vh.length()
 		dv += turned - vh

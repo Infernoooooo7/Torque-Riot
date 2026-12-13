@@ -126,6 +126,7 @@ func set_setting(key: String, value: Variant) -> void:
 func start_match() -> void:
 	if not is_host() or state == State.IN_MATCH:
 		return
+	settings["seed"] = randi()  # fresh crate sequence every match
 	_to_clients(_start_match, [settings])
 	_begin_session(true)
 

@@ -6,6 +6,7 @@ extends Node
 signal score_changed(kart_id: int, score: int)
 signal round_clock(time_left: float)
 signal round_ended(standings: Array, awards: Dictionary)
+signal crown_changed(kart_id: int)
 
 var def: ModeDef
 var session: MatchSession
@@ -13,29 +14,103 @@ var scores: Dictionary = {}  ## kart_id -> int
 var time_left: float = 0.0
 var over: bool = false
 var revenge: Dictionary = {}  ## kart_id -> revenge smashes
+var crown: int = -1  ## Bounty Crown holder (-1: none / tie)
+var crown_breaks: Dictionary = {}  ## kart_id -> smashes of the crown holder
+var lives: Dictionary = {}  ## kart_id -> lives left (only when lives_limit > 0)
+var lives_limit: int = 0
 var _clock_accum: float = 0.0
 
-func setup(p_session: MatchSession, p_def: ModeDef) -> void:
+func setup(p_session: MatchSession, p_def: ModeDef, p_lives: int = 0) -> void:
 	session = p_session
 	def = p_def
 	time_left = def.round_time
+	lives_limit = p_lives
 
 func add_kart(kart_id: int) -> void:
 	scores[kart_id] = 0
 	revenge[kart_id] = 0
+	crown_breaks[kart_id] = 0
+	if lives_limit > 0:
+		lives[kart_id] = lives_limit
+
+func remove_kart(kart_id: int) -> void:
+	scores.erase(kart_id)
+	lives.erase(kart_id)
+	if session.is_host:
+		host_update_crown()
+
+# ------------------------------------------------------------------ hooks for modes
+## Can `attacker` damage `victim`? (Crew Brawl: no friendly fire.)
+func allows_damage(_attacker: int, _victim: int) -> bool:
+	return true
+
+## Handling speed multiplier a mode imposes on a kart (Beacon Hold holder).
+func speed_mult_for(_kart_id: int) -> float:
+	return 1.0
+
+## Does a smashed kart come back? (lives)
+func can_respawn(kart_id: int) -> bool:
+	return lives_limit <= 0 or int(lives.get(kart_id, 1)) > 0
+
+## Does the crown pay a bonus in this mode?
+func crown_pays() -> bool:
+	return true
 
 ## Host: a smash happened (victim, attacker or -1).
 func host_on_smash(victim: int, attacker: int, victim_last_smasher_of_attacker: bool) -> void:
-	if over or attacker < 0 or attacker == victim or not scores.has(attacker):
+	if over:
 		return
-	var pts := points_for_smash(victim, attacker)
-	session.emit_event("score", [attacker, int(scores[attacker]) + pts, 1 if victim_last_smasher_of_attacker else 0])
-	if def.score_limit > 0 and int(scores[attacker]) >= def.score_limit:
+	if lives_limit > 0 and lives.has(victim):
+		session.emit_event("lives", [victim, maxi(0, int(lives[victim]) - 1)])
+	if attacker >= 0 and attacker != victim and scores.has(attacker):
+		var broke_crown := victim == crown
+		var pts := points_for_smash(victim, attacker)
+		session.emit_event("score", [attacker, int(scores[attacker]) + pts, 1 if victim_last_smasher_of_attacker else 0,
+			1 if broke_crown else 0])
+		host_update_crown()
+		if def.score_limit > 0 and int(scores[attacker]) >= def.score_limit:
+			host_end()
+			return
+	if lives_limit > 0:
+		host_check_last_standing()
+
+## Host: Wreck Echo steal — the killer loses a point, the ghost gains one.
+func host_on_ghost_steal(ghost: int, killer: int) -> void:
+	if over or not scores.has(ghost) or not scores.has(killer):
+		return
+	session.emit_event("score", [killer, maxi(0, int(scores[killer]) - 1), 0, 0])
+	session.emit_event("score", [ghost, int(scores[ghost]) + 1, 0, 0])
+	host_update_crown()
+
+## Host: the crown goes to the unique leader with points; ties (or nobody scoring) = no crown.
+func host_update_crown() -> void:
+	var best := -1
+	var best_score := 0
+	var tie := false
+	for id: int in scores:
+		var sc := int(scores[id])
+		if sc > best_score:
+			best_score = sc
+			best = id
+			tie = false
+		elif sc == best_score and sc > 0:
+			tie = true
+	var holder := -1 if tie else best
+	if holder != crown:
+		session.emit_event("crown", [holder])
+
+## Host (lives on): end the round when one kart is left alive.
+func host_check_last_standing() -> void:
+	var alive := 0
+	for id: int in lives:
+		if int(lives[id]) > 0:
+			alive += 1
+	if alive <= 1:
 		host_end()
 
-## Override for bonuses (Bounty Crown in M4).
-func points_for_smash(_victim: int, _attacker: int) -> int:
-	return def.smash_points
+## Smashing the Bounty Crown holder pays crown_bonus (SPEC §5.2).
+func points_for_smash(victim: int, _attacker: int) -> int:
+	return def.crown_bonus if (victim == crown and crown_pays()) else def.smash_points
 
 func host_tick(delta: float) -> void:
 	if over:
@@ -74,6 +149,14 @@ func awards() -> Dictionary:
 			best = id
 	if best != -1:
 		out["Best Revenge"] = str(session.names.get(best, "?"))
+	var cb := -1
+	var cb_n := 0
+	for id: int in crown_breaks:
+		if int(crown_breaks[id]) > cb_n:
+			cb_n = int(crown_breaks[id])
+			cb = id
+	if cb != -1:
+		out["Crown Breaker"] = str(session.names.get(cb, "?"))
 	return out
 
 func winner_id() -> int:
@@ -86,7 +169,14 @@ func apply_event(kind: String, a: Array) -> void:
 			scores[int(a[0])] = int(a[1])
 			if a.size() > 2 and int(a[2]) == 1:
 				revenge[int(a[0])] = int(revenge.get(int(a[0]), 0)) + 1
+			if a.size() > 3 and int(a[3]) == 1:
+				crown_breaks[int(a[0])] = int(crown_breaks.get(int(a[0]), 0)) + 1
 			score_changed.emit(int(a[0]), int(a[1]))
+		"crown":
+			crown = int(a[0])
+			crown_changed.emit(crown)
+		"lives":
+			lives[int(a[0])] = int(a[1])
 		"round":
 			time_left = float(a[0])
 			round_clock.emit(time_left)

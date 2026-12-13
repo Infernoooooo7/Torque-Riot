@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="WeaponDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/combat/weapon_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"tar_lobber"
+display_name = "Tar Lobber"
+rarity_weight = 2.5
+hint_forward = "Lob a tar patch ahead"
+hint_rear = "Drop tar behind"
+speed = 0
+range = 12
+radius = 4.0
+count = 1
+duration = 0
+arm_time = 0
+lifetime = 8
+rear_range = 3
+rear_radius = 4.0
+rear_duration = 0

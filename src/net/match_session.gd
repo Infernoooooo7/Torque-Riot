@@ -71,7 +71,7 @@ func setup(as_host: bool, p_settings: Dictionary, players: Dictionary = {}) -> v
 	mode = (MODE_SCRIPTS[mode_id] as GDScript).new()
 	mode.name = "Mode"
 	add_child(mode)
-	mode.setup(self, mdef)
+	mode.setup(self, mdef, int(settings.get("lives", 0)))
 	combat = CombatSystem.new()
 	combat.name = "Combat"
 	add_child(combat)
@@ -234,12 +234,18 @@ func on_event(kind: String, args: Array) -> void:
 	if kind == "smash" and is_host:
 		var attacker_hull := combat.hull(int(args[1]))
 		revenge = attacker_hull != null and attacker_hull.last_smashed_by == int(args[0])
+		if revenge:
+			attacker_hull.last_smashed_by = -1  # one revenge per grudge
 	if kind == "owner_changed" and owners.has(int(args[0])):
 		owners[int(args[0])] = int(args[1])
 	combat.apply_event(kind, args)
 	mode.apply_event(kind, args)
+	if kind == "round_end":
+		combat.round_over = true  # nothing in flight may hit or score after the whistle
 	if kind == "smash" and is_host:
 		mode.host_on_smash(int(args[0]), int(args[1]), revenge)
+	if kind == "ghost_steal" and is_host:
+		mode.host_on_ghost_steal(int(args[0]), int(args[1]))
 	event_applied.emit(kind, args)
 
 ## A kart jumped (respawn): restart its interpolation so it doesn't glide across the map.
@@ -292,6 +298,7 @@ func client_snapshot(data: PackedByteArray) -> void:
 	snapshot_received.emit(s.tick)
 
 func _client_tick() -> void:
+	combat.tick_hulls(1.0 / NetConstants.TICK_RATE)  # display timers (respawn, shields)
 	if _last_snapshot_ms == 0 or _stalled():
 		_last_snapshot_ms = Time.get_ticks_msec()  # grace from match start / after our own stall
 	elif Time.get_ticks_msec() - _last_snapshot_ms > NetConstants.HOST_SILENT_DROP_MS:
@@ -367,6 +374,7 @@ func _remove_kart(kart_id: int) -> void:
 	_inputs.erase(kart_id)
 	_bots.erase(kart_id)
 	combat.unregister_kart(kart_id)
+	mode.remove_kart(kart_id)
 	if kart_id == local_kart_id:
 		local_kart_id = -1
 	kart_removed.emit(kart_id)

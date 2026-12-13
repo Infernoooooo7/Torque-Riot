@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="WeaponDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/combat/weapon_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"slick_can"
+display_name = "Slick Can"
+rarity_weight = 2.5
+hint_forward = "Lob an oil slick ahead"
+hint_rear = "Drop oil behind"
+speed = 0
+range = 12
+radius = 3.5
+count = 1
+duration = 0
+arm_time = 0
+lifetime = 8
+rear_range = 3
+rear_radius = 3.5
+rear_duration = 0
