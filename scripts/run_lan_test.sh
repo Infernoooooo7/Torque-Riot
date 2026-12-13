@@ -60,7 +60,7 @@ run_one() {
       launch clientA "$dir" --lan-role=client --script=gas --duration=10 --stall-at=0:2500; pids+=($LAST_PID)
       launch clientB "$dir" --lan-role=client --script=idle --duration=10; pids+=($LAST_PID) ;;
     smash)
-      launch host "$dir" --lan-role=host --expect=3 --bots=6 --round-time=45 --duration=50; pids+=($LAST_PID); sleep 1
+      launch host "$dir" --lan-role=host --expect=3 --bots=6 --round-time=45 --duration=50 --weapons=flare_rocket,mortar_pod,rivet_spitter; pids+=($LAST_PID); sleep 1
       launch clientA "$dir" --lan-role=client --script=circle --duration=49; pids+=($LAST_PID)
       launch clientB "$dir" --lan-role=client --script=gas --duration=49; pids+=($LAST_PID) ;;
     crew|beacon|bolts|ticktock)

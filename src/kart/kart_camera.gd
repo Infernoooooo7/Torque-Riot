@@ -47,11 +47,26 @@ func _snap() -> void:
 	_arm.rotation = Vector3(_pitch(), _desired_yaw(), 0.0)
 	reset_physics_interpolation()
 
+## Look a little ahead of the kart along its motion, so the road ahead fills the screen.
 func _pivot_position() -> Vector3:
-	return target.get_kart_position() + Vector3.UP * target.tuning.cam_look_height
+	var t := target.tuning
+	var v := target.get_velocity()
+	v.y = 0.0
+	var ahead := v * t.cam_look_ahead_s
+	if ahead.length() > t.cam_look_ahead_max:
+		ahead = ahead.normalized() * t.cam_look_ahead_max
+	return target.get_kart_position() + Vector3.UP * t.cam_look_height + ahead
 
+## Follow the direction of travel (blended with the heading at low speed), so drifts don't swing
+## the camera around with the kart's nose.
 func _desired_yaw() -> float:
+	var t := target.tuning
 	var yaw := target.heading
+	var v := target.get_velocity()
+	v.y = 0.0
+	if v.length() > t.cam_velocity_follow_speed and target.get_speed() > 0.0:
+		var travel := atan2(-v.x, -v.z)
+		yaw = lerp_angle(yaw, travel, t.cam_velocity_follow)
 	if target.get_input().look_back:
 		yaw += PI
 	return yaw
@@ -69,12 +84,13 @@ func _physics_process(delta: float) -> void:
 	if hold:
 		return
 	var w := minf(1.0, t.cam_follow_rate * delta)
+	var wy := minf(1.0, t.cam_yaw_rate * delta)
 	global_position = global_position.lerp(_pivot_position(), w)
 	var yaw := _desired_yaw()
 	if target.get_input().look_back:
 		_arm.rotation.y = yaw  # instant flip, no swing through the kart
 	else:
-		_arm.rotation.y = lerp_angle(_arm.rotation.y, yaw, w)
+		_arm.rotation.y = lerp_angle(_arm.rotation.y, yaw, wy)
 	_arm.rotation.x = _pitch()
 	var speed_ratio := clampf(target.get_speed() / t.max_speed, 0.0, 1.5)
 	_cam.fov = lerpf(_cam.fov, t.cam_fov_base + t.cam_fov_kick * speed_ratio, w)

@@ -68,6 +68,8 @@ func _ready() -> void:
 		Net.settings["bots"] = int(opts.get("bots", 0))
 		if opts.has("mode"):
 			Net.settings["mode"] = str(opts["mode"])
+		if opts.has("weapons"):  # crate pool for this test, e.g. projectile weapons only
+			Net.settings["weapons"] = Array(str(opts["weapons"]).split(","))
 		if opts.has("round-time"):
 			Net.settings["round_time"] = float(opts["round-time"])
 		Net.settings["seed"] = int(opts.get("seed", "1234"))

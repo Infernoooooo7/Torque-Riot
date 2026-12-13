@@ -74,6 +74,24 @@ func set_round_time_left(seconds: float) -> void:
 		_music.play()
 		_music_gen = _music.get_stream_playback() as AudioStreamGeneratorPlayback
 
+var _ambience: AudioStreamPlayer
+
+## Rain + harbor loop on the Ambience bus (started by the dressed yard).
+func play_ambience() -> void:
+	if _ambience == null:
+		_ambience = AudioStreamPlayer.new()
+		_ambience.bus = "Ambience"
+		_ambience.stream = SfxSynth.ambience()
+		_ambience.volume_db = AMBIENCE_DB
+		add_child(_ambience)
+	if not _ambience.playing:
+		_ambience.play()
+
+func ambience_playing() -> bool:
+	return _ambience != null and _ambience.playing
+
+const AMBIENCE_DB := -14.0
+
 func stop_music() -> void:
 	_music.stop()
 	_music_gen = null

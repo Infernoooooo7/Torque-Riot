@@ -108,6 +108,7 @@ static func dress(arena: GreyboxArena) -> Dictionary:
 		arena.add_child(cone)
 		out["cones"].append(cone)
 	_add_water_and_cranes(arena, half)
+	out["life"] = HarborLife.add(arena, half)
 	_add_skyline(arena, half)
 	out["fog_cards"] = _add_fog_cards(arena, half)
 	var probe := ReflectionProbe.new()

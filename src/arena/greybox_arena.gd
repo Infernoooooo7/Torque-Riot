@@ -202,6 +202,11 @@ func _add_lighting() -> void:
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	env.tonemap_exposure = 1.5
+	# Grade: more contrast and colour so sodium orange and cyan read against the night blue
+	# (owner play-test: "looks meh, flat").
+	env.adjustment_enabled = true
+	env.adjustment_contrast = 1.15
+	env.adjustment_saturation = 1.2
 	env.glow_enabled = true
 	env.glow_intensity = 0.6
 	env.glow_bloom = 0.05

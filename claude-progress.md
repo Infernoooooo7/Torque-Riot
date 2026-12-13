@@ -150,3 +150,26 @@
 - Animated title: the rainy yard in a SubViewport, slow orbit (static with Reduced motion).
 - HUD off-screen threat arrows (rivals within 30 m out of view).
 - Tests 262/262 (test_spec_screens 4/4). LAN 15/15 (new `crewpick`).
+
+## 2026-12-13 — Owner play-test of 0.6.3 → 0.7.0
+- Owner: "fire does nothing, crates give nothing, some crates kill me, driving off, camera bad,
+  graphics meh, map dead".
+- Rendered probe: pickup and firing do work. Cause: L2 bots dropped Bait Crates (fake crates that
+  explode) at once and beat the player to real crates; empty-handed Fire did nothing.
+- Fixes:
+  - Scrap Pistol: empty-handed Fire shoots a rivet with a 0.9 s cooldown. Lobby option "sidearm",
+    on in Practice and new lobbies; off where the setting is absent, so the old M3 test still holds;
+    never in Tick Tock.
+  - Crates: steel box with a glowing frame plus a green light beam; bait has no beam.
+  - Bots keep bait for chasers.
+  - Pickup popup; the Fire button shows its weapon; rivet tracers; crates on the minimap.
+  - Touch stick auto-gas: full throttle out of the deadzone unless pulled back; softer steer curve.
+  - Camera: follows the travel direction (calm in drifts), looks ahead, sits higher/further, swings
+    at a separate yaw rate.
+  - Yard life: cargo under the cranes, a passing ship, steam vents, amber beacons, a rain/harbor
+    ambience loop, colour grading.
+  - LAN smash scenario: projectile crate pool (`--weapons`).
+  - Fixed: decoy-absorbed rockets reported the decoy centre as their end point (the rare 0.9 m LAN
+    sync outlier).
+- Kept SPEC values: crate respawn 10 s (asked the owner whether to speed it up).
+- Tests 272/272, LAN 15/15.

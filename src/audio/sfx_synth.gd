@@ -69,6 +69,23 @@ static func _make(sfx_name: String) -> AudioStreamWAV:
 				return sin(TAU * f * t) * exp(-t * 12.0) * 0.4)
 	return _render(0.05, func(_t: float, _rng: RandomNumberGenerator) -> float: return 0.0)
 
+## Rain hiss + slow harbor swell, seamless loop (Ambience bus).
+static func ambience() -> AudioStreamWAV:
+	if _cache.has("ambience"):
+		return _cache["ambience"]
+	const SECONDS := 4.0
+	var swell_hz := 1.0 / SECONDS  # one swell per loop so the seam lines up
+	var lp := [0.0]
+	var w := _render(SECONDS, func(t: float, rng: RandomNumberGenerator) -> float:
+		lp[0] = lp[0] * 0.92 + rng.randf_range(-1, 1) * 0.08  # low-passed noise: rain on steel
+		var swell := 0.5 + 0.5 * sin(TAU * swell_hz * t)
+		return lp[0] * 1.6 + sin(TAU * 55.0 * t) * 0.04 * swell)
+	w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	w.loop_begin = 0
+	w.loop_end = int(SECONDS * RATE)
+	_cache["ambience"] = w
+	return w
+
 static func _render(seconds: float, fn: Callable) -> AudioStreamWAV:
 	var n := int(seconds * RATE)
 	var data := PackedByteArray()

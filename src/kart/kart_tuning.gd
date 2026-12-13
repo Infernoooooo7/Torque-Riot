@@ -54,6 +54,11 @@ extends Resource
 @export var cam_look_height: float
 @export var cam_fov_base: float
 @export var cam_fov_kick: float  ## extra degrees at max speed
+@export var cam_yaw_rate: float = 5.0  ## 1/s, how fast the camera swings round behind the kart
+@export var cam_look_ahead_s: float = 0.12  ## s of velocity the camera looks ahead
+@export var cam_look_ahead_max: float = 3.0  ## m
+@export var cam_velocity_follow: float = 0.6  ## 0 = follow the nose, 1 = follow the travel direction
+@export var cam_velocity_follow_speed: float = 4.0  ## m/s before travel direction counts
 @export var cam_follow_rate: float  ## 1/s
 
 ## Current speed cap for a given boost tier (0 = no boost).

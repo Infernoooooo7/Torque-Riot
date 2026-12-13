@@ -83,3 +83,69 @@ func test_pistol_is_a_lobby_option_on_by_default() -> void:
 	var off := CombatHarness.session(self)  # setting absent: old rule, no weapon = no fire
 	assert_false(off.mode.def.sidearm)
 	off.queue_free()
+
+# ---------------------------------------------------------------- feel pass
+
+func test_touch_stick_auto_gas_while_steering() -> void:
+	var tc := TouchControls.new()
+	tc.size = Vector2(1600, 900)
+	add_child(tc)
+	await get_tree().process_frame
+	var c: Vector2 = (tc.rects["stick_zone"] as Rect2).get_center()
+	var r: float = tc.rects["stick_radius"]
+	var down := InputEventScreenTouch.new()
+	down.index = 0
+	down.position = c
+	down.pressed = true
+	tc.handle_event(down)
+	var drag := InputEventScreenDrag.new()
+	drag.index = 0
+	drag.position = c + Vector2(r, 0)  # full right, no "up" at all
+	tc.handle_event(drag)
+	var f := InputFrame.new()
+	tc.merge_into(f)
+	assert_near(f.throttle, 1.0, 0.001, "steering hard keeps full gas")
+	assert_gt(f.steer, 0.9)
+	drag.position = c + Vector2(0, r)  # pull back
+	tc.handle_event(drag)
+	f = InputFrame.new()
+	tc.merge_into(f)
+	assert_lt(f.throttle, -0.5, "pulling back brakes / reverses")
+	tc.queue_free()
+
+func test_camera_follows_travel_not_the_drifting_nose() -> void:
+	var s := CombatHarness.session(self)
+	var k := CombatHarness.kart(s, Vector3(0, 0, 20), 0.0, "K")
+	var cam := KartCamera.new()
+	add_child(cam)
+	cam.follow(s.karts[k])
+	var kart: Kart = s.karts[k]
+	var f := InputFrame.new()
+	f.throttle = 1.0
+	await CombatHarness.frames(self, s, k, f, 90)
+	f.steer = 1.0
+	f.drift = true
+	await CombatHarness.frames(self, s, k, f, 40)
+	var v := kart.get_velocity()
+	var travel := atan2(-v.x, -v.z)
+	var cam_yaw: float = cam._arm.rotation.y
+	assert_lt(absf(angle_difference(cam_yaw, travel)), absf(angle_difference(kart.heading, travel)) + 0.05,
+		"camera sits closer to the travel direction than the kart's nose")
+	cam.queue_free()
+	s.queue_free()
+
+func test_yard_has_life() -> void:
+	GreyboxArena.force_dressing = true
+	var a: GreyboxArena = load("res://src/arena/greybox_arena.tscn").instantiate()
+	add_child(a)
+	await get_tree().process_frame
+	assert_eq(a.find_children("*HangingCargo*", "", true, false).size(), HarborLife.CRANE_X.size(), "cargo under cranes")
+	assert_eq(a.find_children("*SteamVent*", "", true, false).size(), HarborLife.VENTS.size())
+	assert_eq(a.find_children("*WarningBeacon*", "", true, false).size(), HarborLife.BEACONS.size())
+	var ship := a.find_child("CargoShip", true, false) as Node3D
+	var x0 := ship.position.x
+	await get_tree().create_timer(0.3).timeout
+	assert_gt(ship.position.x, x0, "the ship moves")
+	assert_true(Audio.ambience_playing(), "rain + harbor ambience loop")
+	GreyboxArena.force_dressing = false
+	a.queue_free()

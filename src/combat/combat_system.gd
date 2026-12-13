@@ -235,7 +235,9 @@ func _host_projectiles(tick: int) -> void:
 		if p.decoy_id != -1 and entities.has(p.decoy_id):
 			var dpos: Vector3 = (entities[p.decoy_id] as WorldEntity).pos + Vector3.UP * BaseWeapon.MUZZLE_HEIGHT
 			if _segment_point_distance(a, b, dpos) <= DECOY_ABSORB_RADIUS:
-				session.emit_event("proj_end", [pid, dpos, true, tick])
+				# End where the rocket actually is (closest point of this tick's path), not at the
+				# decoy's centre: that's where every peer draws it burst.
+				session.emit_event("proj_end", [pid, _segment_closest_point(a, b, dpos), true, tick])
 				continue
 		var hit_id := _segment_hits_kart(a, b, p.owner)
 		if hit_id != -1 and p.sticky:
@@ -527,6 +529,11 @@ func _segment_hits_kart(a: Vector3, b: Vector3, owner: int) -> int:
 			return id
 	return -1
 
+static func _segment_closest_point(a: Vector3, b: Vector3, c: Vector3) -> Vector3:
+	var ab := b - a
+	var t := 0.0 if ab.length_squared() < 1e-6 else clampf((c - a).dot(ab) / ab.length_squared(), 0.0, 1.0)
+	return a + ab * t
+
 static func _segment_point_distance(a: Vector3, b: Vector3, c: Vector3) -> float:
 	var ab := b - a
 	var t := 0.0 if ab.length_squared() < 1e-6 else clampf((c - a).dot(ab) / ab.length_squared(), 0.0, 1.0)
@@ -748,6 +755,7 @@ func update_visuals(host_tick: float) -> void:
 	for cid: int in crates:
 		var n: Node3D = crates[cid]["node"]
 		n.rotation.y = host_tick * 0.02
+		n.global_position.y = (crates[cid]["pos"] as Vector3).y + CRATE_HOVER + sin(host_tick * CRATE_BOB_RATE + cid) * CRATE_BOB
 
 # ======================================================================= placeholder visuals
 
@@ -756,15 +764,8 @@ func _make_crate_visual(pos: Vector3, bait: bool) -> Node3D:
 	add_child(root)
 	root.global_position = pos + Vector3.UP * 0.6
 	var mi := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = Vector3(0.9, 0.9, 0.9)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.25, 0.75, 0.3)  # green = pickup (SPEC §8.3 colour language)
-	mat.emission_enabled = true
-	mat.emission = Color(0.2, 0.9, 0.35) if not bait else Color(0.25, 0.8, 0.3)
-	mat.emission_energy_multiplier = 1.2 if not bait else 0.9  # bait is very slightly dimmer: a tell
-	box.material = mat
-	mi.mesh = box
+	mi.name = "Crate"
+	mi.mesh = _crate_mesh(bait)
 	root.add_child(mi)
 	if bait:
 		return root  # the tell: fake crates have no light beam
@@ -792,6 +793,51 @@ func _make_crate_visual(pos: Vector3, bait: bool) -> Node3D:
 	root.add_child(beam)
 	return root
 
+## Scrap Crate look: dark steel box, glowing green edge frame (green = pickup, SPEC §8.3). Built
+## once and shared: two surfaces, so a crate costs two draw calls.
+const CRATE_SIZE := 0.9
+const CRATE_EDGE := 0.08
+static var _crate_meshes: Dictionary = {}
+static func _crate_mesh(bait: bool) -> ArrayMesh:
+	if _crate_meshes.has(bait):
+		return _crate_meshes[bait]
+	var mesh := ArrayMesh.new()
+	var core := BoxMesh.new()
+	core.size = Vector3.ONE * (CRATE_SIZE - CRATE_EDGE)
+	var st := SurfaceTool.new()
+	st.append_from(core, 0, Transform3D())
+	var steel := StandardMaterial3D.new()
+	steel.albedo_color = Color(0.16, 0.18, 0.17)
+	steel.metallic = 0.7
+	steel.roughness = 0.45
+	st.set_material(steel)
+	st.commit(mesh)
+	var frame := SurfaceTool.new()
+	var h := CRATE_SIZE * 0.5
+	for axis in 3:
+		for a in [-1.0, 1.0]:
+			for b in [-1.0, 1.0]:
+				var bar := BoxMesh.new()
+				var sz := Vector3.ONE * CRATE_EDGE
+				sz[axis] = CRATE_SIZE
+				bar.size = sz
+				var pos := Vector3.ZERO
+				pos[(axis + 1) % 3] = a * h
+				pos[(axis + 2) % 3] = b * h
+				frame.append_from(bar, 0, Transform3D(Basis(), pos))
+	var glow := StandardMaterial3D.new()
+	glow.albedo_color = Color(0.2, 0.9, 0.35)
+	glow.emission_enabled = true
+	glow.emission = Color(0.2, 0.95, 0.35)
+	glow.emission_energy_multiplier = 2.2 if not bait else 1.6  # bait also lacks the light beam
+	frame.set_material(glow)
+	frame.commit(mesh)
+	_crate_meshes[bait] = mesh
+	return mesh
+
+const CRATE_HOVER := 0.6  ## m above the ground
+const CRATE_BOB := 0.12  ## m
+const CRATE_BOB_RATE := 0.05  ## rad per tick
 const CRATE_BEAM_RADIUS := 0.18
 const CRATE_BEAM_HEIGHT := 9.0
 

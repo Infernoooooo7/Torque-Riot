@@ -15,6 +15,11 @@ const MARGIN_DP := 20.0
 const GAP_DP := 14.0
 const STICK_RADIUS_DP := 64.0
 const STICK_DEADZONE := 0.15  ## fraction of the stick radius that reads as zero
+## Auto-gas (owner play-test: steering with one thumb stick bled off the throttle). Out of the
+## deadzone the kart drives at full gas unless the stick points back past this, which brakes /
+## reverses in proportion.
+const STICK_BRAKE_Y := -0.35
+const STEER_CURVE := 1.35  ## >1 = finer control near the centre
 const SAFE_AREA_POLL_S := 0.5  ## re-check the safe area (180° rotation moves the notch without a resize)
 const STICK_ZONE_WIDTH := 0.45  ## fraction of the safe area, left side
 const STICK_ZONE_TOP := 0.3  ## stick zone starts this far down the safe area
@@ -292,9 +297,9 @@ func is_pressed(button: String) -> bool:
 
 ## Write touch state into a frame. The stick overrides keyboard/gamepad axes while it is held.
 func merge_into(f: InputFrame) -> void:
-	if _stick_index != -1:
-		f.steer = _stick_vec.x
-		f.throttle = _stick_vec.y
+	if _stick_index != -1 and _stick_vec != Vector2.ZERO:
+		f.steer = signf(_stick_vec.x) * pow(absf(_stick_vec.x), STEER_CURVE)
+		f.throttle = 1.0 if _stick_vec.y >= STICK_BRAKE_Y else _stick_vec.y
 	var fire := is_pressed("fire")
 	f.fire = f.fire or fire
 	f.drift = f.drift or is_pressed("drift")
