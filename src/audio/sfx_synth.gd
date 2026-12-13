@@ -175,6 +175,21 @@ static func ocean_ambience() -> AudioStreamWAV:
 	_cache["ocean"] = w
 	return w
 
+## Space: a deep station drone with slow beating partials and a faint shimmering pad (seamless).
+static func space_ambience() -> AudioStreamWAV:
+	if _cache.has("space"):
+		return _cache["space"]
+	const SECONDS := 6.0
+	var w := _render(SECONDS, func(t: float, rng: RandomNumberGenerator) -> float:
+		var drone := sin(TAU * 55.0 * t) * 0.08 + sin(TAU * 55.5 * t) * 0.06 + sin(TAU * 82.5 * t) * 0.04
+		var pad := (sin(TAU * 440.0 * t) + sin(TAU * 660.0 * t) * 0.7) * 0.012 * (0.5 + 0.5 * sin(TAU * t / SECONDS))
+		return drone + pad + rng.randf_range(-1, 1) * 0.004)
+	w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	w.loop_begin = 0
+	w.loop_end = int(SECONDS * RATE)
+	_cache["space"] = w
+	return w
+
 ## Rain hiss + slow harbor swell, seamless loop (Ambience bus).
 static func ambience() -> AudioStreamWAV:
 	if _cache.has("ambience"):

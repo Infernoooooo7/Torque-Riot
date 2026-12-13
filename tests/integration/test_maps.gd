@@ -2,7 +2,7 @@ extends TestCase
 ## 0.8.2+: themed maps (owner request). Every map keeps the yard's collision layout (bots, spawns,
 ## modes unchanged) and brings its own sky, ground, cover, weather and wildlife.
 
-const BUILT: PackedStringArray = ["harbor", "jungle", "winter", "underwater"]  ## grows as each map lands
+const BUILT: PackedStringArray = ["harbor", "jungle", "winter", "underwater", "galactic"]  ## grows as each map lands
 
 func after_each() -> void:
 	GreyboxArena.force_dressing = false
@@ -139,3 +139,28 @@ func test_underwater_is_a_bubble_in_the_ocean_with_sea_life() -> void:
 	var sky := a._env.sky.sky_material as ShaderMaterial
 	assert_true(sky != null and sky.shader.resource_path.contains("underwater_sky"), "deep-sea sky shader")
 	a.queue_free()
+
+func test_galactic_is_a_moon_base_under_the_cosmos() -> void:
+	var a := _arena("galactic")
+	await get_tree().process_frame
+	for n in ["Asteroids", "Station", "Satellite", "Comet", "Craters", "Rocks"]:
+		assert_true(a.find_child(n, true, false) != null, "galactic: " + n)
+	assert_true(a.find_child("Crystal", true, false) != null, "cover boxes became crystal clusters")
+	assert_true(a.find_child("Pylon", true, false) != null, "corner pillars became energy pylons")
+	var belt := a.find_child("Asteroids", true, false) as Node3D
+	var r0 := belt.global_rotation.y
+	await get_tree().create_timer(0.3).timeout
+	assert_ne(belt.global_rotation.y, r0, "the asteroid belt turns")
+	var sky := a._env.sky.sky_material as ShaderMaterial
+	assert_true(sky != null and sky.shader.resource_path.contains("space_sky"), "space sky shader")
+	assert_eq(a.theme.weather_name, "METEOR SHOWER")
+	a.queue_free()
+
+func test_sky_is_not_hidden_by_fog() -> void:
+	for id in BUILT:
+		if id == "harbor":
+			continue
+		var a := _arena(id, false)
+		await get_tree().process_frame
+		assert_lt(a._env.fog_sky_affect, 0.6, id + ": the sky shows through the fog")
+		a.queue_free()

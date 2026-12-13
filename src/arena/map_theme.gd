@@ -19,6 +19,7 @@ extends Resource
 @export var fog_color: Color = Color(0.5, 0.55, 0.6)
 @export var fog_density: float = 0.004
 @export var fog_height_density: float = 0.0
+@export var fog_sky_affect: float = 0.3  ## how much fog veils the sky (1 = sky hidden at any density)
 @export_group("Ground")
 @export var floor_texture: String = ""  ## Poly Haven slug under assets/textures/
 @export var floor_uv_scale: float = 0.25
@@ -28,6 +29,8 @@ extends Resource
 @export_group("Play")
 @export var shifts: Array[String] = ["fog", "rain", "crane", "blackout"]  ## Harbor Shifts that suit this map
 @export var weather_name: String = "RAIN SQUALL"  ## what the "rain" shift is called here
+@export var fog_name: String = "FOG BANK"  ## what the "fog" shift is called here
+@export var blackout_name: String = "BLACKOUT"  ## what the "blackout" shift is called here
 @export var drop_name: String = "CRANE DROP"  ## what the "crane" (falling hazard) shift is called here
 @export var shift_title: String = "HARBOR SHIFT"  ## banner prefix: "<title>: <shift> in N"
 
@@ -38,4 +41,8 @@ func shift_label(kind: String) -> String:
 			return weather_name
 		"crane":
 			return drop_name
+		"fog":
+			return fog_name
+		"blackout":
+			return blackout_name
 	return str(HarborShifts.DISPLAY.get(kind, kind.to_upper()))

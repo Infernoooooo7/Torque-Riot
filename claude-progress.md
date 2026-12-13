@@ -254,3 +254,16 @@
   mounds, 3 fish schools, 2 sharks, a manta ray, a sea turtle, rising bubble columns. Weather shift =
   BUBBLE LEAK, hazard = SUNKEN CARGO. Synth ocean ambience.
 - Tests 302/302 (sharks stay outside the bubble; bubble covers the corners), LAN 15/15.
+
+## 2026-12-13 — 0.8.5 (maps, part 4: Galactic Arena + sky fix)
+- Galactic Arena: moon-base ring under deep space. Space sky shader (twinkling stars, milky-way band,
+  purple/teal nebulae, banded ringed gas giant + moon lit by the sun), regolith floor, armoured
+  barriers with cyan strips, glowing crystal clusters for cover, energy pylons with pulsing cores and
+  lights, craters and boulders, a turning asteroid belt, spinning ring station, satellite, comet.
+  Shifts: METEOR SHOWER, NEBULA CLOUD, SATELLITE CRASH, ECLIPSE (dims the sun). Space-drone ambience.
+- Fix: Godot fogs the sky fully by default, so the Jungle/Winter HDRI skies were hidden behind fog
+  colour in 0.8.2–0.8.4. MapTheme.fog_sky_affect (default 0.3); test asserts each map's sky shows.
+- Maps can rename fog/blackout shifts too (JUNGLE MIST, WHITEOUT, SILT CLOUD, NEBULA CLOUD, ECLIPSE).
+- Known (phone check): on lavapipe one Galactic floor tile renders brighter, likely the Mobile
+  renderer's per-mesh light limit with 8 headlights + pylon lights. Confirm on the phone.
+- Tests 304/304, LAN 15/15.

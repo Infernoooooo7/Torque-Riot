@@ -40,7 +40,7 @@ var _rain: CPUParticles3D
 var wetness: float = 0.0  ## read by the wet-asphalt shader (M5)
 
 ## Map theme (lobby "map" / Practice): same layout and collision everywhere, different look.
-const MAPS: PackedStringArray = ["harbor", "jungle", "winter", "underwater"]  ## built maps only; each new map adds its id
+const MAPS: PackedStringArray = ["harbor", "jungle", "winter", "underwater", "galactic"]  ## built maps only; each new map adds its id
 @export var theme_id: String = "harbor"
 var theme: MapTheme
 var lights_out: bool = false  ## Blackout shift (every map: kart headlights come on)
@@ -224,6 +224,7 @@ func _add_map_lighting() -> void:
 	env.fog_density = theme.fog_density
 	env.fog_height = 2.0
 	env.fog_height_density = theme.fog_height_density
+	env.fog_sky_affect = theme.fog_sky_affect
 	var we := WorldEnvironment.new()
 	we.environment = env
 	_env = env
