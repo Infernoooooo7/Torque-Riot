@@ -187,6 +187,27 @@ class Checker:
                 self.check(worst <= 0.8, f"{name}: where the client DREW each projectile when removing it vs the host's end point <= 0.8 m (one tick of rocket travel; worst {worst:.3f})")
         self.logs_clean()
 
+    def _mode_match(self, mode):
+        h, a, b = self.r.get("host"), self.r.get("clientA"), self.r.get("clientB")
+        if not self.check(h and a and b, "reports exist"):
+            return
+        ends = {n: events(r, "round_end") for n, r in (("host", h), ("clientA", a), ("clientB", b))}
+        if not self.check(all(len(v) == 1 for v in ends.values()), f"{mode}: round ended on all three"):
+            return
+        host_st = ends["host"][0]["standings"]
+        self.check(ends["host"][0]["mode"] == mode, f"host ran {ends['host'][0]['mode']}")
+        for n in ("clientA", "clientB"):
+            own = ends[n][0]["own_standings"]
+            self.check(own == host_st, f"{n}: standings from its own replicated state == host's ({own})")
+        self.check(len(host_st) == 8, f"8 karts ranked ({len(host_st)})")
+        self.logs_clean()
+
+    def s_crew(self):
+        self._mode_match("crew_brawl")
+
+    def s_beacon(self):
+        self._mode_match("beacon_hold")
+
     def s_latejoin(self):
         late = self.r.get("clientLate", {})
         lob = late.get("lobby", [])

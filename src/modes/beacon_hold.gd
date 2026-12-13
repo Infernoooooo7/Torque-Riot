@@ -67,6 +67,12 @@ func host_tick(delta: float) -> void:
 			session.emit_event("beacon", [id, beacon_pos])
 			break
 
+## Final sync of the holder's countdown so every peer's standings match the host's exactly.
+func host_end() -> void:
+	if not over and holder != -1:
+		session.emit_event("countdown", [holder, float(countdowns[holder]), beacon_pos])
+	super.host_end()
+
 ## Host: any hit on the holder drops the beacon where it was.
 func host_on_hit(victim: int) -> void:
 	if victim == holder and not over:

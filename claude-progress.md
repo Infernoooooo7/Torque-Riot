@@ -52,3 +52,14 @@
   (hitstop/shake/duck/haptics/pool), Audio buses, practice = offline MatchSession. LAN `smash` scenario.
 - Tests: 138/138; LAN 9/9 scenarios PASS. APK 0.3.0 sent. Manual pending: M0-09, M1-17, M2-18/19, M3-18.
 - Next: M3 review fixes, then M4 (plan: docs/superpowers/plans/2026-12-13-m4-signature.md).
+
+## 2026-12-13 — M4 Signature mechanics + modes (done, review running)
+- M3 review (9 findings) fixed (client hull timers, round_over, invisible wall, revenge, seed, ram credit,
+  deferred client projectile removal, stronger LAN checks).
+- M4: Slick Can, Tar Lobber, Magnet Pulse, Tick Charge; Surface Shots (oil/tar/strips, 8 s);
+  Wreck Echo ghosts + steal; Bounty Crown (+2, Crown Breaker, minimap); Harbor Shifts (fog/rain/
+  crane/blackout, 45 s, 5 s warning, HUD banner, captions); Crew Brawl; Beacon Hold; lives; full lobby
+  config UI; LAN crew/beacon scenarios; prediction decision (own kart 50 ms buffer).
+- Tests 172/172; LAN 11/11. APK 0.4.0.
+- Next: M4 review fixes, then M5 realism (in-house models via tools/models, wet shader, lighting,
+  presets, benchmark, art/UI docs).

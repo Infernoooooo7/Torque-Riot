@@ -636,8 +636,8 @@
   "acceptance": "Driven by InputFrames: forward lobs an oil patch ahead; rear drops oil behind",
   "test": "tests/unit/test_weapons.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=172 failed=0; test_weapons.gd slick forward (oil ~12 m ahead, grip x0.25 inside, back to 1 after) + rear (behind) PASS"
  },
  {
   "id": "M4-02",
@@ -646,8 +646,8 @@
   "acceptance": "Driven by InputFrames: forward lobs a tar slow zone ahead; rear drops tar behind",
   "test": "tests/unit/test_weapons.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=172 failed=0; test_weapons.gd tar forward (slowed to 0.5x cap within 0.5 s inside) + rear PASS"
  },
  {
   "id": "M4-03",
@@ -656,8 +656,8 @@
   "acceptance": "Driven by InputFrames: forward places a telegraphed 3 s vortex that pulls karts and projectiles then pops with knockback; rear drops the vortex behind",
   "test": "tests/unit/test_weapons.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=172 failed=0; test_weapons.gd magnet forward (telegraph ring, idle kart pulled in, pops after 3 s with a hit) + rear PASS"
  },
  {
   "id": "M4-04",
@@ -666,8 +666,8 @@
   "acceptance": "Driven by InputFrames: forward sticks a telegraphed 6 s timer bomb to the first kart hit; ramming passes it; explosion smashes the holder; rear drops a sticky trap; first kart to touch becomes holder",
   "test": "tests/unit/test_weapons.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=172 failed=0; test_weapons.gd tick forward (sticks to first kart, passes once on a new ram contact, smashes the holder at 6 s credited to the thrower; telegraph beacon on holder) + rear trap PASS"
  },
  {
   "id": "M4-05",
@@ -676,8 +676,8 @@
   "acceptance": "After a smash the victim drives a ghost for 3 s; touching the killer steals exactly 1 point, only once per death",
   "test": "tests/integration/test_wreck_echo.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=172 failed=0; test_wreck_echo.gd 3/3 PASS (ghost drives into killer: exactly one steal, killer -1 / ghost +1; ghosts can't be hit/take crates; world smash has nothing to steal)"
  },
  {
   "id": "M4-06",
@@ -686,8 +686,8 @@
   "acceptance": "Crown follows the score leader instantly, no crown on ties, smashing the crowned kart gives +2",
   "test": "tests/integration/test_bounty_crown.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=172 failed=0; test_bounty_crown.gd 3/3 PASS (no crown at 0, crown on leader, +2 for smashing the holder, crown moves instantly, Crown Breaker award, tie = no crown, crown marker on the minimap)"
  },
  {
   "id": "M4-07",
@@ -696,8 +696,8 @@
   "acceptance": "Oil lowers grip, tar lowers speed, boost strips boost (incl. Overdrive rear strip); all zones expire at 8 s; zone lifetime owned by host; clients spawn/remove decals on events",
   "test": "tests/integration/test_surface_shots.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=172 failed=0; test_weapons oil/tar + test_surface_shots.gd 3/3 PASS (zones end at 8.0 s via host event; Overdrive rear strip boosts another kart once; client draws and removes decals from events)"
  },
  {
   "id": "M4-08",
@@ -706,8 +706,8 @@
   "acceptance": "Every 45 s a random enabled Shift is announced 5 s ahead (banner + audio event), applies its effect (Fog Bank, Rain Squall grip drop, Crane Drop crush zone smashes karts inside, Blackout lights off 12 s) and fully reverts; disabled Shifts never fire",
   "test": "tests/integration/test_harbor_shifts.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=172 failed=0; test_harbor_shifts.gd 5/5 PASS (each shift announced 5.0 s ahead; rain grip x0.75 + rain + wetness then revert; blackout lights off 12 s, headlights on, back on; fog x8 then cleared; crane drop smashes a kart in a marked zone, props cleared; disabled shifts never fire); HUD banner + captions"
  },
  {
   "id": "M4-09",
@@ -716,8 +716,8 @@
   "acceptance": "2-4 teams, friendly fire off, team score = sum of members, team colors from colorblind-safe palette",
   "test": "tests/integration/test_crew_brawl.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=172 failed=0; test_crew_brawl.gd PASS (crews, friendly fire off, team score, Winning Crew award, Okabe-Ito team colour on kart); LAN crew scenario PASS"
  },
  {
   "id": "M4-10",
@@ -726,8 +726,8 @@
   "acceptance": "Each player has a personal countdown (default 60 s) that ticks down only while holding; holder is 15% slower and marked; any hit drops the beacon; first to zero wins, else lowest remaining when time runs out",
   "test": "tests/integration/test_beacon_hold.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=172 failed=0; test_beacon_hold.gd 3/3 PASS (pickup by driving, marked holder, countdown only while holding, 15% slower + capped, any hit drops it with 1 s re-grab cooldown, first to zero wins, lowest at time-up wins)"
  },
  {
   "id": "M4-11",
@@ -736,8 +736,8 @@
   "acceptance": "Time limit, score limit, lives (0 = unlimited; out of lives = spectate; last kart/team standing wins), per-weapon toggles, per-Shift toggles, Glass Hull and bot count are synced to clients and change match behaviour",
   "test": "tests/integration/test_lobby_config.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=172 failed=0; test_lobby_config.gd 5/5 PASS (lobby controls write mode/lives/Glass Hull/weapons/shifts; weapon toggles limit rolls; lives eliminate + last standing ends early; bot count); scripts/run_lan_test.sh --scenario all -> 11/11 PASS; latejoin shows settings synced to clients"
  },
  {
   "id": "M4-12",
@@ -746,8 +746,8 @@
   "acceptance": "Each MVP mode runs a full headless bot match through the LAN harness with identical final scores on all processes",
   "test": "scripts/run_lan_test.sh --scenario modes",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "scripts/run_lan_test.sh --scenario all -> 11/11 PASS; smash (Scrap Brawl), crew (Crew Brawl), beacon (Beacon Hold): 8-kart bot matches over the LAN harness; each client's standings computed from its own replicated state == host's"
  },
  {
   "id": "M4-13",
@@ -756,8 +756,8 @@
   "acceptance": "DECISIONS.md records whether client prediction was added and why; if added, a test shows reconciliation keeps client/host position error < 0.3 m under 50 ms simulated latency",
   "test": "tests/net/test_prediction.gd (if added)",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=172 failed=0; DECISIONS.md: client prediction not added yet (reasons + revisit trigger); own kart uses the 50 ms interpolation buffer (test_client_state::test_own_kart_uses_shortest_interpolation_buffer PASS); Fire latch"
  },
  {
   "id": "M5-01",

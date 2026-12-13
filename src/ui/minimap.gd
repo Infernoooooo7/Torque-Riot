@@ -1,0 +1,70 @@
+class_name Minimap
+extends Control
+## Top-down minimap (SPEC §9): you (white), rivals (grey or crew colour), Bounty Crown (gold ring),
+## Beacon (cyan), Tick Charge holder (orange). Redraws ~15 times a second.
+
+const SIZE := 170.0
+const REDRAW_S := 0.066
+const COL_ME := Color(1, 1, 1)
+const COL_OTHER := Color(0.7, 0.72, 0.78)
+const COL_CROWN := Color(1.0, 0.8, 0.2)
+const COL_BEACON := Color(0.3, 1.0, 0.95)
+const COL_TICK := Color(1.0, 0.35, 0.05)
+
+var session: MatchSession
+var _t: float = 0.0
+
+func setup(p_session: MatchSession) -> void:
+	session = p_session
+	custom_minimum_size = Vector2(SIZE, SIZE)
+	size = Vector2(SIZE, SIZE)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+func _process(delta: float) -> void:
+	_t -= delta
+	if _t <= 0.0:
+		_t = REDRAW_S
+		queue_redraw()
+
+func to_map(p: Vector3) -> Vector2:
+	var half := session.arena.tiles * session.arena.tile_size * 0.5
+	return Vector2((p.x / half * 0.5 + 0.5) * SIZE, (p.z / half * 0.5 + 0.5) * SIZE)
+
+## What the map shows right now (tests read this): [{"id", "kind"}...]
+func markers() -> Array:
+	var out: Array = []
+	for id: int in session.karts:
+		var k: Kart = session.karts[id]
+		if k.disabled:
+			continue
+		out.append({"id": id, "kind": "me" if id == session.local_kart_id else "kart"})
+		if id == session.mode.crown:
+			out.append({"id": id, "kind": "crown"})
+		if id == session.combat.tick_holder:
+			out.append({"id": id, "kind": "tick"})
+	if session.mode is BeaconHold:
+		out.append({"id": (session.mode as BeaconHold).holder, "kind": "beacon"})
+	return out
+
+func _draw() -> void:
+	if session == null:
+		return
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.45))
+	draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, 0.25), false, 2.0)
+	if session.mode is BeaconHold:
+		draw_circle(to_map((session.mode as BeaconHold).beacon_pos), 6.0, COL_BEACON)
+	for id: int in session.karts:
+		var k: Kart = session.karts[id]
+		if k.disabled:
+			continue
+		var p := to_map(k.get_kart_position())
+		var col := COL_ME if id == session.local_kart_id else COL_OTHER
+		if session.mode is CrewBrawl:
+			col = CrewBrawl.TEAM_COLORS[int((session.mode as CrewBrawl).teams.get(id, 0))]
+		if k.ghost:
+			col.a = 0.4
+		draw_circle(p, 4.5 if id == session.local_kart_id else 3.5, col)
+		if id == session.mode.crown:
+			draw_arc(p, 8.0, 0.0, TAU, 16, COL_CROWN, 2.5)
+		if id == session.combat.tick_holder:
+			draw_arc(p, 11.0, 0.0, TAU, 16, COL_TICK, 2.0)

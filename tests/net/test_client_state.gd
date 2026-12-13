@@ -27,3 +27,12 @@ func test_nothing_scores_after_round_end() -> void:
 	await physics_frames(60)
 	assert_false(s.combat.hull(b).smashed, "rocket landing after the whistle does nothing")
 	assert_eq(int(s.mode.scores[a]), 0)
+
+func test_own_kart_uses_shortest_interpolation_buffer() -> void:
+	var c := MatchSession.new()
+	add_child(c)
+	c.setup(false, {"mode": "scrap_brawl"}, {})
+	c.client_spawn(0, multiplayer.get_unique_id(), "Me", Vector3(10, 0, 34), 0.0)
+	c.client_spawn(1, 99, "Other", Vector3(-10, 0, 34), 0.0)
+	assert_eq((c._interps[0] as SnapshotInterpolator).delay_ms, NetConstants.INTERP_DELAY_MIN_MS)
+	assert_eq((c._interps[1] as SnapshotInterpolator).delay_ms, NetConstants.INTERP_DELAY_MS)

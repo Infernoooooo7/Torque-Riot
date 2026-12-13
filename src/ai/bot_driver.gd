@@ -86,6 +86,23 @@ func think(kart: Kart, tick: int) -> InputFrame:
 func _combat_plan(kart: Kart, pos: Vector3) -> Dictionary:
 	var h := combat.hull(kart_id)
 	var plan := {}
+	var beacon := combat.session.mode as BeaconHold
+	if beacon != null and not h.smashed:
+		if beacon.holder == -1:
+			plan["goal"] = beacon.beacon_pos  # grab it
+			return plan
+		if beacon.holder == kart_id:
+			return plan  # keep lapping with it (default racing line)
+		if h.weapon == &"" and pos.distance_to(beacon.beacon_pos) > 25.0:
+			pass  # far away and unarmed: fall through to crate hunting
+		else:
+			var hp := beacon.beacon_pos
+			plan["goal"] = hp
+			var window: Vector2 = FIRE_WINDOW.get(h.weapon, Vector2(0, 30))
+			var d := pos.distance_to(hp)
+			if h.weapon != &"" and absf(heading_error(kart, hp)) < FIRE_ALIGN and d >= window.x and d <= window.y:
+				plan["fire"] = true
+			return plan
 	if h.weapon == &"":
 		var best_d := INF
 		for cid: int in combat.crates:

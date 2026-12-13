@@ -52,6 +52,8 @@ func _ready() -> void:
 	var port := int(opts.get("port", NetConstants.GAME_PORT))
 	if role == "host":
 		Net.settings["bots"] = int(opts.get("bots", 0))
+		if opts.has("mode"):
+			Net.settings["mode"] = str(opts["mode"])
 		if opts.has("round-time"):
 			Net.settings["round_time"] = float(opts["round-time"])
 		Net.settings["seed"] = int(opts.get("seed", "1234"))
@@ -104,7 +106,11 @@ func _on_game_event(kind: String, a: Array) -> void:
 			var rows: Array = []
 			for r: Array in a[0]:
 				rows.append([int(r[0]), str(r[1]), int(r[2])])
-			_event("round_end", {"standings": rows})
+			# What this peer computes from its own replicated state (must match the host's result).
+			var own: Array = []
+			for r: Array in Net.session.mode.standings():
+				own.append([int(r[0]), str(r[1]), int(r[2])])
+			_event("round_end", {"standings": rows, "own_standings": own, "mode": str(Net.settings.get("mode", ""))})
 
 
 ## Client: a projectile was removed when the displayed time reached the host's end tick.

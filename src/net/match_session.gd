@@ -72,7 +72,7 @@ func setup(as_host: bool, p_settings: Dictionary, players: Dictionary = {}) -> v
 	if settings.has("round_time"):
 		mdef.round_time = float(settings["round_time"])
 	if settings.has("score_limit"):
-		mdef.score_limit = int(settings["score_limit"])
+		mdef.score_limit = int(settings["score_limit"])  # 0 = no limit
 	mode = (MODE_SCRIPTS[mode_id] as GDScript).new()
 	mode.name = "Mode"
 	add_child(mode)
@@ -287,6 +287,9 @@ func client_spawn(kart_id: int, owner_peer: int, kart_name: String, pos: Vector3
 		return
 	_spawn_local(kart_id, owner_peer, kart_name, pos, heading, true)
 	var interp := SnapshotInterpolator.new()
+	if owner_peer == multiplayer.get_unique_id():
+		# Own kart: smallest buffer for responsiveness (no client prediction; DECISIONS.md M4-13).
+		interp.delay_ms = NetConstants.INTERP_DELAY_MIN_MS
 	_interps[kart_id] = interp
 
 func client_despawn(kart_id: int) -> void:

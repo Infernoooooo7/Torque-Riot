@@ -63,6 +63,11 @@ run_one() {
       launch host "$dir" --lan-role=host --expect=3 --bots=6 --round-time=45 --duration=50; pids+=($LAST_PID); sleep 1
       launch clientA "$dir" --lan-role=client --script=circle --duration=49; pids+=($LAST_PID)
       launch clientB "$dir" --lan-role=client --script=gas --duration=49; pids+=($LAST_PID) ;;
+    crew|beacon)
+      local mode="crew_brawl"; [ "$scen" = "beacon" ] && mode="beacon_hold"
+      launch host "$dir" --lan-role=host --expect=3 --bots=5 --mode="$mode" --round-time=40 --duration=45; pids+=($LAST_PID); sleep 1
+      launch clientA "$dir" --lan-role=client --script=circle --duration=44; pids+=($LAST_PID)
+      launch clientB "$dir" --lan-role=client --script=gas --duration=44; pids+=($LAST_PID) ;;
     latejoin)
       launch host "$dir" --lan-role=host --expect=3 --start-after=8 --set-at=2:bots=2 --duration=4; pids+=($LAST_PID); sleep 1
       launch clientA "$dir" --lan-role=client --duration=3; pids+=($LAST_PID)
@@ -81,8 +86,10 @@ run_one() {
 }
 
 STATUS=0
-if [ "$SCEN" = "all" ]; then
-  for s in basic dedicated disconnect hostquit full latejoin hoststall clientstall smash; do run_one "$s" || STATUS=1; done
+if [ "$SCEN" = "modes" ]; then
+  for s in smash crew beacon; do run_one "$s" || STATUS=1; done
+elif [ "$SCEN" = "all" ]; then
+  for s in basic dedicated disconnect hostquit full latejoin hoststall clientstall smash crew beacon; do run_one "$s" || STATUS=1; done
 else
   run_one "$SCEN" || STATUS=1
 fi

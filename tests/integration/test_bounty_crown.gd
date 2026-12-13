@@ -45,3 +45,15 @@ func test_tie_removes_crown() -> void:
 	await physics_frames(1)
 	assert_eq(s.mode.crown, -1, "tie: no crown")
 	s.mode.scores = scores
+
+func test_crown_on_minimap() -> void:
+	var s := CombatHarness.session(self, {"glass_hull": true})
+	var a := CombatHarness.kart(s, Vector3(10, 0, LANE_Z), FACE_WEST, "A")
+	CombatHarness.kart(s, Vector3(-8, 0, LANE_Z), FACE_WEST, "B")
+	var hud := s.create_presentation(false)
+	await physics_frames(10)
+	await _smash_by_rocket(s, a)
+	var crowns := hud.minimap.markers().filter(func(m: Dictionary) -> bool: return m["kind"] == "crown")
+	assert_eq(crowns.size(), 1)
+	if crowns.size() == 1:
+		assert_eq(int(crowns[0]["id"]), a, "crown marker on the leader")
