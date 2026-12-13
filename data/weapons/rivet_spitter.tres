@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="WeaponDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/combat/weapon_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"rivet_spitter"
+display_name = "Rivet Spitter"
+rarity_weight = 3.0
+hint_forward = "Rapid rivet burst ahead"
+hint_rear = "Spray rivets behind"
+speed = 0
+range = 30
+radius = 6
+count = 6
+duration = 0
+arm_time = 0
+lifetime = 0
+rear_range = 12
+rear_radius = 25
+rear_duration = 0

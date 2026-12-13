@@ -1,0 +1,36 @@
+class_name Hull
+extends RefCounted
+## Per-kart combat state, host-authoritative (SPEC §1): armour plates, shields, smashed/respawn.
+
+var max_plates: int = 2
+var plates: int = 2
+var smashed: bool = false
+var respawn_left: float = 0.0
+var shield_left: float = 0.0  ## full shield (spawn shield, Bulwark Plate)
+var ram_shield_left: float = 0.0  ## Bulwark only: ramming while > 0 smashes
+var rear_shield_left: float = 0.0  ## Bulwark rear use
+var reflect_ready: bool = false  ## rear shield reflects one projectile
+var weapon: StringName = &""
+var last_smashed_by: int = -1  ## kart id, for "Best Revenge"
+
+func reset(p_plates: int) -> void:
+	max_plates = p_plates
+	plates = p_plates
+	smashed = false
+	respawn_left = 0.0
+	rear_shield_left = 0.0
+	ram_shield_left = 0.0
+	reflect_ready = false
+	weapon = &""
+
+func is_shielded() -> bool:
+	return shield_left > 0.0
+
+func tick(delta: float) -> void:
+	shield_left = maxf(0.0, shield_left - delta)
+	ram_shield_left = maxf(0.0, ram_shield_left - delta)
+	rear_shield_left = maxf(0.0, rear_shield_left - delta)
+	if rear_shield_left <= 0.0:
+		reflect_ready = false
+	if smashed:
+		respawn_left = maxf(0.0, respawn_left - delta)

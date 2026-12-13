@@ -20,6 +20,11 @@ func setup(kart: Kart) -> void:
 	global_transform = Transform3D(Basis(Vector3.UP, kart.heading), kart.get_kart_position())
 	reset_physics_interpolation()
 
+## Jump straight to the kart (after a teleport) without interpolating across the map.
+func snap_to_kart() -> void:
+	global_transform = Transform3D(Basis(Vector3.UP, _kart.heading), _kart.get_kart_position())
+	reset_physics_interpolation()
+
 ## The rotation the visual is steering towards this tick (exposed for tests).
 func target_basis() -> Basis:
 	var yaw := _kart.heading + deg_to_rad(_kart.tuning.drift_visual_angle) * -_kart.drift_dir

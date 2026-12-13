@@ -42,6 +42,14 @@ func _ready() -> void:
 	add_child(pad)
 	_add_lighting()
 
+## Scrap Crate spots: inner ring between the container stacks and on the lap.
+@export var crate_points: PackedVector3Array = PackedVector3Array([
+	Vector3(0, 0, -12), Vector3(0, 0, 12), Vector3(-16, 0, 0), Vector3(16, 0, 0),
+	Vector3(-20, 0, -24), Vector3(28, 0, -20), Vector3(28, 0, 20), Vector3(-24, 0, 26)])
+
+func get_crate_points() -> PackedVector3Array:
+	return crate_points
+
 func get_waypoints() -> PackedVector3Array:
 	return bot_waypoints
 

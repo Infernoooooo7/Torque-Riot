@@ -254,6 +254,11 @@ func _despawn_kart(kart_id: int) -> void:
 	if session != null:
 		session.client_despawn(kart_id)
 
+@rpc("authority", "call_remote", "reliable")
+func _event(kind: String, args: Array) -> void:
+	if session != null:
+		session.on_event(kind, args)
+
 @rpc("authority", "call_remote", "unreliable_ordered", 1)
 func _snapshot(data: PackedByteArray) -> void:
 	if session != null:
@@ -270,6 +275,9 @@ func broadcast_spawn(kart_id: int, owner_peer: int, kart_name: String, pos: Vect
 
 func broadcast_despawn(kart_id: int) -> void:
 	_to_clients(_despawn_kart, [kart_id])
+
+func broadcast_event(kind: String, args: Array) -> void:
+	_to_clients(_event, [kind, args])
 
 func broadcast_snapshot(data: PackedByteArray) -> void:
 	_to_clients(_snapshot, [data])

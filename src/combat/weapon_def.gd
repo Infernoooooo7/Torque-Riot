@@ -1,0 +1,20 @@
+class_name WeaponDef
+extends Resource
+## One Scrap Crate weapon (SPEC §4). Behaviour lives in src/combat/weapons/<id>.gd; every number here.
+
+@export var id: StringName
+@export var display_name: String
+@export var rarity_weight: float = 1.0  ## relative crate odds
+@export var hint_forward: String  ## HUD hint for Fire
+@export var hint_rear: String  ## HUD hint for Rear + Fire
+@export_group("Numbers")
+@export var speed: float = 0.0  ## m/s (projectiles) or dash speed
+@export var range: float = 0.0  ## m (hitscan reach, lob distance)
+@export var radius: float = 0.0  ## m (splash, trigger, cone half-angle in deg for hitscan)
+@export var count: int = 1  ## shells, mines, rivets
+@export var duration: float = 0.0  ## s (shield, decoy, flight time)
+@export var arm_time: float = 0.0  ## s before mines/bait can trigger
+@export var lifetime: float = 0.0  ## s an entity stays in the world
+@export var rear_range: float = 0.0
+@export var rear_radius: float = 0.0
+@export var rear_duration: float = 0.0

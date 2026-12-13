@@ -26,6 +26,8 @@ var stun_time: float = 0.0
 var grounded: bool = false
 var ground_normal: Vector3 = UP
 
+## Smashed karts are hidden and frozen until respawn (SPEC §1).
+var disabled: bool = false
 ## Remote karts (clients) don't simulate: they show host state from snapshots (SPEC §10).
 var remote: bool = false
 var _remote_velocity: Vector3 = Vector3.ZERO
@@ -80,6 +82,27 @@ func apply_remote_state(pos: Vector3, velocity: Vector3, rot: Quaternion, flags:
 	boost_time = 1.0 if flags & Snapshot.F_BOOSTING else 0.0
 	stun_time = 1.0 if flags & Snapshot.F_STUNNED else 0.0
 
+func set_disabled(value: bool) -> void:
+	disabled = value
+	visual.visible = not value
+	if not remote:
+		ball.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+		ball.freeze = value
+		ball.linear_velocity = Vector3.ZERO
+	drift_dir = 0
+	drift_tier = 0
+	boost_time = 0.0
+	stun_time = 0.0
+
+## Teleport to a spawn point and re-enable (respawn).
+func respawn_at(pos: Vector3, p_heading: float) -> void:
+	heading = p_heading
+	ball.global_position = pos + UP * tuning.ball_radius
+	ball.linear_velocity = Vector3.ZERO
+	_remote_velocity = Vector3.ZERO
+	set_disabled(false)
+	visual.snap_to_kart()
+
 ## Host-side state for snapshots.
 func to_state(id: int, last_seq: int) -> Snapshot.KartState:
 	var k := Snapshot.KartState.new()
@@ -133,7 +156,7 @@ func apply_knockback(velocity_change: Vector3, stun: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	_probe_ground()
-	if remote:
+	if remote or disabled:
 		return
 	var t := tuning
 	var input := _input if stun_time <= 0.0 else InputFrame.new()

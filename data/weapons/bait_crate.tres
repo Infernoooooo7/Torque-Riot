@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="WeaponDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/combat/weapon_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"bait_crate"
+display_name = "Bait Crate"
+rarity_weight = 1.5
+hint_forward = "Lob a fake crate ahead"
+hint_rear = "Drop a fake crate behind"
+speed = 0
+range = 10
+radius = 1.6
+count = 1
+duration = 0
+arm_time = 1.0
+lifetime = 30
+rear_range = 3
+rear_radius = 0
+rear_duration = 0

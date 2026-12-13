@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="WeaponDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/combat/weapon_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"bulwark_plate"
+display_name = "Bulwark Plate"
+rarity_weight = 2.0
+hint_forward = "Shield up (ram to smash)"
+hint_rear = "Rear shield + reflect"
+speed = 0
+range = 0
+radius = 0
+count = 1
+duration = 5.0
+arm_time = 0
+lifetime = 0
+rear_range = 0
+rear_radius = 0
+rear_duration = 5.0

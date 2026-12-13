@@ -7,10 +7,13 @@ extends Node3D
 signal kart_spawned(kart_id: int)
 signal kart_removed(kart_id: int)
 signal snapshot_received(tick: int)
+signal event_applied(kind: String, args: Array)
 
 const ARENA_SCENE := preload("res://src/arena/greybox_arena.tscn")
 const KART_SCENE := preload("res://src/kart/kart.tscn")
 const BOT_OWNER := 0
+const MODE_DEFS := {"scrap_brawl": preload("res://data/modes/scrap_brawl.tres")}
+const MODE_SCRIPTS := {"scrap_brawl": preload("res://src/modes/scrap_brawl.gd")}
 const CLOCK_SMOOTHING := 0.1
 const CLOCK_SNAP_MS := 250.0
 
@@ -24,6 +27,10 @@ var local_kart_id: int = -1
 ## Where the local driver's input comes from (default: touch/keyboard/gamepad). Tests and the LAN
 ## harness replace it; it still produces InputFrames.
 var input_source: Callable
+var combat: CombatSystem
+var mode: BaseMode
+var settings: Dictionary = {}
+var _scripted: Dictionary = {}  ## kart_id -> InputFrame for idle "bots" driven by tests
 
 var _local_input: LocalInput
 var _bots: Dictionary = {}  ## kart_id -> BotDriver
@@ -37,37 +44,69 @@ var _camera: KartCamera
 var _last_heard_ms: Dictionary = {}  ## host: peer -> msec of last input
 var _last_snapshot_ms: int = 0  ## client
 
-func setup(as_host: bool, settings: Dictionary) -> void:
+## `players`: peer id -> {"name"} (defaults to the lobby; practice passes its own).
+func setup(as_host: bool, p_settings: Dictionary, players: Dictionary = {}) -> void:
 	is_host = as_host
+	settings = p_settings
 	arena = ARENA_SCENE.instantiate()
 	add_child(arena)
 	_local_input = LocalInput.new()
 	add_child(_local_input)
 	input_source = _local_input.sample
+	var mode_id := str(settings.get("mode", "scrap_brawl"))
+	if not MODE_DEFS.has(mode_id):
+		mode_id = "scrap_brawl"
+	var mdef: ModeDef = (MODE_DEFS[mode_id] as ModeDef).duplicate()
+	if bool(settings.get("glass_hull", false)):
+		mdef.hull_plates = 1
+	if settings.has("round_time"):
+		mdef.round_time = float(settings["round_time"])
+	if settings.has("score_limit"):
+		mdef.score_limit = int(settings["score_limit"])
+	mode = (MODE_SCRIPTS[mode_id] as GDScript).new()
+	mode.name = "Mode"
+	add_child(mode)
+	mode.setup(self, mdef)
+	combat = CombatSystem.new()
+	combat.name = "Combat"
+	add_child(combat)
+	combat.setup(self, mdef, is_host, int(settings.get("seed", 12345)), settings.get("weapons", []))
+	combat.add_crate_points(arena.get_crate_points())
 	if is_host:
-		_host_spawn_all(settings)
+		_host_spawn_all(settings, players if not players.is_empty() else Net.players)
 
 # ---------------------------------------------------------------- host
 
-func _host_spawn_all(settings: Dictionary) -> void:
-	var peers: Array = Net.players.keys()
+func _host_spawn_all(p_settings: Dictionary, players: Dictionary) -> void:
+	var peers: Array = players.keys()
 	peers.sort()
 	var spawns := arena.get_spawn_points()
 	var kart_id := 0
 	for peer: int in peers:
 		if kart_id >= NetConstants.MAX_KARTS:
 			break
-		_host_spawn(kart_id, peer, str(Net.players[peer]["name"]), spawns[kart_id % spawns.size()])
+		_host_spawn(kart_id, peer, str(players[peer]["name"]), spawns[kart_id % spawns.size()])
 		kart_id += 1
-	var bots := clampi(int(settings.get("bots", 0)), 0, NetConstants.MAX_KARTS - kart_id)
+	var bots := clampi(int(p_settings.get("bots", 0)), 0, NetConstants.MAX_KARTS - kart_id)
 	for i in bots:
 		_host_spawn(kart_id, BOT_OWNER, "Bot %d" % (i + 1), spawns[kart_id % spawns.size()])
 		_bots[kart_id] = BotDriver.new(arena.get_waypoints(), 4 + i)
 		kart_id += 1
 
-func _host_spawn(kart_id: int, owner_peer: int, kart_name: String, pos: Vector3) -> void:
-	_spawn_local(kart_id, owner_peer, kart_name, pos, PI, false)
-	Net.broadcast_spawn(kart_id, owner_peer, kart_name, pos, PI)
+func _host_spawn(kart_id: int, owner_peer: int, kart_name: String, pos: Vector3, heading: float = PI) -> void:
+	_spawn_local(kart_id, owner_peer, kart_name, pos, heading, false)
+	Net.broadcast_spawn(kart_id, owner_peer, kart_name, pos, heading)
+
+## Host: add a kart at a given spot (practice extras, tests). owner 0 = bot driven by `driver`
+## (null = idle). Returns the kart id.
+func host_add_kart(owner_peer: int, kart_name: String, pos: Vector3, heading: float, driver: BotDriver = null) -> int:
+	var kart_id := 0
+	while karts.has(kart_id):
+		kart_id += 1
+	_host_spawn(kart_id, owner_peer, kart_name, pos, heading)
+	if owner_peer == BOT_OWNER:
+		_bots[kart_id] = driver
+	return kart_id
 
 ## Validate and store a client's InputFrame (SPEC §10: sender check + clamping).
 ## Returns false when rejected.
@@ -81,6 +120,10 @@ func host_receive_input(sender: int, kart_id: int, raw: Array) -> bool:
 	_inputs[kart_id] = {"frame": frame, "tick": tick}
 	_last_heard_ms[sender] = Time.get_ticks_msec()
 	return true
+
+## Host: drive a script-controlled kart (owner 0 without a BotDriver) with this frame from now on.
+func host_set_frame(kart_id: int, frame: InputFrame) -> void:
+	_scripted[kart_id] = frame
 
 ## Latest accepted input for a kart (host), or null.
 func host_input_for(kart_id: int) -> InputFrame:
@@ -100,12 +143,14 @@ func on_peer_left(peer: int) -> void:
 
 func _host_tick() -> void:
 	_drop_silent_peers()
+	var frames := {}
 	for kart_id: int in karts:
 		var kart: Kart = karts[kart_id]
 		var owner_peer: int = owners[kart_id]
 		var frame: InputFrame
 		if owner_peer == BOT_OWNER:
-			frame = (_bots[kart_id] as BotDriver).think(kart, tick)
+			var bot: BotDriver = _bots.get(kart_id)
+			frame = bot.think(kart, tick) if bot != null else _scripted.get(kart_id, InputFrame.new())
 		elif owner_peer == multiplayer.get_unique_id():
 			frame = input_source.call(tick)
 			_last_seq[kart_id] = frame.seq
@@ -115,7 +160,14 @@ func _host_tick() -> void:
 				frame = InputFrame.new()
 			else:
 				frame = entry["frame"]
+		if kart.disabled or mode.over:
+			frame = InputFrame.new()
 		kart.set_input(frame)
+		frames[kart_id] = frame
+	var dt := 1.0 / NetConstants.TICK_RATE
+	combat.host_tick(frames, tick, dt)
+	mode.host_tick(dt)
+	combat.update_visuals(float(tick))
 	if tick % NetConstants.SNAPSHOT_EVERY_TICKS == 0:
 		Net.broadcast_snapshot(build_snapshot().encode())
 
@@ -130,6 +182,37 @@ func _drop_silent_peers() -> void:
 		elif now - int(_last_heard_ms[peer]) > NetConstants.PEER_SILENT_DROP_MS:
 			_last_heard_ms.erase(peer)
 			Net.drop_peer(peer)
+
+## Host: apply a discrete event locally and replicate it reliably to every client (SPEC §10).
+func emit_event(kind: String, args: Array) -> void:
+	if not is_host:
+		return
+	on_event(kind, args)
+	Net.broadcast_event(kind, args)
+
+## Apply an event (host: from emit_event; clients: from Net._event).
+func on_event(kind: String, args: Array) -> void:
+	var revenge := false
+	if kind == "smash" and is_host:
+		var attacker_hull := combat.hull(int(args[1]))
+		revenge = attacker_hull != null and attacker_hull.last_smashed_by == int(args[0])
+	combat.apply_event(kind, args)
+	mode.apply_event(kind, args)
+	if kind == "smash" and is_host:
+		mode.host_on_smash(int(args[0]), int(args[1]), revenge)
+	event_applied.emit(kind, args)
+
+## A kart jumped (respawn): restart its interpolation so it doesn't glide across the map.
+func on_kart_teleported(kart_id: int) -> void:
+	if _interps.has(kart_id):
+		_interps[kart_id] = SnapshotInterpolator.new()
+
+## Client: host tick being displayed right now (interpolation delay included).
+func display_host_tick() -> float:
+	if is_host:
+		return float(tick)
+	var ms := Time.get_ticks_msec() + _clock_offset_ms - NetConstants.INTERP_DELAY_MS
+	return ms * NetConstants.TICK_RATE / 1000.0
 
 func build_snapshot() -> Snapshot:
 	var s := Snapshot.new()
@@ -189,6 +272,7 @@ func _client_tick() -> void:
 		var st := (_interps[kart_id] as SnapshotInterpolator).sample_at(now)
 		if not st.is_empty():
 			(karts[kart_id] as Kart).apply_remote_state(st["position"], st["velocity"], st["rotation"], st["flags"])
+	combat.update_visuals(display_host_tick())
 
 # ---------------------------------------------------------------- shared
 
@@ -210,6 +294,8 @@ func _spawn_local(kart_id: int, owner_peer: int, kart_name: String, pos: Vector3
 	karts[kart_id] = kart
 	owners[kart_id] = owner_peer
 	names[kart_id] = kart_name
+	combat.register_kart(kart_id)
+	mode.add_kart(kart_id)
 	if owner_peer == multiplayer.get_unique_id() and owner_peer != BOT_OWNER:
 		local_kart_id = kart_id
 		if DisplayServer.get_name() != "headless":
@@ -228,6 +314,7 @@ func _remove_kart(kart_id: int) -> void:
 	_interps.erase(kart_id)
 	_inputs.erase(kart_id)
 	_bots.erase(kart_id)
+	combat.unregister_kart(kart_id)
 	if kart_id == local_kart_id:
 		local_kart_id = -1
 	kart_removed.emit(kart_id)

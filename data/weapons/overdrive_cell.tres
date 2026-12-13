@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="WeaponDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/combat/weapon_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"overdrive_cell"
+display_name = "Overdrive Cell"
+rarity_weight = 2.5
+hint_forward = "Instant tier-3 boost"
+hint_rear = "Sideways dodge"
+speed = 10
+range = 0
+radius = 0
+count = 1
+duration = 0
+arm_time = 0
+lifetime = 0
+rear_range = 0
+rear_radius = 0
+rear_duration = 0

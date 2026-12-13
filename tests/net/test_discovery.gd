@@ -47,15 +47,22 @@ func test_mismatched_version_ignored() -> void:
 	assert_true(Discovery.parse_beacon("not json", "10.0.0.2").is_empty())
 
 func test_host_expires_after_3s() -> void:
+	# A distinctive game port so other hosts on the network can't keep "our" entry alive.
+	var port := 47877
+	var ours := func() -> bool:
+		for h: Dictionary in Discovery.hosts.values():
+			if int(h["port"]) == port:
+				return true
+		return false
 	Discovery.start_listening()
-	Discovery.start_beacon(NetConstants.GAME_PORT, Net)
-	await _wait_real(3.0, func() -> bool: return not Discovery.hosts.is_empty())
-	assert_false(Discovery.hosts.is_empty())
+	Discovery.start_beacon(port, Net)
+	await _wait_real(3.0, ours)
+	assert_true(ours.call(), "our host heard")
 	Discovery.stop_beacon()
-	await _wait_real(2.0)
-	assert_false(Discovery.hosts.is_empty(), "still listed 2 s after the last beacon")
-	await _wait_real(2.5, func() -> bool: return Discovery.hosts.is_empty())
-	assert_true(Discovery.hosts.is_empty(), "gone after 3 s silence")
+	await _wait_real(2.0, func() -> bool: return not ours.call())
+	assert_true(ours.call(), "still listed 2 s after the last beacon")
+	await _wait_real(2.5, func() -> bool: return not ours.call())
+	assert_false(ours.call(), "gone after 3 s silence")
 
 func test_lan_ip_filter_prefers_hotspot_ranges() -> void:
 	# Typical hotspot host: Wi-Fi AP 192.168.x.1, mobile data on CGNAT/private ranges, IPv6, loopback.

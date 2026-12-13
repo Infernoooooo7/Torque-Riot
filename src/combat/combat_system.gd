@@ -1,0 +1,574 @@
+class_name CombatSystem
+extends Node3D
+## Crates, weapons, projectiles, world entities (mines/decoys/bait), hits, smashes and respawns
+## (SPEC §1, §4). The host decides; every change is an event applied identically on host and
+## clients through apply_event() (MatchSession.emit_event replicates it). Projectiles move
+## analytically from (origin, velocity/target, start tick) so clients simulate them locally.
+
+signal hit_landed(victim: int, attacker: int, plates_left: int)
+signal hit_blocked(victim: int)
+signal kart_smashed(victim: int, attacker: int)
+signal kart_respawned(kart_id: int)
+signal weapon_fired(kart_id: int, weapon: StringName, rear: bool)
+signal weapon_changed(kart_id: int, weapon: StringName)
+signal crate_taken(crate_id: int, kart_id: int, weapon: StringName)
+signal explosion(pos: Vector3, radius: float)
+
+const WEAPON_DEFS := {
+	&"rivet_spitter": preload("res://data/weapons/rivet_spitter.tres"),
+	&"flare_rocket": preload("res://data/weapons/flare_rocket.tres"),
+	&"mortar_pod": preload("res://data/weapons/mortar_pod.tres"),
+	&"bulwark_plate": preload("res://data/weapons/bulwark_plate.tres"),
+	&"overdrive_cell": preload("res://data/weapons/overdrive_cell.tres"),
+	&"bait_crate": preload("res://data/weapons/bait_crate.tres"),
+}
+const BEHAVIOURS := {
+	&"rivet_spitter": preload("res://src/combat/weapons/rivet_spitter.gd"),
+	&"flare_rocket": preload("res://src/combat/weapons/flare_rocket.gd"),
+	&"mortar_pod": preload("res://src/combat/weapons/mortar_pod.gd"),
+	&"bulwark_plate": preload("res://src/combat/weapons/bulwark_plate.gd"),
+	&"overdrive_cell": preload("res://src/combat/weapons/overdrive_cell.gd"),
+	&"bait_crate": preload("res://src/combat/weapons/bait_crate.gd"),
+}
+const KART_HIT_RADIUS := 1.0  ## m, projectile vs kart
+const DECOY_PULL_RADIUS := 12.0  ## m, rockets within this of an enemy decoy turn to it
+const DECOY_ABSORB_RADIUS := 1.2  ## m: a diverted rocket within this of its decoy is caught
+const RAM_DISTANCE := 1.4  ## m between ball centres
+const RAM_COOLDOWN_TICKS := 30
+const WORLD_MASK := 1
+
+var session: MatchSession
+var mode: ModeDef
+var is_host: bool = false
+var hulls: Dictionary = {}  ## kart_id -> Hull
+var crates: Dictionary = {}  ## crate_id -> {"pos": Vector3, "active": bool, "respawn": float, "node": Node3D}
+var projectiles: Dictionary = {}  ## id -> Projectile
+var entities: Dictionary = {}  ## id -> WorldEntity
+var rng := RandomNumberGenerator.new()
+var enabled_weapons: Array[StringName] = []
+var round_over: bool = false
+
+var _next_id: int = 1
+var _prev_fire: Dictionary = {}  ## kart_id -> bool
+var _ram_cooldown: Dictionary = {}  ## "a:b" -> tick
+
+func setup(p_session: MatchSession, p_mode: ModeDef, host: bool, seed_value: int, weapons: Array) -> void:
+	session = p_session
+	mode = p_mode
+	is_host = host
+	rng.seed = seed_value
+	enabled_weapons.clear()
+	for w in weapons:
+		if WEAPON_DEFS.has(StringName(w)):
+			enabled_weapons.append(StringName(w))
+	if enabled_weapons.is_empty():
+		for w: StringName in WEAPON_DEFS:
+			enabled_weapons.append(w)
+
+static func weapon_def(id: StringName) -> WeaponDef:
+	return WEAPON_DEFS.get(id) as WeaponDef
+
+## Weighted random weapon (SPEC §4: rarity-weighted, seeded on the host).
+static func roll_weapon(generator: RandomNumberGenerator, pool: Array[StringName]) -> StringName:
+	var total := 0.0
+	for w in pool:
+		total += (WEAPON_DEFS[w] as WeaponDef).rarity_weight
+	var r := generator.randf() * total
+	for w in pool:
+		r -= (WEAPON_DEFS[w] as WeaponDef).rarity_weight
+		if r <= 0.0:
+			return w
+	return pool[-1]
+
+func new_id() -> int:
+	_next_id += 1
+	return _next_id
+
+# ======================================================================= registration
+
+func register_kart(kart_id: int) -> void:
+	var h := Hull.new()
+	h.reset(mode.hull_plates)
+	hulls[kart_id] = h
+
+func unregister_kart(kart_id: int) -> void:
+	hulls.erase(kart_id)
+	_prev_fire.erase(kart_id)
+
+func add_crate_points(points: PackedVector3Array) -> void:
+	for i in points.size():
+		crates[i] = {"pos": points[i], "active": true, "respawn": 0.0, "node": _make_crate_visual(points[i], false)}
+
+func hull(kart_id: int) -> Hull:
+	return hulls.get(kart_id) as Hull
+
+func kart(kart_id: int) -> Kart:
+	return session.karts.get(kart_id) as Kart
+
+func live_karts() -> Array[int]:
+	var out: Array[int] = []
+	for id: int in session.karts:
+		var h := hull(id)
+		if h != null and not h.smashed:
+			out.append(id)
+	return out
+
+# ======================================================================= host tick
+
+## Host: called once per physics tick after inputs were assigned.
+func host_tick(frames: Dictionary, tick: int, delta: float) -> void:
+	if round_over:
+		return
+	for id: int in hulls:
+		var h: Hull = hulls[id]
+		h.tick(delta)
+		if h.smashed and h.respawn_left <= 0.0 and session.karts.has(id):
+			_host_respawn(id)
+	for id: int in frames:
+		_host_fire_check(id, frames[id] as InputFrame, tick)
+	_host_crates(delta)
+	_host_projectiles(tick)
+	_host_entities(tick)
+	_host_rams(tick)
+
+func _host_fire_check(id: int, f: InputFrame, tick: int) -> void:
+	var pressed := f.fire
+	var was: bool = _prev_fire.get(id, false)
+	_prev_fire[id] = pressed
+	if not pressed or was:
+		return
+	var h := hull(id)
+	if h == null or h.smashed or h.weapon == &"" or not session.karts.has(id):
+		return
+	var weapon := h.weapon
+	var seed_value := rng.randi()
+	session.emit_event("fired", [id, weapon, f.rear_modifier, seed_value, tick])
+	var behaviour: GDScript = BEHAVIOURS[weapon]
+	behaviour.call("fire", self, id, weapon_def(weapon), f.rear_modifier, seed_value, tick)
+
+func _host_crates(delta: float) -> void:
+	for cid: int in crates:
+		var c: Dictionary = crates[cid]
+		if not c["active"]:
+			c["respawn"] = float(c["respawn"]) - delta
+			if float(c["respawn"]) <= 0.0:
+				session.emit_event("crate_ready", [cid])
+			continue
+		for id in live_karts():
+			var h := hull(id)
+			if h.weapon != &"":
+				continue
+			if kart(id).get_kart_position().distance_to(c["pos"]) <= mode.crate_pickup_radius:
+				session.emit_event("crate_taken", [cid, id, roll_weapon(rng, enabled_weapons)])
+				break
+
+func _host_projectiles(tick: int) -> void:
+	for pid: int in projectiles.keys():
+		if not projectiles.has(pid):
+			continue
+		var p: Projectile = projectiles[pid]
+		if p.kind == Projectile.Kind.ROCKET:
+			_maybe_home_on_decoy(p, tick)
+		var a := p.pos_at(float(tick - 1))
+		var b := p.pos_at(float(tick))
+		if p.kind == Projectile.Kind.SHELL:
+			if tick >= p.end_tick():
+				_explode(p, p.target, tick)
+			continue
+		# Rocket: a decoy it was diverted to absorbs it (no damage), then karts, world, range.
+		if p.decoy_id != -1 and entities.has(p.decoy_id):
+			var dpos: Vector3 = (entities[p.decoy_id] as WorldEntity).pos + Vector3.UP * BaseWeapon.MUZZLE_HEIGHT
+			if _segment_point_distance(a, b, dpos) <= DECOY_ABSORB_RADIUS:
+				session.emit_event("proj_end", [pid, dpos, true])
+				continue
+		var hit_id := _segment_hits_kart(a, b, p.owner)
+		if hit_id != -1:
+			var victim := hull(hit_id)
+			var from_behind := _is_from_behind(hit_id, a)
+			if victim.reflect_ready and victim.rear_shield_left > 0.0 and from_behind:
+				session.emit_event("reflected", [hit_id])
+				session.emit_event("proj_redirect", [pid, b, -p.velocity, tick, hit_id])
+				continue
+			_explode(p, b, tick)
+			continue
+		var space := get_world_3d().direct_space_state
+		var q := PhysicsRayQueryParameters3D.create(a, b, WORLD_MASK)
+		var hit := space.intersect_ray(q)
+		if not hit.is_empty():
+			_explode(p, hit["position"], tick)
+			continue
+		if p.origin.distance_to(b) > p.max_range:
+			session.emit_event("proj_end", [pid, b, false])
+
+func _maybe_home_on_decoy(p: Projectile, tick: int) -> void:
+	if p.homing:
+		return
+	var here := p.pos_at(float(tick))
+	for eid: int in entities:
+		var e: WorldEntity = entities[eid]
+		if e.kind == WorldEntity.Kind.DECOY and e.owner != p.owner and e.pos.distance_to(here) < DECOY_PULL_RADIUS:
+			var aim_at := e.pos + Vector3.UP * BaseWeapon.MUZZLE_HEIGHT
+			var v := (aim_at - here).normalized() * p.velocity.length()
+			session.emit_event("proj_redirect", [p.id, here, v, tick, p.owner])
+			p.homing = true
+			p.decoy_id = eid
+			return
+
+func _explode(p: Projectile, at: Vector3, _tick: int) -> void:
+	session.emit_event("proj_end", [p.id, at, true])
+	for id in live_karts():
+		if id == p.owner:
+			continue  # no self-damage
+		if kart(id).get_kart_position().distance_to(at) <= p.splash + 0.5:
+			try_hit(id, p.owner, at)
+
+func _host_entities(tick: int) -> void:
+	for eid: int in entities.keys():
+		if not entities.has(eid):
+			continue
+		var e: WorldEntity = entities[eid]
+		if tick >= e.expire_tick:
+			session.emit_event("ent_end", [eid, false])
+			continue
+		if e.kind == WorldEntity.Kind.DECOY or tick < e.armed_tick:
+			continue
+		for id in live_karts():
+			if id == e.owner:
+				continue
+			if kart(id).get_kart_position().distance_to(e.pos) <= e.radius:
+				session.emit_event("ent_end", [eid, true])
+				try_hit(id, e.owner, e.pos)
+				break
+
+func _host_rams(tick: int) -> void:
+	var ids := live_karts()
+	for i in ids.size():
+		for j in range(i + 1, ids.size()):
+			var a := ids[i]
+			var b := ids[j]
+			var ka := kart(a)
+			var kb := kart(b)
+			if ka.ball.global_position.distance_to(kb.ball.global_position) > RAM_DISTANCE:
+				continue
+			var key := "%d:%d" % [a, b]
+			if tick - int(_ram_cooldown.get(key, -1000)) < RAM_COOLDOWN_TICKS:
+				continue
+			var closing := (ka.get_velocity() - kb.get_velocity()).length()
+			if closing < mode.ram_min_speed:
+				continue
+			_ram_cooldown[key] = tick
+			var ha := hull(a)
+			var hb := hull(b)
+			if ha.ram_shield_left > 0.0 and not hb.is_shielded():
+				smash(b, a)
+			elif hb.ram_shield_left > 0.0 and not ha.is_shielded():
+				smash(a, b)
+
+func _host_respawn(id: int) -> void:
+	var points := session.arena.get_spawn_points()
+	var best := points[0]
+	var best_d := -1.0
+	for p in points:
+		var nearest := INF
+		for other in live_karts():
+			nearest = minf(nearest, kart(other).get_kart_position().distance_to(p))
+		if nearest > best_d:
+			best_d = nearest
+			best = p
+	var heading := atan2(best.x, best.z)  # face the arena centre
+	session.emit_event("respawn", [id, best, heading])
+
+# ======================================================================= host decisions
+
+## Host: one hit from `attacker` (kart id or -1 for the world) originating at `from_pos`.
+## Returns true if it landed. Shields block; the last plate smashes. Never scores for self-hits.
+func try_hit(victim: int, attacker: int, from_pos: Vector3) -> bool:
+	var h := hull(victim)
+	if h == null or h.smashed or victim == attacker or round_over:
+		return false
+	if h.is_shielded() or (h.rear_shield_left > 0.0 and _is_from_behind(victim, from_pos)):
+		session.emit_event("blocked", [victim])
+		return false
+	var k := kart(victim)
+	var away := k.get_kart_position() - from_pos
+	away.y = 0.0
+	if away.length() < 0.01:
+		away = -k.forward_dir()
+	var knock := away.normalized() * mode.knockback_speed + Vector3.UP * mode.knockback_up
+	var left := h.plates - 1
+	session.emit_event("hit", [victim, attacker, left, knock])
+	if left <= 0:
+		smash(victim, attacker)
+	return true
+
+## Host: eliminate a kart (SPEC §1). `attacker` -1 = no one (no point).
+func smash(victim: int, attacker: int) -> void:
+	var h := hull(victim)
+	if h == null or h.smashed:
+		return
+	session.emit_event("smash", [victim, attacker])
+
+func _is_from_behind(victim: int, from_pos: Vector3) -> bool:
+	var k := kart(victim)
+	var to_src := from_pos - k.get_kart_position()
+	to_src.y = 0.0
+	return to_src.dot(k.forward_dir()) < 0.0
+
+func _segment_hits_kart(a: Vector3, b: Vector3, owner: int) -> int:
+	for id in live_karts():
+		if id == owner:
+			continue
+		if _segment_point_distance(a, b, kart(id).ball.global_position) <= KART_HIT_RADIUS:
+			return id
+	return -1
+
+static func _segment_point_distance(a: Vector3, b: Vector3, c: Vector3) -> float:
+	var ab := b - a
+	var t := 0.0 if ab.length_squared() < 1e-6 else clampf((c - a).dot(ab) / ab.length_squared(), 0.0, 1.0)
+	return (a + ab * t).distance_to(c)
+
+# ======================================================================= spawning helpers (host)
+
+func spawn_projectile(kind: int, owner: int, origin: Vector3, velocity: Vector3, target: Vector3,
+		flight: float, splash: float, max_range: float, tick: int) -> int:
+	var pid := new_id()
+	session.emit_event("proj_add", [pid, kind, owner, origin, velocity, target, flight, splash, max_range, tick])
+	return pid
+
+func spawn_entity(kind: int, owner: int, pos: Vector3, radius: float, arm_time: float, lifetime: float,
+		tick: int) -> int:
+	var eid := new_id()
+	var armed := tick + int(round(arm_time * NetConstants.TICK_RATE))
+	var expire := tick + int(round(lifetime * NetConstants.TICK_RATE))
+	session.emit_event("ent_add", [eid, kind, owner, pos, radius, armed, expire])
+	return eid
+
+## Ground point below `p` (for drops/lobs), or `p` with y=0.
+func ground_at(p: Vector3) -> Vector3:
+	var space := get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 5.0, p + Vector3.DOWN * 20.0, WORLD_MASK)
+	var hit := space.intersect_ray(q)
+	return (hit["position"] as Vector3) if not hit.is_empty() else Vector3(p.x, 0.0, p.z)
+
+# ======================================================================= events (host + clients)
+
+func apply_event(kind: String, a: Array) -> void:
+	match kind:
+		"crate_taken":
+			var c: Dictionary = crates.get(int(a[0]), {})
+			if not c.is_empty():
+				c["active"] = false
+				c["respawn"] = mode.crate_respawn
+				(c["node"] as Node3D).visible = false
+			var h := hull(int(a[1]))
+			if h != null:
+				h.weapon = StringName(a[2])
+			crate_taken.emit(int(a[0]), int(a[1]), StringName(a[2]))
+			weapon_changed.emit(int(a[1]), StringName(a[2]))
+		"crate_ready":
+			var c2: Dictionary = crates.get(int(a[0]), {})
+			if not c2.is_empty():
+				c2["active"] = true
+				(c2["node"] as Node3D).visible = true
+		"fired":
+			var h2 := hull(int(a[0]))
+			if h2 != null:
+				h2.weapon = &""
+			weapon_fired.emit(int(a[0]), StringName(a[1]), bool(a[2]))
+			weapon_changed.emit(int(a[0]), &"")
+		"proj_add":
+			var p := Projectile.new()
+			p.id = int(a[0])
+			p.kind = int(a[1])
+			p.owner = int(a[2])
+			p.origin = a[3]
+			p.velocity = a[4]
+			p.target = a[5]
+			p.flight = float(a[6])
+			p.splash = float(a[7])
+			p.max_range = float(a[8])
+			p.start_tick = int(a[9])
+			p.node = _make_projectile_visual(p)
+			projectiles[p.id] = p
+		"proj_redirect":
+			var pr: Projectile = projectiles.get(int(a[0]))
+			if pr != null:
+				pr.origin = a[1]
+				pr.velocity = a[2]
+				pr.start_tick = int(a[3])
+				pr.owner = int(a[4])
+				pr.homing = true
+		"proj_end":
+			var pe: Projectile = projectiles.get(int(a[0]))
+			if pe != null:
+				if pe.node != null:
+					pe.node.queue_free()
+				if pe.decal != null:
+					pe.decal.queue_free()
+				projectiles.erase(int(a[0]))
+				if bool(a[2]):
+					explosion.emit(a[1], pe.splash)
+		"ent_add":
+			var e := WorldEntity.new()
+			e.id = int(a[0])
+			e.kind = int(a[1])
+			e.owner = int(a[2])
+			e.pos = a[3]
+			e.radius = float(a[4])
+			e.armed_tick = int(a[5])
+			e.expire_tick = int(a[6])
+			e.node = _make_entity_visual(e)
+			entities[e.id] = e
+		"ent_end":
+			var ee: WorldEntity = entities.get(int(a[0]))
+			if ee != null:
+				if ee.node != null:
+					ee.node.queue_free()
+				entities.erase(int(a[0]))
+				if bool(a[1]):
+					explosion.emit(ee.pos, ee.radius)
+		"hit":
+			var hv := hull(int(a[0]))
+			if hv != null:
+				hv.plates = int(a[2])
+			if is_host and session.karts.has(int(a[0])):
+				kart(int(a[0])).apply_knockback(a[3], mode.stun_time)
+			hit_landed.emit(int(a[0]), int(a[1]), int(a[2]))
+		"blocked":
+			hit_blocked.emit(int(a[0]))
+		"reflected":
+			var hr := hull(int(a[0]))
+			if hr != null:
+				hr.reflect_ready = false
+		"smash":
+			var hs := hull(int(a[0]))
+			if hs != null:
+				hs.smashed = true
+				hs.plates = 0
+				hs.respawn_left = mode.respawn_time
+				hs.weapon = &""
+				hs.shield_left = 0.0
+				hs.ram_shield_left = 0.0
+				hs.last_smashed_by = int(a[1])
+			if session.karts.has(int(a[0])):
+				kart(int(a[0])).set_disabled(true)
+			kart_smashed.emit(int(a[0]), int(a[1]))
+			weapon_changed.emit(int(a[0]), &"")
+		"respawn":
+			var hh := hull(int(a[0]))
+			if hh != null:
+				hh.reset(mode.hull_plates)
+				hh.shield_left = mode.spawn_shield
+			if session.karts.has(int(a[0])):
+				kart(int(a[0])).respawn_at(a[1], float(a[2]))
+			session.on_kart_teleported(int(a[0]))
+			kart_respawned.emit(int(a[0]))
+		"shield":
+			var hsh := hull(int(a[0]))
+			if hsh != null:
+				match String(a[1]):
+					"full":
+						hsh.shield_left = float(a[2])
+						hsh.ram_shield_left = float(a[2])
+					"rear":
+						hsh.rear_shield_left = float(a[2])
+						hsh.reflect_ready = true
+
+# ======================================================================= client-side motion
+
+## Advance projectile visuals to host time `host_tick` (float, may be fractional).
+func update_visuals(host_tick: float) -> void:
+	for pid: int in projectiles:
+		var p: Projectile = projectiles[pid]
+		if p.node != null:
+			p.node.global_position = p.pos_at(host_tick)
+	for cid: int in crates:
+		var n: Node3D = crates[cid]["node"]
+		n.rotation.y = host_tick * 0.02
+
+# ======================================================================= placeholder visuals
+
+func _make_crate_visual(pos: Vector3, bait: bool) -> Node3D:
+	var root := Node3D.new()
+	add_child(root)
+	root.global_position = pos + Vector3.UP * 0.6
+	var mi := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(0.9, 0.9, 0.9)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.25, 0.75, 0.3)  # green = pickup (SPEC §8.3 colour language)
+	mat.emission_enabled = true
+	mat.emission = Color(0.2, 0.9, 0.35) if not bait else Color(0.25, 0.8, 0.3)
+	mat.emission_energy_multiplier = 1.2 if not bait else 0.9  # bait is very slightly dimmer: a tell
+	box.material = mat
+	mi.mesh = box
+	root.add_child(mi)
+	return root
+
+func _make_projectile_visual(p: Projectile) -> Node3D:
+	var mi := MeshInstance3D.new()
+	var s := SphereMesh.new()
+	s.radius = 0.22 if p.kind == Projectile.Kind.ROCKET else 0.3
+	s.height = s.radius * 2.0
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(1.0, 0.45, 0.1)
+	mat.emission_enabled = true
+	mat.emission = Color(1.0, 0.5, 0.1)
+	mat.emission_energy_multiplier = 3.0
+	s.material = mat
+	mi.mesh = s
+	add_child(mi)
+	mi.global_position = p.origin
+	if p.kind == Projectile.Kind.SHELL:
+		p.decal = _make_telegraph(p.target, p.splash)
+	return mi
+
+## Pulsing orange ground ring where a big threat lands (SPEC §4 telegraphs).
+func _make_telegraph(at: Vector3, radius: float) -> Node3D:
+	var mi := MeshInstance3D.new()
+	mi.name = "Telegraph"
+	var ring := TorusMesh.new()
+	ring.inner_radius = radius * 0.85
+	ring.outer_radius = radius
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(1.0, 0.4, 0.05)
+	mat.emission_enabled = true
+	mat.emission = Color(1.0, 0.4, 0.05)
+	mat.emission_energy_multiplier = 2.5
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ring.material = mat
+	mi.mesh = ring
+	add_child(mi)
+	mi.global_position = at + Vector3.UP * 0.05
+	var tw := mi.create_tween().set_loops()
+	tw.tween_property(mi, "scale", Vector3(1.0, 1.0, 1.0) * 0.8, 0.25)
+	tw.tween_property(mi, "scale", Vector3.ONE, 0.25)
+	return mi
+
+func _make_entity_visual(e: WorldEntity) -> Node3D:
+	if e.kind == WorldEntity.Kind.BAIT:
+		return _make_crate_visual(e.pos, true)
+	var mi := MeshInstance3D.new()
+	var mat := StandardMaterial3D.new()
+	mat.emission_enabled = true
+	if e.kind == WorldEntity.Kind.MINE:
+		var c := CylinderMesh.new()
+		c.top_radius = 0.35
+		c.bottom_radius = 0.45
+		c.height = 0.2
+		mat.albedo_color = Color(0.2, 0.2, 0.2)
+		mat.emission = Color(1.0, 0.3, 0.05)  # orange = danger
+		c.material = mat
+		mi.mesh = c
+	else:  # decoy flare
+		var s := SphereMesh.new()
+		s.radius = 0.3
+		s.height = 0.6
+		mat.albedo_color = Color(1.0, 0.2, 0.6)
+		mat.emission = Color(1.0, 0.3, 0.6)
+		mat.emission_energy_multiplier = 4.0
+		s.material = mat
+		mi.mesh = s
+	add_child(mi)
+	mi.global_position = e.pos + Vector3.UP * 0.15
+	return mi
