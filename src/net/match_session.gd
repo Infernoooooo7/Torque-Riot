@@ -41,6 +41,8 @@ var _receiver := SnapshotReceiver.new()
 var _clock_offset_ms: float = 0.0
 var _clock_synced: bool = false
 var _camera: KartCamera
+var hud: Hud
+var juice: Juice
 var _last_heard_ms: Dictionary = {}  ## host: peer -> msec of last input
 var _last_snapshot_ms: int = 0  ## client
 var _last_process_ms: int = 0  ## wall time of the last idle frame (network polls happen there)
@@ -105,6 +107,20 @@ func _make_bot(kart_id: int, start_index: int) -> BotDriver:
 func _host_spawn(kart_id: int, owner_peer: int, kart_name: String, pos: Vector3, heading: float = PI) -> void:
 	_spawn_local(kart_id, owner_peer, kart_name, pos, heading, false)
 	Net.broadcast_spawn(kart_id, owner_peer, kart_name, pos, heading)
+
+## Camera follow target, HUD and juice for a player-facing match (not for headless hosts/tests).
+func create_presentation(with_touch: bool) -> Hud:
+	hud = Hud.new()
+	hud.name = "Hud"
+	add_child(hud)
+	hud.setup(self, with_touch)
+	if hud.touch != null:
+		_local_input.touch = hud.touch
+	juice = Juice.new()
+	juice.name = "Juice"
+	add_child(juice)
+	juice.setup(self, _camera)
+	return hud
 
 ## Host: add a kart at a given spot (practice extras, tests). owner 0 = bot driven by `driver`
 ## (null = idle). Returns the kart id.
@@ -336,6 +352,8 @@ func _spawn_local(kart_id: int, owner_peer: int, kart_name: String, pos: Vector3
 			_camera = KartCamera.new()
 			add_child(_camera)
 			_camera.follow(kart)
+			if juice != null:
+				juice.camera = _camera
 	kart_spawned.emit(kart_id)
 
 func _remove_kart(kart_id: int) -> void:

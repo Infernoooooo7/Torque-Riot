@@ -6,6 +6,10 @@ extends Node3D
 const WORLD_MASK := 1
 
 var target: Kart
+## Hitstop: hold the camera still for a moment (local presentation only).
+var hold: bool = false
+## Screen shake offset applied to the lens (local presentation only).
+var shake_offset: Vector3 = Vector3.ZERO
 
 var _arm: SpringArm3D
 var _cam: Camera3D
@@ -56,6 +60,10 @@ func _physics_process(delta: float) -> void:
 	if target == null:
 		return
 	var t := target.tuning
+	_cam.h_offset = shake_offset.x
+	_cam.v_offset = shake_offset.y
+	if hold:
+		return
 	var w := minf(1.0, t.cam_follow_rate * delta)
 	global_position = global_position.lerp(_pivot_position(), w)
 	var yaw := _desired_yaw()

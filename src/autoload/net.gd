@@ -333,6 +333,14 @@ func _begin_session(as_host: bool) -> void:
 	session.name = "Match"
 	get_tree().root.add_child(session)
 	session.setup(as_host, settings)
+	if DisplayServer.get_name() != "headless":
+		var hud := session.create_presentation(TouchControls.wanted())
+		hud.rematch_requested.connect(func() -> void:
+			end_match()
+			start_match())
+		hud.menu_requested.connect(func() -> void:
+			leave("")
+			get_tree().change_scene_to_file("res://src/ui/main_menu.tscn"))
 	_set_state(State.IN_MATCH)
 	match_started.emit()
 

@@ -14,6 +14,7 @@ config/icon="res://icon.svg"
 Controls="*res://src/input/controls.gd"
 Discovery="*res://src/autoload/discovery.gd"
 Net="*res://src/autoload/net.gd"
+Audio="*res://src/autoload/audio.gd"
 
 [display]
 
