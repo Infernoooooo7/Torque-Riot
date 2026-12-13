@@ -92,3 +92,21 @@ func test_crosshair_locks_on() -> void:
 	Prefs.set_value("access", "crosshair", true, false)
 	assert_true(me >= 0)
 	s.queue_free()
+
+## Hit marker (0.9.2): the crosshair confirms your hits: a small mark for a pistol chip, a bigger
+## orange one when a plate breaks. Someone else's hit shows nothing.
+func test_crosshair_hit_marker() -> void:
+	var s := CombatHarness.session(self, {"sidearm": true})
+	var me := s.host_add_kart(1, "Me", Vector3(10, 0, 34), PI * 0.5)
+	var b := CombatHarness.kart(s, Vector3(0, 0, 34), PI * 0.5, "B")
+	var c := CombatHarness.kart(s, Vector3(-10, 0, 34), PI * 0.5, "C")
+	var hud := s.create_presentation(true)
+	await physics_frames(3)
+	var ch := hud.find_child("Crosshair", true, false) as Crosshair
+	assert_true(ch != null, "HUD has the crosshair")
+	s.combat.try_hit(b, c, s.karts[c].get_kart_position())
+	assert_eq(ch.marker_left, 0.0, "not my hit: no marker")
+	s.combat.try_hit(b, me, s.karts[me].get_kart_position())
+	assert_gt(ch.marker_left, 0.0, "my hit: marker")
+	assert_true(ch.marker_big, "a plate broke: big marker")
+	s.queue_free()

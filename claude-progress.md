@@ -340,6 +340,11 @@
   every peer (shared match seed). Screenshots of all maps committed.
 - Tests 326/326, LAN 15/15.
 
+## 2026-12-13 — 0.9.2 (hit marker)
+- Crosshair hit marker for the local player's hits: white X on a pistol chip, bigger orange X when a
+  plate breaks, fading over 0.25 s, with a UI tick. Test in test_aim_assist.
+- Tests 327/327.
+
 ## QUEUED (owner, via coordinator) — do in this order
 1. ~~Desert map (0.8.6)~~ done.
 2. ~~HOTFIX~~ done in 0.8.7. Was: right after the maps (owner: "After the maps"), from his 0.8.1 phone play test:
