@@ -268,8 +268,18 @@
   renderer's per-mesh light limit with 8 headlights + pylon lights. Confirm on the phone.
 - Tests 304/304, LAN 15/15.
 
+## 2026-12-13 — 0.8.6 (maps, part 5: Desert Arena — all 5 maps done)
+- Desert Arena: goegap HDRI, sand floor, cracked sandstone walls; cover = layered sandstone hoodoos
+  (a lizard doing push-ups on one); corners = giant saguaros; dunes, cacti, horizon mesas; sand always
+  drifting low; tumbleweeds rolling, vultures soaring, a camel caravan. SANDSTORM shift = blown sand +
+  5x haze (MapTheme.weather_fog_mult; blizzard gets 3x). Heat haze / rockfall names. Wind ambience.
+- Fix: ThemeKit.ring used a circular radius, so on the diagonals trees/rocks/cacti stood INSIDE the
+  square yard (cars drove through them); now a square clearance (ThemeKit.outside). Dunes/craters
+  pushed out by their own size; jaguar/fox/tumbleweed circles clear the corners. Tests for both.
+- Tests 308/308, LAN 15/15.
+
 ## QUEUED (owner, via coordinator) — do in this order
-1. Finish Desert map (0.8.6).
+1. ~~Desert map (0.8.6)~~ done.
 2. HOTFIX build right after the maps (owner: "After the maps"), from his 0.8.1 phone play test:
    (a) FPS capped at 60, never 120 → respect display refresh rate on High/Ultra;
    (b) full-auto: holding Fire keeps shooting automatic weapons;

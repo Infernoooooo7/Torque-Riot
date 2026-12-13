@@ -36,7 +36,7 @@ static func dress(arena: GreyboxArena, _theme: MapTheme) -> Dictionary:
 			rng.randf_range(24, 32), rng.randf_range(12, 16), 18.0 * (1.0 if i == 0 else -1.0), rng.randf() * TAU, 0.8)
 	var fox := _fox()
 	fox.name = "ArcticFox"
-	ThemeKit.orbit(life, fox, Vector3.ZERO, half + 6.0, 0.0, -40.0, 1.0)
+	ThemeKit.orbit(life, fox, Vector3.ZERO, half * sqrt(2.0) + 3.0, 0.0, -45.0, 1.0)  # clears the corners
 	for leg in ["LegFL", "LegRR", "LegFR", "LegRL"]:
 		ThemeKit.flap(fox.get_node(leg), "x", 30.0 if leg in ["LegFL", "LegRR"] else -30.0, 0.5)
 	for i in 2:

@@ -49,7 +49,7 @@ static func dress(arena: GreyboxArena, _theme: MapTheme) -> Dictionary:
 	ThemeKit.flap(monkey, "z", 28.0, 2.4)  # swinging from the branch
 	var jaguar := _jaguar()
 	jaguar.name = "Jaguar"
-	ThemeKit.orbit(life, jaguar, Vector3.ZERO, half + 7.0, 0.0, 55.0, 0.0)
+	ThemeKit.orbit(life, jaguar, Vector3.ZERO, half * sqrt(2.0) + 4.0, 0.0, 60.0, 0.0)  # clears the corners
 	for leg in ["LegFL", "LegRR", "LegFR", "LegRL"]:
 		ThemeKit.flap(jaguar.get_node(leg), "x", 25.0 if leg in ["LegFL", "LegRR"] else -25.0, 0.9)
 	ThemeKit.weather(arena, Vector2(0.025, 0.7), Color(0.75, 0.85, 0.8, 0.35), 26.0, 3.0)

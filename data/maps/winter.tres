@@ -24,6 +24,7 @@ floor_roughness = 0.75
 grip_mult = 0.8
 shifts = Array[String](["fog", "rain", "crane"])
 weather_name = "BLIZZARD"
+weather_fog_mult = 3.0
 fog_name = "WHITEOUT"
 drop_name = "ICICLE DROP"
 shift_title = "WINTER SHIFT"

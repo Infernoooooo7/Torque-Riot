@@ -116,8 +116,9 @@ static func _craters(arena: GreyboxArena, half: float, rng: RandomNumberGenerato
 	rim.ring_segments = 8
 	rim.material = ThemeKit.pbr("moon_dusted_01", 0.6, Color(0.75, 0.75, 0.78), 0.95)
 	var xs: Array = []
-	for p in ThemeKit.ring(CRATERS, half + 4.0, half + 50.0, rng):
+	for q in ThemeKit.ring(CRATERS, half + 4.0, half + 50.0, rng):
 		var s := rng.randf_range(3.0, 9.0)
+		var p := ThemeKit.outside(q, half + s + 1.0)
 		xs.append(ThemeKit.xf(p, Vector3(0, rng.randf() * 180.0, 0), Vector3(s, s * 0.12, s)))
 	ThemeKit.scatter(arena, "Craters", rim, xs)
 
@@ -126,7 +127,7 @@ static func _rocks(arena: GreyboxArena, half: float, rng: RandomNumberGenerator)
 	boulder.rings = 4
 	boulder.material = ThemeKit.pbr("moon_dusted_01", 0.8, Color(0.55, 0.55, 0.58), 0.95)
 	var xs: Array = []
-	for p in ThemeKit.ring(ROCKS, half + 3.0, half + 40.0, rng):
+	for p in ThemeKit.ring(ROCKS, half + 4.0, half + 40.0, rng):
 		xs.append(ThemeKit.xf(p, Vector3(rng.randf() * 40.0, rng.randf() * 360.0, rng.randf() * 40.0),
 			Vector3(rng.randf_range(0.8, 3.0), rng.randf_range(0.6, 2.0), rng.randf_range(0.8, 3.0))))
 	ThemeKit.scatter(arena, "Rocks", boulder, xs)

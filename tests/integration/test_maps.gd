@@ -2,7 +2,7 @@ extends TestCase
 ## 0.8.2+: themed maps (owner request). Every map keeps the yard's collision layout (bots, spawns,
 ## modes unchanged) and brings its own sky, ground, cover, weather and wildlife.
 
-const BUILT: PackedStringArray = ["harbor", "jungle", "winter", "underwater", "galactic"]  ## grows as each map lands
+const BUILT: PackedStringArray = ["harbor", "jungle", "winter", "underwater", "galactic", "desert"]  ## grows as each map lands
 
 func after_each() -> void:
 	GreyboxArena.force_dressing = false
@@ -163,4 +163,60 @@ func test_sky_is_not_hidden_by_fog() -> void:
 		var a := _arena(id, false)
 		await get_tree().process_frame
 		assert_lt(a._env.fog_sky_affect, 0.6, id + ": the sky shows through the fog")
+		a.queue_free()
+
+func test_desert_has_dunes_sandstorm_and_wildlife() -> void:
+	var a := _arena("desert")
+	await get_tree().process_frame
+	for n in ["Dunes", "Cacti", "BlowingSand", "Tumbleweed0", "Tumbleweed1", "Vulture0", "Vulture1", "Camel0", "Camel1", "Lizard"]:
+		assert_true(a.find_child(n, true, false) != null, "desert: " + n)
+	assert_true(a.find_child("Hoodoo", true, false) != null, "cover boxes became sandstone hoodoos")
+	assert_true(a.find_child("Saguaro", true, false) != null, "corner pillars became giant cacti")
+	assert_true((a.find_child("BlowingSand", true, false) as CPUParticles3D).emitting, "sand always drifts")
+	assert_eq(a.theme.weather_name, "SANDSTORM")
+	var weed := a.find_child("Tumbleweed0", true, false) as Node3D
+	var p0 := weed.global_position
+	await get_tree().create_timer(0.3).timeout
+	assert_gt(weed.global_position.distance_to(p0), 0.05, "tumbleweeds roll")
+	var sky := a._env.sky.sky_material as PanoramaSkyMaterial
+	assert_true(sky != null and sky.panorama.resource_path.contains("goegap"), "desert sky")
+	a.queue_free()
+
+func test_sandstorm_thickens_the_air() -> void:
+	var s := CombatHarness.session(self, {"map": "desert"})
+	var clear := s.arena.fog_density()
+	s.shifts.apply_event("shift_start", ["rain", 10.0, []])
+	assert_gt(s.arena.fog_density(), clear * 2.0, "a sandstorm cuts visibility")
+	s.shifts.apply_event("shift_end", ["rain"])
+	assert_near(s.arena.fog_density(), clear, 0.0001, "and clears afterwards")
+	s.queue_free()
+
+## Scenery scattered "outside the walls" must really be outside the square yard, corners included
+## (a circular ring dips inside the walls on the diagonals; cars would drive through trees).
+func test_outside_scenery_stays_outside_the_walls() -> void:
+	var outside := ["Trunks", "Canopy", "Pines", "PineSnow", "Kelp", "Reef", "Craters", "Rocks", "Dunes", "Cacti", "Mesas"]
+	for id in BUILT:
+		var a := _arena(id)
+		await get_tree().process_frame
+		var half := a.tiles * a.tile_size * 0.5
+		for n in outside:
+			var mmi := a.find_child(n, true, false) as MultiMeshInstance3D
+			if mmi == null:
+				continue
+			var worst := INF
+			for t: Transform3D in mmi.get_meta("xforms"):
+				var o := t.origin
+				worst = minf(worst, maxf(absf(o.x), absf(o.z)))
+			assert_gt(worst, half + 1.0, "%s/%s: nothing inside the walls (closest %.1f m from centre)" % [id, n, worst])
+		a.queue_free()
+
+## Ground animals circling the yard must clear its corners too (a circle of radius half + x cuts them).
+func test_ground_animals_circle_outside_the_corners() -> void:
+	for spec in [["jungle", "Jaguar"], ["winter", "ArcticFox"], ["desert", "Tumbleweed0"], ["desert", "Tumbleweed1"], ["desert", "Camel0"]]:
+		var a := _arena(spec[0])
+		await get_tree().process_frame
+		var n := a.find_child(spec[1], true, false) as Node3D
+		var pivot := n.get_parent() as Node3D
+		var r := Vector2(n.position.x, n.position.z).length() - Vector2(pivot.position.x, pivot.position.z).length()
+		assert_gt(r, a.tiles * a.tile_size * 0.5 * sqrt(2.0) + 1.0, "%s: %s circle clears the corners (r %.1f)" % [spec[0], spec[1], r])
 		a.queue_free()

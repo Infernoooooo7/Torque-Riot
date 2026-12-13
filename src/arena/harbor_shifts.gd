@@ -122,6 +122,8 @@ func _apply(kind: String, on: bool, extra: Array) -> void:
 		"rain":
 			session.combat.env_grip_mult = session.mode.def.rain_grip_mult if on else 1.0
 			arena.set_rain(on, def.rain_wetness if on else 0.0)
+			if arena.theme.weather_fog_mult != 1.0:  # sandstorm / blizzard also cut visibility
+				arena.set_fog_mult(arena.theme.weather_fog_mult if on else 1.0)
 		"blackout":
 			arena.set_floodlights(not on)
 		"crane":

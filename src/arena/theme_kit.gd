@@ -89,17 +89,28 @@ static func scatter(parent: Node3D, node_name: String, mesh: Mesh, xforms: Array
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = node_name
 	mmi.multimesh = mm
+	mmi.set_meta("xforms", xforms)  # the headless renderer keeps no instance data; tests read this
 	parent.add_child(mmi)
 	return mmi
 
-## Points on a ring around the yard (outside the walls), jittered.
+## Points on a ring around the yard (outside the walls), jittered. r_min is a square distance: the
+## yard is square, so a point is pushed out until max(|x|, |z|) >= r_min (the corners included).
 static func ring(count: int, r_min: float, r_max: float, rng: RandomNumberGenerator) -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	for i in count:
 		var a := TAU * (float(i) + rng.randf() * 0.6) / float(count)
 		var r := rng.randf_range(r_min, r_max)
-		out.append(Vector3(cos(a) * r, 0, sin(a) * r))
+		out.append(outside(Vector3(cos(a) * r, 0, sin(a) * r), r_min))
 	return out
+
+## Push a ground point straight out from the centre until it clears the square of half-size `clear`.
+static func outside(p: Vector3, clear: float) -> Vector3:
+	var m := maxf(absf(p.x), absf(p.z))
+	if m >= clear or m <= 0.0:
+		return p
+	var q := p * (clear / m)
+	q.y = p.y
+	return q
 
 ## Merge primitives (with transforms) into one mesh per material (few draw calls per creature).
 static func compose(parts: Array) -> ArrayMesh:

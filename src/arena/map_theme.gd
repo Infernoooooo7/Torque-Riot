@@ -29,6 +29,7 @@ extends Resource
 @export_group("Play")
 @export var shifts: Array[String] = ["fog", "rain", "crane", "blackout"]  ## Harbor Shifts that suit this map
 @export var weather_name: String = "RAIN SQUALL"  ## what the "rain" shift is called here
+@export var weather_fog_mult: float = 1.0  ## fog thickening during the weather shift (sandstorm, blizzard)
 @export var fog_name: String = "FOG BANK"  ## what the "fog" shift is called here
 @export var blackout_name: String = "BLACKOUT"  ## what the "blackout" shift is called here
 @export var drop_name: String = "CRANE DROP"  ## what the "crane" (falling hazard) shift is called here
