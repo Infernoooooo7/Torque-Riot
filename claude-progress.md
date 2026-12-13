@@ -191,3 +191,4 @@
   in the long back-to-back run → cause: match started while clientB was still loading on 4 cores; the dedicated test host now waits 3 s in the lobby (real ones wait 15 s). 3/3 at 30/s.
 - 0.7.2: "How to play" card (5 tips) before the first two Practice matches (pauses until
   "Let's go"), also in the Pause menu. Prefs profile.howto_seen. Tests 274/274.
+- 0.7.3: owner decisions — keep the Scrap Pistol; crates respawn after 5 s (SPEC, DECISIONS, test_crates, M3-01 evidence updated). Tests 274/274.

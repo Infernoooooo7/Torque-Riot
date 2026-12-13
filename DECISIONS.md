@@ -60,3 +60,6 @@ One line per notable decision: date — decision — reason.
 - Screens share a Screen base; only the newest open screen answers Back (Android sends the back
   notification to every node). In a match, Back opens Pause.
 - LAN results: the host can take everyone back to the lobby (Net.end_match); late joiners can then join.
+- Owner decisions after play-testing 0.7.x (2026-12-13): keep the Scrap Pistol (default on, lobby
+  toggle; 3 rivets = 1 plate); crates respawn after 5 s instead of ~10 s. M3-01's acceptance text
+  still says "~10 s" (only the owner edits acceptance text); its evidence records the change.

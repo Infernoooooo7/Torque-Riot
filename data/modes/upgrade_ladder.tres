@@ -12,6 +12,6 @@ respawn_time = 3.0
 spawn_shield = 2.0
 hull_plates = 2
 smash_points = 1
-crate_respawn = 10.0
+crate_respawn = 5.0
 crates = false
 ladder = Array[String](["rivet_spitter", "flare_rocket", "mortar_pod", "magnet_pulse", "rivet_spitter"])

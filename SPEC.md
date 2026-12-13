@@ -109,7 +109,7 @@ simulated input actions.
 
 ## 4. Combat content (original names — keep them)
 
-Weapons come from **Scrap Crates** (respawn ~10 s, rarity-weighted, seeded RNG on host).
+Weapons come from **Scrap Crates** (respawn 5 s — owner decision after play-testing, was ~10 s; rarity-weighted, seeded RNG on host). Empty-handed, Fire shoots the always-loaded **Scrap Pistol** (owner decision: kept; lobby toggle, on by default; 3 hits = 1 plate).
 Every weapon has **Flip-Fire**: Fire = forward use; Rear + Fire = rear/defensive use.
 
 | # | Weapon | Forward | Rear |
