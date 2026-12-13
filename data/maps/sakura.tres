@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="MapTheme" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/arena/map_theme.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "sakura"
+display_name = "Sakura Temple"
+tagline = "A temple courtyard in blossom season: pagodas, koi, cranes, falling petals"
+hdri = "res://assets/hdri/chinese_garden_1k.hdr"
+sky_energy = 1.0
+ambient_energy = 1.0
+exposure = 1.0
+sun_color = Color(1, 0.86, 0.78, 1)
+sun_energy = 1.7
+sun_rotation_deg = Vector3(-30, 205, 0)
+fog_color = Color(0.92, 0.8, 0.82, 1)
+fog_density = 0.005
+fog_height_density = 0.03
+fog_sky_affect = 0.25
+floor_texture = "bicolour_gravel"
+floor_uv_scale = 0.35
+floor_tint = Color(0.95, 0.93, 0.9, 1)
+floor_roughness = 0.9
+shifts = Array[String](["fog", "rain", "crane"])
+weather_name = "SPRING SHOWER"
+weather_fog_mult = 1.6
+fog_name = "MORNING MIST"
+drop_name = "FALLING LANTERN"
+shift_title = "TEMPLE BELL"

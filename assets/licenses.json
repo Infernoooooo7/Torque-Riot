@@ -21,6 +21,16 @@
       "modifications": "none"
     },
     {
+      "path": "assets/hdri/chinese_garden_1k.hdr",
+      "name": "Chinese Garden",
+      "source": "Poly Haven",
+      "url": "https://polyhaven.com/a/chinese_garden",
+      "author": "Andreas Mischok",
+      "license": "CC0-1.0",
+      "date_fetched": "2026-12-13",
+      "modifications": "none"
+    },
+    {
       "path": "assets/hdri/frozen_lake_1k.hdr",
       "name": "Frozen Lake",
       "source": "Poly Haven",
@@ -221,10 +231,30 @@
       "modifications": "maps renamed (Diffuse->albedo, nor_gl->normal, Rough->roughness, AO->ao)"
     },
     {
+      "path": "assets/textures/bicolour_gravel/",
+      "name": "Bicolour Gravel",
+      "source": "Poly Haven",
+      "url": "https://polyhaven.com/a/bicolour_gravel",
+      "author": "Dimitrios Savva",
+      "license": "CC0-1.0",
+      "date_fetched": "2026-12-13",
+      "modifications": "maps renamed (Diffuse->albedo, nor_gl->normal, Rough->roughness, AO->ao)"
+    },
+    {
       "path": "assets/textures/burned_ground_01/",
       "name": "Burned Ground 01",
       "source": "Poly Haven",
       "url": "https://polyhaven.com/a/burned_ground_01",
+      "author": "Rob Tuytel",
+      "license": "CC0-1.0",
+      "date_fetched": "2026-12-13",
+      "modifications": "maps renamed (Diffuse->albedo, nor_gl->normal, Rough->roughness, AO->ao)"
+    },
+    {
+      "path": "assets/textures/castle_wall_slates/",
+      "name": "Castle Wall Slates",
+      "source": "Poly Haven",
+      "url": "https://polyhaven.com/a/castle_wall_slates",
       "author": "Rob Tuytel",
       "license": "CC0-1.0",
       "date_fetched": "2026-12-13",

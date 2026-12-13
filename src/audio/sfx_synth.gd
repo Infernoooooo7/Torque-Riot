@@ -259,6 +259,30 @@ static func build_menu_music() -> AudioStreamWAV:
 	w.loop_end = int(seconds * RATE)
 	return w
 
+## Temple garden: soft breeze, wind-chime notes (pentatonic) and a deep temple bell once a loop.
+static func temple_ambience() -> AudioStreamWAV:
+	if _cache.has("temple"):
+		return _cache["temple"]
+	const SECONDS := 8.0
+	var chimes := [[0.6, 1046.5], [1.9, 1318.5], [2.4, 1568.0], [4.1, 1174.7], [5.3, 1396.9], [6.6, 1046.5]]
+	var lp := [0.0]
+	var w := _render(SECONDS, func(t: float, rng: RandomNumberGenerator) -> float:
+		lp[0] = lp[0] * 0.985 + rng.randf_range(-1, 1) * 0.015
+		var breeze: float = float(lp[0]) * 4.0 * (0.6 + 0.4 * sin(TAU * t / SECONDS))
+		var c := 0.0
+		for ch: Array in chimes:
+			var dt := t - float(ch[0])
+			if dt > 0.0 and dt < 1.5:
+				c += sin(TAU * float(ch[1]) * dt) * exp(-dt * 3.0) * 0.05
+		var bt := t - 3.0
+		var bell: float = (sin(TAU * 98.0 * bt) + sin(TAU * 247.0 * bt) * 0.4) * exp(-bt * 0.9) * 0.12 if bt > 0.0 else 0.0
+		return breeze + c + bell)
+	w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	w.loop_begin = 0
+	w.loop_end = int(SECONDS * RATE)
+	_cache["temple"] = w
+	return w
+
 ## Rain hiss + slow harbor swell, seamless loop (Ambience bus).
 static func ambience() -> AudioStreamWAV:
 	if _cache.has("ambience"):

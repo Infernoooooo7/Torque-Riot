@@ -463,6 +463,14 @@
   splitters, diffusers, exhaust tips; lighter reflective glass. Budget test: < 12k triangles per car,
   surface/node contract kept (test_cars). Hitbox unchanged (ball). Tests 355/355.
 
+## 2026-12-13 — 0.11.1 (new map 9: Sakura Temple)
+- Sakura Temple: chinese_garden HDRI, bicolour_gravel floor, castle_wall_slates walls with red lacquer
+  beams + tiled caps, cover = shrine pavilions, corners = five-tier pagodas, cherry trees in bloom,
+  bamboo, torii gates, glowing stone lanterns, koi pond with koi, white cranes, petals always falling.
+  Shifts: SPRING SHOWER, MORNING MIST, FALLING LANTERN. Synth temple ambience (breeze, chimes, bell).
+  Assets fetched + import-fixed + ledgered. Soak clean.
+- Tests 356/356.
+
 ## QUEUED (owner, via coordinator) — do in this order
 CURRENT (19:37Z, ANDROID ONLY; PC build cancelled 19:34Z and reverted in 0.9.9; mobile maxing = top priority):
    GPU pass done (0.10.0 textures+probes, 0.10.1 preset scaling). Next:

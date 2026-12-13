@@ -4,6 +4,7 @@ Torque Riot uses the following assets. Generated from assets/licenses.json — d
 
 - **Barlow Semi Condensed** by The Barlow Project Authors — OFL-1.1 — Google Fonts (https://github.com/google/fonts/tree/main/ofl/barlowsemicondensed)
 - **Saira Stencil One** by The Saira Stencil Project Authors — OFL-1.1 — Google Fonts (https://github.com/google/fonts/tree/main/ofl/sairastencilone)
+- **Chinese Garden** by Andreas Mischok — CC0-1.0 — Poly Haven (https://polyhaven.com/a/chinese_garden)
 - **Frozen Lake** by Alexander Scholten — CC0-1.0 — Poly Haven (https://polyhaven.com/a/frozen_lake)
 - **Goegap** by Greg Zaal — CC0-1.0 — Poly Haven (https://polyhaven.com/a/goegap)
 - **Modern Buildings Night** by Greg Zaal — CC0-1.0 — Poly Haven (https://polyhaven.com/a/modern_buildings_night)
@@ -24,7 +25,9 @@ Torque Riot uses the following assets. Generated from assets/licenses.json — d
 - **Aerial Sand** by Rob Tuytel — CC0-1.0 — Poly Haven (https://polyhaven.com/a/aerial_sand)
 - **Asphalt 02** by Rob Tuytel — CC0-1.0 — Poly Haven (https://polyhaven.com/a/asphalt_02)
 - **Asphalt Track** by Dimitrios Savva — CC0-1.0 — Poly Haven (https://polyhaven.com/a/asphalt_track)
+- **Bicolour Gravel** by Dimitrios Savva — CC0-1.0 — Poly Haven (https://polyhaven.com/a/bicolour_gravel)
 - **Burned Ground 01** by Rob Tuytel — CC0-1.0 — Poly Haven (https://polyhaven.com/a/burned_ground_01)
+- **Castle Wall Slates** by Rob Tuytel — CC0-1.0 — Poly Haven (https://polyhaven.com/a/castle_wall_slates)
 - **Concrete Block Wall** by Charlotte Baglioni — CC0-1.0 — Poly Haven (https://polyhaven.com/a/concrete_block_wall)
 - **Coral Gravel** by Rob Tuytel — CC0-1.0 — Poly Haven (https://polyhaven.com/a/coral_gravel)
 - **Dark Rock 02** by Amal Kumar — CC0-1.0 — Poly Haven (https://polyhaven.com/a/dark_rock_02)

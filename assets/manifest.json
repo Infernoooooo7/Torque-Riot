@@ -126,6 +126,24 @@
       "slug": "concrete_block_wall",
       "kind": "material",
       "res": "1k"
+    },
+    {
+      "source": "polyhaven",
+      "slug": "chinese_garden",
+      "kind": "hdri",
+      "res": "1k"
+    },
+    {
+      "source": "polyhaven",
+      "slug": "bicolour_gravel",
+      "kind": "material",
+      "res": "1k"
+    },
+    {
+      "source": "polyhaven",
+      "slug": "castle_wall_slates",
+      "kind": "material",
+      "res": "1k"
     }
   ]
 }

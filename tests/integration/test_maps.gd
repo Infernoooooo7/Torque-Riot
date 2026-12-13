@@ -2,7 +2,7 @@ extends TestCase
 ## 0.8.2+: themed maps (owner request). Every map keeps the yard's collision layout (bots, spawns,
 ## modes unchanged) and brings its own sky, ground, cover, weather and wildlife.
 
-const BUILT: PackedStringArray = ["harbor", "jungle", "winter", "underwater", "galactic", "desert", "volcano", "neon"]  ## grows as each map lands
+const BUILT: PackedStringArray = ["harbor", "jungle", "winter", "underwater", "galactic", "desert", "volcano", "neon", "sakura"]  ## grows as each map lands
 
 func after_each() -> void:
 	GreyboxArena.force_dressing = false
@@ -194,7 +194,7 @@ func test_sandstorm_thickens_the_air() -> void:
 ## Scenery scattered "outside the walls" must really be outside the square yard, corners included
 ## (a circular ring dips inside the walls on the diagonals; cars would drive through trees).
 func test_outside_scenery_stays_outside_the_walls() -> void:
-	var outside := ["Trunks", "Canopy", "Pines", "PineSnow", "Kelp", "Reef", "Craters", "Rocks", "Dunes", "Cacti", "Mesas", "VolcanoRocks", "Skyline"]
+	var outside := ["Trunks", "Canopy", "Pines", "PineSnow", "Kelp", "Reef", "Craters", "Rocks", "Dunes", "Cacti", "Mesas", "VolcanoRocks", "Skyline", "SakuraTrees", "Blossoms", "Bamboo"]
 	for id in BUILT:
 		var a := _arena(id)
 		await get_tree().process_frame
@@ -318,3 +318,20 @@ func test_fake_volumetrics_follow_the_preset() -> void:
 			shown = shown or (g as Node3D).is_visible_in_tree() and g is GeometryInstance3D
 		assert_true(shown, "%s/%s on ULTRA" % spec)
 		a.queue_free()
+
+func test_sakura_temple_has_blossoms_pagodas_koi_and_cranes() -> void:
+	var a := _arena("sakura")
+	await get_tree().process_frame
+	for n in ["SakuraTrees", "Blossoms", "Bamboo", "Petals", "KoiPond", "Koi0", "Koi1", "Crane0", "Crane1", "Torii", "Lanterns"]:
+		assert_true(a.find_child(n, true, false) != null, "sakura: " + n)
+	assert_true(a.find_child("Shrine", true, false) != null, "cover boxes became shrine pavilions")
+	assert_true(a.find_child("Pagoda", true, false) != null, "corner pillars became pagodas")
+	assert_true((a.find_child("Petals", true, false) as CPUParticles3D).emitting, "petals always fall")
+	assert_eq(a.theme.weather_name, "SPRING SHOWER")
+	var crane := a.find_child("Crane0", true, false) as Node3D
+	var p0 := crane.global_position
+	await get_tree().create_timer(0.3).timeout
+	assert_gt(crane.global_position.distance_to(p0), 0.05, "the cranes fly")
+	var sky := a._env.sky.sky_material as PanoramaSkyMaterial
+	assert_true(sky != null and sky.panorama.resource_path.contains("chinese_garden"), "garden sky")
+	a.queue_free()
