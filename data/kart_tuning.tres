@@ -21,6 +21,7 @@ time_to_90 = 2.0
 brake_decel = 30.0
 coast_drag = 0.6
 overspeed_decel = 10.0
+tar_drag_factor = 3.0
 hold_speed = 1.0
 turn_rate_curve = SubResource("Curve_turn")
 grip = 9.0

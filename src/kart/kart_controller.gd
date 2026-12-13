@@ -42,6 +42,7 @@ var _input: InputFrame = InputFrame.new()
 var _gravity: float = 9.8
 var _probe_params: PhysicsShapeQueryParameters3D
 var _no_stick_time: float = 0.0
+var _hold_suspend_ticks: int = 0
 
 @onready var ball: RigidBody3D = $Ball
 @onready var visual: KartVisual = $Visual
@@ -164,6 +165,11 @@ func apply_boost(tier: int) -> void:
 	ball.linear_velocity = v + fwd * (new_speed - v.dot(fwd))
 	boost_started.emit(tier)
 
+## Host: an outside force (Magnet Pulse) nudges the kart; the idle slope-hold must not cancel it.
+func push(velocity_change: Vector3) -> void:
+	ball.linear_velocity += velocity_change
+	_hold_suspend_ticks = 2
+
 ## Host-side knockback event (SPEC §3): explicit impulse plus optional spin/stun.
 func apply_knockback(velocity_change: Vector3, stun: float) -> void:
 	ball.linear_velocity += velocity_change
@@ -229,7 +235,9 @@ func _physics_process(delta: float) -> void:
 
 	# Above the current cap (boost ended, knockback): bleed speed smoothly.
 	if speed_mag > cap:
-		dv -= vh.normalized() * minf(t.overspeed_decel * delta, speed_mag - cap)
+		# Tar (speed_mult < 1) grabs the wheels: bleed speed much faster than after a boost.
+		var decel := t.overspeed_decel * (t.tar_drag_factor if speed_mult < 1.0 else 1.0)
+		dv -= vh.normalized() * minf(decel * delta, speed_mag - cap)
 
 	# --- grip: turn the velocity towards the heading, keeping its magnitude (arcade: corners and
 	# drifts keep speed; low drift grip = the kart slides at an angle)
@@ -241,7 +249,9 @@ func _physics_process(delta: float) -> void:
 
 	# --- gravity: extra pull, and hold an idle kart still on slopes
 	dv += Vector3.DOWN * _gravity * (t.extra_gravity - 1.0) * delta
-	if grounded and absf(input.throttle) < 0.05 and vh.length() < t.hold_speed and not is_boosting():
+	_hold_suspend_ticks = maxi(0, _hold_suspend_ticks - 1)
+	if grounded and absf(input.throttle) < 0.05 and vh.length() < t.hold_speed and not is_boosting() \
+			and _hold_suspend_ticks == 0:
 		var g_tangent := (Vector3.DOWN * _gravity * t.extra_gravity).slide(ground_normal)
 		dv -= g_tangent * delta
 		dv -= vh

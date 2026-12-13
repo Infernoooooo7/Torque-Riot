@@ -67,6 +67,7 @@ var tick_holder: int = -1
 var tick_owner: int = -1
 var tick_expire: int = 0
 var _tick_pass_ok_at: int = 0
+var _tick_touching: Dictionary = {}  ## karts touching the holder last tick
 var _strip_inside: Dictionary = {}  ## "kart:zone" -> true (boost on entry only)
 ## Global handling modifiers from Harbor Shifts (rain).
 var env_grip_mult: float = 1.0
@@ -273,7 +274,9 @@ func _host_entities(tick: int) -> void:
 		if tick >= e.expire_tick:
 			session.emit_event("ent_end", [eid, false])
 			continue
-		if e.kind == WorldEntity.Kind.DECOY or tick < e.armed_tick:
+		# Only mines and bait crates trigger on touch; zones, decoys, magnets and Tick traps have
+		# their own rules.
+		if (e.kind != WorldEntity.Kind.MINE and e.kind != WorldEntity.Kind.BAIT) or tick < e.armed_tick:
 			continue
 		for id in live_karts():
 			if id == e.owner:
@@ -372,7 +375,7 @@ func _host_magnets(tick: int) -> void:
 			to.y = 0.0
 			var d := to.length()
 			if d > 0.5 and d <= e.radius:
-				k.ball.linear_velocity += to / d * MAGNET_PULL / NetConstants.TICK_RATE
+				k.push(to / d * MAGNET_PULL / NetConstants.TICK_RATE)
 		for pid: int in projectiles:
 			var p: Projectile = projectiles[pid]
 			var here := p.pos_at(float(tick))
@@ -409,14 +412,22 @@ func _host_tick_charge(tick: int) -> void:
 		if not h.smashed:
 			smash(victim, thrower if thrower != victim else -1)
 		return
-	if h.smashed or tick < _tick_pass_ok_at:
+	if h.smashed:
 		return  # a ghost holds on to it until it blows (it can't hurt a ghost)
+	# Pass once per new contact: karts already touching the holder last tick don't take it back.
+	var touching: Dictionary = {}
+	var pass_to := -1
 	for id in live_karts():
 		if id == tick_holder:
 			continue
 		if kart(id).ball.global_position.distance_to(kart(tick_holder).ball.global_position) <= RAM_DISTANCE:
-			session.emit_event("tick_pass", [tick_holder, id, tick])
-			break
+			touching[id] = true
+			if not _tick_touching.has(id) and pass_to == -1 and tick >= _tick_pass_ok_at:
+				pass_to = id
+	_tick_touching = touching
+	if pass_to != -1:
+		_tick_touching = {tick_holder: true}  # the old holder is now "already touching" the new one
+		session.emit_event("tick_pass", [tick_holder, pass_to, tick])
 
 func attach_tick(holder: int, thrower: int, tick: int) -> void:
 	var def := weapon_def(&"tick_charge")

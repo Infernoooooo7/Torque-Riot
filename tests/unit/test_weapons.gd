@@ -182,3 +182,106 @@ func test_no_weapon_no_fire() -> void:
 	var fired := CombatHarness.count_events(s, "fired")
 	await CombatHarness.fire(self, s, a)
 	assert_eq(fired.size(), 0)
+
+# ------------------------------------------------------------------ Slick Can (M4-01)
+func test_slick_forward_oil_ahead_lowers_grip() -> void:
+	CombatHarness.give(s, a, &"slick_can")
+	await CombatHarness.fire(self, s, a)
+	var oils := _entities_of(WorldEntity.Kind.OIL)
+	assert_eq(oils.size(), 1)
+	if oils.is_empty():
+		return
+	assert_lt((oils[0] as WorldEntity).pos.x, 0.0, "lobbed ~12 m ahead")
+	var lowest := 1.0
+	for i in 90:
+		await CombatHarness.frames(self, s, a, InputFrame.make(1.0), 1)
+		lowest = minf(lowest, s.karts[a].grip_mult)
+	assert_near(lowest, s.mode.def.oil_grip_mult, 0.001, "grip cut inside the oil")
+	assert_eq(s.karts[a].grip_mult, 1.0, "grip back after leaving it")
+
+func test_slick_rear_oil_behind() -> void:
+	CombatHarness.give(s, a, &"slick_can")
+	await CombatHarness.fire(self, s, a, true)
+	var oils := _entities_of(WorldEntity.Kind.OIL)
+	assert_eq(oils.size(), 1)
+	if not oils.is_empty():
+		assert_gt((oils[0] as WorldEntity).pos.x, 11.0, "behind")
+
+# ------------------------------------------------------------------ Tar Lobber (M4-02)
+func test_tar_forward_slows() -> void:
+	CombatHarness.give(s, a, &"tar_lobber")
+	await CombatHarness.fire(self, s, a)
+	var tars := _entities_of(WorldEntity.Kind.TAR)
+	assert_eq(tars.size(), 1)
+	var inside := 0
+	var speed_after := 0.0
+	for i in 120:
+		await CombatHarness.frames(self, s, a, InputFrame.make(1.0), 1)
+		if s.karts[a].speed_mult < 1.0:
+			inside += 1
+			if inside == 30:
+				speed_after = s.karts[a].get_speed()
+	assert_gt(float(inside), 30.0, "drove into the tar")
+	assert_lt(speed_after, s.karts[a].tuning.max_speed * s.mode.def.tar_speed_mult + 1.0, "slowed to the tar cap within 0.5 s")
+
+func test_tar_rear_behind() -> void:
+	CombatHarness.give(s, a, &"tar_lobber")
+	await CombatHarness.fire(self, s, a, true)
+	var tars := _entities_of(WorldEntity.Kind.TAR)
+	assert_eq(tars.size(), 1)
+	if not tars.is_empty():
+		assert_gt((tars[0] as WorldEntity).pos.x, 11.0)
+
+# ------------------------------------------------------------------ Magnet Pulse (M4-03)
+func test_magnet_forward_pulls_then_pops() -> void:
+	var v := _target(-8.0)  # 4 m from the vortex placed 14 m ahead (x = -4)
+	CombatHarness.give(s, a, &"magnet_pulse")
+	await CombatHarness.fire(self, s, a)
+	var mags := _entities_of(WorldEntity.Kind.MAGNET)
+	assert_eq(mags.size(), 1)
+	if mags.is_empty():
+		return
+	var m: WorldEntity = mags[0]
+	assert_true(m.node != null and m.node.name == "MagnetRing", "telegraphed with a ring")
+	var d0: float = s.karts[v].get_kart_position().distance_to(m.pos)
+	await physics_frames(60)
+	assert_lt(s.karts[v].get_kart_position().distance_to(m.pos), d0 - 0.5, "pulled in")
+	await physics_frames(150)
+	assert_eq(_entities_of(WorldEntity.Kind.MAGNET).size(), 0, "popped after 3 s")
+	assert_lt(float(_plates(v)), 2.0, "pop hits karts in the middle")
+
+func test_magnet_rear_dropped_behind() -> void:
+	CombatHarness.give(s, a, &"magnet_pulse")
+	await CombatHarness.fire(self, s, a, true)
+	var mags := _entities_of(WorldEntity.Kind.MAGNET)
+	assert_eq(mags.size(), 1)
+	if not mags.is_empty():
+		assert_gt((mags[0] as WorldEntity).pos.x, 11.0)
+
+# ------------------------------------------------------------------ Tick Charge (M4-04)
+func test_tick_forward_sticks_passes_on_ram_and_smashes_holder() -> void:
+	var b := _target(-6.0)
+	var c := CombatHarness.kart(s, Vector3(-20, 0, LANE_Z), -FACE_WEST, "C")  # faces +X towards B
+	CombatHarness.give(s, a, &"tick_charge")
+	await CombatHarness.fire(self, s, a)
+	await physics_frames(40)
+	assert_eq(s.combat.tick_holder, b, "stuck to the first kart hit")
+	var passes := CombatHarness.count_events(s, "tick_pass")
+	await CombatHarness.frames(self, s, c, InputFrame.make(1.0), 90)  # C rams B
+	assert_gt(float(passes.size()), 0.0, "ramming passes it on")
+	var holder := s.combat.tick_holder
+	var smashes := CombatHarness.count_events(s, "smash")
+	await CombatHarness.frames(self, s, c, InputFrame.new(), int(6.5 * 60))
+	assert_eq(smashes.size(), 1, "it blew")
+	if smashes.size() == 1:
+		assert_eq(int(smashes[0][0]), holder, "the holder at that moment is smashed")
+		assert_eq(int(smashes[0][1]), a, "credited to the thrower")
+
+func test_tick_rear_trap_catches_rival() -> void:
+	CombatHarness.give(s, a, &"tick_charge")
+	await CombatHarness.fire(self, s, a, true)
+	assert_eq(_entities_of(WorldEntity.Kind.TICK_TRAP).size(), 1, "trap dropped behind")
+	var v := CombatHarness.kart(s, Vector3(24, 0, LANE_Z), FACE_WEST, "V")
+	await physics_frames(50)
+	await CombatHarness.frames(self, s, v, InputFrame.make(0.8), 90)
+	assert_eq(s.combat.tick_holder, v, "rival picked it up")

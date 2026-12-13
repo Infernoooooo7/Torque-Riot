@@ -11,6 +11,7 @@ extends Resource
 @export var brake_decel: float  ## m/s² when braking while rolling forward
 @export var coast_drag: float  ## 1/s velocity decay with no throttle
 @export var overspeed_decel: float  ## m/s² back down to the current cap after a boost ends
+@export var tar_drag_factor: float  ## overspeed_decel multiplier while a slow zone caps speed
 @export var hold_speed: float  ## m/s below which an idle kart is held on slopes
 
 @export_group("Steering & grip")
