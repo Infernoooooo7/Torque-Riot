@@ -109,6 +109,7 @@ static func dress(arena: GreyboxArena) -> Dictionary:
 		out["cones"].append(cone)
 	_add_water_and_cranes(arena, half)
 	_add_skyline(arena, half)
+	out["fog_cards"] = _add_fog_cards(arena, half)
 	var probe := ReflectionProbe.new()
 	probe.size = Vector3(half * 2.0, 24.0, half * 2.0)
 	probe.position = Vector3(0, 6, 0)
@@ -117,6 +118,45 @@ static func dress(arena: GreyboxArena) -> Dictionary:
 	arena.add_child(probe)
 	out["probe"] = probe
 	return out
+
+## Low drifting mist sheets (camera-facing quads with a soft radial alpha) — the Mobile renderer
+## has no volumetric fog. Toggled by the preset's fog_cards.
+static func _add_fog_cards(arena: GreyboxArena, half: float) -> Array:
+	var grad := Gradient.new()
+	grad.set_color(0, Color(0.75, 0.8, 0.9, 0.12))
+	grad.set_color(1, Color(0.75, 0.8, 0.9, 0.0))
+	var tex := GradientTexture2D.new()
+	tex.gradient = grad
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(1.0, 0.5)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+	mat.albedo_texture = tex
+	mat.disable_receive_shadows = true
+	mat.proximity_fade_enabled = true
+	mat.proximity_fade_distance = 3.0
+	# Fade out near the camera so driving through a card never washes out the screen.
+	mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	mat.distance_fade_min_distance = 6.0
+	mat.distance_fade_max_distance = 18.0
+	var cards: Array = []
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	for i in 14:
+		var mi := MeshInstance3D.new()
+		mi.name = "FogCard"
+		var q := QuadMesh.new()
+		q.size = Vector2(rng.randf_range(14, 22), rng.randf_range(4, 6))
+		q.material = mat
+		mi.mesh = q
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.position = Vector3(rng.randf_range(-half, half), rng.randf_range(0.6, 1.2), rng.randf_range(-half, half))  # ground mist
+		arena.add_child(mi)
+		cards.append(mi)
+	return cards
 
 ## Fake volumetric shaft: an additive, unshaded cone under each floodlight (Mobile has no volumetrics).
 static func _light_cone(spot: SpotLight3D) -> MeshInstance3D:

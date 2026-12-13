@@ -13,6 +13,9 @@ func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	var bot_count := DEFAULT_BOTS
 	for a in args:
+		if a.begins_with("--preset="):
+			GraphicsSettings.preset_name = a.substr(9).to_upper()
+			GraphicsSettings.apply()
 		if a.begins_with("--bots="):
 			bot_count = clampi(a.substr(7).to_int(), 0, NetConstants.MAX_KARTS - 1)
 	session = MatchSession.new()

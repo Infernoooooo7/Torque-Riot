@@ -49,5 +49,22 @@ driven in window 2 moves in window 1.
 8. Optional: same on LAN (host on hotspot, 1-2 phones join, bots fill the rest).
 Report: pass/fail; weapons that feel weak/unfair; whether FIRE/REAR are comfortable; anything unreadable.
 ## M5-11 — Phone look check per preset
+1. Install the M5 APK. Practice → look at the yard: wet asphalt with puddles reflecting the orange
+   floodlights, containers, floodlight towers with faint light shafts, cranes over the water, skyline
+   with blinking red lights, rain during Rain Squall.
+2. Compare with `screenshots/preset_*.png` (rendered in the container with a software renderer — your
+   phone should look the same or better). Change preset with three-finger tap (stats overlay shows
+   the preset) — the Settings screen arrives in M6; until then the preset is MEDIUM.
+3. Report: pass/fail + anything ugly (too dark? shafts/fog too strong? kart model?).
+
 ## M5-12 — MEDIUM at 60 fps benchmark
+1. Main menu → "Benchmark (60 s, current preset)". Don't touch the phone for ~62 s.
+2. The result shows on screen: avg fps, 1% low, p99 ms, draw calls (also saved to the app's
+   user://benchmarks/medium.json).
+3. Pass if avg >= 58 fps and p99 <= 20 ms (SPEC §2). Report all four numbers either way.
+
+## (One-time, optional) Baked lighting (LightmapGI)
+Baking needs the Godot editor with a GPU (not possible headless here). On the laptop: open the
+project → open `src/arena/greybox_arena.tscn` → add a LightmapGI node → select it → "Bake Lightmaps"
+→ save → commit. Until then the game uses reflection probes + ambient (DECISIONS audit).
 ## M6-11 — Menus on the phone

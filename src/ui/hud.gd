@@ -184,7 +184,7 @@ func _process(delta: float) -> void:
 		return
 	var k: Kart = session.karts.get(me)
 	if k != null:
-		_speed.text = "%d km/h%s" % [int(round(k.get_speed() * 3.6)), "  DRIFT T%d" % k.drift_tier if k.is_drifting() else ""]
+		_speed.text = "%d km/h%s" % [int(round(k.get_speed() * 3.6)), ("  DRIFT T%d" % k.drift_tier if k.drift_tier > 0 else "  DRIFT") if k.is_drifting() else ""]
 	_plates.text = "HULL " + "■".repeat(h.plates) + "□".repeat(maxi(0, h.max_plates - h.plates))
 	if h.weapon != &"":
 		var d := CombatSystem.weapon_def(h.weapon)

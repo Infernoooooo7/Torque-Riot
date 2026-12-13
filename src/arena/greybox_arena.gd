@@ -26,6 +26,7 @@ var _moon_energy: float = 1.0
 var _ambient: float = 1.0
 var _floodlights: Array[Light3D] = []
 var _cones: Array[Node3D] = []
+var _fog_cards: Array[Node3D] = []
 var _floor_mat: ShaderMaterial
 const DRY_WETNESS := 0.35  ## the yard is always damp at night
 var _base_fog: float = 0.0
@@ -73,6 +74,8 @@ func _on_graphics(p: GraphicsPreset) -> void:
 	for f in _floodlights:
 		f.shadow_enabled = p.floodlight_shadows
 	_rain.amount = maxi(50, p.rain_amount)
+	for fc in _fog_cards:
+		fc.visible = p.fog_cards
 	if _moon != null:
 		_moon.shadow_enabled = p.moon_shadows
 		_moon.directional_shadow_max_distance = p.shadow_distance
@@ -130,6 +133,8 @@ func _ready() -> void:
 	for c: Node3D in dressed["cones"]:
 		_cones.append(c)
 	_floor_mat = dressed["floor_mat"]
+	for fc: Node3D in dressed["fog_cards"]:
+		_fog_cards.append(fc)
 	GraphicsSettings.changed.connect(_on_graphics)
 	_on_graphics(GraphicsSettings.current)
 

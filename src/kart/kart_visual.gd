@@ -146,7 +146,7 @@ func _build_placeholder() -> void:
 	_boost_flame.spread = 12.0
 	_boost_flame.initial_velocity_min = 4.0
 	_boost_flame.initial_velocity_max = 7.0
-	_exhaust = _particles(10, 1.2, Color(0.25, 0.25, 0.27, 0.5), 0.18)
+	_exhaust = _particles(10, 1.0, Color(0.3, 0.3, 0.32, 0.22), 0.07)
 	_exhaust.position = Vector3(0.22, 0.75, 1.25)
 	_exhaust.direction = Vector3(0, 1, 0.6)
 	_exhaust.initial_velocity_min = 0.6
