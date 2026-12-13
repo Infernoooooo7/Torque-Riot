@@ -50,6 +50,8 @@ func _ready() -> void:
 	report["role"] = role
 	report["name"] = str(opts.get("name", role))
 	Net.local_name = report["name"]
+	if opts.has("paint"):  # garage look sent with the player (not saved to this machine's settings)
+		Prefs.set_value("profile", "paint", int(opts["paint"]), false)
 	_t_start_ms = Time.get_ticks_msec()
 	Net.lobby_changed.connect(_on_lobby)
 	Net.join_refused.connect(func(r: String) -> void: _event("refused", {"message": r}); _finish())
@@ -95,14 +97,16 @@ func _on_match_started() -> void:
 	_match_start_ms = Time.get_ticks_msec()
 	_event("match_started")
 	var s := Net.session
-	s.kart_spawned.connect(func(id: int) -> void: _event("kart_spawned", {"kart_id": id, "owner": s.owners.get(id, -1)}))
+	s.kart_spawned.connect(func(id: int) -> void: _event("kart_spawned", {"kart_id": id, "owner": s.owners.get(id, -1),
+		"paint": int((s.looks.get(id, {}) as Dictionary).get("paint", -1))}))
 	s.kart_removed.connect(func(id: int) -> void: _event("kart_removed", {"kart_id": id}))
 	s.snapshot_received.connect(_on_snapshot)
 	s.event_applied.connect(_on_game_event)
 	s.combat.finished_projectile.connect(_on_projectile_drawn_end)
 	s.input_source = _scripted_input
 	for id: int in s.karts:
-		_event("kart_spawned", {"kart_id": id, "owner": s.owners.get(id, -1)})
+		_event("kart_spawned", {"kart_id": id, "owner": s.owners.get(id, -1),
+			"paint": int((s.looks.get(id, {}) as Dictionary).get("paint", -1))})
 
 func _on_game_event(kind: String, a: Array) -> void:
 	match kind:

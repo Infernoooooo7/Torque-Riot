@@ -2,10 +2,14 @@ class_name Hud
 extends CanvasLayer
 ## In-match HUD (SPEC §9): timer, scores, kill feed, "SMASHED <name>!" popup, held weapon with its
 ## Flip-Fire hint, hull plates, respawn countdown, touch controls, and the results screen at round
-## end. Placeholder styling until the theme lands in M6.
+## end. Styled by res://ui/theme.tres type variations (Hud*, PopupLabel, BannerLabel, CaptionLabel).
 
 signal rematch_requested
 signal menu_requested
+signal leave_requested  ## Pause > Leave match
+
+const RESULTS_SCENE := "res://src/ui/results_screen.tscn"
+const PAUSE_SCENE := "res://src/ui/pause_menu.tscn"
 
 const POPUP_SECONDS := 1.4
 
@@ -14,6 +18,8 @@ var touch: TouchControls
 var popup: Label
 var popup_left: float = 0.0
 var results: Control
+var pause_menu: Control
+var pause_button: Button
 
 var _timer: Label
 var _scores: Label
@@ -37,25 +43,24 @@ func setup(p_session: MatchSession, with_touch: bool) -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
-	_timer = _label(root, Vector2(24, 12), 34, "Timer")
-	_speed = _label(root, Vector2(24, 56), 20, "Speed")
-	_scores = _label(root, Vector2(0, 12), 20, "Scores")
+	_timer = _label(root, Vector2(24, 12), "HudTimer", "Timer")
+	_speed = _label(root, Vector2(24, 56), "HudLabel", "Speed")
+	_scores = _label(root, Vector2(0, 12), "HudLabel", "Scores")
 	_scores.size = Vector2(280, 300)
 	_scores.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_feed = VBoxContainer.new()
 	_feed.name = "KillFeed"
 	_feed.size = Vector2(440, 160)
 	root.add_child(_feed)
-	popup = _label(root, Vector2.ZERO, 54, "Popup")
+	popup = _label(root, Vector2.ZERO, "PopupLabel", "Popup")
 	popup.size = Vector2(800, 80)
 	popup.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	popup.add_theme_color_override("font_color", Color(1.0, 0.55, 0.12))
 	popup.visible = false
-	_weapon = _label(root, Vector2.ZERO, 22, "Weapon")
+	_weapon = _label(root, Vector2.ZERO, "HudWeapon", "Weapon")
 	_weapon.size = Vector2(660, 60)
 	_weapon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_plates = _label(root, Vector2(24, 92), 24, "Plates")
-	_status = _label(root, Vector2.ZERO, 30, "Status")
+	_plates = _label(root, Vector2(24, 92), "HudWeapon", "Plates")
+	_status = _label(root, Vector2.ZERO, "HudStatus", "Status")
 	_status.size = Vector2(600, 50)
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	minimap = Minimap.new()
@@ -63,11 +68,10 @@ func setup(p_session: MatchSession, with_touch: bool) -> void:
 	root.add_child(minimap)
 	minimap.setup(session)
 	minimap.position = Vector2(24, 132)
-	banner = _label(root, Vector2.ZERO, 30, "ShiftBanner")
+	banner = _label(root, Vector2.ZERO, "BannerLabel", "ShiftBanner")
 	banner.size = Vector2(700, 46)
 	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	banner.add_theme_color_override("font_color", Color(1.0, 0.55, 0.12))
-	caption = _label(root, Vector2.ZERO, 18, "Caption")
+	caption = _label(root, Vector2.ZERO, "CaptionLabel", "Caption")
 	caption.size = Vector2(700, 30)
 	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	session.shifts.announced.connect(func(kind: String, secs: float) -> void:
@@ -77,21 +81,29 @@ func setup(p_session: MatchSession, with_touch: bool) -> void:
 		_banner_kind = "now:" + kind
 		_banner_left = 2.0)
 	Audio.caption.connect(func(t: String) -> void:
+		if not Prefs.captions_on():
+			return
 		caption.text = t
 		_caption_left = 3.0)
+	pause_button = Button.new()
+	pause_button.name = "PauseButton"
+	pause_button.text = "II"
+	pause_button.theme_type_variation = "SmallButton"
+	pause_button.custom_minimum_size = Vector2(64, 56)
+	pause_button.focus_mode = Control.FOCUS_NONE
+	pause_button.pressed.connect(open_pause)
+	root.add_child(pause_button)
 	if with_touch:
 		touch = TouchControls.new()
 		root.add_child(touch)
 	session.combat.kart_smashed.connect(_on_smash)
 	session.mode.round_ended.connect(_on_round_end)
 
-func _label(parent: Control, pos: Vector2, font_size: int, node_name: String) -> Label:
+func _label(parent: Control, pos: Vector2, variation: String, node_name: String) -> Label:
 	var l := Label.new()
 	l.name = node_name
 	l.position = pos
-	l.add_theme_font_size_override("font_size", font_size)
-	l.add_theme_color_override("font_outline_color", Color.BLACK)
-	l.add_theme_constant_override("outline_size", 6)
+	l.theme_type_variation = variation
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(l)
 	return l
@@ -104,9 +116,7 @@ func _on_smash(victim: int, attacker: int) -> void:
 		else "%s got wrecked" % _kart_name(victim)
 	var l := Label.new()
 	l.text = line
-	l.add_theme_font_size_override("font_size", 20)
-	l.add_theme_color_override("font_outline_color", Color.BLACK)
-	l.add_theme_constant_override("outline_size", 5)
+	l.theme_type_variation = "HudLabel"
 	_feed.add_child(l)
 	_feed_times.append(session.mode.def.kill_feed_seconds)
 	while _feed.get_child_count() > session.mode.def.kill_feed_size:
@@ -141,6 +151,7 @@ func _layout() -> void:
 	_weapon.position = Vector2((vp.x - _weapon.size.x) * 0.5, vp.y - 110)
 	banner.position = Vector2((vp.x - banner.size.x) * 0.5, 150)
 	caption.position = Vector2((vp.x - caption.size.x) * 0.5, vp.y - 150)
+	pause_button.position = Vector2(150, 12)  # beside the timer, clear of thumbs and the weapon hint
 
 func _process(delta: float) -> void:
 	if session == null or session.mode == null:
@@ -201,51 +212,30 @@ func _process(delta: float) -> void:
 		_status.text = ""
 
 func _on_round_end(standings: Array, awards: Dictionary) -> void:
-	results = Control.new()
-	results.name = "Results"
-	results.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(results)
-	var bg := ColorRect.new()
-	bg.color = Color(0.03, 0.035, 0.05, 0.85)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	results.add_child(bg)
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	results.add_child(center)
-	var v := UiKit.vbox(center, 10)
-	var title := UiKit.label(v, "ROUND OVER")
-	title.add_theme_font_size_override("font_size", 44)
-	var podium := HBoxContainer.new()
-	podium.name = "Podium"
-	podium.alignment = BoxContainer.ALIGNMENT_CENTER
-	podium.add_theme_constant_override("separation", 24)
-	v.add_child(podium)
-	var places := ["2nd", "1st", "3rd"]
-	var order := [1, 0, 2]
-	for i in 3:
-		var idx: int = order[i]
-		if idx >= standings.size():
-			continue
-		var row: Array = standings[idx]
-		var col := VBoxContainer.new()
-		col.alignment = BoxContainer.ALIGNMENT_END
-		var name_l := Label.new()
-		name_l.text = "%s\n%d" % [row[1], row[2]]
-		name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		col.add_child(name_l)
-		var block := ColorRect.new()
-		block.custom_minimum_size = Vector2(140, [120, 170, 90][i])
-		block.color = [Color(0.6, 0.62, 0.66), Color(1.0, 0.6, 0.15), Color(0.55, 0.35, 0.2)][i]
-		col.add_child(block)
-		var place := Label.new()
-		place.text = places[i]
-		place.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		col.add_child(place)
-		podium.add_child(col)
-	for award: String in awards:
-		UiKit.label(v, "%s — %s" % [award, awards[award]])
-	var rematch := UiKit.button(v, "Rematch", func() -> void: rematch_requested.emit(), "Rematch")
-	var menu := UiKit.button(v, "Menu", func() -> void: menu_requested.emit(), "Menu")
-	rematch.visible = session.is_host
-	UiKit.chain_focus([rematch, menu] if rematch.visible else [menu])
-	(rematch if rematch.visible else menu).grab_focus.call_deferred()
+	if pause_menu != null and is_instance_valid(pause_menu):
+		pause_menu.queue_free()
+	var r: Screen = load(RESULTS_SCENE).instantiate()
+	r.name = "Results"
+	r.set("standings", standings)
+	r.set("awards", awards)
+	r.set("can_rematch", session.is_host)
+	r.connect("rematch_requested", func() -> void: rematch_requested.emit())
+	r.connect("menu_requested", func() -> void: menu_requested.emit())
+	results = r
+	add_child(r)
+	pause_button.visible = false
+
+## Pause overlay (Esc / Start / the II button). Practice pauses; LAN keeps running.
+func open_pause() -> void:
+	if pause_menu != null and is_instance_valid(pause_menu) or results != null:
+		return
+	var p: Screen = load(PAUSE_SCENE).instantiate()
+	p.set("lan", Net.state != Net.State.OFFLINE)
+	p.connect("leave_requested", func() -> void: leave_requested.emit())
+	pause_menu = p
+	add_child(p)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("pause") and (pause_menu == null or not is_instance_valid(pause_menu)):
+		get_viewport().set_input_as_handled()
+		open_pause()

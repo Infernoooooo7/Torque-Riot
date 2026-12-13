@@ -1,8 +1,10 @@
 class_name UiKit
 extends RefCounted
-## Tiny helpers for the placeholder menus (M2). Real styling arrives with ui/theme.tres in M6.
+## Small builders shared by the screens. All styling comes from res://ui/theme.tres (type
+## variations), never per-control overrides (tests/unit/test_ui_rules.gd).
 
 const BUTTON_MIN := Vector2(360, 72)
+const ROW_MIN_H := 56.0  ## ≥ 48 dp touch target plus breathing room
 
 ## Last navigation target requested by a screen (tests read this).
 static var last_navigation: String = ""
@@ -15,36 +17,90 @@ static func go(from: Node, scene_path: String) -> void:
 	if tree != null and tree.current_scene == from:
 		tree.change_scene_to_file.call_deferred(scene_path)
 
-static func vbox(parent: Control, gap: int = 16) -> VBoxContainer:
+static func vbox(parent: Control, _gap: int = 0) -> VBoxContainer:
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", gap)
 	parent.add_child(v)
 	return v
 
-static func button(parent: Control, text: String, on_press: Callable, node_name: String = "") -> Button:
+static func hbox(parent: Control) -> HBoxContainer:
+	var h := HBoxContainer.new()
+	parent.add_child(h)
+	return h
+
+static func button(parent: Control, text: String, on_press: Callable, node_name: String = "",
+		variation: String = "") -> Button:
 	var b := Button.new()
 	b.text = text
 	b.custom_minimum_size = BUTTON_MIN
+	b.theme_type_variation = variation
 	if not node_name.is_empty():
 		b.name = node_name
+	b.pressed.connect(func() -> void: Audio.play_ui("ui_confirm"))
 	b.pressed.connect(on_press)
 	parent.add_child(b)
 	return b
 
-static func label(parent: Control, text: String, node_name: String = "") -> Label:
+static func label(parent: Control, text: String, node_name: String = "", variation: String = "") -> Label:
 	var l := Label.new()
 	l.text = text
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size = Vector2(BUTTON_MIN.x * 1.6, 0)
+	l.theme_type_variation = variation
 	if not node_name.is_empty():
 		l.name = node_name
 	parent.add_child(l)
 	return l
 
+## "Label ........ [control]" settings row.
+static func row(parent: Control, text: String, control: Control, node_name: String = "") -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.custom_minimum_size = Vector2(0, ROW_MIN_H)
+	if not node_name.is_empty():
+		h.name = node_name
+	var l := Label.new()
+	l.text = text
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	h.add_child(l)
+	control.custom_minimum_size.x = maxf(control.custom_minimum_size.x, 320.0)
+	control.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(control)
+	parent.add_child(h)
+	return h
+
+static func slider(min_v: float, max_v: float, step: float, value: float, on_change: Callable) -> HSlider:
+	var s := HSlider.new()
+	s.min_value = min_v
+	s.max_value = max_v
+	s.step = step
+	s.value = value
+	s.custom_minimum_size = Vector2(320, 48)
+	s.value_changed.connect(func(_v: float) -> void: Audio.play_ui("ui_tick"))
+	s.value_changed.connect(on_change)
+	return s
+
+static func check(value: bool, on_toggle: Callable) -> CheckButton:
+	var c := CheckButton.new()
+	c.button_pressed = value
+	c.custom_minimum_size = Vector2(96, 48)
+	c.toggled.connect(func(_v: bool) -> void: Audio.play_ui("ui_tick"))
+	c.toggled.connect(on_toggle)
+	return c
+
+static func options(items: PackedStringArray, selected: int, on_select: Callable) -> OptionButton:
+	var o := OptionButton.new()
+	for it in items:
+		o.add_item(it)
+	o.select(clampi(selected, 0, items.size() - 1))
+	o.custom_minimum_size = Vector2(320, 56)
+	o.item_selected.connect(func(_i: int) -> void: Audio.play_ui("ui_tick"))
+	o.item_selected.connect(on_select)
+	return o
+
 static func centered_root(owner: Control) -> VBoxContainer:
 	owner.set_anchors_preset(Control.PRESET_FULL_RECT)
-	var bg := ColorRect.new()
-	bg.color = Color(0.078, 0.086, 0.11)
+	var bg := Panel.new()
+	bg.theme_type_variation = "Backdrop"
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	owner.add_child(bg)
 	var center := CenterContainer.new()
@@ -54,7 +110,35 @@ static func centered_root(owner: Control) -> VBoxContainer:
 
 ## Link focus neighbours top-to-bottom for gamepad navigation.
 static func chain_focus(controls: Array) -> void:
-	for i in controls.size():
+	var n := controls.size()
+	for i in n:
 		var c: Control = controls[i]
-		c.focus_neighbor_top = c.get_path_to(controls[(i - 1 + controls.size()) % controls.size()])
-		c.focus_neighbor_bottom = c.get_path_to(controls[(i + 1) % controls.size()])
+		var prev: Control = controls[(i - 1 + n) % n]
+		var next: Control = controls[(i + 1) % n]
+		c.focus_neighbor_top = c.get_path_to(prev)
+		c.focus_neighbor_bottom = c.get_path_to(next)
+		c.focus_neighbor_left = c.get_path_to(prev)
+		c.focus_neighbor_right = c.get_path_to(next)
+		c.focus_previous = c.get_path_to(prev)
+		c.focus_next = c.get_path_to(next)
+
+## Every visible, focusable control under `root`, in tree order.
+static func focusables(root: Node) -> Array:
+	var out: Array = []
+	for n in root.find_children("*", "Control", true, false):
+		var c := n as Control
+		if c.focus_mode == Control.FOCUS_ALL and c.is_visible_in_tree():
+			out.append(c)
+	return out
+
+## Chain every visible focusable control under `root` and give each a focus sound.
+static func auto_focus(root: Node) -> Array:
+	var list := focusables(root)
+	if list.is_empty():
+		return list
+	chain_focus(list)
+	for c: Control in list:
+		if not c.has_meta("ui_sound"):
+			c.set_meta("ui_sound", true)
+			c.focus_entered.connect(func() -> void: Audio.play_ui("ui_tick"))
+	return list

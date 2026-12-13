@@ -26,6 +26,7 @@ func _ready() -> void:
 	var hud := session.create_presentation(args.has("--touch") or TouchControls.wanted())
 	hud.rematch_requested.connect(func() -> void: get_tree().reload_current_scene())
 	hud.menu_requested.connect(func() -> void: UiKit.go(self, MENU))
+	hud.leave_requested.connect(func() -> void: UiKit.go(self, MENU))
 	if args.has("--autodrive"):
 		autodrive = session._make_bot(session.local_kart_id, 5)
 		session.input_source = func(tick: int) -> InputFrame: return autodrive.think(session.karts[session.local_kart_id], tick)

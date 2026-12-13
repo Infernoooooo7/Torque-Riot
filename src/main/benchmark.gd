@@ -9,7 +9,7 @@ signal finished(result: Dictionary)
 
 const DEFAULT_DURATION := 60.0
 const WARMUP_S := 2.0
-const MENU := "res://src/ui/main_menu.tscn"
+const MENU := "res://src/ui/settings.tscn"  ## the in-app benchmark starts from Settings
 
 var preset: String = "MEDIUM"
 var duration: float = DEFAULT_DURATION
@@ -47,9 +47,7 @@ func _ready() -> void:
 	add_child(layer)
 	_label = Label.new()
 	_label.position = Vector2(20, 260)
-	_label.add_theme_font_size_override("font_size", 22)
-	_label.add_theme_color_override("font_outline_color", Color.BLACK)
-	_label.add_theme_constant_override("outline_size", 6)
+	_label.theme_type_variation = "HudWeapon"
 	layer.add_child(_label)
 
 func _process(delta: float) -> void:

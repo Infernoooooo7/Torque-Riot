@@ -116,6 +116,7 @@ func _make_bot(kart_id: int, start_index: int) -> BotDriver:
 	var b := BotDriver.new(arena.get_waypoints(), start_index)
 	b.combat = combat
 	b.kart_id = kart_id
+	b.level = int(settings.get("bot_level", 2))
 	return b
 
 func _host_spawn(kart_id: int, owner_peer: int, kart_name: String, pos: Vector3, heading: float = PI,

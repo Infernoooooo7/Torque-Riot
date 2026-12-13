@@ -91,7 +91,13 @@ class Checker:
         return h, a, b
 
     def s_basic(self):
-        self._two_client_match(3)
+        res = self._two_client_match(3)
+        if res:
+            # Garage look: clientA joined with paint 5; the host and clientB both paint its kart 5.
+            ka = self.kart_of("clientA")
+            for name, r in (("host", res[0]), ("clientB", res[2])):
+                paints = [e.get("paint") for e in events(r, "kart_spawned") if e["kart_id"] == ka]
+                self.check(bool(paints) and paints[0] == 5, f"{name} sees clientA's garage paint {paints} (== 5)")
         self.logs_clean()
 
     def s_dedicated(self):

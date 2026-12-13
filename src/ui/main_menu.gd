@@ -1,21 +1,31 @@
-extends Control
-## Main menu (placeholder until M6): Practice, Host or join a LAN game, Quit.
+extends Screen
+## Main menu: Practice, Multiplayer (LAN), Garage, Settings, Credits, Quit.
 
 const PRACTICE := "res://src/main/drive_test.tscn"
 const MULTIPLAYER := "res://src/ui/host_join.tscn"
-const BENCHMARK := "res://src/main/benchmark.tscn"
+const GARAGE := "res://src/ui/garage.tscn"
+const SETTINGS := "res://src/ui/settings.tscn"
+const CREDITS := "res://src/ui/credits.tscn"
+const MENU_BUTTON := Vector2(520, 64)
 
-func _ready() -> void:
-	var v := UiKit.centered_root(self)
-	var title := UiKit.label(v, "TORQUE RIOT")
-	title.add_theme_font_size_override("font_size", 56)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+func _init() -> void:
+	title_text = "TORQUE RIOT"
+
+func build() -> void:
+	var title := header.get_node("Title") as Label
+	title.theme_type_variation = "TitleLabel"
+	UiKit.label(body, "Driver: %s" % Prefs.driver_name(), "Driver", "DimLabel")
 	if not Net.last_message.is_empty():
-		UiKit.label(v, Net.last_message, "Message")
+		UiKit.label(body, Net.last_message, "Message")
 		Net.last_message = ""
-	var b1 := UiKit.button(v, "Practice (with bots)", func() -> void: UiKit.go(self, PRACTICE), "Practice")
-	var b2 := UiKit.button(v, "Multiplayer (LAN)", func() -> void: UiKit.go(self, MULTIPLAYER), "Multiplayer")
-	var b4 := UiKit.button(v, "Benchmark (60 s, current preset)", func() -> void: UiKit.go(self, BENCHMARK), "Benchmark")
-	var b3 := UiKit.button(v, "Quit", func() -> void: get_tree().quit(), "Quit")
-	UiKit.chain_focus([b1, b2, b4, b3])
-	b1.grab_focus.call_deferred()
+	UiKit.button(body, "Practice (with bots)", func() -> void: UiKit.go(self, PRACTICE), "Practice", "PrimaryButton")
+	UiKit.button(body, "Multiplayer (LAN)", func() -> void: UiKit.go(self, MULTIPLAYER), "Multiplayer")
+	UiKit.button(body, "Garage", func() -> void: UiKit.go(self, GARAGE), "Garage")
+	UiKit.button(body, "Settings", func() -> void: UiKit.go(self, SETTINGS), "Settings")
+	UiKit.button(body, "Credits", func() -> void: UiKit.go(self, CREDITS), "Credits")
+	UiKit.button(body, "Quit", func() -> void: get_tree().quit(), "Quit")
+	# A centred column, not full-width bars.
+	for c in body.get_children():
+		if c is Button:
+			(c as Button).size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			(c as Button).custom_minimum_size = MENU_BUTTON

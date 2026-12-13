@@ -1,38 +1,34 @@
-extends Control
-## Lobby (placeholder styling until M6): players, the host's IP for Join-by-IP, and the host's
+extends Screen
+## Lobby: players, the host's IP for Join-by-IP, and the host's
 ## match rules (SPEC §6): mode, time limit, score limit, lives, Glass Hull, bots, crews, per-weapon
 ## and per-Harbor-Shift toggles, bot takeover. Clients see a summary.
 
-const MENU := "res://src/ui/main_menu.tscn"
 const MODES := [["scrap_brawl", "Scrap Brawl"], ["crew_brawl", "Crew Brawl"], ["beacon_hold", "Beacon Hold"]]
 
 var players_box: VBoxContainer
 var info: Label
 var summary: Label
 
-func _ready() -> void:
-	var v := UiKit.centered_root(self)
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(760, 620)
-	v.get_parent().remove_child(v)
-	scroll.add_child(v)
-	get_child(get_child_count() - 1).add_child(scroll)
-	UiKit.label(v, "LOBBY")
+func _init() -> void:
+	title_text = "Lobby"
+	back_target = MENU
+
+func build() -> void:
+	var v := body
 	info = UiKit.label(v, "", "Info")
+	UiKit.label(v, "Players", "", "SectionLabel")
 	players_box = UiKit.vbox(v, 6)
 	players_box.name = "Players"
-	summary = UiKit.label(v, "", "Summary")
-	var focus: Array = []
+	summary = UiKit.label(v, "", "Summary", "DimLabel")
 	if Net.is_host():
 		var ips := Discovery.local_ipv4()
 		info.text = "Others join with your IP: %s" % (", ".join(ips) if not ips.is_empty() else "(no network found — turn on your hotspot or Wi-Fi)")
-		focus.append_array(_host_controls(v))
-		focus.append(UiKit.button(v, "Start match", Net.start_match, "Start"))
+		UiKit.button(v, "Start match", Net.start_match, "Start", "PrimaryButton")
+		UiKit.label(v, "Match rules", "", "SectionLabel")
+		_host_controls(v)
 	else:
 		info.text = "Waiting for the host to start…"
-	focus.append(UiKit.button(v, "Leave", _leave, "Leave"))
-	UiKit.chain_focus(focus)
-	(focus[0] as Control).grab_focus.call_deferred()
+	UiKit.button(v, "Leave", _leave, "Leave")
 	Net.lobby_changed.connect(_refresh)
 	Net.host_left.connect(func(_r: String) -> void: UiKit.go(self, MENU))
 	Net.match_started.connect(_on_match_started)
@@ -70,11 +66,11 @@ func _host_controls(v: VBoxContainer) -> Array:
 		func(on: bool) -> void: Net.set_setting("glass_hull", on)))
 	out.append(_check(v, "BotTakeover", "Bots take over players who disconnect", bool(Net.settings.get("bot_takeover", false)),
 		func(on: bool) -> void: Net.set_setting("bot_takeover", on)))
-	UiKit.label(v, "Weapons in crates:")
+	UiKit.label(v, "Weapons in crates", "", "SectionLabel")
 	for w: StringName in CombatSystem.WEAPON_DEFS:
 		out.append(_check(v, "Weapon_" + w, CombatSystem.weapon_def(w).display_name, _list_has("weapons", w),
 			func(on: bool) -> void: _toggle_list("weapons", w, on, CombatSystem.WEAPON_DEFS.keys())))
-	UiKit.label(v, "Harbor Shifts:")
+	UiKit.label(v, "Harbor Shifts", "", "SectionLabel")
 	for k: String in HarborShifts.KINDS:
 		out.append(_check(v, "Shift_" + k, HarborShifts.DISPLAY[k].capitalize(), _list_has("shifts", k),
 			func(on: bool) -> void: _toggle_list("shifts", k, on, Array(HarborShifts.KINDS))))
@@ -145,3 +141,7 @@ func _on_match_started() -> void:
 func _leave() -> void:
 	Net.leave("")
 	UiKit.go(self, MENU)
+
+func go_back() -> void:
+	Audio.play_ui("ui_back")
+	_leave()

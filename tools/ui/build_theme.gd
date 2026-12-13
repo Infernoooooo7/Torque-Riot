@@ -1,0 +1,237 @@
+extends SceneTree
+## Builds res://ui/theme.tres from the docs/UI_STYLE.md tokens (industrial-neon). Run:
+##   $GODOT --headless --path . --script res://tools/ui/build_theme.gd
+## The theme is the single source of UI styling (CLAUDE.md: one UI theme); screens use these
+## type variations instead of per-control overrides.
+
+const OUT := "res://ui/theme.tres"
+const DISPLAY_FONT := "res://assets/fonts/sairastencilone/SairaStencilOne-Regular.ttf"
+const UI_FONT := "res://assets/fonts/barlowsemicondensed/BarlowSemiCondensed-Medium.ttf"
+const NUM_FONT := "res://assets/fonts/barlowsemicondensed/BarlowSemiCondensed-SemiBold.ttf"
+
+const BG := Color("0e1118e0")
+const PANEL := Color("1a1f2b")
+const PANEL_HI := Color("242b3a")
+const LINE := Color(1, 1, 1, 0.18)
+const TEXT := Color("f2f4f8")
+const TEXT_DIM := Color("a7aebd")
+const ACCENT := Color("ff8a1f")
+const ACCENT_DARK := Color("c2620c")
+const BOOST := Color("2ee6ff")
+const PICKUP := Color("3ddc6a")
+const INK := Color("0e1118")
+const CUT := 8  ## chamfer size (dp)
+const BORDER := 2
+
+var display: FontFile
+var ui: FontFile
+var num: FontFile
+
+func _init() -> void:
+	display = load(DISPLAY_FONT)
+	ui = load(UI_FONT)
+	num = load(NUM_FONT)
+	var t := Theme.new()
+	t.default_font = ui
+	t.default_font_size = 20
+	_buttons(t)
+	_text(t)
+	_containers(t)
+	_inputs(t)
+	_variations(t)
+	var err := ResourceSaver.save(t, OUT)
+	print("theme -> %s (%s)" % [OUT, error_string(err)])
+	quit(0 if err == OK else 1)
+
+## Welded-plate box: chamfered top-left and bottom-right corners, 2 dp border, lighter top edge.
+func plate(bg: Color, border: Color, border_w: int = BORDER, pad_h: int = 20, pad_v: int = 12) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = bg
+	s.border_color = border
+	s.set_border_width_all(border_w)
+	s.border_width_top = border_w + 1 if border_w > 0 else 0
+	s.corner_radius_top_left = CUT
+	s.corner_radius_bottom_right = CUT
+	s.corner_detail = 1  # straight cut, not rounded
+	s.content_margin_left = pad_h
+	s.content_margin_right = pad_h
+	s.content_margin_top = pad_v
+	s.content_margin_bottom = pad_v
+	s.anti_aliasing = true
+	return s
+
+func focus_ring() -> StyleBoxFlat:
+	var s := plate(Color(0, 0, 0, 0), ACCENT, 3)
+	s.draw_center = false
+	s.expand_margin_left = 3
+	s.expand_margin_right = 3
+	s.expand_margin_top = 3
+	s.expand_margin_bottom = 3
+	return s
+
+func _button_styles(t: Theme, type: String, normal_bg: Color, normal_border: Color) -> void:
+	t.set_stylebox("normal", type, plate(normal_bg, normal_border))
+	t.set_stylebox("hover", type, plate(PANEL_HI, ACCENT))
+	t.set_stylebox("pressed", type, plate(ACCENT, ACCENT))
+	t.set_stylebox("hover_pressed", type, plate(ACCENT, ACCENT))
+	t.set_stylebox("disabled", type, plate(Color(PANEL, 0.5), Color(LINE, 0.08)))
+	t.set_stylebox("focus", type, focus_ring())
+	t.set_color("font_color", type, TEXT)
+	t.set_color("font_hover_color", type, TEXT)
+	t.set_color("font_focus_color", type, TEXT)
+	t.set_color("font_pressed_color", type, INK)
+	t.set_color("font_hover_pressed_color", type, INK)
+	t.set_color("font_disabled_color", type, Color(TEXT_DIM, 0.5))
+
+func _buttons(t: Theme) -> void:
+	for type in ["Button", "OptionButton", "MenuButton"]:
+		_button_styles(t, type, PANEL, LINE)
+	t.set_constant("h_separation", "Button", 12)
+	for type in ["CheckBox", "CheckButton"]:
+		var flat := StyleBoxEmpty.new()
+		flat.content_margin_left = 8
+		flat.content_margin_right = 8
+		flat.content_margin_top = 10
+		flat.content_margin_bottom = 10
+		for st in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+			t.set_stylebox(st, type, flat)
+		t.set_stylebox("focus", type, focus_ring())
+		t.set_color("font_color", type, TEXT)
+		t.set_color("font_hover_color", type, TEXT)
+		t.set_color("font_pressed_color", type, TEXT)
+		t.set_color("font_hover_pressed_color", type, TEXT)
+		t.set_color("font_focus_color", type, TEXT)
+	# Popup list of an OptionButton.
+	t.set_stylebox("panel", "PopupMenu", plate(PANEL, ACCENT, BORDER, 8, 8))
+	t.set_stylebox("hover", "PopupMenu", plate(PANEL_HI, ACCENT, 0, 8, 6))
+	t.set_color("font_color", "PopupMenu", TEXT)
+	t.set_color("font_hover_color", "PopupMenu", TEXT)
+	t.set_font_size("font_size", "PopupMenu", 20)
+	t.set_constant("v_separation", "PopupMenu", 14)
+
+func _text(t: Theme) -> void:
+	t.set_color("font_color", "Label", TEXT)
+	t.set_color("font_outline_color", "Label", Color.BLACK)
+	t.set_constant("line_spacing", "Label", 2)
+	t.set_color("default_color", "RichTextLabel", TEXT)
+	t.set_font("normal_font", "RichTextLabel", ui)
+	t.set_font("bold_font", "RichTextLabel", num)
+	t.set_font_size("normal_font_size", "RichTextLabel", 18)
+	t.set_font_size("bold_font_size", "RichTextLabel", 18)
+
+func _containers(t: Theme) -> void:
+	t.set_constant("separation", "VBoxContainer", 12)
+	t.set_constant("separation", "HBoxContainer", 12)
+	t.set_constant("h_separation", "GridContainer", 12)
+	t.set_constant("v_separation", "GridContainer", 12)
+	t.set_stylebox("panel", "Panel", plate(BG, LINE))
+	t.set_stylebox("panel", "PanelContainer", plate(BG, LINE, BORDER, 24, 20))
+	# Tabs
+	var tab_sel := plate(PANEL_HI, ACCENT, BORDER, 20, 10)
+	var tab_un := plate(PANEL, LINE, BORDER, 20, 10)
+	for type in ["TabContainer", "TabBar"]:
+		t.set_stylebox("tab_selected", type, tab_sel)
+		t.set_stylebox("tab_unselected", type, tab_un)
+		t.set_stylebox("tab_hovered", type, plate(PANEL_HI, LINE, BORDER, 20, 10))
+		t.set_stylebox("tab_focus", type, focus_ring())
+		t.set_color("font_selected_color", type, ACCENT)
+		t.set_color("font_unselected_color", type, TEXT_DIM)
+		t.set_color("font_hovered_color", type, TEXT)
+		t.set_font_size("font_size", type, 20)
+	t.set_stylebox("panel", "TabContainer", plate(BG, LINE, BORDER, 20, 16))
+	t.set_stylebox("panel", "ScrollContainer", StyleBoxEmpty.new())
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(1, 1, 1, 0.06)
+	sb.content_margin_left = 6
+	sb.content_margin_right = 6
+	t.set_stylebox("scroll", "VScrollBar", sb)
+	var grab := StyleBoxFlat.new()
+	grab.bg_color = Color(TEXT_DIM, 0.6)
+	grab.content_margin_left = 6
+	grab.content_margin_right = 6
+	t.set_stylebox("grabber", "VScrollBar", grab)
+	t.set_stylebox("grabber_highlight", "VScrollBar", grab)
+	t.set_stylebox("grabber_pressed", "VScrollBar", grab)
+
+func _inputs(t: Theme) -> void:
+	t.set_stylebox("normal", "LineEdit", plate(PANEL, LINE, BORDER, 14, 12))
+	t.set_stylebox("focus", "LineEdit", focus_ring())
+	t.set_color("font_color", "LineEdit", TEXT)
+	t.set_color("caret_color", "LineEdit", ACCENT)
+	t.set_color("selection_color", "LineEdit", Color(ACCENT, 0.4))
+	t.set_color("font_placeholder_color", "LineEdit", TEXT_DIM)
+	# Sliders: a track with an accent fill, chunky grab area for thumbs.
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color(1, 1, 1, 0.14)
+	track.content_margin_top = 4
+	track.content_margin_bottom = 4
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = ACCENT
+	fill.content_margin_top = 4
+	fill.content_margin_bottom = 4
+	t.set_stylebox("slider", "HSlider", track)
+	t.set_stylebox("grabber_area", "HSlider", fill)
+	t.set_stylebox("grabber_area_highlight", "HSlider", fill)
+	t.set_stylebox("focus", "HSlider", focus_ring())
+	t.set_icon("grabber", "HSlider", _grabber(TEXT))
+	t.set_icon("grabber_highlight", "HSlider", _grabber(ACCENT))
+
+## Square, chamfer-less grabber drawn into an image (24 dp).
+func _grabber(c: Color) -> ImageTexture:
+	var n := 28
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	for y in n:
+		for x in n:
+			if x + y >= 5 and (n - 1 - x) + (n - 1 - y) >= 5:  # cut two corners like the plates
+				img.set_pixel(x, y, c)
+	return ImageTexture.create_from_image(img)
+
+func _label_variation(t: Theme, name: String, font: Font, size: int, color: Color, outline: int = 0) -> void:
+	t.set_type_variation(name, "Label")
+	t.set_font("font", name, font)
+	t.set_font_size("font_size", name, size)
+	t.set_color("font_color", name, color)
+	if outline > 0:
+		t.set_constant("outline_size", name, outline)
+		t.set_color("font_outline_color", name, Color.BLACK)
+
+func _variations(t: Theme) -> void:
+	_label_variation(t, "TitleLabel", display, 56, ACCENT)
+	_label_variation(t, "HeaderLabel", display, 36, TEXT)
+	_label_variation(t, "BannerLabel", display, 32, ACCENT, 6)
+	_label_variation(t, "PopupLabel", display, 54, ACCENT, 8)
+	_label_variation(t, "DimLabel", ui, 16, TEXT_DIM)
+	_label_variation(t, "SectionLabel", num, 18, ACCENT)
+	_label_variation(t, "HudLabel", num, 20, TEXT, 6)
+	_label_variation(t, "HudSmall", num, 16, TEXT, 4)
+	_label_variation(t, "HudTimer", num, 34, TEXT, 6)
+	_label_variation(t, "HudStatus", num, 30, TEXT, 6)
+	_label_variation(t, "HudWeapon", num, 22, TEXT, 6)
+	_label_variation(t, "CaptionLabel", ui, 18, TEXT, 6)
+	_label_variation(t, "BoostLabel", num, 20, BOOST, 6)
+	_label_variation(t, "PickupLabel", num, 20, PICKUP, 6)
+	# Primary action: accent plate, dark text.
+	t.set_type_variation("PrimaryButton", "Button")
+	t.set_stylebox("normal", "PrimaryButton", plate(ACCENT, ACCENT))
+	t.set_stylebox("hover", "PrimaryButton", plate(Color(ACCENT).lightened(0.12), ACCENT))
+	t.set_stylebox("pressed", "PrimaryButton", plate(ACCENT_DARK, ACCENT_DARK))
+	t.set_color("font_color", "PrimaryButton", INK)
+	t.set_color("font_hover_color", "PrimaryButton", INK)
+	t.set_color("font_focus_color", "PrimaryButton", INK)
+	t.set_font("font", "PrimaryButton", num)
+	# Small icon-ish button (pause) and swatch button.
+	t.set_type_variation("SmallButton", "Button")
+	t.set_stylebox("normal", "SmallButton", plate(Color(PANEL, 0.7), LINE, BORDER, 12, 8))
+	t.set_font_size("font_size", "SmallButton", 18)
+	t.set_type_variation("CardPanel", "PanelContainer")
+	t.set_stylebox("panel", "CardPanel", plate(PANEL, LINE, BORDER, 16, 14))
+	t.set_type_variation("Backdrop", "Panel")
+	t.set_stylebox("panel", "Backdrop", _flat(Color("0a0c12")))
+	t.set_type_variation("Scrim", "Panel")
+	t.set_stylebox("panel", "Scrim", _flat(Color(0.02, 0.025, 0.04, 0.82)))
+
+func _flat(c: Color) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = c
+	return s

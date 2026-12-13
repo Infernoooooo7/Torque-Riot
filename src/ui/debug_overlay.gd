@@ -19,9 +19,7 @@ func _ready() -> void:
 	label = Label.new()
 	label.name = "Stats"
 	label.position = Vector2(12, 200)
-	label.add_theme_font_size_override("font_size", 16)
-	label.add_theme_color_override("font_outline_color", Color.BLACK)
-	label.add_theme_constant_override("outline_size", 4)
+	label.theme_type_variation = "HudSmall"
 	add_child(label)
 	visible = false
 

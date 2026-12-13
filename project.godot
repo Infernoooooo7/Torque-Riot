@@ -3,6 +3,8 @@ config_version=5
 
 [application]
 
+config/quit_on_go_back=false
+
 config/name="Torque Riot"
 config/version="0.5.0"
 run/main_scene="res://src/main/main.tscn"
@@ -35,3 +37,8 @@ common/physics_interpolation=true
 
 renderer/rendering_method="mobile"
 textures/vram_compression/import_etc2_astc=true
+
+[gui]
+
+theme/custom="res://ui/theme.tres"
+theme/custom_font="res://assets/fonts/barlowsemicondensed/BarlowSemiCondensed-Medium.ttf"

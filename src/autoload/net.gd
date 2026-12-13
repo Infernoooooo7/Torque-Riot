@@ -341,9 +341,11 @@ func _begin_session(as_host: bool) -> void:
 		hud.rematch_requested.connect(func() -> void:
 			end_match()
 			start_match())
-		hud.menu_requested.connect(func() -> void:
+		var to_menu := func() -> void:
 			leave("")
-			get_tree().change_scene_to_file("res://src/ui/main_menu.tscn"))
+			get_tree().change_scene_to_file("res://src/ui/main_menu.tscn")
+		hud.menu_requested.connect(to_menu)
+		hud.leave_requested.connect(to_menu)
 	_set_state(State.IN_MATCH)
 	match_started.emit()
 

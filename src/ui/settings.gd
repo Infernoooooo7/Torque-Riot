@@ -1,0 +1,173 @@
+extends Screen
+## Settings (SPEC §8.2, §9): Graphics (preset + advanced, render scale, FPS cap, benchmark),
+## Audio (bus volumes), Controls (touch layout editor, opacity, left-handed, key list) and
+## Accessibility (crew palette, UI scale, shake/flash, captions, hold/toggle, reduced motion).
+## Everything saves to user://settings.cfg as it changes. Also opened over a match (overlay).
+
+const TABS: PackedStringArray = ["Graphics", "Audio", "Controls", "Accessibility"]
+const PRESETS: PackedStringArray = ["LOW", "MEDIUM", "HIGH", "ULTRA"]
+const FPS_CAPS: Array[int] = [30, 60, 90, 120]
+const BENCHMARK := "res://src/main/benchmark.tscn"
+const LAYOUT_EDITOR := "res://src/ui/touch_layout_editor.tscn"
+## Advanced graphics toggles: preset field -> label.
+const ADVANCED := {
+	"moon_shadows": "Moon shadows", "headlight_shadows": "Own headlight shadows",
+	"rival_headlights": "Rival headlights", "floodlight_shadows": "Floodlight shadows",
+	"glow": "Glow", "light_cones": "Light shafts", "fog_cards": "Ground mist",
+	"reflection_probes": "Reflections", "blob_shadows": "Kart blob shadows",
+	"camera_rain": "Rain on the lens", "speed_lines": "Speed lines"}
+const BUS_LABELS := {"Master": "Master", "Music": "Music", "SFX": "Effects", "UI": "Menus",
+	"Announcer": "Announcer", "Ambience": "Ambience"}
+
+var tab: String = "Graphics"
+var content: VBoxContainer
+var tab_buttons: Dictionary = {}
+
+func _init() -> void:
+	title_text = "Settings"
+	back_target = MENU
+
+func build() -> void:
+	var bar := UiKit.hbox(body)
+	bar.name = "Tabs"
+	for t in TABS:
+		var b := Button.new()
+		b.name = "Tab_" + t
+		b.text = t
+		b.toggle_mode = true
+		b.custom_minimum_size = Vector2(200, 60)
+		b.pressed.connect(func() -> void:
+			Audio.play_ui("ui_confirm")
+			show_tab(t))
+		bar.add_child(b)
+		tab_buttons[t] = b
+	content = VBoxContainer.new()
+	content.name = "Content"
+	body.add_child(content)
+	show_tab(tab, false)
+
+func show_tab(t: String, focus: bool = true) -> void:
+	tab = t
+	for k: String in tab_buttons:
+		(tab_buttons[k] as Button).set_pressed_no_signal(k == t)
+	for c in content.get_children():
+		content.remove_child(c)
+		c.queue_free()
+	match t:
+		"Graphics": _graphics()
+		"Audio": _audio()
+		"Controls": _controls()
+		"Accessibility": _access()
+	if focus:
+		refocus(tab_buttons[t])
+
+# ---------------------------------------------------------------- tabs
+
+func _graphics() -> void:
+	var gs := GraphicsSettings
+	var preset := UiKit.options(PRESETS, PRESETS.find(gs.preset_name), func(i: int) -> void:
+		gs.set_preset(PRESETS[i])
+		show_tab("Graphics", false))
+	preset.name = "Preset"
+	UiKit.row(content, "Quality preset%s" % (" (customised)" if not gs.overrides.is_empty() else ""), preset)
+	UiKit.label(content, "LOW for long battery life, MEDIUM for 60 fps on most flagships, HIGH/ULTRA for the newest phones.",
+		"", "DimLabel")
+	var cur := gs.current
+	var rs := UiKit.slider(0.5, 1.0, 0.05, cur.render_scale, func(v: float) -> void: gs.set_override("render_scale", v))
+	rs.name = "RenderScale"
+	UiKit.row(content, "Render scale", rs)
+	var caps: PackedStringArray = []
+	for c in FPS_CAPS:
+		caps.append("%d fps" % c)
+	var fps := UiKit.options(caps, FPS_CAPS.find(cur.fps_cap), func(i: int) -> void: gs.set_override("fps_cap", FPS_CAPS[i]))
+	fps.name = "FpsCap"
+	UiKit.row(content, "Frame rate cap", fps)
+	var ps := UiKit.slider(0.25, 1.5, 0.25, cur.particle_scale, func(v: float) -> void: gs.set_override("particle_scale", v))
+	ps.name = "Particles"
+	UiKit.row(content, "Particles", ps)
+	UiKit.label(content, "Advanced", "", "SectionLabel")
+	for field: String in ADVANCED:
+		var f := field
+		var c := UiKit.check(bool(cur.get(f)), func(on: bool) -> void: gs.set_override(f, on))
+		c.name = "Adv_" + f
+		UiKit.row(content, ADVANCED[f], c)
+	if not overlay:
+		var bench := UiKit.button(content, "Run benchmark (60 s, this preset)", func() -> void: UiKit.go(self, BENCHMARK), "Benchmark")
+		bench.custom_minimum_size.x = 420
+
+func _audio() -> void:
+	for bus: String in BUS_LABELS:
+		var b := bus
+		var s := UiKit.slider(0.0, 1.0, 0.05, float(Prefs.get_value("audio", b)), func(v: float) -> void:
+			Prefs.set_value("audio", b, v))
+		s.name = "Vol_" + b
+		UiKit.row(content, BUS_LABELS[b], s)
+
+func _controls() -> void:
+	var edit := UiKit.button(content, "Edit touch layout", open_layout_editor, "EditLayout", "PrimaryButton")
+	edit.custom_minimum_size.x = 360
+	var op := UiKit.slider(0.2, 1.0, 0.05, float(Prefs.get_value("touch", "opacity")), func(v: float) -> void:
+		Prefs.set_value("touch", "opacity", v))
+	op.name = "TouchOpacity"
+	UiKit.row(content, "Button opacity", op)
+	var lh := UiKit.check(bool(Prefs.get_value("touch", "left_handed")), func(on: bool) -> void:
+		Prefs.set_value("touch", "left_handed", on))
+	lh.name = "LeftHanded"
+	UiKit.row(content, "Left-handed (stick on the right)", lh)
+	var reset := UiKit.button(content, "Reset touch layout", func() -> void:
+		Prefs.reset_section("touch")
+		show_tab("Controls"), "ResetLayout")
+	reset.custom_minimum_size.x = 360
+	UiKit.label(content, "Keyboard / gamepad", "", "SectionLabel")
+	for action: String in Controls.ACTIONS:
+		UiKit.label(content, "%s — %s" % [action.replace("_", " ").capitalize(), _keys_for(action)], "", "DimLabel")
+
+func _access() -> void:
+	var pal := UiKit.options(Prefs.PALETTES.display_names, Prefs.PALETTES.names.find(str(Prefs.get_value("access", "palette"))),
+		func(i: int) -> void: Prefs.set_value("access", "palette", Prefs.PALETTES.names[i]))
+	pal.name = "Palette"
+	UiKit.row(content, "Crew colours", pal)
+	var scale := UiKit.slider(0.8, 1.4, 0.05, float(Prefs.get_value("access", "ui_scale")), func(v: float) -> void:
+		Prefs.set_value("access", "ui_scale", v))
+	scale.name = "UiScale"
+	UiKit.row(content, "UI scale", scale)
+	var shake := UiKit.slider(0.0, 1.0, 0.1, Prefs.shake_scale(), func(v: float) -> void: Prefs.set_value("access", "shake", v))
+	shake.name = "Shake"
+	UiKit.row(content, "Screen shake", shake)
+	var flash := UiKit.slider(0.0, 1.0, 0.1, Prefs.flash_scale(), func(v: float) -> void: Prefs.set_value("access", "flash", v))
+	flash.name = "Flash"
+	UiKit.row(content, "Explosion flashes", flash)
+	var cap := UiKit.check(Prefs.captions_on(), func(on: bool) -> void: Prefs.set_value("access", "captions", on))
+	cap.name = "Captions"
+	UiKit.row(content, "Announcer captions", cap)
+	var modes: PackedStringArray = ["Hold", "Toggle"]
+	var drift := UiKit.options(modes, 1 if bool(Prefs.get_value("access", "drift_toggle")) else 0, func(i: int) -> void:
+		Prefs.set_value("access", "drift_toggle", i == 1))
+	drift.name = "DriftMode"
+	UiKit.row(content, "Drift button", drift)
+	var rear := UiKit.options(modes, 1 if bool(Prefs.get_value("access", "rear_toggle")) else 0, func(i: int) -> void:
+		Prefs.set_value("access", "rear_toggle", i == 1))
+	rear.name = "RearMode"
+	UiKit.row(content, "Rear button", rear)
+	var rm := UiKit.check(Prefs.reduced_motion(), func(on: bool) -> void: Prefs.set_value("access", "reduced_motion", on))
+	rm.name = "ReducedMotion"
+	UiKit.row(content, "Reduced motion (menus fade only)", rm)
+
+# ---------------------------------------------------------------- helpers
+
+func open_layout_editor() -> void:
+	if overlay:
+		var ed: Screen = load(LAYOUT_EDITOR).instantiate()
+		ed.overlay = true
+		get_parent().add_child(ed)
+	else:
+		UiKit.go(self, LAYOUT_EDITOR)
+
+static func _keys_for(action: String) -> String:
+	var names: PackedStringArray = []
+	for ev in InputMap.action_get_events(action):
+		if ev is InputEventKey:
+			names.append(OS.get_keycode_string((ev as InputEventKey).physical_keycode))
+		elif ev is InputEventJoypadButton:
+			names.append("Pad %d" % (ev as InputEventJoypadButton).button_index)
+	return ", ".join(names)

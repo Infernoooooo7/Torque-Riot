@@ -7,6 +7,9 @@ extends Node
 var _failures: PackedStringArray = []
 var _allowed_errors: int = 0
 
+## Per-test time limit in seconds (the runner uses the larger of this and --timeout).
+var timeout_s: float = 0.0
+
 ## Called before/after each test method. Override as needed.
 func before_each() -> void:
 	pass

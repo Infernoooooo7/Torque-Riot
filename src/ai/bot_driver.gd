@@ -22,6 +22,9 @@ var _seq: int = 0
 var combat: CombatSystem
 var kart_id: int = -1
 var _prev_fire: bool = false
+## 1 = M3 behaviour (kept as the benchmark opponent), 2 = M6 (leads shots, picks weak targets,
+## knows every weapon's range). Set by MatchSession from settings "bot_level".
+var level: int = 2
 
 const HUNT_RANGE := 45.0
 const FIRE_ALIGN := 0.12  ## rad
@@ -52,7 +55,7 @@ func think(kart: Kart, tick: int) -> InputFrame:
 	var fire_now := false
 	var rear_now := false
 	if combat != null and kart_id != -1 and combat.hull(kart_id) != null:
-		var plan := _combat_plan(kart, pos)
+		var plan := _combat_plan(kart, pos) if level < 2 else _combat_plan_v2(kart, pos)
 		if plan.has("goal"):
 			target = plan["goal"]
 		fire_now = plan.get("fire", false)
@@ -136,6 +139,86 @@ func _combat_plan(kart: Kart, pos: Vector3) -> Dictionary:
 	plan["goal"] = ep2
 	var window: Vector2 = FIRE_WINDOW.get(h.weapon, Vector2(0, 30))
 	if absf(heading_error(kart, ep2)) < FIRE_ALIGN and enemy_d >= window.x and enemy_d <= window.y:
+		plan["fire"] = true
+	return plan
+
+# ---------------------------------------------------------------- level 2 (M6)
+
+## M6 bots: every weapon's real range, lead moving targets with projectile weapons, prefer weak or
+## close rivals and skip shielded ones, aim tolerance from the target's size at that distance.
+const TARGET_HALF_WIDTH := 1.4  ## m, a kart seen side-on, plus margin
+const ALIGN_MIN := 0.08  ## rad
+const ALIGN_MAX := 0.35
+const WEAK_TARGET_BIAS := 0.6  ## one-plate rivals look this much closer
+const SHIELDED_BIAS := 3.0
+const FIRE_WINDOW_V2 := {&"rivet_spitter": Vector2(0, 28), &"flare_rocket": Vector2(3, 55),
+	&"mortar_pod": Vector2(10, 24), &"bulwark_plate": Vector2(0, 10), &"overdrive_cell": Vector2(4, 30),
+	&"tick_charge": Vector2(0, 26), &"magnet_pulse": Vector2(0, 13), &"slick_can": Vector2(6, 12),
+	&"tar_lobber": Vector2(6, 12), &"bait_crate": Vector2(0, 0)}
+const REAR_USERS_V2: Array[StringName] = [&"rivet_spitter", &"mortar_pod", &"bait_crate", &"flare_rocket",
+	&"slick_can", &"tar_lobber", &"tick_charge"]
+
+## Pickups that can't smash anyone: use them at once (behind, as a hazard) so the slot is free for
+## the next crate.
+const UTILITY_V2: Array[StringName] = [&"slick_can", &"tar_lobber", &"bait_crate"]
+const TURN_COST := 10.0  ## m of extra distance per radian of turning, when choosing goals
+
+func _combat_plan_v2(kart: Kart, pos: Vector3) -> Dictionary:
+	var h := combat.hull(kart_id)
+	if combat.session.mode is BeaconHold:
+		return _combat_plan(kart, pos)  # beacon logic is shared
+	var plan := {}
+	if h.weapon == &"":
+		var best_c := INF
+		for cid: int in combat.crates:
+			var c: Dictionary = combat.crates[cid]
+			var cost: float = pos.distance_to(c["pos"]) + TURN_COST * absf(heading_error(kart, c["pos"]))
+			if c["active"] and cost < best_c:
+				best_c = cost
+				plan["goal"] = c["pos"]
+		return plan
+	if UTILITY_V2.has(h.weapon):
+		plan["fire"] = true
+		plan["rear"] = true
+		return plan
+	var enemy := -1
+	var best := INF
+	var chaser := -1
+	for id in combat.live_karts():
+		if id == kart_id or not combat.session.mode.allows_damage(kart_id, id):
+			continue
+		var other := combat.kart(id)
+		if other.ghost:
+			continue
+		var ep := other.get_kart_position()
+		var d := pos.distance_to(ep)
+		if (ep - pos).dot(kart.forward_dir()) < 0.0 and d < REAR_THREAT_RANGE:
+			chaser = id
+		var oh := combat.hull(id)
+		var score := (d + TURN_COST * absf(heading_error(kart, ep))) \
+			* (WEAK_TARGET_BIAS if oh.plates <= 1 else 1.0) * (SHIELDED_BIAS if oh.is_shielded() else 1.0)
+		if score < best and d < HUNT_RANGE:
+			best = score
+			enemy = id
+	if chaser != -1 and REAR_USERS_V2.has(h.weapon):
+		plan["fire"] = true
+		plan["rear"] = true
+		return plan
+	if enemy == -1:
+		return plan
+	var target := combat.kart(enemy)
+	var ep2 := target.get_kart_position()
+	var d2 := pos.distance_to(ep2)
+	var def := CombatSystem.weapon_def(h.weapon)
+	var aim := ep2
+	if def != null and def.speed > 0.0:
+		aim = ep2 + target.get_velocity() * (d2 / def.speed)  # lead the shot
+	plan["goal"] = aim
+	var window: Vector2 = FIRE_WINDOW_V2.get(h.weapon, Vector2(0, 30))
+	var tol := clampf(atan2(TARGET_HALF_WIDTH, maxf(d2, 0.1)), ALIGN_MIN, ALIGN_MAX)
+	if h.weapon == &"rivet_spitter" and def != null:
+		tol = maxf(tol, deg_to_rad(def.radius))
+	if absf(heading_error(kart, aim)) < tol and d2 >= window.x and d2 <= window.y:
 		plan["fire"] = true
 	return plan
 

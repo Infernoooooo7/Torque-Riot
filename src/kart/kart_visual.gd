@@ -21,6 +21,11 @@ func setup(kart: Kart) -> void:
 	global_transform = Transform3D(Basis(Vector3.UP, kart.heading), kart.get_kart_position())
 	reset_physics_interpolation()
 
+## Garage preview: the model without a physics kart (no following, no VFX updates).
+func setup_preview() -> void:
+	preview_only = true
+	_build_placeholder()
+
 ## Wreck Echo look: translucent cyan-tinted ghost.
 func set_ghost_look(on: bool) -> void:
 	for mi in find_children("*", "MeshInstance3D", true, false):
@@ -37,6 +42,7 @@ var is_local: bool = false:  ## the player's own kart (headlight shadows, always
 		_on_graphics(GraphicsSettings.current)
 var blob: Decal
 var _ghost: bool = false
+var preview_only: bool = false  ## garage turntable: no particles
 
 ## Hood decal placement on the generated kart (hood panel tilted 25° up at the front).
 const HOOD_POS := Vector3(0, 0.535, -0.82)
@@ -230,9 +236,9 @@ func _build_placeholder() -> void:
 	blob.modulate = Color(0, 0, 0, 0.75)
 	blob.cull_mask = 1
 	add_child(blob)
-	if not GreyboxArena.wants_dressing():
+	if not GreyboxArena.wants_dressing() or preview_only:
 		GraphicsSettings.changed.connect(_on_graphics)
-		return  # headless: no particles to simulate
+		return  # headless / garage preview: no particles to simulate
 	for x in [-0.68, 0.68]:
 		var sp := _particles(16, 0.35, Color(1.0, 0.75, 0.3), 0.05)
 		sp.position = Vector3(x, 0.08, 0.75)

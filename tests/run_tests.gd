@@ -4,6 +4,7 @@ extends Node
 
 const DEFAULT_DIR := "res://tests"
 const FIXTURES_DIR := "res://tests/fixtures"
+const TEST_PREFS := "user://test_prefs.cfg"
 const NON_TEST_DIRS: PackedStringArray = ["framework", "helpers"]
 
 var _passed: int = 0
@@ -12,6 +13,11 @@ var _capture := ErrorCapture.new()
 
 func _ready() -> void:
 	OS.add_logger(_capture)
+	# Tests never read or write the player's real preferences: start from defaults in a scratch file.
+	Prefs.save_path = TEST_PREFS
+	DirAccess.remove_absolute(TEST_PREFS)
+	Prefs.load_prefs()
+	Prefs.apply_all()
 	var opts := _parse_args(OS.get_cmdline_user_args())
 	var files := _find_tests(opts["dir"], opts["dir"] != DEFAULT_DIR)
 	files.append_array(_stage_text_fixtures(opts["dir"]))
@@ -109,11 +115,12 @@ func _run_file(path: String, timeout: float) -> void:
 		var state := {"done": false}
 		_invoke(t, mname, state)
 		var start := Time.get_ticks_msec()
-		while not state["done"] and (Time.get_ticks_msec() - start) < int(timeout * 1000.0):
+		var limit := maxf(timeout, t.timeout_s)  # long tests (bot matches) raise their own limit
+		while not state["done"] and (Time.get_ticks_msec() - start) < int(limit * 1000.0):
 			await get_tree().process_frame
 		var problems: PackedStringArray = t._failures.duplicate()
 		if not state["done"]:
-			problems.append("timed out after %.1f s" % timeout)
+			problems.append("timed out after %.1f s" % limit)
 		var allowed := t._allowed_errors
 		remove_child(t)
 		t.queue_free()
