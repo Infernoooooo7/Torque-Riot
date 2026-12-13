@@ -1,7 +1,8 @@
 class_name BotDriver
 extends RefCounted
-## Simple AI driver that outputs InputFrames (SPEC §6). M1: follow a waypoint loop, avoid walls,
-## back out when stuck, drift through wide turns. M3 adds crate/target seeking and firing.
+## Simple AI driver that outputs InputFrames (SPEC §6): seek a crate when empty-handed, then hunt
+## the nearest rival and fire when aligned (rear use when chased); otherwise lap the waypoints.
+## Avoids walls, backs out when stuck, drifts through wide turns.
 
 const WORLD_MASK := 1
 const ARRIVE_DIST := 7.0
@@ -17,6 +18,19 @@ var visited: int = 0
 var _stuck: int = 0
 var _reverse: int = 0
 var _seq: int = 0
+## Set by MatchSession for combat-aware bots (null = racing line only, as in M1).
+var combat: CombatSystem
+var kart_id: int = -1
+var _prev_fire: bool = false
+
+const HUNT_RANGE := 45.0
+const FIRE_ALIGN := 0.12  ## rad
+const REAR_THREAT_RANGE := 14.0
+## Preferred firing distance window per weapon (m).
+const FIRE_WINDOW := {&"rivet_spitter": Vector2(0, 26), &"flare_rocket": Vector2(4, 45),
+	&"mortar_pod": Vector2(12, 28), &"bulwark_plate": Vector2(0, 14), &"overdrive_cell": Vector2(8, 40),
+	&"bait_crate": Vector2(0, 0)}
+const REAR_USERS: Array[StringName] = [&"rivet_spitter", &"mortar_pod", &"bait_crate", &"flare_rocket"]
 
 func _init(p_waypoints: PackedVector3Array, start_index: int = 0) -> void:
 	waypoints = p_waypoints
@@ -35,6 +49,18 @@ func think(kart: Kart, tick: int) -> InputFrame:
 		index = (index + 1) % waypoints.size()
 		visited += 1
 		target = waypoints[index]
+	var fire_now := false
+	var rear_now := false
+	if combat != null and kart_id != -1 and combat.hull(kart_id) != null:
+		var plan := _combat_plan(kart, pos)
+		if plan.has("goal"):
+			target = plan["goal"]
+		fire_now = plan.get("fire", false)
+		rear_now = plan.get("rear", false)
+	# Fire on a fresh press only (the host fires on the rising edge).
+	f.fire = fire_now and not _prev_fire
+	f.rear_modifier = rear_now
+	_prev_fire = fire_now
 	var err := heading_error(kart, target)
 	if _reverse > 0:
 		_reverse -= 1
@@ -56,6 +82,45 @@ func think(kart: Kart, tick: int) -> InputFrame:
 	else:
 		_stuck = 0
 	return f
+
+func _combat_plan(kart: Kart, pos: Vector3) -> Dictionary:
+	var h := combat.hull(kart_id)
+	var plan := {}
+	if h.weapon == &"":
+		var best_d := INF
+		for cid: int in combat.crates:
+			var c: Dictionary = combat.crates[cid]
+			var d := pos.distance_to(c["pos"])
+			if c["active"] and d < best_d:
+				best_d = d
+				plan["goal"] = c["pos"]
+		return plan
+	var enemy := -1
+	var enemy_d := INF
+	var chaser := -1
+	for id in combat.live_karts():
+		if id == kart_id:
+			continue
+		var ep := combat.kart(id).get_kart_position()
+		var d := pos.distance_to(ep)
+		var to := ep - pos
+		if to.dot(kart.forward_dir()) < 0.0 and d < REAR_THREAT_RANGE:
+			chaser = id
+		if d < enemy_d and d < HUNT_RANGE:
+			enemy_d = d
+			enemy = id
+	if chaser != -1 and REAR_USERS.has(h.weapon):
+		plan["fire"] = true
+		plan["rear"] = true
+		return plan
+	if enemy == -1:
+		return plan
+	var ep2 := combat.kart(enemy).get_kart_position()
+	plan["goal"] = ep2
+	var window: Vector2 = FIRE_WINDOW.get(h.weapon, Vector2(0, 30))
+	if absf(heading_error(kart, ep2)) < FIRE_ALIGN and enemy_d >= window.x and enemy_d <= window.y:
+		plan["fire"] = true
+	return plan
 
 ## Signed heading error to a point: positive = target is to the left (counter-clockwise).
 static func heading_error(kart: Kart, target: Vector3) -> float:

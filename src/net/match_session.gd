@@ -93,8 +93,14 @@ func _host_spawn_all(p_settings: Dictionary, players: Dictionary) -> void:
 	var bots := clampi(int(p_settings.get("bots", 0)), 0, NetConstants.MAX_KARTS - kart_id)
 	for i in bots:
 		_host_spawn(kart_id, BOT_OWNER, "Bot %d" % (i + 1), spawns[kart_id % spawns.size()])
-		_bots[kart_id] = BotDriver.new(arena.get_waypoints(), 4 + i)
+		_bots[kart_id] = _make_bot(kart_id, 4 + i)
 		kart_id += 1
+
+func _make_bot(kart_id: int, start_index: int) -> BotDriver:
+	var b := BotDriver.new(arena.get_waypoints(), start_index)
+	b.combat = combat
+	b.kart_id = kart_id
+	return b
 
 func _host_spawn(kart_id: int, owner_peer: int, kart_name: String, pos: Vector3, heading: float = PI) -> void:
 	_spawn_local(kart_id, owner_peer, kart_name, pos, heading, false)
@@ -139,7 +145,7 @@ func on_peer_left(peer: int) -> void:
 			continue
 		if bool(Net.settings.get("bot_takeover", false)):
 			emit_event("owner_changed", [kart_id, BOT_OWNER])
-			_bots[kart_id] = BotDriver.new(arena.get_waypoints(), kart_id)
+			_bots[kart_id] = _make_bot(kart_id, kart_id)
 		else:
 			_remove_kart(kart_id)
 			Net.broadcast_despawn(kart_id)
