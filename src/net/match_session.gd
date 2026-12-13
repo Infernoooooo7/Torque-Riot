@@ -71,8 +71,11 @@ func setup(as_host: bool, p_settings: Dictionary, players: Dictionary = {}) -> v
 		mdef.hull_plates = 1
 	if settings.has("round_time"):
 		mdef.round_time = float(settings["round_time"])
-	if settings.has("score_limit"):
-		mdef.score_limit = int(settings["score_limit"])  # 0 = no limit
+	var limits: Dictionary = settings.get("score_limits", {})
+	if limits.has(mode_id):
+		mdef.score_limit = int(limits[mode_id])  # per mode; 0 = no limit
+	elif settings.has("score_limit"):
+		mdef.score_limit = int(settings["score_limit"])
 	mode = (MODE_SCRIPTS[mode_id] as GDScript).new()
 	mode.name = "Mode"
 	add_child(mode)
@@ -80,7 +83,7 @@ func setup(as_host: bool, p_settings: Dictionary, players: Dictionary = {}) -> v
 	combat = CombatSystem.new()
 	combat.name = "Combat"
 	add_child(combat)
-	combat.setup(self, mdef, is_host, int(settings.get("seed", 12345)), settings.get("weapons", []))
+	combat.setup(self, mdef, is_host, int(settings.get("seed", 12345)), settings.get("weapons", null))
 	combat.add_crate_points(arena.get_crate_points())
 	shifts = HarborShifts.new()
 	shifts.name = "HarborShifts"
@@ -253,6 +256,11 @@ func on_event(kind: String, args: Array) -> void:
 	shifts.apply_event(kind, args)
 	if kind == "round_end":
 		combat.round_over = true  # nothing in flight may hit or score after the whistle
+	if kind == "eliminated" and int(args[0]) == local_kart_id and _camera != null:
+		for id: int in karts:
+			if id != local_kart_id and not (karts[id] as Kart).disabled:
+				_camera.follow(karts[id])  # out of lives: spectate someone still racing
+				break
 	if kind == "smash" and is_host:
 		mode.host_on_smash(int(args[0]), int(args[1]), revenge)
 	if kind == "ghost_steal" and is_host:

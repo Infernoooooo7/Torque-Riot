@@ -43,6 +43,7 @@ const BEHAVIOURS := {
 }
 const MAGNET_PULL := 14.0  ## m/s² towards a vortex centre
 const TICK_PASS_COOLDOWN_TICKS := 30
+const TICK_BLAST_RADIUS := 3.0
 const KART_HIT_RADIUS := 1.0  ## m, projectile vs kart
 const DECOY_ABSORB_RADIUS := 1.2  ## m: a diverted rocket within this of its decoy is caught
 const RAM_DISTANCE := 1.4  ## m between ball centres
@@ -76,18 +77,20 @@ var _next_id: int = 1
 var _prev_fire: Dictionary = {}  ## kart_id -> bool
 var _ram_cooldown: Dictionary = {}  ## "a:b" -> tick
 
-func setup(p_session: MatchSession, p_mode: ModeDef, host: bool, seed_value: int, weapons: Array) -> void:
+## `weapons`: null = all weapons; an explicit list (possibly empty = crates off) from the lobby.
+func setup(p_session: MatchSession, p_mode: ModeDef, host: bool, seed_value: int, weapons: Variant) -> void:
 	session = p_session
 	mode = p_mode
 	is_host = host
 	rng.seed = seed_value
 	enabled_weapons.clear()
-	for w in weapons:
-		if WEAPON_DEFS.has(StringName(w)):
-			enabled_weapons.append(StringName(w))
-	if enabled_weapons.is_empty():
+	if weapons == null:
 		for w: StringName in WEAPON_DEFS:
 			enabled_weapons.append(w)
+	else:
+		for w in weapons:
+			if WEAPON_DEFS.has(StringName(w)):
+				enabled_weapons.append(StringName(w))
 
 static func weapon_def(id: StringName) -> WeaponDef:
 	return WEAPON_DEFS.get(id) as WeaponDef
@@ -120,6 +123,8 @@ func unregister_kart(kart_id: int) -> void:
 	_prev_fire.erase(kart_id)
 
 func add_crate_points(points: PackedVector3Array) -> void:
+	if enabled_weapons.is_empty():
+		return  # every weapon switched off in the lobby: no crates
 	for i in points.size():
 		crates[i] = {"pos": points[i], "active": true, "respawn": 0.0, "node": _make_crate_visual(points[i], false)}
 
@@ -152,7 +157,7 @@ func host_tick(frames: Dictionary, tick: int, delta: float) -> void:
 			else:
 				session.emit_event("eliminated", [id])
 	_host_ghost_steals()
-	_host_surfaces()
+	_host_surfaces(tick)
 	_host_magnets(tick)
 	_host_tick_charge(tick)
 	for id: int in frames:
@@ -177,6 +182,8 @@ func _host_fire_check(id: int, f: InputFrame, tick: int) -> void:
 	if h == null or h.smashed or h.weapon == &"" or not session.karts.has(id):
 		return
 	var weapon := h.weapon
+	if weapon == &"tick_charge" and tick_holder != -1:
+		return  # one live Tick Charge at a time: keep it for later
 	var seed_value := rng.randi()
 	session.emit_event("fired", [id, weapon, f.rear_modifier, seed_value, tick])
 	var behaviour: GDScript = BEHAVIOURS[weapon]
@@ -323,11 +330,12 @@ func _host_ghost_steals() -> void:
 			session.emit_event("ghost_steal", [id, killer])
 
 ## Surface Shots: oil/tar change handling while inside; boost strips fire on entry.
-func _host_surfaces() -> void:
+func _host_surfaces(tick: int) -> void:
 	for id: int in session.karts:
 		var k := kart(id)
 		var grip := env_grip_mult
 		var speed := session.mode.speed_mult_for(id)
+		var in_tar := false
 		var h := hull(id)
 		if h != null and not h.smashed:
 			var p := k.get_kart_position()
@@ -344,7 +352,10 @@ func _host_surfaces() -> void:
 					WorldEntity.Kind.TAR:
 						if inside:
 							speed *= mode.tar_speed_mult
+							in_tar = true
 					WorldEntity.Kind.STRIP:
+						if tick < e.armed_tick:
+							continue  # the dodger isn't boosted by its own fresh strip
 						if inside and not _strip_inside.has(key):
 							_strip_inside[key] = true
 							k.apply_boost(mode.strip_boost_tier)
@@ -352,6 +363,7 @@ func _host_surfaces() -> void:
 							_strip_inside.erase(key)
 		k.grip_mult = grip
 		k.speed_mult = speed
+		k.in_tar = in_tar
 
 ## Magnet Pulse: pull karts (and divert rockets) towards the centre, then pop with a hit.
 func _host_magnets(tick: int) -> void:
@@ -408,7 +420,7 @@ func _host_tick_charge(tick: int) -> void:
 		var victim := tick_holder
 		var thrower := tick_owner
 		session.emit_event("tick_clear", [])
-		explosion.emit(kart(victim).get_kart_position(), 3.0)
+		session.emit_event("explosion_fx", [kart(victim).get_kart_position(), TICK_BLAST_RADIUS])
 		if not h.smashed:
 			smash(victim, thrower if thrower != victim else -1)
 		return
@@ -422,7 +434,8 @@ func _host_tick_charge(tick: int) -> void:
 			continue
 		if kart(id).ball.global_position.distance_to(kart(tick_holder).ball.global_position) <= RAM_DISTANCE:
 			touching[id] = true
-			if not _tick_touching.has(id) and pass_to == -1 and tick >= _tick_pass_ok_at:
+			if not _tick_touching.has(id) and pass_to == -1 and tick >= _tick_pass_ok_at \
+					and session.mode.allows_damage(tick_holder, id):
 				pass_to = id
 	_tick_touching = touching
 	if pass_to != -1:
@@ -483,6 +496,8 @@ func smash(victim: int, attacker: int) -> void:
 	var h := hull(victim)
 	if h == null or h.smashed:
 		return
+	if attacker >= 0 and attacker != victim and not session.mode.allows_damage(attacker, victim):
+		return  # Crew Brawl: no friendly smashes (rams, Tick Charge)
 	session.emit_event("smash", [victim, attacker])
 
 func _is_from_behind(victim: int, from_pos: Vector3) -> bool:
@@ -493,7 +508,7 @@ func _is_from_behind(victim: int, from_pos: Vector3) -> bool:
 
 func _segment_hits_kart(a: Vector3, b: Vector3, owner: int) -> int:
 	for id in live_karts():
-		if id == owner:
+		if id == owner or (owner >= 0 and not session.mode.allows_damage(owner, id)):
 			continue
 		if _segment_point_distance(a, b, kart(id).ball.global_position) <= KART_HIT_RADIUS:
 			return id
@@ -646,7 +661,8 @@ func apply_event(kind: String, a: Array) -> void:
 				hs.shield_left = 0.0
 				hs.ram_shield_left = 0.0
 				hs.last_smashed_by = int(a[1])
-				hs.steal_ready = int(a[1]) >= 0 and int(a[1]) != int(a[0])
+				hs.steal_ready = int(a[1]) >= 0 and int(a[1]) != int(a[0]) \
+					and session.mode.allows_damage(int(a[1]), int(a[0]))
 			if session.karts.has(int(a[0])):
 				kart(int(a[0])).set_ghost(true)
 			kart_smashed.emit(int(a[0]), int(a[1]))
@@ -662,6 +678,8 @@ func apply_event(kind: String, a: Array) -> void:
 				kart(int(a[0])).respawn_at(a[1], float(a[2]))
 			session.on_kart_teleported(int(a[0]))
 			kart_respawned.emit(int(a[0]))
+		"explosion_fx":
+			explosion.emit(a[0], float(a[1]))
 		"ghost_steal":
 			var hg := hull(int(a[0]))
 			if hg != null:

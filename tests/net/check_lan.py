@@ -200,6 +200,10 @@ class Checker:
             own = ends[n][0]["own_standings"]
             self.check(own == host_st, f"{n}: standings from its own replicated state == host's ({own})")
         self.check(len(host_st) == 8, f"8 karts ranked ({len(host_st)})")
+        if mode == "beacon_hold":
+            self.check(any(r[2] < 60 for r in host_st), "someone actually held the beacon")
+        else:
+            self.check(any(r[2] > 0 for r in host_st), "someone actually scored")
         self.logs_clean()
 
     def s_crew(self):

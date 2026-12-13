@@ -35,6 +35,7 @@ var ghost: bool = false
 ## (Beacon holder). Multiply together.
 var grip_mult: float = 1.0
 var speed_mult: float = 1.0
+var in_tar: bool = false  ## set by Surface Shots: tar grabs the wheels (fast speed bleed)
 ## Remote karts (clients) don't simulate: they show host state from snapshots (SPEC §10).
 var remote: bool = false
 var _remote_velocity: Vector3 = Vector3.ZERO
@@ -236,7 +237,7 @@ func _physics_process(delta: float) -> void:
 	# Above the current cap (boost ended, knockback): bleed speed smoothly.
 	if speed_mag > cap:
 		# Tar (speed_mult < 1) grabs the wheels: bleed speed much faster than after a boost.
-		var decel := t.overspeed_decel * (t.tar_drag_factor if speed_mult < 1.0 else 1.0)
+		var decel := t.overspeed_decel * (t.tar_drag_factor if in_tar else 1.0)
 		dv -= vh.normalized() * minf(decel * delta, speed_mag - cap)
 
 	# --- grip: turn the velocity towards the heading, keeping its magnitude (arcade: corners and

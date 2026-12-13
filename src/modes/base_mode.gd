@@ -80,9 +80,9 @@ func host_on_hit(_victim: int) -> void:
 
 ## Host: Wreck Echo steal — the killer loses a point, the ghost gains one.
 func host_on_ghost_steal(ghost: int, killer: int) -> void:
-	if over or not scores.has(ghost) or not scores.has(killer):
-		return
-	session.emit_event("score", [killer, maxi(0, int(scores[killer]) - 1), 0, 0])
+	if over or not scores.has(ghost) or not scores.has(killer) or int(scores[killer]) <= 0:
+		return  # nothing to steal
+	session.emit_event("score", [killer, int(scores[killer]) - 1, 0, 0])
 	session.emit_event("score", [ghost, int(scores[ghost]) + 1, 0, 0])
 	host_update_crown()
 
@@ -132,13 +132,25 @@ func host_end() -> void:
 		return
 	session.emit_event("round_end", [standings(), awards()])
 
-## [[kart_id, name, score], ...] best first; ties broken by kart id for determinism.
+## [[kart_id, name, score], ...] best first; ties broken by kart id for determinism. With lives on,
+## karts still in the game rank above eliminated ones (last kart standing wins).
 func standings() -> Array:
 	var rows: Array = []
 	for id: int in scores:
 		rows.append([id, str(session.names.get(id, "?")), int(scores[id])])
-	rows.sort_custom(func(a: Array, b: Array) -> bool: return a[2] > b[2] or (a[2] == b[2] and a[0] < b[0]))
+	rows.sort_custom(func(a: Array, b: Array) -> bool:
+		var aa := _alive_rank(a[0])
+		var ab := _alive_rank(b[0])
+		if aa != ab:
+			return aa > ab
+		return a[2] > b[2] or (a[2] == b[2] and a[0] < b[0]))
 	return rows
+
+## Lives mode: 1 if still in the game, else 0. Without lives everyone counts as alive.
+func _alive_rank(kart_id: int) -> int:
+	if lives_limit <= 0:
+		return 1
+	return 1 if int(lives.get(kart_id, 0)) > 0 else 0
 
 func awards() -> Dictionary:
 	var out := {}

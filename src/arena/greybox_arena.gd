@@ -19,7 +19,11 @@ const ASPHALT := "res://assets/textures/asphalt_track/asphalt_track_1k_"
 const METAL := "res://assets/textures/rusty_metal_02/rusty_metal_02_1k_"
 const HDRI := "res://assets/hdri/moonlit_golf_1k.hdr"
 
+const BLACKOUT_DIM := 0.15
 var _env: Environment
+var _moon: DirectionalLight3D
+var _moon_energy: float = 1.0
+var _ambient: float = 1.0
 var _floodlights: Array[OmniLight3D] = []
 var _base_fog: float = 0.0
 var _rain: CPUParticles3D
@@ -31,6 +35,10 @@ func floodlights_on() -> bool:
 func set_floodlights(on: bool) -> void:
 	for f in _floodlights:
 		f.visible = on
+	# Blackout: moon and sky dim too, so only headlights and muzzle flashes light the yard.
+	if _moon != null:
+		_moon.light_energy = _moon_energy if on else _moon_energy * BLACKOUT_DIM
+	_env.ambient_light_energy = _ambient if on else _ambient * BLACKOUT_DIM
 
 func set_fog_mult(mult: float) -> void:
 	_env.fog_density = _base_fog * mult
@@ -150,12 +158,15 @@ func _add_lighting() -> void:
 	we.environment = env
 	_env = env
 	_base_fog = env.fog_density
+	_ambient = env.ambient_light_energy
 	add_child(we)
 	var moon := DirectionalLight3D.new()
 	moon.light_color = Color(0.62, 0.78, 1.0)
 	moon.light_energy = 0.9
 	moon.rotation_degrees = Vector3(-50, -35, 0)
 	moon.shadow_enabled = true
+	_moon = moon
+	_moon_energy = moon.light_energy
 	moon.directional_shadow_max_distance = 60.0
 	add_child(moon)
 	for p: Vector3 in [Vector3(-34, 9, -34), Vector3(34, 9, -34), Vector3(34, 9, 34), Vector3(-34, 9, 34)]:

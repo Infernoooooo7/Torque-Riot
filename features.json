@@ -677,7 +677,7 @@
   "test": "tests/integration/test_wreck_echo.gd",
   "verify": "auto",
   "passes": true,
-  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=172 failed=0; test_wreck_echo.gd 3/3 PASS (ghost drives into killer: exactly one steal, killer -1 / ghost +1; ghosts can't be hit/take crates; world smash has nothing to steal)"
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=172 failed=0; test_wreck_echo.gd 3/3 PASS (ghost drives into killer: exactly one steal, killer -1 / ghost +1; ghosts can't be hit/take crates; world smash has nothing to steal); after M4 review: tests/integration/test_m4_review.gd 11/11 PASS (crewmate-safe rams/Tick Charge, last standing wins, beacon drop sync, per-mode limits, crates off, shift cadence, steals need a point, spectate) \u2014 suite 187/187"
  },
  {
   "id": "M4-06",
@@ -707,7 +707,7 @@
   "test": "tests/integration/test_harbor_shifts.gd",
   "verify": "auto",
   "passes": true,
-  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=172 failed=0; test_harbor_shifts.gd 5/5 PASS (each shift announced 5.0 s ahead; rain grip x0.75 + rain + wetness then revert; blackout lights off 12 s, headlights on, back on; fog x8 then cleared; crane drop smashes a kart in a marked zone, props cleared; disabled shifts never fire); HUD banner + captions"
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=172 failed=0; test_harbor_shifts.gd 5/5 PASS (each shift announced 5.0 s ahead; rain grip x0.75 + rain + wetness then revert; blackout lights off 12 s, headlights on, back on; fog x8 then cleared; crane drop smashes a kart in a marked zone, props cleared; disabled shifts never fire); HUD banner + captions; after M4 review: tests/integration/test_m4_review.gd 11/11 PASS (crewmate-safe rams/Tick Charge, last standing wins, beacon drop sync, per-mode limits, crates off, shift cadence, steals need a point, spectate) \u2014 suite 187/187"
  },
  {
   "id": "M4-09",
@@ -717,7 +717,7 @@
   "test": "tests/integration/test_crew_brawl.gd",
   "verify": "auto",
   "passes": true,
-  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=172 failed=0; test_crew_brawl.gd PASS (crews, friendly fire off, team score, Winning Crew award, Okabe-Ito team colour on kart); LAN crew scenario PASS"
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=172 failed=0; test_crew_brawl.gd PASS (crews, friendly fire off, team score, Winning Crew award, Okabe-Ito team colour on kart); LAN crew scenario PASS; after M4 review: tests/integration/test_m4_review.gd 11/11 PASS (crewmate-safe rams/Tick Charge, last standing wins, beacon drop sync, per-mode limits, crates off, shift cadence, steals need a point, spectate) \u2014 suite 187/187"
  },
  {
   "id": "M4-10",
@@ -727,7 +727,7 @@
   "test": "tests/integration/test_beacon_hold.gd",
   "verify": "auto",
   "passes": true,
-  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=172 failed=0; test_beacon_hold.gd 3/3 PASS (pickup by driving, marked holder, countdown only while holding, 15% slower + capped, any hit drops it with 1 s re-grab cooldown, first to zero wins, lowest at time-up wins)"
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=172 failed=0; test_beacon_hold.gd 3/3 PASS (pickup by driving, marked holder, countdown only while holding, 15% slower + capped, any hit drops it with 1 s re-grab cooldown, first to zero wins, lowest at time-up wins); after M4 review: tests/integration/test_m4_review.gd 11/11 PASS (crewmate-safe rams/Tick Charge, last standing wins, beacon drop sync, per-mode limits, crates off, shift cadence, steals need a point, spectate) \u2014 suite 187/187"
  },
  {
   "id": "M4-11",
@@ -737,7 +737,7 @@
   "test": "tests/integration/test_lobby_config.gd",
   "verify": "auto",
   "passes": true,
-  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=172 failed=0; test_lobby_config.gd 5/5 PASS (lobby controls write mode/lives/Glass Hull/weapons/shifts; weapon toggles limit rolls; lives eliminate + last standing ends early; bot count); scripts/run_lan_test.sh --scenario all -> 11/11 PASS; latejoin shows settings synced to clients"
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=172 failed=0; test_lobby_config.gd 5/5 PASS (lobby controls write mode/lives/Glass Hull/weapons/shifts; weapon toggles limit rolls; lives eliminate + last standing ends early; bot count); scripts/run_lan_test.sh --scenario all -> 11/11 PASS; latejoin shows settings synced to clients; after M4 review: tests/integration/test_m4_review.gd 11/11 PASS (crewmate-safe rams/Tick Charge, last standing wins, beacon drop sync, per-mode limits, crates off, shift cadence, steals need a point, spectate) \u2014 suite 187/187"
  },
  {
   "id": "M4-12",

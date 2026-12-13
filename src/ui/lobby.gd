@@ -45,13 +45,21 @@ func _host_controls(v: VBoxContainer) -> Array:
 	for m: Array in MODES:
 		mode.add_item(m[1])
 	mode.select(maxi(0, MODES.map(func(m: Array) -> String: return m[0]).find(str(Net.settings.get("mode", "scrap_brawl")))))
-	mode.item_selected.connect(func(i: int) -> void: Net.set_setting("mode", MODES[i][0]))
+	mode.item_selected.connect(func(i: int) -> void:
+		Net.set_setting("mode", MODES[i][0])
+		var sl := find_child("ScoreLimit", true, false) as SpinBox
+		if sl != null:
+			sl.set_value_no_signal(_score_limit_for(MODES[i][0]))
+			sl.editable = MODES[i][0] != "beacon_hold")
 	v.add_child(mode)
 	out.append(mode)
 	out.append(_spin(v, "TimeLimit", "Time (min):", 1, 10, float(Net.settings.get("round_time", 180.0)) / 60.0,
 		func(x: float) -> void: Net.set_setting("round_time", x * 60.0)))
-	out.append(_spin(v, "ScoreLimit", "Score limit (0 = none):", 0, 50, int(Net.settings.get("score_limit", 15)),
-		func(x: float) -> void: Net.set_setting("score_limit", int(x))))
+	out.append(_spin(v, "ScoreLimit", "Score limit (0 = none):", 0, 50, _score_limit_for(str(Net.settings.get("mode", "scrap_brawl"))),
+		func(x: float) -> void:
+			var limits: Dictionary = (Net.settings.get("score_limits", {}) as Dictionary).duplicate()
+			limits[str(Net.settings.get("mode", "scrap_brawl"))] = int(x)
+			Net.set_setting("score_limits", limits)))
 	out.append(_spin(v, "Lives", "Lives (0 = unlimited):", 0, 9, int(Net.settings.get("lives", 0)),
 		func(x: float) -> void: Net.set_setting("lives", int(x))))
 	out.append(_spin(v, "Bots", "Bots:", 0, NetConstants.MAX_KARTS - 1, int(Net.settings.get("bots", 0)),
@@ -71,6 +79,14 @@ func _host_controls(v: VBoxContainer) -> Array:
 		out.append(_check(v, "Shift_" + k, HarborShifts.DISPLAY[k].capitalize(), _list_has("shifts", k),
 			func(on: bool) -> void: _toggle_list("shifts", k, on, Array(HarborShifts.KINDS))))
 	return out
+
+## The score limit the host set for a mode, else that mode's own default.
+func _score_limit_for(mode_id: String) -> int:
+	var limits: Dictionary = Net.settings.get("score_limits", {})
+	if limits.has(mode_id):
+		return int(limits[mode_id])
+	var d: ModeDef = MatchSession.MODE_DEFS.get(mode_id)
+	return d.score_limit if d != null else 0
 
 ## Lists default to "everything on" until the host changes one.
 func _list_has(key: String, item: Variant) -> bool:
@@ -119,7 +135,7 @@ func _refresh() -> void:
 	var st := Net.settings
 	summary.text = "%s · %d min · score limit %s · lives %s · bots %d%s" % [
 		str(st.get("mode", "scrap_brawl")).replace("_", " ").capitalize(), int(float(st.get("round_time", 180.0)) / 60.0),
-		str(st.get("score_limit", "default")), str(st.get("lives", 0)) if int(st.get("lives", 0)) > 0 else "∞",
+		str(_score_limit_for(str(st.get("mode", "scrap_brawl")))), str(st.get("lives", 0)) if int(st.get("lives", 0)) > 0 else "∞",
 		int(st.get("bots", 0)), " · Glass Hull" if bool(st.get("glass_hull", false)) else ""]
 
 func _on_match_started() -> void:

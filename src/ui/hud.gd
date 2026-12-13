@@ -191,7 +191,9 @@ func _process(delta: float) -> void:
 		_weapon.text = "%s\nFIRE: %s   ·   REAR + FIRE: %s" % [d.display_name, d.hint_forward, d.hint_rear]
 	else:
 		_weapon.text = "Grab a green Scrap Crate"
-	if h.smashed:
+	if h.eliminated:
+		_status.text = "OUT OF LIVES — SPECTATING"
+	elif h.smashed:
 		_status.text = "RESPAWN IN %.1f" % h.respawn_left
 	elif h.is_shielded():
 		_status.text = "SHIELD"

@@ -47,3 +47,4 @@ One line per notable decision: date — decision — reason.
 | MSAA, render scale (scaling_3d bilinear) | supported | per preset |
 | FSR1/FSR2 upscaling | not supported on Mobile ("FSR1 only Forward+") | bilinear render scale + FXAA on LOW |
 | Decals, GPU/CPU particles, reflection probes, omni/spot shadows | supported | per preset budgets |
+- 2026-12-13 — M4 review fixes: friendly fire off covers rams, Tick Charge and sticky hits (smash() checks the mode); lives rank survivors first (last kart standing wins); beacon drops carry the exact countdown; per-mode score limits (Beacon Hold ignores them); empty weapon list = crates off; strips arm before boosting; a second Tick Charge is kept while one is live; Harbor Shifts start every interval; steals need a point to steal; blackout dims moon/ambient; shifts revert at round end; eliminated players spectate.

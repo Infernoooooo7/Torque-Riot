@@ -4,8 +4,6 @@ extends BaseWeapon
 ## Ramming passes it on; when it blows, the holder is smashed.
 
 static func fire(cs: CombatSystem, kart_id: int, def: WeaponDef, rear: bool, _seed: int, tick: int) -> void:
-	if cs.tick_holder != -1:
-		return  # one live Tick Charge at a time
 	if rear:
 		var k := cs.kart(kart_id)
 		var p := k.get_kart_position() - k.forward_dir() * def.rear_range

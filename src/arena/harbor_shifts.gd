@@ -52,6 +52,8 @@ func host_tick(delta: float) -> void:
 			extra = _pick_crane_points()
 		session.emit_event("shift_start", [kind2, dur, extra])
 		_end_at = _clock + dur
+		# Shifts START every `interval`: the next warning is due interval - warning after this start.
+		_next_at = maxf(_clock + def.interval - def.warning, _end_at)
 		_crane_hit_at = _clock + def.crane_telegraph if kind2 == "crane" else -1.0
 	elif active != "":
 		if _crane_hit_at > 0.0 and _clock >= _crane_hit_at:
@@ -64,7 +66,6 @@ func host_tick(delta: float) -> void:
 						session.combat.smash(id, -1)
 		if _clock >= _end_at:
 			session.emit_event("shift_end", [active])
-			_next_at = _clock + def.interval - def.warning
 
 func _duration(kind: String) -> float:
 	match kind:
@@ -104,6 +105,12 @@ func apply_event(kind: String, a: Array) -> void:
 			_apply(str(a[0]), false, [])
 			ended.emit(str(a[0]))
 			active = ""
+		"round_end":
+			if active != "":
+				_apply(active, false, [])  # results screen shows the normal yard
+				ended.emit(active)
+				active = ""
+			pending = ""
 
 ## Apply or revert a shift's effects on this peer (visuals everywhere, handling on the host).
 func _apply(kind: String, on: bool, extra: Array) -> void:

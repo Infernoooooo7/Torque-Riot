@@ -18,6 +18,7 @@ var _clock: float = 0.0
 var _beacon_node: Node3D
 
 func setup(p_session: MatchSession, p_def: ModeDef, p_lives: int = 0) -> void:
+	p_def.score_limit = 0  # Beacon Hold is decided by countdowns, never by a smash score limit
 	super.setup(p_session, p_def, p_lives)
 	beacon_pos = p_session.arena.get_beacon_point()
 	_beacon_node = _make_beacon()
@@ -48,7 +49,7 @@ func host_tick(delta: float) -> void:
 	if holder != -1:
 		var h := combat.hull(holder)
 		if h == null or h.smashed:
-			session.emit_event("beacon", [-1, _holder_pos()])
+			_emit_drop()
 		else:
 			countdowns[holder] = maxf(0.0, float(countdowns[holder]) - delta)
 			beacon_pos = _holder_pos()
@@ -77,7 +78,11 @@ func host_end() -> void:
 func host_on_hit(victim: int) -> void:
 	if victim == holder and not over:
 		_cooldown_until[victim] = _clock + def.beacon_drop_cooldown
-		session.emit_event("beacon", [-1, _holder_pos()])
+		_emit_drop()
+
+## Drop where the holder is, carrying their exact countdown so every peer agrees.
+func _emit_drop() -> void:
+	session.emit_event("beacon", [-1, _holder_pos(), holder, float(countdowns.get(holder, 0.0))])
 
 func host_on_ghost_steal(_ghost: int, killer: int) -> void:
 	host_on_hit(killer)
@@ -108,6 +113,8 @@ func apply_event(kind: String, a: Array) -> void:
 	super.apply_event(kind, a)
 	match kind:
 		"beacon":
+			if a.size() > 3 and int(a[2]) >= 0:
+				countdowns[int(a[2])] = float(a[3])
 			holder = int(a[0])
 			beacon_pos = a[1]
 			_place_beacon()
