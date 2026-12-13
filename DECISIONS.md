@@ -44,5 +44,6 @@ One line per notable decision: date — decision — reason.
 | SDFGI | not supported | reflection probes + tuned ambient (LightmapGI bake needs the editor: one-time steps in MANUAL_TESTS) |
 | Volumetric fog / light shafts | not supported | depth/height fog + additive light-cone meshes under floodlights + fog-card particles (Fog Bank) |
 | Glow / bloom, tonemap (AgX), auto-exposure-ish exposure | supported | used |
-| MSAA, FSR/scaling_3d render scale | supported | per preset |
+| MSAA, render scale (scaling_3d bilinear) | supported | per preset |
+| FSR1/FSR2 upscaling | not supported on Mobile ("FSR1 only Forward+") | bilinear render scale + FXAA on LOW |
 | Decals, GPU/CPU particles, reflection probes, omni/spot shadows | supported | per preset budgets |

@@ -45,7 +45,7 @@ func apply() -> void:
 	current = effective()
 	var vp := get_viewport()
 	if vp != null:
-		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if current.render_scale < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR
+		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR  # FSR is Forward+-only (DECISIONS audit)
 		vp.scaling_3d_scale = current.render_scale
 		vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][clampi([0, 2, 4].find(current.msaa), 0, 2)]
 		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if current.fxaa else Viewport.SCREEN_SPACE_AA_DISABLED
