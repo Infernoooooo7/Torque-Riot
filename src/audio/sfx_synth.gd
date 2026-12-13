@@ -152,6 +152,29 @@ static func wind_ambience(key: String, strength: float, whistle_hz: float) -> Au
 	_cache["wind_" + key] = w
 	return w
 
+## Under the sea: deep low-passed rumble, slow surge, and bubbles popping now and then (seamless).
+static func ocean_ambience() -> AudioStreamWAV:
+	if _cache.has("ocean"):
+		return _cache["ocean"]
+	const SECONDS := 6.0
+	var lp := [0.0, 0.0]
+	var pops := [0.5, 1.1, 1.3, 2.4, 3.2, 3.9, 4.4, 5.5]
+	var w := _render(SECONDS, func(t: float, rng: RandomNumberGenerator) -> float:
+		lp[0] = lp[0] * 0.985 + rng.randf_range(-1, 1) * 0.015
+		lp[1] = lp[1] * 0.985 + lp[0] * 0.015
+		var surge := 0.6 + 0.4 * sin(TAU * 1.0 / SECONDS * t)
+		var b := 0.0
+		for p: float in pops:
+			var dt := t - p
+			if dt > 0.0 and dt < 0.06:  # a rising "blip"
+				b += sin(TAU * (600.0 + 9000.0 * dt) * dt) * 0.08 * (1.0 - dt / 0.06)
+		return lp[1] * 14.0 * surge + b)
+	w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	w.loop_begin = 0
+	w.loop_end = int(SECONDS * RATE)
+	_cache["ocean"] = w
+	return w
+
 ## Rain hiss + slow harbor swell, seamless loop (Ambience bus).
 static func ambience() -> AudioStreamWAV:
 	if _cache.has("ambience"):

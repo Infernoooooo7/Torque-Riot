@@ -2,7 +2,7 @@ extends TestCase
 ## 0.8.2+: themed maps (owner request). Every map keeps the yard's collision layout (bots, spawns,
 ## modes unchanged) and brings its own sky, ground, cover, weather and wildlife.
 
-const BUILT: PackedStringArray = ["harbor", "jungle", "winter"]  ## grows as each map lands
+const BUILT: PackedStringArray = ["harbor", "jungle", "winter", "underwater"]  ## grows as each map lands
 
 func after_each() -> void:
 	GreyboxArena.force_dressing = false
@@ -118,3 +118,24 @@ func test_pickers_list_only_built_maps() -> void:
 		names.append(th.display_name)
 	for n in names:
 		assert_eq(names.count(n), 1, "no duplicate map names in the picker: " + str(n))
+
+func test_underwater_is_a_bubble_in_the_ocean_with_sea_life() -> void:
+	var a := _arena("underwater")
+	await get_tree().process_frame
+	for n in ["Bubble", "Kelp", "Reef", "FishSchool0", "FishSchool1", "FishSchool2", "Shark0", "Shark1", "MantaRay",
+			"SeaTurtle", "RisingBubbles", "Caustics"]:
+		assert_true(a.find_child(n, true, false) != null, "underwater: " + n)
+	assert_true(a.find_child("CoralHead", true, false) != null, "cover boxes became coral heads")
+	assert_true(a.find_child("CoralSpire", true, false) != null, "corner pillars became coral spires")
+	var bubble := a.find_child("Bubble", true, false) as MeshInstance3D
+	var r := (bubble.mesh as SphereMesh).radius * bubble.scale.x
+	var half := a.tiles * a.tile_size * 0.5
+	assert_gt(r, half * sqrt(2.0), "the bubble covers the whole arena, corners included")
+	var shark := a.find_child("Shark0", true, false) as Node3D
+	var p0 := shark.global_position
+	await get_tree().create_timer(0.3).timeout
+	assert_gt(shark.global_position.distance_to(p0), 0.05, "sharks swim")
+	assert_gt(Vector2(shark.global_position.x, shark.global_position.z).length(), r, "sharks stay outside the bubble")
+	var sky := a._env.sky.sky_material as ShaderMaterial
+	assert_true(sky != null and sky.shader.resource_path.contains("underwater_sky"), "deep-sea sky shader")
+	a.queue_free()

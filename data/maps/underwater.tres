@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="MapTheme" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/arena/map_theme.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "underwater"
+display_name = "Underwater Ground"
+tagline = "An arena in a giant air bubble on the reef: fish, rays and sharks outside"
+sky_mode = "underwater"
+sky_energy = 1.0
+ambient_energy = 1.6
+exposure = 1.15
+sun_color = Color(0.62, 0.88, 1, 1)
+sun_energy = 1.9
+sun_rotation_deg = Vector3(-72, 15, 0)
+fog_color = Color(0.1, 0.45, 0.58, 1)
+fog_density = 0.011
+fog_height_density = 0.0
+floor_texture = "coral_gravel"
+floor_uv_scale = 0.3
+floor_tint = Color(1, 0.96, 0.88, 1)
+floor_roughness = 0.85
+shifts = Array[String](["fog", "rain", "crane"])
+weather_name = "BUBBLE LEAK"
+drop_name = "SUNKEN CARGO"
+shift_title = "REEF SHIFT"

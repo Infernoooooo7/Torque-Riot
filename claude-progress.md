@@ -245,3 +245,12 @@
 - Shift names come from the map (MapTheme.shift_label / shift_title) instead of always "HARBOR SHIFT".
 - Fix: map pickers listed unbuilt maps (showed as duplicate "Harbor"); MAPS now = built maps only.
 - LAN beacon scenario now runs on Winter; all 3 peers load it. Tests 301/301, LAN 15/15.
+
+## 2026-12-13 — 0.8.4 (maps, part 3: Underwater Ground)
+- Underwater Ground: arena on a reef inside a giant air bubble (soap-film shader: swirling bands,
+  bright rim, wobble; foam seam at the sea floor). Deep-sea sky shader (rippling surface glow + god
+  rays), floor caustics shader, coral-sand floor, reef-rock walls; cover = brain-coral heads with
+  glowing anemones; corners = staghorn coral spires. Outside: swaying kelp (vertex shader), reef
+  mounds, 3 fish schools, 2 sharks, a manta ray, a sea turtle, rising bubble columns. Weather shift =
+  BUBBLE LEAK, hazard = SUNKEN CARGO. Synth ocean ambience.
+- Tests 302/302 (sharks stay outside the bubble; bubble covers the corners), LAN 15/15.
