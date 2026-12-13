@@ -405,7 +405,26 @@
   spread (owner asked for spread); test_cars skips primitive meshes (turret). New test_turret (5).
 - Tests 338/338, LAN 15/15, soak clean.
 
+## 2026-12-13 — 0.9.8 (PC build, Windows)
+- Owner priority (via coordinator, 19:29Z): PC build for the RTX 4050 laptop with the high-end effects;
+  keep Android working; PC + phone on the same LAN if feasible.
+- Renderer: base stays Mobile (Android; M0-02 test unchanged); `rendering_method.windows="forward_plus"`.
+  Linux renders of the PC look: add `--rendering-method forward_plus` to the Godot command.
+  import_s3tc_bptc enabled (desktop textures).
+- EPIC preset (desktop_only, default on PC first run, hidden on phones): ULTRA + SDFGI (4 cascades,
+  occlusion), volumetric fog (density clamp(base*1.5, .006, .02); floodlights cast real shafts,
+  volumetric energy 4; the phone's fake light cones hidden), SSR, SSAO, SSIL, 4-split sun shadows,
+  adaptive resolution (min 0.8) to hold frame rate. Effects applied only when the renderer really is
+  Forward+ (GreyboxArena.apply_desktop_effects).
+- Controls: mouse (LMB fire, RMB rear, MMB drift) added to keyboard + gamepad; F11 / pad Back fullscreen.
+- Export: preset "Windows" → scripts/export.sh windows → builds/windows/TorqueRiot.exe (pck embedded,
+  ~170 MB) + TorqueRiot-<ver>-windows.zip (~100 MB) sent in chat. Not signed (SmartScreen warning).
+- Cross-play: same protocol/code → PC and phone LAN play together; docs/LAN_TROUBLESHOOTING.md has the
+  Windows firewall step. Cannot run the .exe here (no Windows): PC fps/effects need the owner's check.
+- Tests 343/343, LAN 15/15.
+
 ## QUEUED (owner, via coordinator) — do in this order
+0a. PC BUILD (19:29Z) done in 0.9.8; keep both platforms building from now on.
 0. NEW ROUND (2026-12-13 19:24Z): 1 optimize+hotfix (soak) → 2 more maps → 3 roof turret gun
    (visible, aims, recoils; muzzle flash, recoil, spread, tracers, impacts, reloads; LAN-synced;
    same hitbox). Realism push only where it costs no frame rate.

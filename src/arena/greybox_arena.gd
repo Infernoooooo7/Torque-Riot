@@ -97,6 +97,37 @@ func is_raining() -> bool:
 var _cones_enabled: bool = true
 var probe: ReflectionProbe  ## null when headless (no dressing)
 
+const DESKTOP_SHAFT_ENERGY := 4.0  ## floodlight strength inside volumetric fog (PC)
+
+## PC (Forward+) effects the phone renderer lacks: real-time GI, volumetric fog (the floodlights and
+## sun cut shafts through it), screen-space reflections, SSAO/SSIL. Off unless the renderer is Forward+.
+static func apply_desktop_effects(env: Environment, p: GraphicsPreset, desktop: bool, base_fog: float) -> void:
+	env.sdfgi_enabled = desktop and p.sdfgi
+	if env.sdfgi_enabled:
+		env.sdfgi_use_occlusion = true
+		env.sdfgi_cascades = 4
+		env.sdfgi_min_cell_size = 0.25
+		env.sdfgi_energy = 0.9
+	env.volumetric_fog_enabled = desktop and p.volumetric_fog
+	if env.volumetric_fog_enabled:
+		env.volumetric_fog_density = clampf(base_fog * 1.5, 0.006, 0.02)  # on top of the depth fog: keep it light
+		env.volumetric_fog_albedo = env.fog_light_color
+		env.volumetric_fog_length = 80.0
+		env.volumetric_fog_gi_inject = 0.6
+		env.volumetric_fog_anisotropy = 0.35
+	env.ssr_enabled = desktop and p.ssr
+	if env.ssr_enabled:
+		env.ssr_max_steps = 48
+		env.ssr_fade_in = 0.15
+		env.ssr_fade_out = 2.0
+		env.ssr_depth_tolerance = 0.3
+	env.ssao_enabled = desktop and p.ssao
+	if env.ssao_enabled:
+		env.ssao_radius = 1.2
+		env.ssao_intensity = 2.2
+		env.ssao_power = 1.6
+	env.ssil_enabled = desktop and p.ssil
+
 ## Preset-driven parts of the yard (SPEC §8.2).
 func _on_graphics(p: GraphicsPreset) -> void:
 	if p == null:
@@ -113,6 +144,16 @@ func _on_graphics(p: GraphicsPreset) -> void:
 		_moon.shadow_enabled = p.moon_shadows
 		_moon.directional_shadow_max_distance = p.shadow_distance
 	_env.glow_enabled = p.glow
+	var desktop := RenderingServer.get_current_rendering_method() == "forward_plus"
+	apply_desktop_effects(_env, p, desktop, _base_fog)
+	if _moon != null and desktop and p.desktop_only:
+		_moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS  # PC: crisper sun shadows
+	var real_shafts := desktop and p.volumetric_fog
+	for f in _floodlights:  # PC: floodlights cut real shafts through the volumetric fog
+		f.light_volumetric_fog_energy = DESKTOP_SHAFT_ENERGY if real_shafts else 1.0
+	if real_shafts:
+		for c in _cones:  # the phone's fake light cones would double up with the real shafts
+			c.visible = false
 	if probe != null:
 		probe.visible = p.reflection_probes
 

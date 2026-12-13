@@ -5,7 +5,7 @@ extends Screen
 ## Everything saves to user://settings.cfg as it changes. Also opened over a match (overlay).
 
 const TABS: PackedStringArray = ["Graphics", "Audio", "Controls", "Accessibility"]
-const PRESETS: PackedStringArray = ["LOW", "MEDIUM", "HIGH", "ULTRA"]
+var PRESETS: PackedStringArray = GraphicsSettings.preset_names(GraphicsSettings.is_desktop())
 const FPS_CAPS: Array[int] = [30, 60, 90, 120, 0]  ## 0 = match the display refresh rate
 const BENCHMARK := "res://src/main/benchmark.tscn"
 const LAYOUT_EDITOR := "res://src/ui/touch_layout_editor.tscn"
