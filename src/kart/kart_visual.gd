@@ -1,8 +1,8 @@
 class_name KartVisual
 extends Node3D
 ## Visual kart that follows the physics ball: position at the contact point, yaw from heading
-## (+ drift offset), up vector slerped to the ground normal. Placeholder ("dummy") geometry until
-## the in-house models arrive in M5.
+## (+ drift offset), up vector slerped to the ground normal. Uses the project's generated scrap
+## kart model (assets/models/scrap_kart.glb).
 
 const WHEEL_RADIUS := 0.28
 const BODY_COLOR := Color(0.55, 0.5, 0.45)
@@ -25,9 +25,8 @@ func setup(kart: Kart) -> void:
 func set_ghost_look(on: bool) -> void:
 	for mi in find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).transparency = 0.65 if on else 0.0
-	var head := _body.get_node_or_null("Headlight") as SpotLight3D
-	if head != null:
-		head.visible = not on
+	if _headlight != null:
+		_headlight.visible = not on
 
 ## Team / paint colour for the body panels.
 func set_body_color(c: Color) -> void:
@@ -72,59 +71,96 @@ func _animate_wheels(delta: float) -> void:
 	for p in _front_pivots:
 		p.rotation.y = -steer
 
+const MODEL := preload("res://assets/models/scrap_kart.glb")
+const PAINT_DETAIL := "res://assets/textures/rusty_metal_02/rusty_metal_02_1k_"
+const PLATE_DEBRIS_LIFE := 2.5  ## s
+const WHEEL_NAMES := ["WheelFL", "WheelFR", "WheelRL", "WheelRR"]
+
+var _plates: Array[MeshInstance3D] = []
+var _headlight: SpotLight3D
+
 func _build_placeholder() -> void:
-	var body_mat := StandardMaterial3D.new()
-	_body_mat = body_mat
-	body_mat.albedo_color = BODY_COLOR
-	body_mat.metallic = 0.6
-	body_mat.roughness = 0.45
-	_body = Node3D.new()
+	_body = MODEL.instantiate()
 	_body.name = "Body"
 	add_child(_body)
-	_add_box(_body, Vector3(1.2, 0.35, 1.9), Vector3(0, 0.45, 0), body_mat)
-	_add_box(_body, Vector3(0.9, 0.3, 0.7), Vector3(0, 0.75, 0.25), body_mat)  # seat block / engine cover
-	var light_mat := StandardMaterial3D.new()
-	light_mat.emission_enabled = true
-	light_mat.emission = Color(1.0, 0.93, 0.75)
-	light_mat.emission_energy_multiplier = 4.0
-	var tail_mat := StandardMaterial3D.new()
-	tail_mat.emission_enabled = true
-	tail_mat.emission = Color(1.0, 0.1, 0.05)
-	tail_mat.emission_energy_multiplier = 3.0
-	for x in [-0.4, 0.4]:
-		_add_box(_body, Vector3(0.22, 0.12, 0.05), Vector3(x, 0.5, -0.96), light_mat)
-		_add_box(_body, Vector3(0.22, 0.08, 0.05), Vector3(x, 0.5, 0.96), tail_mat)
-	var head := SpotLight3D.new()
-	head.name = "Headlight"
-	head.position = Vector3(0, 0.55, -1.0)
-	head.spot_range = 22.0
-	head.spot_angle = 32.0
-	head.light_energy = 3.0
-	head.light_color = Color(1.0, 0.93, 0.8)
-	head.shadow_enabled = false
-	_body.add_child(head)
-	var tire_mat := StandardMaterial3D.new()
-	tire_mat.albedo_color = Color(0.06, 0.06, 0.06)
-	tire_mat.roughness = 0.9
-	for pos: Vector3 in [Vector3(-0.68, WHEEL_RADIUS, -0.65), Vector3(0.68, WHEEL_RADIUS, -0.65),
-			Vector3(-0.68, WHEEL_RADIUS, 0.7), Vector3(0.68, WHEEL_RADIUS, 0.7)]:
+	# Painted, slightly rusty panels: team/paint colour over the rusty-metal detail maps.
+	_body_mat = StandardMaterial3D.new()
+	_body_mat.albedo_color = BODY_COLOR
+	_body_mat.albedo_texture = load(PAINT_DETAIL + "albedo.jpg")
+	_body_mat.normal_enabled = true
+	_body_mat.normal_texture = load(PAINT_DETAIL + "normal.jpg")
+	_body_mat.roughness_texture = load(PAINT_DETAIL + "roughness.jpg")
+	_body_mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+	_body_mat.metallic = 0.45
+	_body_mat.uv1_triplanar = true
+	_body_mat.uv1_scale = Vector3.ONE * 1.5
+	for mi: MeshInstance3D in _body.find_children("*", "MeshInstance3D", true, false):
+		for i in mi.mesh.get_surface_count():
+			var n: String = mi.mesh.surface_get_name(i)
+			if n == "paint" or n == "plate":
+				mi.set_surface_override_material(i, _body_mat)
+		if mi.name.begins_with("HullPlate"):
+			_plates.append(mi)
+	# Wheels: pivot (steer) -> spinner (roll) -> mesh.
+	for wn: String in WHEEL_NAMES:
+		var w := _body.find_child(wn, true, false) as Node3D
+		if w == null:
+			continue
 		var pivot := Node3D.new()
-		pivot.position = pos
+		pivot.position = w.position
 		_body.add_child(pivot)
-		var wheel := MeshInstance3D.new()
-		var cyl := CylinderMesh.new()
-		cyl.top_radius = WHEEL_RADIUS
-		cyl.bottom_radius = WHEEL_RADIUS
-		cyl.height = 0.24
-		cyl.material = tire_mat
-		wheel.mesh = cyl
-		wheel.rotation.z = PI * 0.5
 		var spinner := Node3D.new()
 		pivot.add_child(spinner)
-		spinner.add_child(wheel)
+		w.reparent(spinner, false)
+		w.position = Vector3.ZERO
 		_wheels.append(spinner)
-		if pos.z < 0.0:
+		if wn.contains("F"):
 			_front_pivots.append(pivot)
+	_headlight = SpotLight3D.new()
+	_headlight.name = "Headlight"
+	_headlight.position = Vector3(0, 0.66, -0.9)
+	_headlight.spot_range = 24.0
+	_headlight.spot_angle = 34.0
+	_headlight.light_energy = 3.5
+	_headlight.light_color = Color(1.0, 0.93, 0.8)
+	_body.add_child(_headlight)
+	GraphicsSettings.changed.connect(_on_graphics)
+	_on_graphics(GraphicsSettings.current)
+
+func _on_graphics(p: GraphicsPreset) -> void:
+	if p != null and _headlight != null:
+		_headlight.shadow_enabled = p.headlight_shadows and _kart != null and _kart.name == "local"
+
+## Show `count` armour plates; plates that come off fly away as cosmetic debris (client-side only).
+func set_plates(count: int, max_plates: int) -> void:
+	for i in _plates.size():
+		# Glass Hull (1 plate max): one plate shown on each side while alive.
+		var should_show := i < count or (max_plates < 2 and count > 0)
+		var plate := _plates[i]
+		if plate.visible and not should_show:
+			_spawn_debris(plate)
+		plate.visible = should_show
+
+func _spawn_debris(plate: MeshInstance3D) -> void:
+	var rb := RigidBody3D.new()
+	rb.collision_layer = 0
+	rb.collision_mask = 1
+	var shape := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(0.05, 0.3, 1.1)
+	shape.shape = bs
+	rb.add_child(shape)
+	var copy := MeshInstance3D.new()
+	copy.mesh = plate.mesh
+	copy.material_override = _body_mat
+	rb.add_child(copy)
+	var holder: Node = get_tree().current_scene if get_tree().current_scene != null else get_parent()
+	holder.add_child(rb)
+	rb.global_transform = plate.global_transform
+	var out := (plate.global_position - global_position).normalized()
+	rb.linear_velocity = out * 4.0 + Vector3.UP * 4.0
+	rb.angular_velocity = Vector3(randf_range(-8, 8), randf_range(-8, 8), randf_range(-8, 8))
+	get_tree().create_timer(PLATE_DEBRIS_LIFE).timeout.connect(rb.queue_free)
 
 func _add_box(parent: Node3D, size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()

@@ -625,6 +625,8 @@ func apply_event(kind: String, a: Array) -> void:
 			var hv := hull(int(a[0]))
 			if hv != null:
 				hv.plates = int(a[2])
+				if session.karts.has(int(a[0])):
+					kart(int(a[0])).visual.set_plates(hv.plates, hv.max_plates)
 			if is_host and session.karts.has(int(a[0])):
 				kart(int(a[0])).apply_knockback(a[3], mode.stun_time)
 			hit_landed.emit(int(a[0]), int(a[1]), int(a[2]))
@@ -654,6 +656,8 @@ func apply_event(kind: String, a: Array) -> void:
 			if hh != null:
 				hh.reset(mode.hull_plates)
 				hh.shield_left = mode.spawn_shield
+				if session.karts.has(int(a[0])):
+					kart(int(a[0])).visual.set_plates(hh.plates, hh.max_plates)
 			if session.karts.has(int(a[0])):
 				kart(int(a[0])).respawn_at(a[1], float(a[2]))
 			session.on_kart_teleported(int(a[0]))
