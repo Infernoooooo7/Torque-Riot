@@ -89,7 +89,8 @@ func apply_event(kind: String, a: Array) -> void:
 		"shift_warn":
 			pending = str(a[0])
 			announced.emit(pending, float(a[1]))
-			Audio.announce("shift_" + pending, "HARBOR SHIFT: %s in %d" % [DISPLAY[pending], int(a[1])])
+			var th := session.arena.theme
+			Audio.announce("shift_" + pending, "%s: %s in %d" % [th.shift_title, th.shift_label(pending), int(a[1])])
 		"shift_start":
 			active = str(a[0])
 			pending = ""

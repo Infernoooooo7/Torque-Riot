@@ -22,3 +22,5 @@ floor_uv_scale = 0.3
 floor_roughness = 0.9
 shifts = Array[String](["fog", "rain", "crane"])
 weather_name = "TROPICAL DOWNPOUR"
+drop_name = "FALLING TIMBER"
+shift_title = "JUNGLE SHIFT"

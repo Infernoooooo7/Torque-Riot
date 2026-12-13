@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="MapTheme" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/arena/map_theme.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "winter"
+display_name = "Winter Zone"
+tagline = "A frozen lake camp: ice floor, snow drifts, owls and reindeer"
+hdri = "res://assets/hdri/frozen_lake_1k.hdr"
+sky_energy = 1.0
+ambient_energy = 1.1
+exposure = 0.95
+sun_color = Color(0.88, 0.93, 1, 1)
+sun_energy = 1.3
+sun_rotation_deg = Vector3(-28, -40, 0)
+fog_color = Color(0.78, 0.84, 0.92, 1)
+fog_density = 0.01
+fog_height_density = 0.06
+floor_texture = "snow_02"
+floor_uv_scale = 0.35
+floor_tint = Color(0.95, 0.97, 1, 1)
+floor_roughness = 0.75
+grip_mult = 0.8
+shifts = Array[String](["fog", "rain", "crane"])
+weather_name = "BLIZZARD"
+drop_name = "ICICLE DROP"
+shift_title = "WINTER SHIFT"

@@ -216,9 +216,10 @@ func _process(delta: float) -> void:
 	if _banner_left > 0.0:
 		_banner_left -= delta
 		if _banner_kind.begins_with("now:"):
-			banner.text = HarborShifts.DISPLAY.get(_banner_kind.substr(4), "")
+			banner.text = session.arena.theme.shift_label(_banner_kind.substr(4))
 		else:
-			banner.text = "HARBOR SHIFT: %s in %d" % [HarborShifts.DISPLAY.get(_banner_kind, ""), int(ceil(_banner_left))]
+			banner.text = "%s: %s in %d" % [session.arena.theme.shift_title, session.arena.theme.shift_label(_banner_kind),
+				int(ceil(_banner_left))]
 	else:
 		banner.text = ""
 	if _caption_left > 0.0:

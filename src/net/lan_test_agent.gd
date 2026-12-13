@@ -72,6 +72,8 @@ func _ready() -> void:
 			Net.settings["mode"] = str(opts["mode"])
 		if opts.has("weapons"):  # crate pool for this test, e.g. projectile weapons only
 			Net.settings["weapons"] = Array(str(opts["weapons"]).split(","))
+		if opts.has("map"):
+			Net.settings["map"] = str(opts["map"])
 		if opts.has("round-time"):
 			Net.settings["round_time"] = float(opts["round-time"])
 		Net.settings["seed"] = int(opts.get("seed", "1234"))
@@ -113,8 +115,8 @@ func _on_lobby() -> void:
 func _on_match_started() -> void:
 	_matches_started += 1
 	_match_start_ms = Time.get_ticks_msec()
-	_event("match_started")
 	var s := Net.session
+	_event("match_started", {"map": s.arena.theme.id if s != null and s.arena != null else ""})
 	s.kart_spawned.connect(func(id: int) -> void: _event("kart_spawned", {"kart_id": id, "owner": s.owners.get(id, -1),
 		"paint": int((s.looks.get(id, {}) as Dictionary).get("paint", -1)),
 		"car": int((s.looks.get(id, {}) as Dictionary).get("car", -1))}))

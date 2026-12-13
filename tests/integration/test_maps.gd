@@ -2,7 +2,7 @@ extends TestCase
 ## 0.8.2+: themed maps (owner request). Every map keeps the yard's collision layout (bots, spawns,
 ## modes unchanged) and brings its own sky, ground, cover, weather and wildlife.
 
-const BUILT: PackedStringArray = ["harbor", "jungle"]  ## grows as each map lands
+const BUILT: PackedStringArray = ["harbor", "jungle", "winter"]  ## grows as each map lands
 
 func after_each() -> void:
 	GreyboxArena.force_dressing = false
@@ -69,3 +69,52 @@ func test_lobby_map_picker() -> void:
 	assert_eq(Net.settings["map"], "jungle")
 	lobby.queue_free()
 	Net.leave("")
+
+func test_winter_is_snow_and_ice_with_snowfall_and_wildlife() -> void:
+	var a := _arena("winter")
+	await get_tree().process_frame
+	for n in ["Pines", "PineSnow", "SnowDrifts", "IcePatches", "Snowfall", "Owl0", "Owl1", "ArcticFox", "Reindeer0", "Reindeer1"]:
+		assert_true(a.find_child(n, true, false) != null, "winter: " + n)
+	assert_true(a.find_child("IceBlock", true, false) != null, "cover boxes became ice blocks")
+	assert_true(a.find_child("SnowPine", true, false) != null, "corner pillars became snowy pines")
+	assert_true((a.find_child("Snowfall", true, false) as CPUParticles3D).emitting, "it always snows")
+	assert_eq(a.theme.weather_name, "BLIZZARD", "the weather shift is a blizzard")
+	assert_lt(a.theme.grip_mult, 1.0, "ice is slippery")
+	var owl := a.find_child("Owl0", true, false) as Node3D
+	var p0 := owl.global_position
+	await get_tree().create_timer(0.3).timeout
+	assert_gt(owl.global_position.distance_to(p0), 0.05, "the owls fly")
+	var sky := a._env.sky.sky_material as PanoramaSkyMaterial
+	assert_true(sky != null and sky.panorama.resource_path.contains("frozen"), "frozen-lake sky")
+	a.queue_free()
+
+## Same input (full throttle, then a hard turn) slides wider on ice than on the harbor's asphalt.
+func test_ice_slides_more_than_asphalt_through_input() -> void:
+	var slip := {}
+	for id in ["harbor", "winter"]:
+		var s := CombatHarness.session(self, {"map": id})
+		var k := CombatHarness.kart(s, Vector3(0, 0.5, 12), 0.0)
+		var go := InputFrame.new()
+		go.throttle = 1.0
+		await CombatHarness.frames(self, s, k, go, 90)
+		var turn := InputFrame.new()
+		turn.throttle = 1.0
+		turn.steer = 1.0
+		await CombatHarness.frames(self, s, k, turn, 30)
+		var kart := s.combat.kart(k)
+		var v := kart.get_velocity()
+		var fwd := kart.forward_dir()
+		slip[id] = Vector2(v.x, v.z).length() - absf(Vector2(v.x, v.z).dot(Vector2(fwd.x, fwd.z).normalized()))
+		assert_near(kart.grip_mult, s.arena.theme.grip_mult, 0.001, id + ": map grip applied")
+		s.queue_free()
+		await get_tree().process_frame
+	assert_gt(float(slip["winter"]), float(slip["harbor"]), "ice slides more (lateral slip %s)" % str(slip))
+
+func test_pickers_list_only_built_maps() -> void:
+	var names: Array = []
+	for id in GreyboxArena.MAPS:
+		var th := GreyboxArena.load_theme(id)
+		assert_eq(th.id, id, id + " has its own theme file")
+		names.append(th.display_name)
+	for n in names:
+		assert_eq(names.count(n), 1, "no duplicate map names in the picker: " + str(n))

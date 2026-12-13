@@ -220,6 +220,9 @@ class Checker:
 
     def s_beacon(self):
         self._mode_match("beacon_hold")
+        for n in ("host", "clientA", "clientB"):  # the host's lobby map reaches every peer
+            st = events(self.r.get(n, {}), "match_started")
+            self.check(bool(st) and st[0].get("map") == "winter", f"{n} plays the Winter Zone ({[e.get('map') for e in st]})")
 
     def s_bolts(self):
         self._mode_match("bolt_rush")

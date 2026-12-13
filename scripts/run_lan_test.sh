@@ -67,7 +67,8 @@ run_one() {
     crew|beacon|bolts|ticktock)
       local mode="crew_brawl"; [ "$scen" = "beacon" ] && mode="beacon_hold"
       [ "$scen" = "bolts" ] && mode="bolt_rush"; [ "$scen" = "ticktock" ] && mode="tick_tock"
-      launch host "$dir" --lan-role=host --expect=3 --bots=5 --mode="$mode" --round-time=40 --duration=45; pids+=($LAST_PID); sleep 1
+      local map="harbor"; [ "$scen" = "beacon" ] && map="winter"  # one mode match on a themed map
+      launch host "$dir" --lan-role=host --expect=3 --bots=5 --mode="$mode" --map="$map" --round-time=40 --duration=45; pids+=($LAST_PID); sleep 1
       launch clientA "$dir" --lan-role=client --script=circle --duration=44; pids+=($LAST_PID)
       launch clientB "$dir" --lan-role=client --script=gas --duration=44; pids+=($LAST_PID) ;;
     latejoin)

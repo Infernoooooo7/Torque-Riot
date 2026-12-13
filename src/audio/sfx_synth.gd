@@ -133,6 +133,25 @@ static func jungle_ambience() -> AudioStreamWAV:
 	_cache["jungle"] = w
 	return w
 
+## Howling wind: low rumble + a resonant whistle, gusting twice per loop (seamless). Winter, desert.
+static func wind_ambience(key: String, strength: float, whistle_hz: float) -> AudioStreamWAV:
+	if _cache.has("wind_" + key):
+		return _cache["wind_" + key]
+	const SECONDS := 6.0
+	var lp := [0.0]
+	var st: Array = [0.0, 0.0]
+	var w := _render(SECONDS, func(t: float, rng: RandomNumberGenerator) -> float:
+		var n := rng.randf_range(-1, 1)
+		lp[0] = lp[0] * 0.97 + n * 0.03
+		var gust := 0.55 + 0.45 * sin(TAU * 2.0 / SECONDS * t) * sin(TAU * 1.0 / SECONDS * t + 0.7)
+		var whistle := _reson(st, n, whistle_hz * (1.0 + 0.3 * gust), 60.0) * 0.06
+		return (lp[0] * 3.0 + whistle) * gust * strength)
+	w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	w.loop_begin = 0
+	w.loop_end = int(SECONDS * RATE)
+	_cache["wind_" + key] = w
+	return w
+
 ## Rain hiss + slow harbor swell, seamless loop (Ambience bus).
 static func ambience() -> AudioStreamWAV:
 	if _cache.has("ambience"):

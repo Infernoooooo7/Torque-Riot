@@ -235,3 +235,13 @@
   toucans, a swinging monkey, a jaguar prowling outside; tropical downpour; synthesized jungle ambience.
 - Tests 298/298, LAN 15/15.
 - Next: Winter Zone, Underwater bubble, Galactic, Desert (a build each), then the Ultra performance pass.
+
+## 2026-12-13 — 0.8.3 (maps, part 2: Winter Zone)
+- Winter Zone: frozen-lake HDRI, packed-snow floor with clear ice sheets, snow walls, cover = stacked
+  ice blocks with snow caps, snow-loaded spruces (corners + 2-row forest), drifts, always-on snowfall;
+  the weather shift is a BLIZZARD (dense sideways snow), falling hazard = ICICLE DROP. Ice grip 0.8:
+  test drives the same input on harbor vs winter and the winter car slides wider. Snowy owls, an
+  arctic fox, grazing reindeer. Synth wind ambience.
+- Shift names come from the map (MapTheme.shift_label / shift_title) instead of always "HARBOR SHIFT".
+- Fix: map pickers listed unbuilt maps (showed as duplicate "Harbor"); MAPS now = built maps only.
+- LAN beacon scenario now runs on Winter; all 3 peers load it. Tests 301/301, LAN 15/15.

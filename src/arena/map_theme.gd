@@ -28,3 +28,14 @@ extends Resource
 @export_group("Play")
 @export var shifts: Array[String] = ["fog", "rain", "crane", "blackout"]  ## Harbor Shifts that suit this map
 @export var weather_name: String = "RAIN SQUALL"  ## what the "rain" shift is called here
+@export var drop_name: String = "CRANE DROP"  ## what the "crane" (falling hazard) shift is called here
+@export var shift_title: String = "HARBOR SHIFT"  ## banner prefix: "<title>: <shift> in N"
+
+## On-screen name of a shift on this map (rain → this map's weather, crane → its falling hazard).
+func shift_label(kind: String) -> String:
+	match kind:
+		"rain":
+			return weather_name
+		"crane":
+			return drop_name
+	return str(HarborShifts.DISPLAY.get(kind, kind.to_upper()))
