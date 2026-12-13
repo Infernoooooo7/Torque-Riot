@@ -3,7 +3,7 @@ extends Node
 ## defaults (rebinding UI edits these later). Kept in code so tests can assert them.
 
 const ACTIONS: PackedStringArray = ["throttle", "brake", "steer_left", "steer_right", "drift", "fire",
-	"rear", "look_back", "pause", "fullscreen"]
+	"rear", "look_back", "pause"]
 const DEADZONE := 0.2
 
 ## action -> [keycodes], [joy buttons], [[axis, direction]]
@@ -17,10 +17,7 @@ const DEFAULTS := {
 	"rear": [[KEY_K], [JOY_BUTTON_LEFT_SHOULDER], []],
 	"look_back": [[KEY_L], [JOY_BUTTON_Y], []],
 	"pause": [[KEY_ESCAPE, KEY_P], [JOY_BUTTON_START], []],
-	"fullscreen": [[KEY_F11], [JOY_BUTTON_BACK], []],
 }
-## PC mouse: left click fires, right click = Rear (Flip-Fire), middle button = drift.
-const MOUSE := {"fire": [MOUSE_BUTTON_LEFT], "rear": [MOUSE_BUTTON_RIGHT], "drift": [MOUSE_BUTTON_MIDDLE]}
 
 func _enter_tree() -> void:
 	ensure_actions()
@@ -39,18 +36,8 @@ static func ensure_actions() -> void:
 			var jb := InputEventJoypadButton.new()
 			jb.button_index = btn as JoyButton
 			InputMap.action_add_event(action, jb)
-		for mb: int in MOUSE.get(action, []):
-			var m := InputEventMouseButton.new()
-			m.button_index = mb as MouseButton
-			InputMap.action_add_event(action, m)
 		for ax: Array in d[2]:
 			var jm := InputEventJoypadMotion.new()
 			jm.axis = int(ax[0]) as JoyAxis
 			jm.axis_value = float(ax[1])
 			InputMap.action_add_event(action, jm)
-
-## F11 toggles fullscreen on PC.
-func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("fullscreen") and DisplayServer.get_name() != "headless":
-		var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
-		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)

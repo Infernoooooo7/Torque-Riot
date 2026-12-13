@@ -28,27 +28,8 @@ var _gpu_ms_sum: float = 0.0
 var _gpu_samples: int = 0
 
 func _ready() -> void:
-	preset_name = default_preset_for(is_desktop())
 	load_settings()
-	if not is_desktop() and PRESETS.find(preset_name) != null and PRESETS.find(preset_name).desktop_only:
-		preset_name = PRESETS.default_preset  # a PC-only preset never runs on a phone
 	apply()
-
-## PC (Windows/Linux/macOS) vs phone. PC gets Forward+ and the EPIC preset.
-static func is_desktop() -> bool:
-	return not OS.has_feature("mobile")
-
-## Presets offered on this platform, in quality order.
-static func preset_names(desktop: bool) -> PackedStringArray:
-	var out: PackedStringArray = []
-	for p in PRESETS.presets:
-		if desktop or not p.desktop_only:
-			out.append(p.name)
-	return out
-
-## First-run preset: EPIC on a PC, the data default on phones.
-static func default_preset_for(desktop: bool) -> String:
-	return "EPIC" if desktop and PRESETS.find("EPIC") != null else PRESETS.default_preset
 
 ## Pure step rule (tested): the next render scale for a measured GPU time against the budget.
 static func next_render_scale(scale: float, gpu_ms: float, budget_ms: float, min_scale: float, max_scale: float) -> float:
