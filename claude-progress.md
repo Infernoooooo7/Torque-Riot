@@ -24,3 +24,20 @@
 - Next: M1 (plan: docs/superpowers/plans/2026-12-12-m1-drivable-kart.md). Draft M1 code is in
   /tmp/claude-0/s/828008043648/scratchpad/m1 (may be gone after restart; plan describes everything).
 - Resume: scripts/init.sh && scripts/setup_android.sh && scripts/run_tests.sh
+
+## 2026-12-12/13 — M1 Drivable kart (done) + M2 LAN multiplayer (done, review pending)
+- M1: sphere controller (drive/steer/reverse/drift tiers/boost/pads/knockback), chase cam, touch stick +
+  buttons, greybox arena, bot driver, 60 s bot lap over ramp + pad. Seam fix: one floor body + zero
+  collision margin + ground-stick (DECISIONS.md). Fresh review found 8 issues → all fixed with tests.
+- M2: Net autoload (ENet host/join/lobby/refusals: full, version, in-match; graceful bye; app-level
+  silent-peer drops), Discovery (beacons, ping, 3 s expiry, hotspot-first IP list, multicast lock),
+  MatchSession (host sim, 30 Hz snapshots, client Hermite interpolation 100 ms), LAN harness
+  (scripts/run_lan_test.sh --scenario all: basic, dedicated, disconnect, hostquit, full, latejoin),
+  placeholder menus (main/host-join/lobby), README + docs/LAN_TROUBLESHOOTING.md. Owner asked for
+  hotspot play "like local Among Us" → SPEC §10 note.
+- Tests: scripts/run_tests.sh 99/99; LAN all 6 PASS twice. Known flake: once a client measured
+  18 snapshots/s during the back-to-back "all" run (3 reruns at 30/s).
+- APKs sent: 0.1.0 (M1), 0.2.0 (M2). Manual pending: M0-09, M1-17, M2-18, M2-19. M0-05 blocked on
+  ambientCG host (acg-download.struffelproductions.com) or owner accepting Poly Haven materials.
+- Next: M2 review fixes (running), then M3 combat (plan docs/superpowers/plans/ — write at start).
+- Wake-ups: send_later at 2026-12-13T07:40Z.
