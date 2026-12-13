@@ -368,6 +368,17 @@
   galactic 167→115, desert 140→121.
 - Tests 330/330, LAN 15/15.
 
+## 2026-12-13 — 0.9.5 (step 2: new map Volcano Core)
+- Volcano Core: procedural volcanic sky shader (src/shaders/volcano_sky.gdshader: charcoal smoke, red
+  under-glow at the horizon, dim sun), burned-ground floor with faint glowing veins, dark-rock walls,
+  cover = basalt columns with glowing seams, corners = steaming vents, lava moat (src/shaders/lava.gdshader,
+  flowing world-space noise) outside the corners, volcano on the horizon with lava rivers, crater glow
+  and smoke plume, lava bombs arcing out, ash always falling, embers off the moat. Shifts: ASHFALL
+  (fog x3.5), SULFUR CLOUD, LAVA BOMB. Synth rumble ambience. Soak: clean full match.
+- Fetched (Poly Haven, ledgered): approaching_storm (unused: too pastoral), modern_buildings_night,
+  burned_ground_01, dark_rock_02, asphalt_02, concrete_block_wall (Neon City next).
+- Tests 331/331.
+
 ## QUEUED (owner, via coordinator) — do in this order
 0. NEW ROUND (2026-12-13 19:24Z): 1 optimize+hotfix (soak) → 2 more maps → 3 roof turret gun
    (visible, aims, recoils; muzzle flash, recoil, spread, tracers, impacts, reloads; LAN-synced;

@@ -2,7 +2,7 @@ extends TestCase
 ## 0.8.2+: themed maps (owner request). Every map keeps the yard's collision layout (bots, spawns,
 ## modes unchanged) and brings its own sky, ground, cover, weather and wildlife.
 
-const BUILT: PackedStringArray = ["harbor", "jungle", "winter", "underwater", "galactic", "desert"]  ## grows as each map lands
+const BUILT: PackedStringArray = ["harbor", "jungle", "winter", "underwater", "galactic", "desert", "volcano"]  ## grows as each map lands
 
 func after_each() -> void:
 	GreyboxArena.force_dressing = false
@@ -194,7 +194,7 @@ func test_sandstorm_thickens_the_air() -> void:
 ## Scenery scattered "outside the walls" must really be outside the square yard, corners included
 ## (a circular ring dips inside the walls on the diagonals; cars would drive through trees).
 func test_outside_scenery_stays_outside_the_walls() -> void:
-	var outside := ["Trunks", "Canopy", "Pines", "PineSnow", "Kelp", "Reef", "Craters", "Rocks", "Dunes", "Cacti", "Mesas"]
+	var outside := ["Trunks", "Canopy", "Pines", "PineSnow", "Kelp", "Reef", "Craters", "Rocks", "Dunes", "Cacti", "Mesas", "VolcanoRocks"]
 	for id in BUILT:
 		var a := _arena(id)
 		await get_tree().process_frame
@@ -235,3 +235,18 @@ func test_random_map_is_seeded_and_varied() -> void:
 	var s := CombatHarness.session(self, {"map": "random", "seed": 77})
 	assert_eq(s.arena.theme.id, GreyboxArena.resolve_map("random", 77), "the session plays the resolved map")
 	s.queue_free()
+
+func test_volcano_has_lava_ash_and_an_erupting_cone() -> void:
+	var a := _arena("volcano")
+	await get_tree().process_frame
+	for n in ["LavaMoat", "Volcano", "VolcanoRocks", "AshFall", "Embers", "LavaVeins", "LavaBombs"]:
+		assert_true(a.find_child(n, true, false) != null, "volcano: " + n)
+	assert_true(a.find_child("Basalt", true, false) != null, "cover boxes became basalt columns")
+	assert_true(a.find_child("Vent", true, false) != null, "corner pillars became smoking vents")
+	assert_true((a.find_child("AshFall", true, false) as CPUParticles3D).emitting, "ash always falls")
+	assert_eq(a.theme.weather_name, "ASHFALL")
+	var moat := a.find_child("LavaMoat", true, false) as MeshInstance3D
+	var half := a.tiles * a.tile_size * 0.5
+	assert_gt((moat.mesh as TorusMesh).inner_radius, half * sqrt(2.0), "the lava moat runs outside the corners")
+	assert_true(a._env.sky.sky_material is ShaderMaterial and (a._env.sky.sky_material as ShaderMaterial).shader.resource_path.contains("volcano_sky"), "volcanic sky")
+	a.queue_free()

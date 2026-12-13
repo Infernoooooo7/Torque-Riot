@@ -8,7 +8,7 @@ extends Resource
 @export var display_name: String = "Harbor Yard"
 @export var tagline: String = ""
 @export_group("Sky and light")
-@export var sky_mode: String = "hdri"  ## hdri | space | underwater
+@export var sky_mode: String = "hdri"  ## hdri | space | underwater | volcano (procedural: src/shaders/<mode>_sky.gdshader)
 @export var hdri: String = ""
 @export var sky_energy: float = 1.0
 @export var ambient_energy: float = 1.0

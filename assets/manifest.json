@@ -96,6 +96,42 @@
       "slug": "moon_dusted_01",
       "kind": "material",
       "res": "1k"
+    },
+    {
+      "source": "polyhaven",
+      "slug": "approaching_storm",
+      "kind": "hdri",
+      "res": "1k"
+    },
+    {
+      "source": "polyhaven",
+      "slug": "modern_buildings_night",
+      "kind": "hdri",
+      "res": "1k"
+    },
+    {
+      "source": "polyhaven",
+      "slug": "burned_ground_01",
+      "kind": "material",
+      "res": "1k"
+    },
+    {
+      "source": "polyhaven",
+      "slug": "dark_rock_02",
+      "kind": "material",
+      "res": "1k"
+    },
+    {
+      "source": "polyhaven",
+      "slug": "asphalt_02",
+      "kind": "material",
+      "res": "1k"
+    },
+    {
+      "source": "polyhaven",
+      "slug": "concrete_block_wall",
+      "kind": "material",
+      "res": "1k"
     }
   ]
 }

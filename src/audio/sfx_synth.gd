@@ -192,6 +192,24 @@ static func space_ambience() -> AudioStreamWAV:
 	_cache["space"] = w
 	return w
 
+## Volcano: a deep earth rumble, slow surges and lava crackle (seamless).
+static func volcano_ambience() -> AudioStreamWAV:
+	if _cache.has("volcano"):
+		return _cache["volcano"]
+	const SECONDS := 6.0
+	var lp := [0.0, 0.0]
+	var w := _render(SECONDS, func(t: float, rng: RandomNumberGenerator) -> float:
+		lp[0] = lp[0] * 0.995 + rng.randf_range(-1, 1) * 0.005
+		lp[1] = lp[1] * 0.99 + lp[0] * 0.01
+		var surge := 0.6 + 0.4 * sin(TAU * 1.0 / SECONDS * t) * sin(TAU * 2.0 / SECONDS * t)
+		var crackle := rng.randf_range(-1, 1) * 0.25 if rng.randf() < 0.002 else 0.0
+		return lp[1] * 60.0 * surge + crackle)
+	w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	w.loop_begin = 0
+	w.loop_end = int(SECONDS * RATE)
+	_cache["volcano"] = w
+	return w
+
 ## Rain hiss + slow harbor swell, seamless loop (Ambience bus).
 static func ambience() -> AudioStreamWAV:
 	if _cache.has("ambience"):

@@ -40,7 +40,7 @@ var _rain: CPUParticles3D
 var wetness: float = 0.0  ## read by the wet-asphalt shader (M5)
 
 ## Map theme (lobby "map" / Practice): same layout and collision everywhere, different look.
-const MAPS: PackedStringArray = ["harbor", "jungle", "winter", "underwater", "galactic", "desert"]  ## built maps only; each new map adds its id
+const MAPS: PackedStringArray = ["harbor", "jungle", "winter", "underwater", "galactic", "desert", "volcano"]  ## built maps only; each new map adds its id
 @export var theme_id: String = "harbor"
 var theme: MapTheme
 var lights_out: bool = false  ## Blackout shift (every map: kart headlights come on)

@@ -21,6 +21,16 @@
       "modifications": "none"
     },
     {
+      "path": "assets/hdri/approaching_storm_1k.hdr",
+      "name": "Approaching Storm",
+      "source": "Poly Haven",
+      "url": "https://polyhaven.com/a/approaching_storm",
+      "author": "Greg Zaal",
+      "license": "CC0-1.0",
+      "date_fetched": "2026-12-13",
+      "modifications": "none"
+    },
+    {
       "path": "assets/hdri/frozen_lake_1k.hdr",
       "name": "Frozen Lake",
       "source": "Poly Haven",
@@ -35,6 +45,16 @@
       "name": "Goegap",
       "source": "Poly Haven",
       "url": "https://polyhaven.com/a/goegap",
+      "author": "Greg Zaal",
+      "license": "CC0-1.0",
+      "date_fetched": "2026-12-13",
+      "modifications": "none"
+    },
+    {
+      "path": "assets/hdri/modern_buildings_night_1k.hdr",
+      "name": "Modern Buildings Night",
+      "source": "Poly Haven",
+      "url": "https://polyhaven.com/a/modern_buildings_night",
       "author": "Greg Zaal",
       "license": "CC0-1.0",
       "date_fetched": "2026-12-13",
@@ -59,6 +79,16 @@
       "license": "CC0-1.0",
       "date_fetched": "2026-12-13",
       "modifications": "none"
+    },
+    {
+      "path": "assets/icon/",
+      "name": "Torque Riot app icon",
+      "source": "Torque Riot project",
+      "url": "tools/icon/render_icon.gd + tools/icon/compose_icon.py",
+      "author": "Torque Riot (generated)",
+      "license": "original",
+      "date_fetched": "2026-12-13",
+      "modifications": "rendered from the project's own scrap kart model; background, outline and layers composed by script"
     },
     {
       "path": "assets/models/cars/albion.glb",
@@ -181,6 +211,16 @@
       "modifications": "maps renamed (Diffuse->albedo, nor_gl->normal, Rough->roughness, AO->ao)"
     },
     {
+      "path": "assets/textures/asphalt_02/",
+      "name": "Asphalt 02",
+      "source": "Poly Haven",
+      "url": "https://polyhaven.com/a/asphalt_02",
+      "author": "Rob Tuytel",
+      "license": "CC0-1.0",
+      "date_fetched": "2026-12-13",
+      "modifications": "maps renamed (Diffuse->albedo, nor_gl->normal, Rough->roughness, AO->ao)"
+    },
+    {
       "path": "assets/textures/asphalt_track/",
       "name": "Asphalt Track",
       "source": "Poly Haven",
@@ -191,11 +231,41 @@
       "modifications": "maps renamed (Diffuse->albedo, nor_gl->normal, Rough->roughness, AO->ao)"
     },
     {
+      "path": "assets/textures/burned_ground_01/",
+      "name": "Burned Ground 01",
+      "source": "Poly Haven",
+      "url": "https://polyhaven.com/a/burned_ground_01",
+      "author": "Rob Tuytel",
+      "license": "CC0-1.0",
+      "date_fetched": "2026-12-13",
+      "modifications": "maps renamed (Diffuse->albedo, nor_gl->normal, Rough->roughness, AO->ao)"
+    },
+    {
+      "path": "assets/textures/concrete_block_wall/",
+      "name": "Concrete Block Wall",
+      "source": "Poly Haven",
+      "url": "https://polyhaven.com/a/concrete_block_wall",
+      "author": "Charlotte Baglioni",
+      "license": "CC0-1.0",
+      "date_fetched": "2026-12-13",
+      "modifications": "maps renamed (Diffuse->albedo, nor_gl->normal, Rough->roughness, AO->ao)"
+    },
+    {
       "path": "assets/textures/coral_gravel/",
       "name": "Coral Gravel",
       "source": "Poly Haven",
       "url": "https://polyhaven.com/a/coral_gravel",
       "author": "Rob Tuytel",
+      "license": "CC0-1.0",
+      "date_fetched": "2026-12-13",
+      "modifications": "maps renamed (Diffuse->albedo, nor_gl->normal, Rough->roughness, AO->ao)"
+    },
+    {
+      "path": "assets/textures/dark_rock_02/",
+      "name": "Dark Rock 02",
+      "source": "Poly Haven",
+      "url": "https://polyhaven.com/a/dark_rock_02",
+      "author": "Amal Kumar",
       "license": "CC0-1.0",
       "date_fetched": "2026-12-13",
       "modifications": "maps renamed (Diffuse->albedo, nor_gl->normal, Rough->roughness, AO->ao)"
@@ -259,16 +329,6 @@
       "license": "CC0-1.0",
       "date_fetched": "2026-12-13",
       "modifications": "maps renamed (Diffuse->albedo, nor_gl->normal, Rough->roughness, AO->ao)"
-    },
-    {
-      "path": "assets/icon/",
-      "name": "Torque Riot app icon",
-      "source": "Torque Riot project",
-      "url": "tools/icon/render_icon.gd + tools/icon/compose_icon.py",
-      "author": "Torque Riot (generated)",
-      "license": "original",
-      "date_fetched": "2026-12-13",
-      "modifications": "rendered from the project's own scrap kart model; background, outline and layers composed by script"
     }
   ]
 }
