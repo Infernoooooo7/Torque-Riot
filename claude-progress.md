@@ -267,3 +267,15 @@
 - Known (phone check): on lavapipe one Galactic floor tile renders brighter, likely the Mobile
   renderer's per-mesh light limit with 8 headlights + pylon lights. Confirm on the phone.
 - Tests 304/304, LAN 15/15.
+
+## QUEUED (owner, via coordinator) — do in this order
+1. Finish Desert map (0.8.6).
+2. HOTFIX build right after the maps (owner: "After the maps"), from his 0.8.1 phone play test:
+   (a) FPS capped at 60, never 120 → respect display refresh rate on High/Ultra;
+   (b) full-auto: holding Fire keeps shooting automatic weapons;
+   (c) Fire unreliable / sometimes doesn't fire → find cause on the real touch path;
+   (d) crate items "not usable, no effect" → each crate item must work and visibly do something.
+3. New APK icon (owner: "it's kinda lame"): bold, readable small, adaptive fg/bg, battle car mid-drift
+   with sparks on a strong colour; send a picture with the build.
+4. Then overnight improvements (brainstorm/research, pick best, ship builds); Ultra perf pass.
+   Re-arm a send_later wake-up ~5 min after each usage reset.
