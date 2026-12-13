@@ -34,32 +34,22 @@ func setup(p_session: MatchSession, with_touch: bool) -> void:
 	_timer = _label(root, Vector2(24, 12), 34, "Timer")
 	_speed = _label(root, Vector2(24, 56), 20, "Speed")
 	_scores = _label(root, Vector2(0, 12), 20, "Scores")
-	_scores.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_scores.position = Vector2(-300, 12)
 	_scores.size = Vector2(280, 300)
 	_scores.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_feed = VBoxContainer.new()
 	_feed.name = "KillFeed"
-	_feed.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_feed.position = Vector2(-220, 12)
 	_feed.size = Vector2(440, 160)
 	root.add_child(_feed)
 	popup = _label(root, Vector2.ZERO, 54, "Popup")
-	popup.set_anchors_preset(Control.PRESET_CENTER)
-	popup.position = Vector2(-400, -140)
 	popup.size = Vector2(800, 80)
 	popup.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	popup.add_theme_color_override("font_color", Color(1.0, 0.55, 0.12))
 	popup.visible = false
 	_weapon = _label(root, Vector2.ZERO, 22, "Weapon")
-	_weapon.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_weapon.position = Vector2(-330, -150)
 	_weapon.size = Vector2(660, 60)
 	_weapon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_plates = _label(root, Vector2(24, 92), 24, "Plates")
 	_status = _label(root, Vector2.ZERO, 30, "Status")
-	_status.set_anchors_preset(Control.PRESET_CENTER)
-	_status.position = Vector2(-300, 40)
 	_status.size = Vector2(600, 50)
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if with_touch:
@@ -114,9 +104,19 @@ func kill_feed_lines() -> PackedStringArray:
 			out.append((c as Label).text)
 	return out
 
+## Place the centred/right-aligned pieces for the current viewport size (works with any aspect).
+func _layout() -> void:
+	var vp := get_viewport().get_visible_rect().size
+	_scores.position = Vector2(vp.x - _scores.size.x - 96, 12)  # left of the top-right BACK button
+	_feed.position = Vector2((vp.x - _feed.size.x) * 0.5, 12)
+	popup.position = Vector2((vp.x - popup.size.x) * 0.5, vp.y * 0.28)
+	_status.position = Vector2((vp.x - _status.size.x) * 0.5, vp.y * 0.5 + 40)
+	_weapon.position = Vector2((vp.x - _weapon.size.x) * 0.5, vp.y - 110)
+
 func _process(delta: float) -> void:
 	if session == null or session.mode == null:
 		return
+	_layout()
 	var t := int(ceil(session.mode.time_left))
 	_timer.text = "%d:%02d" % [t / 60, t % 60]
 	var rows := session.mode.standings()

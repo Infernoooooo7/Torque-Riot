@@ -456,8 +456,8 @@
   "acceptance": "Crates give a random weapon on pickup, respawn after ~10 s, use rarity weights with host-seeded RNG (same seed = same sequence; 10k-roll distribution within 3% of weights)",
   "test": "tests/unit/test_crates.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=138 failed=0; test_crates.gd 4/4 PASS (same seed same sequence; 10k rolls within 3% of weights; drive over crate -> weapon, crate back after 10.0 s; armed kart leaves crate)"
  },
  {
   "id": "M3-02",
@@ -466,8 +466,8 @@
   "acceptance": "Driven by InputFrames: forward burst emits hits in a forward cone; rear spray hits a kart behind, not one in front",
   "test": "tests/unit/test_weapons.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=138 failed=0; test_weapons.gd rivet forward hits kart 10 m ahead; rear spray hits kart behind, not ahead"
  },
  {
   "id": "M3-03",
@@ -476,8 +476,8 @@
   "acceptance": "Driven by InputFrames: forward fire spawns a straight projectile with splash; rear fire spawns a decoy flare that diverts aimed/homing shots for 2 s",
   "test": "tests/unit/test_weapons.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=138 failed=0; test_weapons.gd rocket forward spawns ROCKET that hits; rear drops DECOY behind that diverts and absorbs an enemy rocket"
  },
  {
   "id": "M3-04",
@@ -486,8 +486,8 @@
   "acceptance": "Driven by InputFrames: forward fire spawns 3 arcing shells with telegraph decals at impact points before landing; rear fire drops 3 proximity mines behind",
   "test": "tests/unit/test_weapons.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=138 failed=0; test_weapons.gd mortar forward: 3 SHELLs each with a telegraph ring before impact, landing hits; rear: 3 MINEs behind trigger on a rival, never the owner"
  },
  {
   "id": "M3-05",
@@ -496,8 +496,8 @@
   "acceptance": "Driven by InputFrames: forward use gives a 5 s shield; ramming while shielded smashes; rear use gives a rear-only shield that reflects one projectile",
   "test": "tests/unit/test_weapons.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=138 failed=0; test_weapons.gd bulwark forward: 5 s shield blocks rivets, ramming while shielded smashes (credited to rammer); rear: rear shield reflects a rocket back into its shooter"
  },
  {
   "id": "M3-06",
@@ -506,8 +506,8 @@
   "acceptance": "Driven by InputFrames: forward use gives an instant tier-3 boost; rear use performs a sideways brake-dash dodge",
   "test": "tests/unit/test_weapons.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=138 failed=0; test_weapons.gd overdrive forward = tier-3 boost (speed > max); rear = sideways dodge > 5 m/s lateral"
  },
  {
   "id": "M3-07",
@@ -516,8 +516,8 @@
   "acceptance": "Driven by InputFrames: forward use lobs a fake crate ahead that explodes on pickup; rear use drops the fake crate behind",
   "test": "tests/unit/test_weapons.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=138 failed=0; test_weapons.gd bait forward lobbed ~10 m ahead explodes on a rival driving in; rear dropped behind"
  },
  {
   "id": "M3-08",
@@ -526,8 +526,8 @@
   "acceptance": "First hit removes one plate + knockback; second hit smashes (+1 to attacker); Glass Hull option smashes on the first hit; plates restore on respawn",
   "test": "tests/integration/test_hull.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=138 failed=0; test_hull.gd 5/5 PASS (plate then smash +1; Glass Hull 1-hit; same-tick double hit = one smash one point; self-hit never scores); test_respawn.gd plates restore"
  },
  {
   "id": "M3-09",
@@ -536,8 +536,8 @@
   "acceptance": "Host applies impulse (victim-attacker).normalized()*k + up*k_up and an optional 0.5 s spin/stun; victim velocity direction matches within 15 degrees",
   "test": "tests/integration/test_hull.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=138 failed=0; test_hull.gd::test_knockback_direction_away_from_hit PASS (impulse and victim velocity within 15\u00b0 of away, upward part, stun set)"
  },
  {
   "id": "M3-10",
@@ -546,8 +546,8 @@
   "acceptance": "Smashed kart respawns at 3 s with a 2 s shield that blocks hits; shield ends at 2 s",
   "test": "tests/integration/test_respawn.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=138 failed=0; test_respawn.gd 2/2 PASS (respawn at 3.00 s, shield blocks until 2 s then hits land; smashed kart loses weapon and can't fire)"
  },
  {
   "id": "M3-11",
@@ -556,8 +556,8 @@
   "acceptance": "3-minute round ends on time (or score limit), winner = most smashes, results screen shows podium + awards",
   "test": "tests/integration/test_scrap_brawl.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=138 failed=0; test_scrap_brawl.gd 4/4 PASS (time limit, score limit + winner + Most Smashes, Best Revenge, play freezes at round end); test_hud_events results podium + rematch"
  },
  {
   "id": "M3-12",
@@ -566,8 +566,8 @@
   "acceptance": "Each smash adds a kill-feed entry and a 'SMASHED <name>!' popup for the attacker",
   "test": "tests/integration/test_hud_events.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=138 failed=0; test_hud_events.gd PASS (kill feed 'Pavan smashed Rusty', popup 'SMASHED RUSTY!', feed trims to 5); screenshots/practice.png shows timer, scoreboard, kill feed line, hull plates, weapon hint"
  },
  {
   "id": "M3-13",
@@ -576,8 +576,8 @@
   "acceptance": "Hitstop ~50 ms local only; shake <=120 ms only for attacker/victim; audio duck ~6 dB for ~500 ms on smash; haptic call on hit; particles pooled (pool never grows past cap)",
   "test": "tests/unit/test_juice.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=138 failed=0; test_juice.gd 3/3 PASS (hitstop 50 ms, shake <= 120 ms only for attacker/victim, duck -6 dB/500 ms on smash, one haptic per smash, pool fixed at cap after 100 bursts)"
  },
  {
   "id": "M3-14",
@@ -586,8 +586,8 @@
   "acceptance": "Bots seek crates, then targets, fire when aligned, avoid edges; in a 60 s 4-bot match bots pick up >=3 crates and land >=1 hit, none leave the arena",
   "test": "tests/integration/test_bots.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=138 failed=0; test_bots.gd PASS (4 bots, 60 s: >= 3 crates, >= 2 fires, >= 1 hit, none fell or left the arena)"
  },
  {
   "id": "M3-15",
@@ -596,8 +596,8 @@
   "acceptance": "Headless 8-bot 3-minute Scrap Brawl completes with a valid winner and zero script errors in the log",
   "test": "tests/integration/test_full_match.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=138 failed=0; test_full_match.gd PASS (8 bots, 180 s round ended; 8 ranked; scores == credited smashes; valid winner; award given; no engine errors)"
  },
  {
   "id": "M3-16",
@@ -606,8 +606,8 @@
   "acceptance": "LAN test: a smash event reaches both clients and all three processes report identical scores",
   "test": "scripts/run_lan_test.sh --scenario smash",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "scripts/run_lan_test.sh --scenario smash PASS: host + 2 clients + 6 bots, 45 s round; both clients saw the same smash events in order; identical final standings on all 3 processes; no log errors"
  },
  {
   "id": "M3-17",
@@ -616,8 +616,8 @@
   "acceptance": "Weapon-fired event carries seed, origin, direction, tick; client-simulated projectile positions match the host's within 0.5 m",
   "test": "tests/net/test_projectile_sync.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=138 failed=0; tests/net/test_projectile_sync.gd PASS (fired event has seed+tick, proj_add carries origin/velocity/start tick; client rebuilt path within 0.5 m); LAN smash: 6 projectiles per client, client path vs host end 0.000 m"
  },
  {
   "id": "M3-18",
@@ -626,8 +626,8 @@
   "acceptance": "Owner plays a bot match on the phone: hits readable, juice not hiding hazards, touch Fire/Rear easy to use",
   "test": "MANUAL_TESTS.md#M3-18",
   "verify": "manual",
-  "passes": false,
-  "evidence": ""
+  "passes": "needs_manual_check",
+  "evidence": "APK 0.3.0 sent 2026-12-13; steps MANUAL_TESTS.md#M3-18"
  },
  {
   "id": "M4-01",

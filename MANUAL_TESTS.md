@@ -39,6 +39,15 @@ Report: pass/fail, whether discovery listed the game, how smooth the other kart 
 Steps are in README.md ("Two-window test on one laptop"). Pass if both windows connect and the kart
 driven in window 2 moves in window 1.
 ## M3-18 — Combat feel on the phone
+1. Install the M3 APK (0.3.0). Main menu → Practice (you + 5 bots, 3-minute Scrap Brawl).
+2. Drive into a green Scrap Crate: the weapon name and its FIRE / REAR+FIRE uses appear at the bottom.
+3. Tap FIRE to use it forward; tap REAR (it lights up) then FIRE to use it backwards.
+4. Get hit once: a plate comes off (HULL ■□). Second hit: smashed, 3 s respawn, 2 s SHIELD.
+5. Smash someone: big "SMASHED <NAME>!" popup, kill feed line, phone vibrates, short camera shake.
+6. Watch for orange rings on the ground (mortar shells landing): they should be easy to read and dodge.
+7. At 0:00 the results podium shows awards; Rematch restarts.
+8. Optional: same on LAN (host on hotspot, 1-2 phones join, bots fill the rest).
+Report: pass/fail; weapons that feel weak/unfair; whether FIRE/REAR are comfortable; anything unreadable.
 ## M5-11 — Phone look check per preset
 ## M5-12 — MEDIUM at 60 fps benchmark
 ## M6-11 — Menus on the phone

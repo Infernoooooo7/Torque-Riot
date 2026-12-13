@@ -52,6 +52,9 @@ func _ready() -> void:
 	var port := int(opts.get("port", NetConstants.GAME_PORT))
 	if role == "host":
 		Net.settings["bots"] = int(opts.get("bots", 0))
+		if opts.has("round-time"):
+			Net.settings["round_time"] = float(opts["round-time"])
+		Net.settings["seed"] = int(opts.get("seed", "1234"))
 		var err := Net.host(port, opts.has("server"))
 		_event("hosted", {"error": err, "dedicated": opts.has("server")})
 		_hosting_ms = Time.get_ticks_msec()
@@ -85,9 +88,28 @@ func _on_match_started() -> void:
 	s.kart_spawned.connect(func(id: int) -> void: _event("kart_spawned", {"kart_id": id, "owner": s.owners.get(id, -1)}))
 	s.kart_removed.connect(func(id: int) -> void: _event("kart_removed", {"kart_id": id}))
 	s.snapshot_received.connect(_on_snapshot)
+	s.event_applied.connect(_on_game_event)
 	s.input_source = _scripted_input
 	for id: int in s.karts:
 		_event("kart_spawned", {"kart_id": id, "owner": s.owners.get(id, -1)})
+
+func _on_game_event(kind: String, a: Array) -> void:
+	match kind:
+		"smash":
+			_event("smash", {"victim": int(a[0]), "attacker": int(a[1])})
+		"score":
+			_event("score", {"kart_id": int(a[0]), "score": int(a[1])})
+		"round_end":
+			var rows: Array = []
+			for r: Array in a[0]:
+				rows.append([int(r[0]), str(r[1]), int(r[2])])
+			_event("round_end", {"standings": rows})
+		"proj_end":
+			var e: Dictionary = Net.session.combat.last_proj_end
+			if not e.is_empty():
+				var hp: Vector3 = e["host_pos"]
+				var lp: Vector3 = e["local_pos"]
+				_event("proj_end", {"id": int(e["id"]), "kind": int(e["kind"]), "error_m": hp.distance_to(lp)})
 
 func _on_snapshot(_tick: int) -> void:
 	var sec := str((Time.get_ticks_msec() - _match_start_ms) / 1000)

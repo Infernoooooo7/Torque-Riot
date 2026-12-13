@@ -47,6 +47,9 @@ var entities: Dictionary = {}  ## id -> WorldEntity
 var rng := RandomNumberGenerator.new()
 var enabled_weapons: Array[StringName] = []
 var round_over: bool = false
+## Last projectile end: where the host said it stopped vs where this peer's own simulation of the
+## proj_add data puts it at that host tick (LAN sync check).
+var last_proj_end: Dictionary = {}
 
 var _next_id: int = 1
 var _prev_fire: Dictionary = {}  ## kart_id -> bool
@@ -179,7 +182,7 @@ func _host_projectiles(tick: int) -> void:
 		if p.decoy_id != -1 and entities.has(p.decoy_id):
 			var dpos: Vector3 = (entities[p.decoy_id] as WorldEntity).pos + Vector3.UP * BaseWeapon.MUZZLE_HEIGHT
 			if _segment_point_distance(a, b, dpos) <= DECOY_ABSORB_RADIUS:
-				session.emit_event("proj_end", [pid, dpos, true])
+				session.emit_event("proj_end", [pid, dpos, true, tick])
 				continue
 		var hit_id := _segment_hits_kart(a, b, p.owner)
 		if hit_id != -1:
@@ -198,7 +201,7 @@ func _host_projectiles(tick: int) -> void:
 			_explode(p, hit["position"], tick)
 			continue
 		if p.origin.distance_to(b) > p.max_range:
-			session.emit_event("proj_end", [pid, b, false])
+			session.emit_event("proj_end", [pid, b, false, tick])
 
 func _maybe_home_on_decoy(p: Projectile, tick: int) -> void:
 	if p.homing:
@@ -214,8 +217,8 @@ func _maybe_home_on_decoy(p: Projectile, tick: int) -> void:
 			p.decoy_id = eid
 			return
 
-func _explode(p: Projectile, at: Vector3, _tick: int) -> void:
-	session.emit_event("proj_end", [p.id, at, true])
+func _explode(p: Projectile, at: Vector3, tick: int) -> void:
+	session.emit_event("proj_end", [p.id, at, true, tick])
 	for id in live_karts():
 		if id == p.owner:
 			continue  # no self-damage
@@ -401,6 +404,8 @@ func apply_event(kind: String, a: Array) -> void:
 		"proj_end":
 			var pe: Projectile = projectiles.get(int(a[0]))
 			if pe != null:
+				last_proj_end = {"id": pe.id, "kind": pe.kind, "host_pos": a[1],
+					"local_pos": pe.pos_at(float(a[3])) if a.size() > 3 else a[1]}
 				if pe.node != null:
 					pe.node.queue_free()
 				if pe.decal != null:

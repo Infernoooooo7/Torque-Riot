@@ -166,6 +166,27 @@ class Checker:
         self._nobody_dropped()
         self.logs_clean()
 
+    def s_smash(self):
+        h, a, b = self.r.get("host"), self.r.get("clientA"), self.r.get("clientB")
+        if not self.check(h and a and b, "reports exist"):
+            return
+        hs = [(e["victim"], e["attacker"]) for e in events(h, "smash")]
+        self.check(len(hs) >= 1, f"at least one smash happened ({len(hs)})")
+        for name, c in (("clientA", a), ("clientB", b)):
+            cs = [(e["victim"], e["attacker"]) for e in events(c, "smash")]
+            self.check(cs == hs, f"{name} saw the same {len(hs)} smash events in order")
+        ends = {n: events(r, "round_end") for n, r in (("host", h), ("clientA", a), ("clientB", b))}
+        if self.check(all(len(v) == 1 for v in ends.values()), "round ended on all three"):
+            st = {n: v[0]["standings"] for n, v in ends.items()}
+            self.check(st["host"] == st["clientA"] == st["clientB"], f"identical final scores {st['host']}")
+            self.check(sum(r[2] for r in st["host"]) > 0, "points were scored")
+        for name, c in (("clientA", a), ("clientB", b)):
+            errs = [e["error_m"] for e in events(c, "proj_end")]
+            if errs:
+                worst = max(errs)
+                self.check(worst <= 0.5, f"{name}: {len(errs)} projectiles, client path vs host end <= 0.5 m (worst {worst:.3f})")
+        self.logs_clean()
+
     def s_latejoin(self):
         late = self.r.get("clientLate", {})
         lob = late.get("lobby", [])
