@@ -20,8 +20,9 @@ func test_holding_fire_is_full_auto() -> void:
 	var hold := InputFrame.new()
 	hold.fire = true
 	await CombatHarness.frames(self, s, a, hold, 60)  # 1 s held; 0.3 s between rounds
+	var cadence_ticks := int(round(CombatSystem.SIDEARM_DEF.duration * 60.0))
 	assert_gt(float(log.size()), 2.5, "held Fire keeps shooting (%d shots in 1 s)" % log.size())
-	assert_lt(float(log.size()), 5.5, "but no faster than the weapon's cadence")
+	assert_lt(float(log.size()), 60.0 / cadence_ticks + 1.5, "but no faster than the weapon's cadence")
 	s.queue_free()
 
 ## A press during the cooldown is not thrown away: it fires as soon as the pistol is ready.
@@ -30,11 +31,11 @@ func test_press_during_cooldown_is_buffered() -> void:
 	var a := CombatHarness.kart(s, Vector3(10, 0, LANE_Z), FACE_WEST, "A")
 	await physics_frames(3)
 	var log := _fired_log(s, a)
-	await CombatHarness.fire(self, s, a)
-	await physics_frames(8)
-	await CombatHarness.fire(self, s, a)  # ~10 ticks into an 18-tick cooldown, then released
+	var cadence_ticks := int(round(CombatSystem.SIDEARM_DEF.duration * 60.0))
+	await CombatHarness.fire(self, s, a)  # 2 ticks (press + release)
+	await CombatHarness.fire(self, s, a)  # pressed again inside the cooldown, then released
 	assert_eq(log.size(), 1, "not yet: still cooling down")
-	await physics_frames(14)
+	await physics_frames(cadence_ticks + 2)
 	assert_eq(log.size(), 2, "the early press fired once the pistol was ready")
 	s.queue_free()
 
@@ -148,3 +149,23 @@ func test_adaptive_scale_respects_a_lower_chosen_scale() -> void:
 	var budget := 1000.0 / 120.0
 	assert_near(GraphicsSettings.next_render_scale(0.5, budget * 0.2, budget, 0.75, 0.5), 0.5, 0.0001, "chosen 0.5 stays")
 	assert_near(GraphicsSettings.next_render_scale(0.5, budget * 2.0, budget, 0.75, 0.5), 0.5, 0.0001, "never raised to the floor")
+
+## Hotfix 0.11.5 (phone play test: "there's no auto gun"): holding the touch Fire button keeps the
+## turret firing, through the real touch → LocalInput → host path.
+func test_holding_touch_fire_is_full_auto() -> void:
+	var s := CombatHarness.session(self, {"sidearm": true})
+	var me := s.host_add_kart(1, "Me", Vector3(10, 0, LANE_Z), FACE_WEST)
+	var hud := s.create_presentation(true)
+	await physics_frames(3)
+	var log := _fired_log(s, me)
+	var t := InputEventScreenTouch.new()
+	t.index = 2
+	t.position = (hud.touch.rects["fire"] as Rect2).get_center()
+	t.pressed = true
+	hud.touch.handle_event(t)
+	await physics_frames(70)  # held for over a second
+	t = t.duplicate() as InputEventScreenTouch
+	t.pressed = false
+	hud.touch.handle_event(t)
+	assert_gt(float(log.size()), 2.5, "holding Fire keeps the turret shooting (%d rounds)" % log.size())
+	s.queue_free()

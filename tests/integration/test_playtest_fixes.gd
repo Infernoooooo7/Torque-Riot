@@ -24,9 +24,12 @@ func test_empty_handed_fire_shoots_the_scrap_pistol() -> void:
 	assert_eq(s.combat.hull(b).plates, s.mode.def.hull_plates, "one pistol rivet only chips (no plate yet)")
 	await _press(s, a)
 	assert_eq(fired.size(), 1, "pistol has a cooldown")
-	await physics_frames(int(CombatSystem.weapon_def(CombatSystem.SIDEARM_ID).duration * 60.0) + 2)
+	var cadence := int(CombatSystem.weapon_def(CombatSystem.SIDEARM_ID).duration * 60.0) + 2
+	await physics_frames(cadence)
+	assert_eq(fired.size(), 2, "the press made during the cooldown fires once it ends (buffered, 0.8.7)")
+	await physics_frames(cadence)
 	await _press(s, a)
-	assert_eq(fired.size(), 2, "fires again after the cooldown")
+	assert_eq(fired.size(), 3, "fires again after the cooldown")
 	s.queue_free()
 
 func test_pistol_is_not_a_crate_weapon() -> void:

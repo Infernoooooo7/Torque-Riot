@@ -8,6 +8,7 @@ const GRID_COLUMNS := 6
 
 func _init() -> void:
 	title_text = "PROFILE"
+	back_target = MENU  # hotfix 0.11.5: the page had no way out
 
 func build() -> void:
 	var g := Prefs.GARAGE

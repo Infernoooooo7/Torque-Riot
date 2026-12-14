@@ -137,6 +137,8 @@ func _on_match_started() -> void:
 
 func _on_game_event(kind: String, a: Array) -> void:
 	match kind:
+		"fired":
+			_event("fired", {"kart_id": int(a[0]), "weapon": str(a[1])})
 		"smash":
 			_event("smash", {"victim": int(a[0]), "attacker": int(a[1])})
 		"score":
@@ -179,6 +181,8 @@ func _scripted_input(tick: int) -> InputFrame:
 		"circle":
 			f.throttle = 1.0
 			f.steer = 0.6
+		"fire_hold":  # hold Fire the whole time (full-auto check)
+			f.fire = true
 	return f
 
 func _physics_process(delta: float) -> void:

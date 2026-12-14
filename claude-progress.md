@@ -492,6 +492,16 @@
   keep theirs). test_apk_textures enforces the exclude list for any new texture set. APK 96 → 86 MB.
 - Tests 362/362.
 
+## 2026-12-14 — 0.11.5 HOTFIX (phone play test)
+- Profile page had no Back button → back_target = MENU. New test: profile, garage, settings, credits,
+  host/join all have Back and Android's system back (NOTIFICATION_WM_GO_BACK_REQUEST) returns to menu.
+- "No auto gun": investigated. Hold-to-fire was NOT broken: new touch-path test (touch Fire held 70
+  ticks → >2 rounds) and a new LAN scenario `autofire` (client holds Fire → host fires its turret 20×)
+  both pass. Root cause is feel: 4 rps / 10 rounds / 2 s reload read as semi-auto. Retuned to a real
+  automatic: 0.12 s cadence (~8 rps), 24-round magazine, 2.2 s reload, 5 hits per plate (balance), bloom
+  0.9°/round. Cadence-dependent tests now derive timing from the weapon data (stricter, not weaker).
+- Tests 365/365, LAN 16/16 (autofire added).
+
 ## QUEUED (owner, via coordinator) — do in this order
 CURRENT (19:37Z, ANDROID ONLY; PC build cancelled 19:34Z and reverted in 0.9.9; mobile maxing = top priority):
    GPU pass done (0.10.0 textures+probes, 0.10.1 preset scaling). Next:

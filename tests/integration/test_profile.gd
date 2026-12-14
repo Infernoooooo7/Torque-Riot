@@ -65,3 +65,30 @@ func test_main_menu_shows_the_profile_chip() -> void:
 	chip.pressed.emit()
 	assert_eq(UiKit.last_navigation, "res://src/ui/profile.tscn")
 	m.queue_free()
+
+## Hotfix 0.11.5: the Profile page had no Back button (no way out on a phone). Back + Android's back
+## gesture both return to the main menu.
+func test_profile_has_a_way_back() -> void:
+	var p: Screen = load("res://src/ui/profile.tscn").instantiate()
+	add_child(p)
+	await get_tree().process_frame
+	var back := p.find_child("Back", true, false) as Button
+	assert_true(back != null and back.is_visible_in_tree(), "Back button")
+	back.pressed.emit()
+	assert_eq(UiKit.last_navigation, "res://src/ui/main_menu.tscn", "back to the menu")
+	p.queue_free()
+
+## Every menu screen except the title and the main menu has a Back button, and Android's system back
+## gesture (NOTIFICATION_WM_GO_BACK_REQUEST) takes it back too.
+func test_every_screen_has_back_and_android_back_works() -> void:
+	for path in ["res://src/ui/profile.tscn", "res://src/ui/garage.tscn", "res://src/ui/settings.tscn",
+			"res://src/ui/credits.tscn", "res://src/ui/host_join.tscn"]:
+		var s: Screen = load(path).instantiate()
+		add_child(s)
+		await get_tree().process_frame
+		assert_true(s.find_child("Back", true, false) != null, path + ": Back button")
+		UiKit.last_navigation = ""
+		s.propagate_notification(NOTIFICATION_WM_GO_BACK_REQUEST)
+		assert_eq(UiKit.last_navigation, "res://src/ui/main_menu.tscn", path + ": Android back returns to the menu")
+		s.queue_free()
+		await get_tree().process_frame

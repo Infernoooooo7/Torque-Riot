@@ -242,6 +242,17 @@ class Checker:
         self.check(bool(events(late, "match_started")), "late joiner entered the match")
         self.logs_clean()
 
+    def s_autofire(self):
+        h, a = self.r.get("host"), self.r.get("clientA")
+        if not self.check(h and a, "host and clientA reports exist"):
+            return
+        ka = self.kart_of("clientA")
+        shots = [e for e in events(h, "fired") if e["kart_id"] == ka and e.get("weapon") == "scrap_pistol"]
+        self.check(len(shots) >= 6, f"clientA held Fire: the host fired its turret {len(shots)} times (>= 6, full auto)")
+        mirrored = [e for e in events(a, "fired") if e["kart_id"] == ka]
+        self.check(len(mirrored) >= 6, f"clientA sees its own rounds too ({len(mirrored)})")
+        self.logs_clean()
+
     def s_crewpick(self):
         h = self.r.get("host")
         if not self.check(bool(h), "host report exists"):
