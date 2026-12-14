@@ -35,6 +35,7 @@ sections = {
 "bot_difficulty": "normal",
 "practice_cup": "riot_cup",
 "best_laps": {},
+"finish": 0,
 "practice_track": "riot_ring",
 "decal": 0,
 "howto_seen": 0,

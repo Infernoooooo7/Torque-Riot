@@ -7,6 +7,10 @@ extends Resource
 @export var paint_names: Array[String] = []
 @export var paints: Array[Color] = []
 @export var decal_names: Array[String] = []  ## index 0 = no decal
+@export var finish_names: Array[String] = []  ## paint finish (0.13.1)
+@export var finish_metallic: Array[float] = []
+@export var finish_roughness: Array[float] = []
+@export var finish_clearcoat: Array[float] = []  ## 0 = no clear coat
 @export var horn_names: Array[String] = []
 @export var horn_sounds: Array[String] = []  ## SfxSynth clip names
 @export var max_name_length: int = 16
@@ -22,12 +26,22 @@ func sanitize(look: Variant) -> Dictionary:
 	return {"paint": posmod(int(d.get("paint", 0)), paints.size()),
 		"decal": posmod(int(d.get("decal", 0)), decal_names.size()),
 		"horn": posmod(int(d.get("horn", 0)), horn_sounds.size()),
-		"car": posmod(int(d.get("car", 0)), CARS.count())}
+		"car": posmod(int(d.get("car", 0)), CARS.count()),
+		"finish": posmod(int(d.get("finish", 0)), finish_names.size())}
+
+## Set a car paint material to finish `i` (metallic, roughness, clear coat).
+func apply_finish(m: StandardMaterial3D, i: int) -> void:
+	var f := posmod(i, finish_names.size())
+	m.metallic = finish_metallic[f]
+	m.roughness = finish_roughness[f]
+	m.clearcoat_enabled = finish_clearcoat[f] > 0.0
+	m.clearcoat = finish_clearcoat[f]
 
 ## Default look for bots (and karts spawned without one): varied paint, no decal.
 func bot_look(kart_id: int) -> Dictionary:
 	return {"paint": posmod(kart_id + 1, paints.size()), "decal": 0, "horn": posmod(kart_id, horn_sounds.size()),
-		"car": posmod(kart_id * 3 + 1, CARS.count())}  # bots show off the roster
+		"car": posmod(kart_id * 3 + 1, CARS.count()),  # bots show off the roster
+		"finish": posmod(kart_id, finish_names.size())}
 
 func horn(i: int) -> String:
 	return horn_sounds[posmod(i, horn_sounds.size())]

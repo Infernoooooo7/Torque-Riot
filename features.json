@@ -1232,5 +1232,15 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-14: scripts/run_tests.sh 427/427 PASS (test_time_trial 3/3: a bot-driven lap becomes the ghost that then races on lap 2)."
+ },
+ {
+  "id": "GAR-01",
+  "milestone": "GARAGE",
+  "description": "Paint finishes + more paints",
+  "acceptance": "Garage offers Gloss/Metallic/Matte/Chrome and 12 paints; the finish is in the saved and LAN look (sanitised) and sets the paint material (chrome metallic + smooth, matte rough without clear coat)",
+  "test": "tests/integration/test_paint_finish.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-14: scripts/run_tests.sh 430/430 PASS (test_paint_finish 3/3); LAN basic PASS."
  }
 ]

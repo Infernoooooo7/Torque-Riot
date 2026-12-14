@@ -55,6 +55,8 @@ func apply_look(p_look: Dictionary, number: int) -> void:
 	look = p_look
 	_load_body(int(look.get("car", 0)))
 	set_body_color(Prefs.GARAGE.paint(int(look.get("paint", 0))))
+	if _body_mat != null:
+		Prefs.GARAGE.apply_finish(_body_mat, int(look.get("finish", 0)))
 	if decal != null:
 		decal.queue_free()
 		decal = null

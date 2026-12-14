@@ -638,3 +638,6 @@ OLDER ITEMS (done unless noted):
   and replays as a see-through KartVisual (preview, ghost look).
 - Main menu: two grids (8 actions; Map/Bots/Race cup/Trial circuit) — fits a phone screen, no scroll.
 - Tests 427/427.
+
+## 0.13.1 — PAINT FINISHES (2026-12-14)
+- GarageOptions finish_* arrays (Gloss/Metallic/Matte/Chrome) + apply_finish; look/sanitize/bot_look carry "finish"; 4 more paints. Tests 430/430, LAN basic PASS.

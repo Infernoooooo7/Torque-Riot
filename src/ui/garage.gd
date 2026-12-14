@@ -46,6 +46,9 @@ func build() -> void:
 	for i in g.paints.size():
 		paint.set_item_icon(i, _swatch(g.paints[i]))
 	UiKit.row(controls, "Paint", paint)
+	var finish := UiKit.options(g.finish_names, int(Prefs.get_value("profile", "finish")), func(i: int) -> void: _pick("finish", i))
+	finish.name = "Finish"
+	UiKit.row(controls, "Finish", finish)
 	var decal := UiKit.options(g.decal_names, int(Prefs.get_value("profile", "decal")), func(i: int) -> void: _pick("decal", i))
 	decal.name = "Decal"
 	UiKit.row(controls, "Hood decal", decal)

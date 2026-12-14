@@ -89,7 +89,8 @@ func driver_name() -> String:
 ## The look sent with the player over LAN: {"paint", "decal", "horn"} as indices into GARAGE.
 func look() -> Dictionary:
 	return {"paint": int(get_value("profile", "paint")), "decal": int(get_value("profile", "decal")),
-		"horn": int(get_value("profile", "horn")), "car": int(get_value("profile", "car"))}
+		"horn": int(get_value("profile", "horn")), "car": int(get_value("profile", "car")),
+		"finish": int(get_value("profile", "finish"))}
 
 func team_colors() -> PackedColorArray:
 	return PALETTES.colors(str(get_value("access", "palette")))
