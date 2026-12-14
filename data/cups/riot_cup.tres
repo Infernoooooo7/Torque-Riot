@@ -8,3 +8,4 @@ id = &"riot_cup"
 display_name = "Riot Cup"
 tracks = Array[String](["riot_ring", "canopy_run", "dune_sprint", "neon_hook"])
 maps = Array[String](["harbor", "jungle", "desert", "neon"])
+order = 1

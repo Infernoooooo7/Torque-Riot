@@ -21,6 +21,15 @@ static var practice_next: Dictionary = {}
 # ------------------------------------------------------------------ Cup (0.12.1)
 ## Cup points are kept by driver name in settings["cup_points"]; settings["cup_round"] is the race
 ## index. Single races (no "cup") are unaffected.
+## Every Cup in data/cups, in menu order.
+static func cups() -> Array[CupDef]:
+	var out: Array[CupDef] = []
+	for f: String in DirAccess.get_files_at("res://data/cups"):
+		if f.ends_with(".tres"):
+			out.append(load("res://data/cups/" + f) as CupDef)
+	out.sort_custom(func(a: CupDef, b: CupDef) -> bool: return a.order < b.order)
+	return out
+
 static func load_cup(settings: Dictionary) -> CupDef:
 	var id := str(settings.get("cup", ""))
 	if id.is_empty() or not ResourceLoader.exists("res://data/cups/%s.tres" % id):

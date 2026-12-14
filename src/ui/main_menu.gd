@@ -60,6 +60,12 @@ func build() -> void:
 		func(i: int) -> void: Prefs.set_value("profile", "bot_difficulty", BotDifficulty.IDS[i]))
 	bots.name = "PracticeBots"
 	body.add_child(bots)
+	var cup_list := RaceMode.cups()
+	var cup := UiKit.options(cup_list.map(func(c: CupDef) -> String: return "Race: " + c.display_name),
+		maxi(0, cup_list.map(func(c: CupDef) -> String: return str(c.id)).find(str(Prefs.get_value("profile", "practice_cup")))),
+		func(i: int) -> void: Prefs.set_value("profile", "practice_cup", str(cup_list[i].id)))
+	cup.name = "PracticeCup"
+	body.add_child(cup)
 	UiKit.button(body, "Multiplayer (LAN)", func() -> void: UiKit.go(self, MULTIPLAYER), "Multiplayer")
 	UiKit.button(body, "Garage", func() -> void: UiKit.go(self, GARAGE), "Garage")
 	UiKit.button(body, "Settings", func() -> void: UiKit.go(self, SETTINGS), "Settings")

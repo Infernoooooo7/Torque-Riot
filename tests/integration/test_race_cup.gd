@@ -35,9 +35,13 @@ func test_every_track_is_sound() -> void:
 			assert_lt(maxf(absf(p.x), absf(p.z)), half - def.road_width, "%s inside its floor" % def.id)
 
 func test_a_bot_laps_every_cup_track() -> void:
-	var cup: CupDef = load(CUP)
+	for cup_file: String in DirAccess.get_files_at("res://data/cups"):
+		if cup_file.ends_with(".tres"):
+			await _bot_laps_cup(load("res://data/cups/" + cup_file))
+
+func _bot_laps_cup(cup: CupDef) -> void:
 	for i in cup.race_count():
-		var s := CombatHarness.session(self, {"mode": "race", "race_laps": 1, "bots": 1, "cup": "riot_cup", "cup_round": i})
+		var s := CombatHarness.session(self, {"mode": "race", "race_laps": 1, "bots": 1, "cup": str(cup.id), "cup_round": i})
 		var t := s.arena as RaceTrack
 		assert_eq(str(t.track_def.id), cup.tracks[i], "race %d circuit" % i)
 		assert_eq(t.theme.id, cup.maps[i], "race %d venue" % i)
@@ -102,3 +106,31 @@ func test_practice_race_is_the_cup_and_next_race_follows_on() -> void:
 	assert_eq(str((s2.arena as RaceTrack).track_def.id), "canopy_run")
 	d2.queue_free()
 	Prefs.set_value("profile", "practice_mode", "scrap_brawl")
+
+## 0.12.6: the Frontier Cup (winter, volcano, sakura, scrapyard) and a cup picker for Practice Race.
+func test_frontier_cup_and_the_practice_cup_picker() -> void:
+	var f: CupDef = load("res://data/cups/frontier_cup.tres")
+	assert_eq(f.race_count(), 4)
+	assert_eq(f.maps, ["winter", "volcano", "sakura", "scrapyard"] as Array[String])
+	var m: Control = load("res://src/ui/main_menu.tscn").instantiate()
+	add_child(m)
+	await get_tree().process_frame
+	var pick := m.find_child("PracticeCup", true, false) as OptionButton
+	assert_true(pick != null, "practice cup picker")
+	var idx := -1
+	for i in pick.item_count:
+		if pick.get_item_text(i).contains("Frontier"):
+			idx = i
+	pick.item_selected.emit(idx)
+	assert_eq(str(Prefs.get_value("profile", "practice_cup")), "frontier_cup")
+	m.queue_free()
+	Prefs.set_value("profile", "practice_mode", "race")
+	var d: Node = load("res://src/main/drive_test.tscn").instantiate()
+	add_child(d)
+	await physics_frames(2)
+	var s: MatchSession = d.get("session")
+	assert_eq(str(s.settings.get("cup", "")), "frontier_cup")
+	assert_eq(str((s.arena as RaceTrack).track_def.id), "frost_run", "race 1: Frost Run")
+	d.queue_free()
+	Prefs.set_value("profile", "practice_mode", "scrap_brawl")
+	Prefs.set_value("profile", "practice_cup", "riot_cup")

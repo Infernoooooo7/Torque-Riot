@@ -1182,5 +1182,15 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-14: scripts/run_tests.sh test_bot_difficulty 4/4 PASS; full suite 416/417 with the one failure a port clash with a concurrent LAN run (re-run below)."
+ },
+ {
+  "id": "RACE-10",
+  "milestone": "RACE",
+  "description": "Frontier Cup + cup picker",
+  "acceptance": "Four more sound circuits (Frost Run, Ember Speedway, Petal Esses, Scrap Alley) on winter/volcano/sakura/scrapyard; a bot laps every circuit of every cup; Practice Race uses the cup picked in the main menu; the lobby lists every cup and circuit",
+  "test": "tests/integration/test_race_cup.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-14: scripts/run_tests.sh 419/419 PASS (test_race_cup 6/6, test_race_menus 4/4); scripts/run_lan_test.sh --scenario cup PASS (20 ok)."
  }
 ]

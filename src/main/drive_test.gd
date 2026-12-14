@@ -41,7 +41,7 @@ func _ready() -> void:
 	var settings := {"mode": mode_id, "bots": bot_count, "bot_difficulty": str(Prefs.get_value("profile", "bot_difficulty")), "seed": seed_value, "sidearm": true, "aim_assist": true, "wreck_echo": false,
 		"map": map_override if not map_override.is_empty() else str(Prefs.get_value("profile", "practice_map"))}
 	if mode_id == "race":  # Practice Race runs the Cup (0.12.1); Next race reloads with the carried settings
-		settings["cup"] = RaceMode.DEFAULT_CUP
+		settings["cup"] = str(Prefs.get_value("profile", "practice_cup"))
 		settings["cup_round"] = 0
 		settings["cup_points"] = {}
 		for a in args:

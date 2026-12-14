@@ -609,3 +609,11 @@ OLDER ITEMS (done unless noted):
 - data/bots/{easy,normal,hard}.tres (BotDifficulty: level, throttle cap, reaction time, race corner
   speed). Normal = previous bots exactly. Lobby "Bot difficulty", main menu "Bots: …" for Practice.
 - Measured: 1-lap race, 3 hard vs 3 easy bots → hard place better (test).
+
+## 0.12.6 — FRONTIER CUP (2026-12-14)
+- 4 circuits designed with the layout script + an auto-relax step (pull the tightest spot's control point
+  toward its neighbours until bends >= 8.5 m; keep sections > 22 m apart, extent <= 89 m): Frost Run 769 m,
+  Ember Speedway 623 m (oval + 2 chicanes), Petal Esses 603 m, Scrap Alley 686 m.
+- Frontier Cup (winter, volcano, sakura, scrapyard); CupDef.order; RaceMode.cups(); main-menu
+  "Race: <cup>" picker (profile practice_cup); lobby Race event lists every cup + circuit.
+- Tests 419/419 (bot laps all 8 circuits), LAN cup PASS.

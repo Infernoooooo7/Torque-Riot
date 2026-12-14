@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="TrackDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/arena/track_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ember_speedway"
+display_name = "Ember Speedway"
+points = PackedVector2Array(-70, 74, -6, 79, 56, 76, 78, 64, 86, 38, 86, -50, 62, -80, 24, -80, 10.3, -66.9, -9.8, -67.5, -24, -80, -68, -80, -86, -54, -86, -14, -78, 8, -86, 30, -86, 52)
+boost_at = PackedFloat32Array(50, 306)
+crate_rows = PackedFloat32Array(104, 245, 379, 514)

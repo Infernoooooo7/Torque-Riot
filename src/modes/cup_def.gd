@@ -5,6 +5,7 @@ extends Resource
 
 @export var id: StringName
 @export var display_name: String
+@export var order: int = 0  ## position in menus
 @export var tracks: Array[String] = []  ## data/tracks/<id>.tres, in race order
 @export var maps: Array[String] = []  ## the venue (map theme) of each race
 

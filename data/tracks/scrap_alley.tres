@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="TrackDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/arena/track_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"scrap_alley"
+display_name = "Scrap Alley"
+points = PackedVector2Array(-60, 74, 20, 84, 70, 70, 83.6, 35.2, 62, 18, 60, -2, 84, -24, 70, -70, 30, -84, 0, -60.2, -30, -80, -74, -74, -84, -30, -50, -10, -30, 4, -30, 26, -56, 40, -75, 56.2)
+boost_at = PackedFloat32Array(50, 334)
+crate_rows = PackedFloat32Array(113, 267, 414, 561)

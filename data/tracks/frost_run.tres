@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="TrackDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/arena/track_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"frost_run"
+display_name = "Frost Run"
+points = PackedVector2Array(-70, 70, 10, 82, 60, 76, 84, 46, 66, 22, 30, 30, 10, 10, 30, -14, 70, -10, 86, -40, 66, -76, 20, -82, -20, -60, -50, -82, -82, -60, -76, -24, -52, -14, -48, 6, -64, 24, -86, 40)
+boost_at = PackedFloat32Array(50, 373)
+crate_rows = PackedFloat32Array(127, 299, 463, 628)

@@ -238,27 +238,34 @@ func go_back() -> void:
 	Audio.play_ui("ui_back")
 	_leave()
 
-## Race: the Riot Cup (races on four venues, points carried) or one race on a chosen circuit (0.12.1).
+## Race: a Cup (races on four venues, points carried) or one race on a chosen circuit (0.12.1/0.12.6).
 func _race_event(v: VBoxContainer) -> OptionButton:
-	var ids: Array = [""]
-	var names: Array = ["Riot Cup (4 races)"]
+	var events: Array = []  ## [cup id, track id]: one of the two is ""
+	var names: Array = []
+	for c: CupDef in RaceMode.cups():
+		events.append([str(c.id), ""])
+		names.append("%s (%d races)" % [c.display_name, c.race_count()])
 	var files := Array(DirAccess.get_files_at("res://data/tracks"))
 	files.sort()
 	for f: String in files:
 		if f.ends_with(".tres"):
 			var def: TrackDef = load("res://data/tracks/" + f)
-			ids.append(str(def.id))
+			events.append(["", str(def.id)])
 			names.append("Single race: " + def.display_name)
-	var cur := 0 if not str(Net.settings.get("cup", "")).is_empty() \
-		else maxi(1, ids.find(str(Net.settings.get("track", RaceMode.DEFAULT_TRACK))))
+	var cur_cup := str(Net.settings.get("cup", ""))
+	var cur := 0
+	for i in events.size():
+		if (not cur_cup.is_empty() and events[i][0] == cur_cup) or \
+				(cur_cup.is_empty() and events[i][1] == str(Net.settings.get("track", RaceMode.DEFAULT_TRACK))):
+			cur = i
 	var opt := UiKit.options(names, cur, func(i: int) -> void:
-		if i == 0:
-			Net.set_setting("cup", RaceMode.DEFAULT_CUP)
+		if not str(events[i][0]).is_empty():
+			Net.set_setting("cup", events[i][0])
 			Net.set_setting("cup_round", 0)
 			Net.set_setting("cup_points", {})
 		else:
 			Net.set_setting("cup", "")
-			Net.set_setting("track", ids[i]))
+			Net.set_setting("track", events[i][1]))
 	opt.name = "RaceEvent"
 	UiKit.row(v, "Race event:", opt, "RaceEventRow")
 	return opt

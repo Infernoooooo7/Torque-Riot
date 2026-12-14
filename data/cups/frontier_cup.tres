@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="CupDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/modes/cup_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"frontier_cup"
+display_name = "Frontier Cup"
+tracks = Array[String](["frost_run", "ember_speedway", "petal_esses", "scrap_alley"])
+maps = Array[String](["winter", "volcano", "sakura", "scrapyard"])
+order = 2

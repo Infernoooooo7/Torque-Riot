@@ -67,3 +67,18 @@ func test_lobby_race_event_picks_cup_or_single_track() -> void:
 	assert_eq(str(Net.settings["cup"]), "riot_cup")
 	assert_eq(int(Net.settings["cup_round"]), 0)
 	lobby.queue_free()
+
+func test_lobby_race_event_lists_every_cup() -> void:
+	assert_eq(Net.host(47836), OK)
+	var lobby: Control = load("res://src/ui/lobby.tscn").instantiate()
+	add_child(lobby)
+	await get_tree().process_frame
+	var ev := lobby.find_child("RaceEvent", true, false) as OptionButton
+	var idx := -1
+	for i in ev.item_count:
+		if ev.get_item_text(i).contains("Frontier Cup"):
+			idx = i
+	assert_true(idx >= 0, "Frontier Cup offered")
+	ev.item_selected.emit(idx)
+	assert_eq(str(Net.settings["cup"]), "frontier_cup")
+	lobby.queue_free()
