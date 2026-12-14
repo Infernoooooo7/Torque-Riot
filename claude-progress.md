@@ -588,3 +588,9 @@ OLDER ITEMS (done unless noted):
   v<version> with docs/release_notes/<version>.md, upload torque_riot.apk. FROM NOW ON publish every build.
 - Tests 409/409 (test_updater 7: incl. real check + download from a local server).
 - Open: owner keeps a backup of the release keystore (offered); UPD-02 manual phone test.
+- BLOCKED (owner decision): this cloud session may not create GitHub Releases (403); pushing a GitHub
+  Actions release workflow was denied by the permission check. Nothing is published yet, so the
+  updater finds nothing. Options sent to the owner: (1) owner allows pushing the workflow + adds two
+  repo secrets (key + password), (2) owner uploads each APK as a release by hand, (3) Obtainium on top
+  of either. Drafted workflow kept out of the repo. Release key is only in this container: owner
+  should keep a backup (offered).
