@@ -1,0 +1,117 @@
+class_name Updater
+extends Node
+## In-app updater (0.12.3). check(): ask GitHub Releases for the latest build; `checked` gives
+## {version, notes, url, size, page} when it is newer than this one, {} when up to date, or {error}.
+## download(): fetch the APK into user://updates (the app's own files, which Godot's FileProvider
+## shares with the installer), reporting `progress`. install(): hand the APK to Android's package
+## installer (OS.shell_open on a local file -> content URI -> install prompt). Android never lets a
+## sideloaded app update itself silently: the player confirms the install, and the very first time
+## also allows "Install unknown apps" for Torque Riot.
+
+signal checked(info: Dictionary)
+signal progress(fraction: float, bytes: int, total: int)
+signal downloaded(path: String)
+signal failed(reason: String)
+
+const CONFIG: UpdateConfig = preload("res://data/updates.tres")
+const DOWNLOAD_DIR := "user://updates"
+
+static var launch_checked: bool = false  ## one launch check per app run
+
+var api_url: String = CONFIG.releases_api  ## tests point this at a local server
+var _check_http: HTTPRequest
+var _dl_http: HTTPRequest
+var _total: int = 0
+
+static func local_version() -> String:
+	return str(ProjectSettings.get_setting("application/config/version", "0.0.0"))
+
+static func version_parts(v: String) -> Array[int]:
+	var out: Array[int] = []
+	for p in v.strip_edges().trim_prefix("v").split("."):
+		out.append(p.to_int())
+	return out
+
+static func is_newer(remote: String, local: String) -> bool:
+	var a := version_parts(remote)
+	var b := version_parts(local)
+	for i in maxi(a.size(), b.size()):
+		var x := a[i] if i < a.size() else 0
+		var y := b[i] if i < b.size() else 0
+		if x != y:
+			return x > y
+	return false
+
+## The update on offer in a GitHub "latest release" reply, or {} (not newer, no APK, bad data).
+static func parse_release(data: Variant, asset_name: String, local: String) -> Dictionary:
+	if not data is Dictionary or not (data as Dictionary).has("tag_name"):
+		return {}
+	var tag := str(data["tag_name"])
+	if not is_newer(tag, local):
+		return {}
+	for a: Variant in data.get("assets", []):
+		if a is Dictionary and str(a.get("name", "")) == asset_name:
+			return {"version": tag.trim_prefix("v"), "notes": str(data.get("body", "")),
+				"url": str(a.get("browser_download_url", "")), "size": int(a.get("size", 0)),
+				"page": str(data.get("html_url", ""))}
+	return {}
+
+static func should_check_on_launch(is_android: bool, pref_on: bool) -> bool:
+	return is_android and pref_on and not launch_checked
+
+func _ready() -> void:
+	_check_http = HTTPRequest.new()
+	_check_http.timeout = CONFIG.timeout_s
+	add_child(_check_http)
+	_check_http.request_completed.connect(_on_checked)
+	_dl_http = HTTPRequest.new()
+	_dl_http.use_threads = true  # an 80+ MB download must not stall the menu
+	_dl_http.body_size_limit = -1
+	add_child(_dl_http)
+	_dl_http.request_completed.connect(_on_downloaded)
+	set_process(false)
+
+func check() -> void:
+	if _check_http == null:
+		await ready
+	var err := _check_http.request(api_url, ["Accept: application/vnd.github+json", "User-Agent: " + CONFIG.user_agent])
+	if err != OK:
+		checked.emit({"error": "Couldn't start the check (%s)" % error_string(err)})
+
+func _on_checked(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+	if result != HTTPRequest.RESULT_SUCCESS or code != 200:
+		checked.emit({"error": "Couldn't reach the update server (offline?)" if result != HTTPRequest.RESULT_SUCCESS
+			else "Update server said %d" % code})
+		return
+	checked.emit(parse_release(JSON.parse_string(body.get_string_from_utf8()), CONFIG.asset_name, local_version()))
+
+func download(info: Dictionary) -> void:
+	DirAccess.make_dir_recursive_absolute(DOWNLOAD_DIR)
+	var path := DOWNLOAD_DIR.path_join("torque_riot-%s.apk" % str(info.get("version", "new")))
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(path)
+	_total = int(info.get("size", 0))
+	_dl_http.download_file = path
+	var err := _dl_http.request(str(info.get("url", "")), ["User-Agent: " + CONFIG.user_agent])
+	if err != OK:
+		failed.emit("Couldn't start the download (%s)" % error_string(err))
+		return
+	set_process(true)
+
+func _process(_delta: float) -> void:
+	var total := _dl_http.get_body_size() if _dl_http.get_body_size() > 0 else _total
+	var got := _dl_http.get_downloaded_bytes()
+	progress.emit(clampf(float(got) / float(maxi(1, total)), 0.0, 1.0), got, total)
+
+func _on_downloaded(result: int, code: int, _headers: PackedStringArray, _body: PackedByteArray) -> void:
+	set_process(false)
+	var path := _dl_http.download_file
+	if result != HTTPRequest.RESULT_SUCCESS or code != 200 or not FileAccess.file_exists(path):
+		failed.emit("Download failed (%s)" % (str(code) if result == HTTPRequest.RESULT_SUCCESS else "network"))
+		return
+	progress.emit(1.0, _dl_http.get_downloaded_bytes(), _dl_http.get_downloaded_bytes())
+	downloaded.emit(path)
+
+## Open Android's install prompt for a downloaded APK.
+static func install(path: String) -> Error:
+	return OS.shell_open(ProjectSettings.globalize_path(path))

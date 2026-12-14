@@ -7,6 +7,7 @@ const GARAGE := "res://src/ui/garage.tscn"
 const SETTINGS := "res://src/ui/settings.tscn"
 const CREDITS := "res://src/ui/credits.tscn"
 const PROFILE := "res://src/ui/profile.tscn"
+const UPDATE_DIALOG := "res://src/ui/update_dialog.tscn"
 const MENU_BUTTON := Vector2(520, 64)
 
 const SCRIM_ALPHA := 0.35  ## the 3D backdrop shows through
@@ -19,6 +20,17 @@ func _ready() -> void:
 	add_child(MenuBackdrop.new())  # animated 3D scene behind the menu
 	super._ready()
 	(get_node("Backdrop") as CanvasItem).self_modulate.a = SCRIM_ALPHA
+	if Updater.should_check_on_launch(OS.has_feature("android"), bool(Prefs.get_value("profile", "update_check"))):
+		Updater.launch_checked = true  # once per run, quietly: only an available update shows anything
+		var up := Updater.new()
+		add_child(up)
+		up.checked.connect(func(info: Dictionary) -> void:
+			up.queue_free()
+			if info.has("version"):
+				var d: Screen = load(UPDATE_DIALOG).instantiate()
+				d.set("info", info)
+				add_child(d))
+		up.check()
 
 func build() -> void:
 	var title := header.get_node("Title") as Label

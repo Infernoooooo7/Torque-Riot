@@ -117,3 +117,15 @@ allows. Owner picked a Cup of circuits (each race on one themed track) and respa
   they never look like the green player dot.
 - Rarity colours live in Rarity.COLORS (no dependencies: the theme tool reads it) and reach the HUD
   through theme label styles PopupGun*/HudGun*, not overrides (one theme).
+
+## 2026-12-14 — In-app updater via GitHub Releases (0.12.3, owner request)
+- Builds are published as GitHub Releases of the (public) repo: the phone reads them with no token.
+  Every build from now on: docs/release_notes/<version>.md + scripts/publish_release.sh.
+- The game checks releases/latest (on launch on Android, once per run, switchable; and Settings >
+  Updates), downloads the APK to user:// and opens it with OS.shell_open: Godot's Android template
+  shares app files through its FileProvider, so Android's package installer opens. The APK declares
+  REQUEST_INSTALL_PACKAGES (custom permission) so Android can offer "allow installs from this app".
+- No silent install is possible for a sideloaded app; the player confirms each update.
+- The release key lives only in the build container; its fingerprint is pinned and the publish script
+  refuses another key. The owner keeps a backup (docs/UPDATES.md). Obtainium is a documented
+  alternative that reads the same releases.

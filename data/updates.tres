@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="UpdateConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/net/update_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+releases_api = "https://api.github.com/repos/infernoooooo7/torque-riot/releases/latest"
+asset_name = "torque_riot.apk"
+timeout_s = 15.0
+user_agent = "TorqueRiot-Updater"

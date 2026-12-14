@@ -31,6 +31,7 @@ sections = {
 "car": 0,
 "practice_map": "harbor",
 "practice_mode": "scrap_brawl",
+"update_check": true,
 "decal": 0,
 "howto_seen": 0,
 "horn": 0,

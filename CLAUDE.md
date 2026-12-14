@@ -17,6 +17,7 @@ Spec: SPEC.md. Features + acceptance: features.json. Decisions: DECISIONS.md.
 - Screenshots: `scripts/screenshot.sh <name>` (Xvfb + lavapipe; look at the PNGs and describe them)
 - Android APK: `scripts/setup_android.sh` once (JDK + apksigner via apt, debug keystore), then
   `scripts/export.sh android-debug|android-release` → builds/android/; `linux-server` → builds/linux/ (LAN test `--binary`)
+- Publish every build: notes in docs/release_notes/<version>.md, then `scripts/publish_release.sh` (GitHub Release; in-app updater; key pinned, docs/UPDATES.md)
 - Assets: `python3 tools/fetch_assets.py --manifest assets/manifest.json` then `python3 tools/fix_texture_imports.py` (mobile: compressed + mipmaps); `$GODOT --headless --path . --script res://tools/license_check_cli.gd -- [--credits]`
 
 ## Coding conventions

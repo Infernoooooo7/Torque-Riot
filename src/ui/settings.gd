@@ -4,7 +4,8 @@ extends Screen
 ## Accessibility (crew palette, UI scale, shake/flash, captions, hold/toggle, reduced motion).
 ## Everything saves to user://settings.cfg as it changes. Also opened over a match (overlay).
 
-const TABS: PackedStringArray = ["Graphics", "Audio", "Controls", "Accessibility"]
+const TABS: PackedStringArray = ["Graphics", "Audio", "Controls", "Accessibility", "Updates"]
+const UPDATE_DIALOG := "res://src/ui/update_dialog.tscn"
 const PRESETS: PackedStringArray = ["LOW", "MEDIUM", "HIGH", "ULTRA"]
 const FPS_CAPS: Array[int] = [30, 60, 90, 120, 0]  ## 0 = match the display refresh rate
 const BENCHMARK := "res://src/main/benchmark.tscn"
@@ -58,6 +59,7 @@ func show_tab(t: String, focus: bool = true) -> void:
 		"Audio": _audio()
 		"Controls": _controls()
 		"Accessibility": _access()
+		"Updates": _updates()
 	if focus:
 		refocus(tab_buttons[t])
 
@@ -178,3 +180,32 @@ static func _keys_for(action: String) -> String:
 		elif ev is InputEventJoypadButton:
 			names.append("Pad %d" % (ev as InputEventJoypadButton).button_index)
 	return ", ".join(names)
+
+## Updates (0.12.3): this build's version, check now, and the launch check toggle.
+func _updates() -> void:
+	UiKit.label(content, "This build: Torque Riot %s" % Updater.local_version(), "ThisVersion")
+	var on := UiKit.check(bool(Prefs.get_value("profile", "update_check")), func(v: bool) -> void:
+		Prefs.set_value("profile", "update_check", v))
+	on.name = "CheckOnLaunch"
+	UiKit.row(content, "Check for updates when the game starts", on)
+	var status := UiKit.label(content, "New builds come from the game's GitHub releases.", "UpdateStatus", "DimLabel")
+	var btn := UiKit.button(content, "Check for updates", func() -> void: pass, "CheckUpdates", "PrimaryButton")
+	btn.pressed.connect(func() -> void:
+		status.text = "Checking…"
+		btn.disabled = true
+		var up := Updater.new()
+		add_child(up)
+		up.checked.connect(func(info: Dictionary) -> void:
+			btn.disabled = false
+			up.queue_free()
+			if info.has("error"):
+				status.text = str(info["error"])
+			elif info.is_empty():
+				status.text = "You're up to date."
+			else:
+				status.text = "Torque Riot %s is available." % str(info["version"])
+				var d: Screen = load(UPDATE_DIALOG).instantiate()
+				d.set("info", info)
+				add_child(d))
+		up.check())
+	btn.custom_minimum_size.x = 420

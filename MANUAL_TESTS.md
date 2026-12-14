@@ -84,3 +84,10 @@ Install APK 0.6.0, then walk every screen with your thumbs (landscape, either wa
 Pass if text is readable at arm's length, every button is easy to hit with a thumb, and screen
 changes feel quick (about 0.2 s), not sluggish or jumpy. Report anything that looks off (a
 screenshot helps).
+
+## UPD-02 — update on the phone (0.12.3+)
+1. Install the 0.12.3 APK by hand one last time (it is the first build with the updater).
+2. When a newer build is published, open the game: "Update available" shows the new version and notes.
+3. Tap Update now. First time only: Android asks to allow installs from Torque Riot → allow → back.
+4. Tap Install in Android's prompt; then Open. Settings > Updates shows the new version; your profile
+   and settings are still there. Pass = all of that, with no uninstall.

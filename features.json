@@ -1142,5 +1142,25 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-14: scripts/run_tests.sh 402/402 PASS (test_race_guns 8/8); scripts/run_lan_test.sh race/cup/smash PASS."
+ },
+ {
+  "id": "UPD-01",
+  "milestone": "UPDATES",
+  "description": "In-app updater + GitHub Releases",
+  "acceptance": "Release check compares versions numerically and parses the latest GitHub release (notes, APK asset, size); launch check only on Android, once per run, can be switched off; a real check + download from a local release server lands the exact APK bytes in user:// (shared with the installer by Godot's FileProvider); update dialog shows new/current version, notes, size, Update now/Later; Settings > Updates has Check for updates + launch toggle + version; APK requests REQUEST_INSTALL_PACKAGES; publish_release.sh refuses a different signing key",
+  "test": "tests/integration/test_updater.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-14: scripts/run_tests.sh 409/409 PASS (test_updater 7/7); exported 0.12.3 APK manifest has REQUEST_INSTALL_PACKAGES + FileProvider; signer SHA-256 matches scripts/release_key.sha256."
+ },
+ {
+  "id": "UPD-02",
+  "milestone": "UPDATES",
+  "description": "On-phone update from a release",
+  "acceptance": "With 0.12.3 installed, publishing a newer release makes the phone offer it on launch; Update now downloads it and Android's installer updates the app in place (settings kept)",
+  "test": "MANUAL_TESTS.md",
+  "verify": "manual",
+  "passes": "needs_manual_check",
+  "evidence": ""
  }
 ]

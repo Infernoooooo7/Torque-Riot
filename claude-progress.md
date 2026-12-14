@@ -579,3 +579,12 @@ OLDER ITEMS (done unless noted):
 - HUD: pickup callout + weapon line in rarity colour (theme styles), gun ammo. Race minimap: me green
   (outlined), rivals white, crates gold. Crates in pairs. Race bots use guns.
 - Tests 402/402 (new test_race_guns 8). LAN race/cup/smash PASS.
+
+## 0.12.3 — IN-APP UPDATER (2026-12-14, owner request)
+- Updater (src/net/updater.gd, data/updates.tres): GitHub releases/latest → newer? → dialog (version,
+  notes, size) → download to user://updates → Android installer. Launch check (Android, once per run,
+  Settings toggle) + Settings > Updates tab. APK requests REQUEST_INSTALL_PACKAGES.
+- scripts/publish_release.sh: export, verify signer == scripts/release_key.sha256, create release
+  v<version> with docs/release_notes/<version>.md, upload torque_riot.apk. FROM NOW ON publish every build.
+- Tests 409/409 (test_updater 7: incl. real check + download from a local server).
+- Open: owner keeps a backup of the release keystore (offered); UPD-02 manual phone test.
