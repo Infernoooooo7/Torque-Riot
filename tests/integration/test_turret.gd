@@ -90,3 +90,48 @@ func test_turret_dips_while_reloading() -> void:
 	assert_true(s.combat.hull(a).reload_left > 0.0, "magazine empty: reloading")
 	assert_true(turret.reloading, "turret shows the reload")
 	s.queue_free()
+
+# ---------------------------------------------------------------- turret polish (0.11.3)
+
+func test_turret_has_its_own_gunshot_and_kicks_my_camera() -> void:
+	var s := CombatHarness.session(self, {"sidearm": true})
+	var me := s.host_add_kart(1, "Me", Vector3(10, 0, LANE_Z), FACE_WEST)
+	s.create_presentation(false)
+	CombatHarness.script_local_input(s)
+	await physics_frames(3)
+	var juice := s.find_child("Juice", true, false) as Juice
+	Audio.last_sfx = ""
+	await CombatHarness.fire(self, s, me)
+	assert_eq(Audio.last_sfx, "turret_shot", "turret gunshot, not the generic fire sound")
+	assert_gt(juice.kick, 0.0, "my own shot kicks the camera a little")
+	s.queue_free()
+
+func test_wall_hits_leave_bullet_holes() -> void:
+	var s := CombatHarness.session(self, {"sidearm": true})
+	var me := s.host_add_kart(1, "Me", Vector3(30, 0, LANE_Z), -FACE_WEST)  # facing the east wall, 10 m away
+	s.create_presentation(false)
+	CombatHarness.script_local_input(s)
+	await physics_frames(3)
+	var juice := s.find_child("Juice", true, false) as Juice
+	await CombatHarness.fire(self, s, me)
+	await get_tree().process_frame
+	assert_gt(float(juice.hole_count), 0.0, "a bullet hole where the round hit the wall")
+	assert_true(s.find_child("BulletHoles", true, false) != null, "drawn in one MultiMesh")
+	s.queue_free()
+
+func test_crosshair_shows_reload_progress() -> void:
+	var s := CombatHarness.session(self, {"sidearm": true})
+	var me := s.host_add_kart(1, "Me", Vector3(10, 0, LANE_Z), FACE_WEST)
+	var hud := s.create_presentation(true)
+	CombatHarness.script_local_input(s)
+	await physics_frames(2)
+	var ch := hud.find_child("Crosshair", true, false) as Crosshair
+	var hold := InputFrame.new()
+	hold.fire = true
+	await CombatHarness.frames(self, s, me, hold, int(CombatSystem.SIDEARM_DEF.duration * 60.0 * CombatSystem.SIDEARM_DEF.magazine) + 10)
+	await CombatHarness.frames(self, s, me, InputFrame.new(), 20)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_gt(ch.reload_fraction, 0.0, "reload ring filling")
+	assert_lt(ch.reload_fraction, 1.0, "not done yet")
+	s.queue_free()

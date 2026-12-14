@@ -479,6 +479,13 @@
 - Next (coordinator 01:50Z): turret polish, then optimization/polish passes of my own choosing.
   Always arm a wake-up after a stop.
 
+## 2026-12-14 — 0.11.3 (turret polish)
+- Own gunshot synth "turret_shot" (crack + thump + action clack) for the turret; small camera kick on
+  each of my own rounds (scaled by the shake setting); bullet holes on walls where rounds hit (ring
+  buffer of 120 in one MultiMesh, facing the shooter); reload ring around the crosshair. Tests in
+  test_turret (8). Tests 360/360.
+- Next: optimization/polish passes of my own choosing (mobile).
+
 ## QUEUED (owner, via coordinator) — do in this order
 CURRENT (19:37Z, ANDROID ONLY; PC build cancelled 19:34Z and reverted in 0.9.9; mobile maxing = top priority):
    GPU pass done (0.10.0 textures+probes, 0.10.1 preset scaling). Next:

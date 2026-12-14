@@ -16,6 +16,8 @@ const MARKER_BIG := 1.5  ## size multiplier when a plate breaks
 const MARKER_CHIP := Color(1, 1, 1, 0.95)
 const MARKER_PLATE := Color(1.0, 0.45, 0.1)
 
+var reload_fraction: float = 0.0  ## 0..1 while the turret reloads (ring around the reticle)
+const RELOAD_COLOR := Color(1.0, 0.75, 0.3, 0.9)
 var marker_left: float = 0.0  ## s left on the hit marker (tests read it)
 var marker_big: bool = false
 
@@ -62,6 +64,9 @@ func _process(delta: float) -> void:
 	_show = false
 	var cam := camera if camera != null else get_viewport().get_camera_3d()
 	var me := session.local_kart_id if session != null else -1
+	var hr := session.combat.hull(me) if me != -1 else null
+	reload_fraction = clampf(1.0 - hr.reload_left / CombatSystem.SIDEARM_DEF.reload_time, 0.0, 1.0) \
+		if hr != null and hr.reload_left > 0.0 else 0.0
 	if not visible or cam == null or me == -1 or not session.karts.has(me):
 		queue_redraw()
 		return
@@ -86,6 +91,8 @@ func _draw() -> void:
 	var col := LOCK_COLOR if _locked else FREE_COLOR
 	draw_arc(_pos, RADIUS, 0.0, TAU, 24, col, 2.0)
 	draw_circle(_pos, 2.0, col)
+	if reload_fraction > 0.0:  # reload ring fills clockwise around the reticle
+		draw_arc(_pos, RADIUS + 7.0, -PI * 0.5, -PI * 0.5 + TAU * reload_fraction, 32, RELOAD_COLOR, 3.0)
 	if marker_left > 0.0:
 		var m := MARKER_SIZE * (MARKER_BIG if marker_big else 1.0)
 		var mc := MARKER_PLATE if marker_big else MARKER_CHIP

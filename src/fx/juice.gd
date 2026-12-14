@@ -138,7 +138,12 @@ func _on_fired(kart_id: int, _weapon: StringName, rear: bool) -> void:
 	if k == null:
 		return
 	var dir := -k.forward_dir() if rear else k.forward_dir()
-	Audio.play_at("fire", k.get_kart_position())
+	if _weapon == CombatSystem.SIDEARM_ID:
+		Audio.play_at("turret_shot", k.get_kart_position())
+		if kart_id == session.local_kart_id:
+			kick = 1.0  # a small camera kick per round of my own turret
+	else:
+		Audio.play_at("fire", k.get_kart_position())
 	_flash(k.get_kart_position() + Vector3.UP * 0.7 + dir * 1.4, Color(1.0, 0.8, 0.45), 4.0, 6.0)
 ## A round from a car's gun: the roof turret kicks and flashes, a tracer runs from its muzzle to the
 ## end point, and the impact shows what it hit (sparks + dust on walls, bright sparks on cars).
@@ -153,6 +158,7 @@ func _on_shot(kart_id: int, from: Vector3, to: Vector3, impact: int) -> void:
 		CombatSystem.SHOT_WALL:
 			pool.burst(to, Color(1.0, 0.75, 0.35))
 			pool.burst(to, Color(0.55, 0.52, 0.48))
+			_add_hole(to, start)
 		CombatSystem.SHOT_KART:
 			pool.burst(to, Color(1.0, 0.9, 0.6))
 
@@ -266,12 +272,14 @@ func _process(delta: float) -> void:
 	if hitstop_left_ms > 0.0:
 		hitstop_left_ms = maxf(0.0, hitstop_left_ms - ms)
 	camera.hold = hitstop_left_ms > 0.0
+	kick = maxf(0.0, kick - KICK_DECAY * delta)
 	if shake_left_ms > 0.0:
 		shake_left_ms = maxf(0.0, shake_left_ms - ms)
 		var amp := def.shake_amplitude * shake_scale * (shake_left_ms / def.shake_ms)
 		camera.shake_offset = Vector3(randf_range(-amp, amp), randf_range(-amp, amp), 0.0)
 	else:
 		camera.shake_offset = Vector3.ZERO
+	camera.shake_offset += Vector3(0, KICK_M * kick * shake_scale, KICK_M * 0.5 * kick * shake_scale)
 
 # ---------------------------------------------------------------- shields (owner: "items have no effect")
 
@@ -518,3 +526,47 @@ func _update_name_tags() -> void:
 			k.add_child(tag)
 		var h := session.combat.hull(id)
 		tag.visible = id != session.local_kart_id and h != null and not h.smashed
+
+# ---------------------------------------------------------------- turret polish (0.11.3)
+
+const KICK_M := 0.06  ## m the camera jolts per own round (scaled by the shake setting)
+const KICK_DECAY := 12.0  ## per s
+const HOLE_MAX := 120  ## bullet holes kept (ring buffer, one MultiMesh)
+const HOLE_SIZE := 0.16  ## m
+const HOLE_COLOR := Color(0.05, 0.04, 0.04, 0.85)
+var kick: float = 0.0
+var hole_count: int = 0
+var _holes: MultiMeshInstance3D
+var _hole_next: int = 0
+
+## A dark scorched pock-mark where a round hit the world, facing back toward the shooter.
+func _add_hole(at: Vector3, from: Vector3) -> void:
+	if _holes == null:
+		var q := QuadMesh.new()
+		q.size = Vector2(HOLE_SIZE, HOLE_SIZE)
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.albedo_texture = HarborLife._puff_texture()
+		m.albedo_color = HOLE_COLOR
+		q.material = m
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = q
+		mm.instance_count = HOLE_MAX
+		mm.visible_instance_count = 0
+		_holes = MultiMeshInstance3D.new()
+		_holes.name = "BulletHoles"
+		_holes.multimesh = mm
+		_holes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		session.add_child(_holes)
+	var back := from - at
+	back.y = 0.0
+	if back.length() < 0.01:
+		return
+	back = back.normalized()
+	var basis := Basis.looking_at(-back, Vector3.UP)  # the quad faces +Z: turn it toward the shooter
+	_holes.multimesh.set_instance_transform(_hole_next, Transform3D(basis, at + back * 0.02))
+	_hole_next = (_hole_next + 1) % HOLE_MAX
+	hole_count += 1
+	_holes.multimesh.visible_instance_count = mini(hole_count, HOLE_MAX)

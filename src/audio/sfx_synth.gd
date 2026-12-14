@@ -5,7 +5,7 @@ extends RefCounted
 
 const RATE := 22050
 
-const NAMES: PackedStringArray = ["explosion", "hit", "fire", "pickup", "boost", "beep", "horn", "horn_tri", "horn_fog", "horn_squeak", "ui_error", "ui_back", "ui_tick", "ui_click", "ui_confirm", "reload"]  ## every clip _make builds
+const NAMES: PackedStringArray = ["explosion", "hit", "fire", "pickup", "boost", "beep", "horn", "horn_tri", "horn_fog", "horn_squeak", "ui_error", "ui_back", "ui_tick", "ui_click", "ui_confirm", "reload", "turret_shot"]  ## every clip _make builds
 
 static var _cache: Dictionary = {}
 
@@ -59,6 +59,13 @@ static func _make(sfx_name: String) -> AudioStreamWAV:
 		"ui_back":
 			return _render(0.1, func(t: float, _rng: RandomNumberGenerator) -> float:
 				return sin(TAU * (420.0 - 1200.0 * t) * t) * 0.35 * (1.0 - t / 0.1))
+		"turret_shot":  # sharp crack, low thump, a short mechanical clack of the action
+			return _render(0.22, func(t: float, rng: RandomNumberGenerator) -> float:
+				var crack := rng.randf_range(-1, 1) * exp(-t * 70.0)
+				var thump := sin(TAU * (90.0 + 160.0 * exp(-t * 40.0)) * t) * exp(-t * 22.0) * 0.8
+				var ct := t - 0.06
+				var clack := (sin(TAU * 2600.0 * ct) * 0.4 + rng.randf_range(-0.3, 0.3)) * exp(-maxf(ct, 0.0) * 120.0) * (1.0 if ct > 0.0 else 0.0)
+				return crack * 0.9 + thump + clack * 0.35)
 		"reload":  # magazine out, magazine in: two metallic clacks
 			return _render(0.45, func(t: float, rng: RandomNumberGenerator) -> float:
 				var c1 := exp(-maxf(0.0, t - 0.02) * 90.0) * (1.0 if t >= 0.02 else 0.0)
