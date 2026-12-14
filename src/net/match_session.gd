@@ -104,6 +104,9 @@ func setup(as_host: bool, p_settings: Dictionary, players: Dictionary = {}) -> v
 	mdef.wreck_echo = mdef.wreck_echo and bool(settings.get("wreck_echo", true))
 	if settings.has("round_time") and mode_id != "race":  # a race runs until the flag
 		mdef.round_time = float(settings["round_time"])
+	if bool(settings.get("time_trial", false)):  # Time Trial (0.13.0): alone, no weapons
+		mdef.crates = false
+		mdef.sidearm = false
 	if settings.has("race_grace"):  # LAN tests: a short wait after the winner
 		mdef.race_finish_grace = float(settings["race_grace"])
 	if settings.has("race_laps"):

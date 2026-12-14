@@ -631,3 +631,10 @@ OLDER ITEMS (done unless noted):
 
 ## 0.12.9 — RACE RESULTS TABLE (2026-12-14)
 - RaceMode.race_rows (place, name, time/gap/DNF, best lap, points) -> results RaceTable. Tests 424/424.
+
+## 0.13.0 — TIME TRIAL + GHOST, MENU GRID (2026-12-14)
+- practice_mode "time_trial": race alone (no bots/crates/pistol), 5 laps, circuit from profile
+  practice_track. GhostLap records the local car at 20 Hz; a best lap is saved to user://ghosts/<track>.json
+  and replays as a see-through KartVisual (preview, ghost look).
+- Main menu: two grids (8 actions; Map/Bots/Race cup/Trial circuit) — fits a phone screen, no scroll.
+- Tests 427/427.

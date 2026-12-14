@@ -152,6 +152,10 @@ func setup(p_session: MatchSession, with_touch: bool) -> void:
 		race_panel = RacePanel.new()
 		root.add_child(race_panel)
 		race_panel.setup(session)
+		if bool(session.settings.get("time_trial", false)):  # race your best lap's ghost
+			var ghost := GhostLap.new()
+			session.add_child(ghost)
+			ghost.setup(session)
 
 func _label(parent: Control, pos: Vector2, variation: String, node_name: String) -> Label:
 	var l := Label.new()

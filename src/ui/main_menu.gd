@@ -1,5 +1,5 @@
 extends Screen
-## Main menu: Practice, Practice Race, Multiplayer (LAN), Garage, Settings, Credits, Quit.
+## Main menu: Practice, Race, Time Trial, Multiplayer (LAN), Garage, Settings, Credits, Quit.
 
 const PRACTICE := "res://src/main/drive_test.tscn"
 const MULTIPLAYER := "res://src/ui/host_join.tscn"
@@ -8,7 +8,9 @@ const SETTINGS := "res://src/ui/settings.tscn"
 const CREDITS := "res://src/ui/credits.tscn"
 const PROFILE := "res://src/ui/profile.tscn"
 const UPDATE_DIALOG := "res://src/ui/update_dialog.tscn"
-const MENU_BUTTON := Vector2(520, 64)
+const MENU_COLUMNS := 2
+const MENU_CELL := Vector2(300, 60)
+const MENU_GAP := 4.0  ## the grid's default column gap
 
 const SCRIM_ALPHA := 0.35  ## the 3D backdrop shows through
 
@@ -41,6 +43,30 @@ func build() -> void:
 	if not Net.last_message.is_empty():
 		UiKit.label(body, Net.last_message, "Message")
 		Net.last_message = ""
+	# Two compact grids so everything fits a phone screen without scrolling (0.13.0): what to do, then
+	# the practice options. The car shows on the right.
+	var actions := GridContainer.new()
+	actions.name = "MenuButtons"
+	actions.columns = MENU_COLUMNS
+	body.add_child(actions)
+	UiKit.button(actions, "Practice", func() -> void:
+		Prefs.set_value("profile", "practice_mode", "scrap_brawl")
+		UiKit.go(self, PRACTICE), "Practice", "PrimaryButton")
+	UiKit.button(actions, "Race", func() -> void:
+		Prefs.set_value("profile", "practice_mode", "race")
+		UiKit.go(self, PRACTICE), "PracticeRace")
+	UiKit.button(actions, "Time Trial", func() -> void:
+		Prefs.set_value("profile", "practice_mode", "time_trial")
+		UiKit.go(self, PRACTICE), "TimeTrial")
+	UiKit.button(actions, "Multiplayer (LAN)", func() -> void: UiKit.go(self, MULTIPLAYER), "Multiplayer")
+	UiKit.button(actions, "Garage", func() -> void: UiKit.go(self, GARAGE), "Garage")
+	UiKit.button(actions, "Settings", func() -> void: UiKit.go(self, SETTINGS), "Settings")
+	UiKit.button(actions, "Credits", func() -> void: UiKit.go(self, CREDITS), "Credits")
+	UiKit.button(actions, "Quit", func() -> void: get_tree().quit(), "Quit")
+	var options := GridContainer.new()
+	options.name = "PracticeOptions"
+	options.columns = MENU_COLUMNS
+	body.add_child(options)
 	var names: Array = []
 	var map_ids: Array = Array(GreyboxArena.MAPS) + [GreyboxArena.RANDOM]
 	for id: String in map_ids:
@@ -48,31 +74,33 @@ func build() -> void:
 	var map := UiKit.options(names, maxi(0, map_ids.find(str(Prefs.get_value("profile", "practice_map")))),
 		func(i: int) -> void: Prefs.set_value("profile", "practice_map", map_ids[i]))
 	map.name = "PracticeMap"
-	UiKit.button(body, "Practice (with bots)", func() -> void:
-		Prefs.set_value("profile", "practice_mode", "scrap_brawl")
-		UiKit.go(self, PRACTICE), "Practice", "PrimaryButton")
-	UiKit.button(body, "Practice Race (with bots)", func() -> void:
-		Prefs.set_value("profile", "practice_mode", "race")
-		UiKit.go(self, PRACTICE), "PracticeRace")
-	body.add_child(map)  # under the Practice buttons: the venue for both
+	options.add_child(map)
 	var bots := UiKit.options(BotDifficulty.IDS.map(func(d: String) -> String: return "Bots: " + BotDifficulty.get_def(d).display_name),
 		maxi(0, BotDifficulty.IDS.find(str(Prefs.get_value("profile", "bot_difficulty")))),
 		func(i: int) -> void: Prefs.set_value("profile", "bot_difficulty", BotDifficulty.IDS[i]))
 	bots.name = "PracticeBots"
-	body.add_child(bots)
+	options.add_child(bots)
 	var cup_list := RaceMode.cups()
 	var cup := UiKit.options(cup_list.map(func(c: CupDef) -> String: return "Race: " + c.display_name),
 		maxi(0, cup_list.map(func(c: CupDef) -> String: return str(c.id)).find(str(Prefs.get_value("profile", "practice_cup")))),
 		func(i: int) -> void: Prefs.set_value("profile", "practice_cup", str(cup_list[i].id)))
 	cup.name = "PracticeCup"
-	body.add_child(cup)
-	UiKit.button(body, "Multiplayer (LAN)", func() -> void: UiKit.go(self, MULTIPLAYER), "Multiplayer")
-	UiKit.button(body, "Garage", func() -> void: UiKit.go(self, GARAGE), "Garage")
-	UiKit.button(body, "Settings", func() -> void: UiKit.go(self, SETTINGS), "Settings")
-	UiKit.button(body, "Credits", func() -> void: UiKit.go(self, CREDITS), "Credits")
-	UiKit.button(body, "Quit", func() -> void: get_tree().quit(), "Quit")
-	# A centred column, not full-width bars.
-	for c in body.get_children():
-		if c is Button or c is OptionButton:
-			(c as Button).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN  # left column; the car shows on the right
-			(c as Button).custom_minimum_size = MENU_BUTTON
+	options.add_child(cup)
+	var track_ids: Array = []
+	var files := Array(DirAccess.get_files_at("res://data/tracks"))
+	files.sort()
+	for f: String in files:
+		if f.ends_with(".tres"):
+			track_ids.append(f.get_basename())
+	var tt := UiKit.options(track_ids.map(func(id: String) -> String:
+			return "Trial: " + (load("res://data/tracks/%s.tres" % id) as TrackDef).display_name),
+		maxi(0, track_ids.find(str(Prefs.get_value("profile", "practice_track")))),
+		func(i: int) -> void: Prefs.set_value("profile", "practice_track", track_ids[i]))
+	tt.name = "PracticeTrack"
+	options.add_child(tt)
+	for grid: GridContainer in [actions, options]:
+		grid.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN  # left side; the car shows on the right
+		for c in grid.get_children():
+			(c as Control).custom_minimum_size = MENU_CELL
+	chip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	chip.custom_minimum_size = Vector2(MENU_CELL.x * MENU_COLUMNS + MENU_GAP, MENU_CELL.y)

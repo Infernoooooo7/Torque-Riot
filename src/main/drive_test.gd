@@ -5,6 +5,7 @@ extends Node3D
 
 const MENU := "res://src/ui/main_menu.tscn"
 const DEFAULT_BOTS := 5
+const TIME_TRIAL_LAPS := 5
 const HOWTO_RUNS := 2
 
 var session: MatchSession
@@ -40,7 +41,14 @@ func _ready() -> void:
 			mode_id = a.substr(7)
 	var settings := {"mode": mode_id, "bots": bot_count, "bot_difficulty": str(Prefs.get_value("profile", "bot_difficulty")), "seed": seed_value, "sidearm": true, "aim_assist": true, "wreck_echo": false,
 		"map": map_override if not map_override.is_empty() else str(Prefs.get_value("profile", "practice_map"))}
-	if mode_id == "race":  # Practice Race runs the Cup (0.12.1); Next race reloads with the carried settings
+	if mode_id == "time_trial":  # Time Trial (0.13.0): one circuit, alone, against your ghost
+		settings["mode"] = "race"
+		settings["time_trial"] = true
+		settings["bots"] = 0
+		settings["sidearm"] = false
+		settings["track"] = str(Prefs.get_value("profile", "practice_track"))
+		settings["race_laps"] = TIME_TRIAL_LAPS
+	elif mode_id == "race":  # Practice Race runs the Cup (0.12.1); Next race reloads with the carried settings
 		settings["cup"] = str(Prefs.get_value("profile", "practice_cup"))
 		settings["cup_round"] = 0
 		settings["cup_points"] = {}
