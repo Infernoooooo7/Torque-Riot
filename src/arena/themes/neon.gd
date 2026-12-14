@@ -42,21 +42,26 @@ static func dress(arena: GreyboxArena, _theme: MapTheme) -> Dictionary:
 ## A neon strip along the top of every parapet wall (magenta and cyan alternating).
 static func _wall_neon(arena: GreyboxArena) -> Array:
 	var out: Array = []
+	var mats: Array[StandardMaterial3D] = [ThemeKit.flat(NEON_COLORS[0], 0.3, 0.0, 3.0),
+		ThemeKit.flat(NEON_COLORS[1], 0.3, 0.0, 3.0)]
+	for m in mats:
+		out.append([m, "emission_energy_multiplier", 3.0])
 	var i := 0
 	for b in ThemeKit.bodies(arena, "Wall"):
+		var parts: Array = []  # one merged mesh per wall body, colours alternating per box
 		for c in b.get_children():
 			if c is CollisionShape3D and (c as CollisionShape3D).shape is BoxShape3D:
 				var size := ((c as CollisionShape3D).shape as BoxShape3D).size
-				var m := ThemeKit.flat(NEON_COLORS[i % 2], 0.3, 0.0, 3.0)
-				var strip := MeshInstance3D.new()
-				strip.name = "WallNeon"
-				strip.mesh = ThemeKit.box(Vector3(size.x + 0.02, 0.08, size.z + 0.02))
-				strip.material_override = m
-				strip.position.y = size.y * 0.5 - 0.15
-				strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				b.add_child(strip)
-				out.append([m, "emission_energy_multiplier", 3.0])
+				parts.append([ThemeKit.box(Vector3(size.x + 0.02, 0.08, size.z + 0.02)),
+					(c as CollisionShape3D).transform * ThemeKit.xf(Vector3(0, size.y * 0.5 - 0.15, 0)), mats[i % 2]])
 				i += 1
+		if parts.is_empty():
+			continue
+		var strip := MeshInstance3D.new()
+		strip.name = "WallNeon"
+		strip.mesh = ThemeKit.compose(parts)
+		strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		b.add_child(strip)
 	return out
 
 ## Cover box → a rooftop air-conditioning unit: grey casing, grilles, two big fans that spin.

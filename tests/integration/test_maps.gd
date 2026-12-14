@@ -261,7 +261,8 @@ func test_neon_city_rooftop_with_skyline_rain_and_power_cut() -> void:
 	assert_true((a.find_child("CityRain", true, false) as CPUParticles3D).emitting, "it always drizzles")
 	assert_eq(a.theme.weather_name, "DOWNPOUR")
 	assert_eq(a.theme.shift_label("blackout"), "POWER CUT")
-	var neon := (a.find_child("WallNeon", true, false) as MeshInstance3D).material_override as StandardMaterial3D
+	# 0.12.0: strips are merged into one mesh per wall body; the neon colour is a surface material.
+	var neon := ((a.find_child("WallNeon", true, false) as MeshInstance3D).mesh as ArrayMesh).surface_get_material(0) as StandardMaterial3D
 	var lit := neon.emission_energy_multiplier
 	a.set_floodlights(false)
 	assert_lt(neon.emission_energy_multiplier, lit * 0.5, "power cut: the neon goes dark")

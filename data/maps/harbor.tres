@@ -7,3 +7,4 @@ script = ExtResource("1")
 id = "harbor"
 display_name = "Harbor Yard"
 tagline = "Rain-soaked container yard at night"
+night = true

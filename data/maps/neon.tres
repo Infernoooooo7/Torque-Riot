@@ -29,3 +29,5 @@ fog_name = "SMOG"
 blackout_name = "POWER CUT"
 drop_name = "FALLING SIGN"
 shift_title = "CITY ALERT"
+night = true
+lamp_color = Color(0.55, 0.85, 1, 1)

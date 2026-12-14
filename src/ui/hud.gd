@@ -42,6 +42,7 @@ var threats: ThreatArrows
 var crosshair: Crosshair
 var banner: Label
 var caption: Label
+var race_panel: RacePanel  ## race mode only
 var _banner_kind: String = ""
 var _banner_left: float = 0.0
 var _caption_left: float = 0.0
@@ -138,6 +139,10 @@ func setup(p_session: MatchSession, with_touch: bool) -> void:
 			if not callout.is_empty():  # say what the crate item just did (owner: "items have no effect")
 				show_popup(callout))
 	session.mode.round_ended.connect(_on_round_end)
+	if session.mode is RaceMode:
+		race_panel = RacePanel.new()
+		root.add_child(race_panel)
+		race_panel.setup(session)
 
 func _label(parent: Control, pos: Vector2, variation: String, node_name: String) -> Label:
 	var l := Label.new()
@@ -203,17 +208,21 @@ func _layout() -> void:
 	_weapon.position = Vector2(cx - _weapon.size.x * 0.5, bottom - 110)
 	banner.position = Vector2(cx - banner.size.x * 0.5, o.y + 150)
 	caption.position = Vector2(cx - caption.size.x * 0.5, bottom - 150)
+	if race_panel != null:
+		race_panel.layout(safe)
 
 func _process(delta: float) -> void:
 	if session == null or session.mode == null:
 		return
 	_layout()
-	var t := int(ceil(session.mode.time_left))
+	var race := session.mode as RaceMode
+	var t := int(ceil(session.mode.time_left)) if race == null else int(race.race_time)  # a race counts up
 	_timer.text = "%d:%02d" % [t / 60, t % 60]
 	var rows := session.mode.standings()
 	var lines: PackedStringArray = []
-	for r: Array in rows.slice(0, 4):
-		lines.append("%s  %d" % [r[1], r[2]])
+	for i in mini(4, rows.size()):
+		var r: Array = rows[i]
+		lines.append("%s  %d" % [r[1], r[2]] if race == null else "%d. %s" % [i + 1, r[1]])
 	_scores.text = "\n".join(lines)
 	if popup_left > 0.0:
 		popup_left -= delta

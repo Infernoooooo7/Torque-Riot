@@ -170,6 +170,13 @@ Shared arena + weapons; modes differ in scoring rules (`src/modes/`, data in
 - **Player cap:** 8 karts total = host + clients + bots; a joining human replaces a bot.
 - **Stretch (M6 if time):** Bolt Rush, Last Engine Running (3 lives then spectate),
   Upgrade Ladder, Tick Tock.
+- **Race (0.12.0, owner request 2026-12-14):** laps of a circuit (`data/tracks/*.tres`, built by
+  `RaceTrack` and dressed by any map theme) with weapons on. 3 s countdown (inputs held), weapons
+  held 3 s more after GO; a lap counts only after every key gate; live positions; a smashed kart
+  respawns at its last checkpoint after 2 s; race ends when all finish or 20 s after the winner;
+  race points 10-8-6-5-4-3-2-1. Pistol needs 9 rivets per plate in races. Lobby: Race + Laps;
+  menu: Practice Race. Planned next: a Cup of 3-4 tracks with points across races (owner's choice).
+  Research and sources: `docs/research/race_mode.md`.
 - **Lobby config:** time limit, score limit, lives, per-weapon toggles, per-Harbor-Shift
   toggles, Glass Hull, bot count.
 - **Bots:** simple AI drivers (seek crate → seek target → fire when aligned; avoid

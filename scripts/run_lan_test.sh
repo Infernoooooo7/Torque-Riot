@@ -71,6 +71,10 @@ run_one() {
       launch host "$dir" --lan-role=host --expect=3 --bots=5 --mode="$mode" --map="$map" --round-time=40 --duration=45; pids+=($LAST_PID); sleep 1
       launch clientA "$dir" --lan-role=client --script=circle --duration=44; pids+=($LAST_PID)
       launch clientB "$dir" --lan-role=client --script=gas --duration=44; pids+=($LAST_PID) ;;
+    race)  # race mode over LAN: countdown, laps, finish order and standings agree on every peer
+      launch host "$dir" --lan-role=host --expect=3 --bots=5 --mode=race --race-laps=1 --map=desert --duration=80; pids+=($LAST_PID); sleep 1
+      launch clientA "$dir" --lan-role=client --script=gas --duration=79; pids+=($LAST_PID)
+      launch clientB "$dir" --lan-role=client --script=circle --duration=79; pids+=($LAST_PID) ;;
     latejoin)
       launch host "$dir" --lan-role=host --expect=3 --start-after=8 --set-at=2:bots=2 --duration=4; pids+=($LAST_PID); sleep 1
       launch clientA "$dir" --lan-role=client --duration=3; pids+=($LAST_PID)
@@ -102,9 +106,9 @@ run_one() {
 
 STATUS=0
 if [ "$SCEN" = "modes" ]; then
-  for s in smash crew beacon bolts ticktock; do run_one "$s" || STATUS=1; done
+  for s in smash crew beacon bolts ticktock race; do run_one "$s" || STATUS=1; done
 elif [ "$SCEN" = "all" ]; then
-  for s in basic dedicated disconnect hostquit full latejoin hoststall clientstall smash crew beacon bolts ticktock tolobby crewpick autofire; do run_one "$s" || STATUS=1; done
+  for s in basic dedicated disconnect hostquit full latejoin hoststall clientstall smash crew beacon bolts ticktock tolobby crewpick autofire race; do run_one "$s" || STATUS=1; done
 else
   run_one "$SCEN" || STATUS=1
 fi

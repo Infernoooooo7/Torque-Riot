@@ -28,12 +28,22 @@ extends Resource
 @export var aim_assist: bool = true  ## mode allows aim assist (lobby option "aim_assist")
 @export var aim_assist_deg: float = 12.0  ## half-angle of the cone shots bend inside
 @export var aim_assist_range: float = 45.0  ## m
+@export var sidearm_hits_per_plate: int = 0  ## 0 = the pistol's own count; Race raises it
 @export var sidearm: bool = true  ## mode allows the Scrap Pistol (lobby option "sidearm"; off in Tick Tock)
 @export var bolt_count: int = 12  ## Bolt Rush: bolts on the ground at once
 @export var bolt_pickup_radius: float = 2.0
 @export var bolt_scatter: float = 3.0  ## m, dropped bolts land this far from the victim
 @export var ladder: Array[String] = []  ## Upgrade Ladder weapons, first to last
 @export var tick_restart_delay: float = 2.0  ## Tick Tock: s before a new charge appears
+@export_group("Race")
+@export var race_countdown: float = 3.0  ## s of red lights before GO (inputs held)
+@export var race_laps: int = 3  ## lobby setting "race_laps" overrides
+@export var race_finish_grace: float = 20.0  ## s the others get after the winner crosses the line
+@export var race_points: PackedInt32Array = [10, 8, 6, 5, 4, 3, 2, 1]  ## by finishing place
+@export var race_positions_every: float = 0.5  ## s between live position updates (host event)
+@export var race_gate_window: float = 30.0  ## m: a gate counts if crossed within this step
+@export var race_respawn_lane: float = 3.0
+@export var race_weapons_after: float = 3.0  ## s after GO before anyone can fire (no grid massacre)  ## m between karts respawning at the same checkpoint
 @export_group("Shield pickups")
 @export var shield_pickup_interval: float = 12.0  ## s between new shield pickups (owner request)
 @export var shield_pickup_max: int = 2  ## on the ground at once

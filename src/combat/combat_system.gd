@@ -106,12 +106,17 @@ var _sidearm_ready: Dictionary = {}  ## kart id -> tick the pistol can fire agai
 const SIDEARM_BEHAVIOUR := preload("res://src/combat/weapons/scrap_pistol.gd")
 const CHIP_WINDOW_S := 5.0  ## pistol chips older than this are forgotten
 
+## Pistol rivets per plate: the weapon's own count unless the mode raises it (Race: the pack behind
+## would otherwise shred whoever leads with the always-loaded pistol).
+func chips_per_plate() -> int:
+	return mode.sidearm_hits_per_plate if mode.sidearm_hits_per_plate > 0 else SIDEARM_DEF.count
+
 ## Health bar 0..1: plates and pistol chips (every peer computes it the same way).
 func health(kart_id: int) -> float:
 	var h := hull(kart_id)
 	if h == null or h.smashed or h.max_plates <= 0:
 		return 0.0
-	var per := SIDEARM_DEF.count
+	var per := chips_per_plate()
 	var now := session.tick if is_host else int(session.display_host_tick())
 	var chips := h.chips if now - h.chip_tick <= int(CHIP_WINDOW_S * NetConstants.TICK_RATE) else 0
 	return clampf(float(h.plates * per - chips) / float(h.max_plates * per), 0.0, 1.0)
@@ -227,10 +232,10 @@ func pistol_chip(victim: int, attacker: int, tick: int) -> void:
 		session.emit_event("blocked", [victim])
 		return
 	if h.shield_hp > 0.0:  # the shield bar soaks rivets first
-		session.emit_event("shield_hp", [victim, maxf(0.0, h.shield_hp - 1.0 / SIDEARM_DEF.count)])
+		session.emit_event("shield_hp", [victim, maxf(0.0, h.shield_hp - 1.0 / chips_per_plate())])
 		return
 	var count := (h.chips if tick - h.chip_tick <= int(CHIP_WINDOW_S * NetConstants.TICK_RATE) else 0) + 1
-	if count >= SIDEARM_DEF.count:
+	if count >= chips_per_plate():
 		try_hit(victim, attacker, kart(attacker).get_kart_position())
 		return
 	session.emit_event("chip", [victim, attacker, count, tick])
@@ -344,7 +349,7 @@ func _host_fire_check(id: int, f: InputFrame, tick: int) -> void:
 	_prev_fire[id] = pressed
 	var edge := pressed and not was
 	var h := hull(id)
-	if h == null or h.smashed or not session.karts.has(id):
+	if h == null or h.smashed or not session.karts.has(id) or session.mode.fire_locked(id):
 		_fire_buffer.erase(id)
 		return
 	var weapon := h.weapon
@@ -640,6 +645,10 @@ func _drives_into(rammer: int, other: int) -> bool:
 	return to.length() > 0.01 and kart(rammer).get_velocity().dot(to.normalized()) >= mode.ram_min_speed * 0.5
 
 func _host_respawn(id: int) -> void:
+	var pose := session.mode.respawn_pose(id)
+	if not pose.is_empty():
+		session.emit_event("respawn", [id, pose[0], pose[1]])
+		return
 	var points := session.arena.get_spawn_points()
 	var best := points[0]
 	var best_d := -1.0

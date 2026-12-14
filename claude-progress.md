@@ -543,3 +543,20 @@ OLDER ITEMS (done unless noted):
   shadows are already budgeted per preset, so no blind cuts without phone numbers.
 - HUD: unarmed player gets a green diamond at the screen edge pointing to the nearest active crate when
   it's off screen; rival threat-arrow range scales with the yard. Test in test_spec_screens. Tests 370/370.
+
+## 0.12.0 — RACE MODE R1 (2026-12-14, owner: skip Unity, build a shoot-while-racing mode)
+- Owner choices: Cup of circuits (each race on one themed track), smashed = respawn at last checkpoint.
+- Research + sources: docs/research/race_mode.md. Design decisions: DECISIONS.md.
+- Track "Riot Ring" (760 m, 14 m road, hairpin r≈8 m, S-section, 2 boost pads, 4 crate rows) as
+  data/tracks/riot_ring.tres → TrackPath (centreline maths) → RaceTrack (GreyboxArena subclass: road
+  chunks with painted lines + rubbered line + wet, kerbs, barriers, start gantry with countdown lamps,
+  trackside cover, lamp posts + painted light pools on night venues). All 10 themes dress it.
+- RaceMode: countdown, weapons held 3 s after GO, key gates, net line crossings, live order events,
+  respawn at checkpoint, finish + 20 s grace, race points. Race bots: pure pursuit + bend braking,
+  crates only ahead, shoot rivals ahead, use items within 5 s. Race pistol 9 rivets/plate.
+- HUD RacePanel (place, lap, lap time, countdown/GO, WRONG WAY, FINISHED), minimap draws the circuit,
+  lobby Race + Laps, menu Practice Race, benchmark --mode=race, LAN scenario `race`.
+- Tests 387/387, LAN 17/17. 7-bot 3-lap race: all finish, ~2 min, ~48 hits / 25 smashes, no stuck.
+  Race venues 154–167 draws at HIGH (same as the yard).
+- Next: Cup (3–4 tracks, points across races, podium), more realism (grandstands, tyre walls, spray,
+  boost speed lines), bot difficulty.

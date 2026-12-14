@@ -127,19 +127,7 @@ func _ready() -> void:
 	concrete.albedo_color = Color(0.32, 0.32, 0.34)
 	concrete.roughness = 0.85
 	var size := tiles * tile_size
-	ArenaBuilder.floor_grid(self, tiles, tiles, tile_size, Vector3.ZERO, asphalt)
-	ArenaBuilder.walls(self, size, wall_height, Vector3.ZERO, concrete)
-	# Container stacks (6.1 x 2.6 x 2.44 m, standard 20 ft box) as cover in the middle ring.
-	for spec: Array in container_specs:
-		ArenaBuilder.box(self, Vector3(6.1, 2.6, 2.44),
-			Transform3D(Basis(Vector3.UP, deg_to_rad(spec[1])), _s(spec[0])), metal, "Container")
-	ArenaBuilder.ramp(self, _s(Vector3(-20, 0, -8)), 8.0, 8.0, 14.0, concrete)
-	ArenaBuilder.ramp(self, _s(Vector3(20, 0, 8)), 8.0, 8.0, 14.0, concrete).rotate_y(PI)
-	var pad := BoostPad.new()
-	pad.tier = 2
-	pad.position = _s(Vector3(0, 0, -20))
-	pad.rotation.y = PI * 0.5
-	add_child(pad)
+	_build_layout(asphalt, metal, concrete)
 	_add_lighting()
 	_rain = CPUParticles3D.new()
 	_rain.name = "Rain"
@@ -201,6 +189,24 @@ func _ready() -> void:
 	[Vector3(0, 3.9, 0), 45.0], [Vector3(-28, 1.3, 12), 90.0], [Vector3(20, 1.3, -14), 0.0],
 	[Vector3(-8, 1.3, -28), 0.0], [Vector3(24, 1.3, 32), 0.0]]
 
+## The playable layout (floor, walls, cover, ramps, pad). RaceTrack overrides it with a circuit; themes
+## dress whatever bodies it names Floor / Wall / Container / Ramp / FloodPole.
+func _build_layout(asphalt: Material, metal: Material, concrete: Material) -> void:
+	var size := tiles * tile_size
+	ArenaBuilder.floor_grid(self, tiles, tiles, tile_size, Vector3.ZERO, asphalt)
+	ArenaBuilder.walls(self, size, wall_height, Vector3.ZERO, concrete)
+	# Container stacks (6.1 x 2.6 x 2.44 m, standard 20 ft box) as cover in the middle ring.
+	for spec: Array in container_specs:
+		ArenaBuilder.box(self, Vector3(6.1, 2.6, 2.44),
+			Transform3D(Basis(Vector3.UP, deg_to_rad(spec[1])), _s(spec[0])), metal, "Container")
+	ArenaBuilder.ramp(self, _s(Vector3(-20, 0, -8)), 8.0, 8.0, 14.0, concrete)
+	ArenaBuilder.ramp(self, _s(Vector3(20, 0, 8)), 8.0, 8.0, 14.0, concrete).rotate_y(PI)
+	var pad := BoostPad.new()
+	pad.tier = 2
+	pad.position = _s(Vector3(0, 0, -20))
+	pad.rotation.y = PI * 0.5
+	add_child(pad)
+
 func layout_scale() -> float:
 	return tiles * tile_size / layout_base
 
@@ -225,6 +231,10 @@ func get_crate_points() -> PackedVector3Array:
 
 func get_waypoints() -> PackedVector3Array:
 	return _sa(bot_waypoints)
+
+## Heading (rotation.y) for grid slot i. The yard faces everyone the same way.
+func spawn_heading(_i: int) -> float:
+	return PI
 
 func get_spawn_points() -> PackedVector3Array:
 	return _sa(spawn_points)

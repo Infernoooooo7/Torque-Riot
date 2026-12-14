@@ -1,5 +1,5 @@
 extends Node3D
-## Practice: an offline Scrap Brawl against bots, using the same MatchSession as LAN games (no
+## Practice: an offline Scrap Brawl (or Race, profile "practice_mode" / --mode=race) against bots, using the same MatchSession as LAN games (no
 ## network peers). Args: --autodrive (a bot drives the player kart, for screenshots/benchmarks),
 ## --touch (force touch controls on desktop), --bots=N.
 
@@ -34,7 +34,11 @@ func _ready() -> void:
 	session = MatchSession.new()
 	session.name = "Practice"
 	add_child(session)
-	var settings := {"mode": "scrap_brawl", "bots": bot_count, "seed": seed_value, "sidearm": true, "aim_assist": true, "wreck_echo": false,
+	var mode_id := str(Prefs.get_value("profile", "practice_mode"))
+	for a in args:
+		if a.begins_with("--mode="):
+			mode_id = a.substr(7)
+	var settings := {"mode": mode_id, "bots": bot_count, "seed": seed_value, "sidearm": true, "aim_assist": true, "wreck_echo": false,
 		"map": map_override if not map_override.is_empty() else str(Prefs.get_value("profile", "practice_map"))}
 	session.setup(true, settings, {1: {"name": Net.local_name, "look": Prefs.look()}})
 	var hud := session.create_presentation(args.has("--touch") or TouchControls.wanted())

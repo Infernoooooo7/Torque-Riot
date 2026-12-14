@@ -1,0 +1,369 @@
+class_name RaceTrack
+extends GreyboxArena
+## Race mode (0.12.0): a circuit from a TrackDef instead of the brawl yard. Built from the same
+## named parts the map themes dress (Floor, Wall, Container, FloodPole), so all ten maps work as
+## race venues. Adds the road ribbon (painted markings, rubbered line), kerbs in the bends, a start
+## gantry with countdown lights, boost pads and crate rows on the road. Getters give the race grid,
+## the bots' racing line and the crate spots.
+
+const ROAD_SHADER := preload("res://src/shaders/race_road.gdshader")
+const ROAD_Y := 0.02  ## the road ribbon sits just above the floor collision (visual only)
+const ROAD_CHUNK := 24  ## centreline samples per road mesh (48 m at the default step)
+const LAMP_EVERY := 32.0  ## m between lamp posts (night venues)
+const LAMP_HEIGHT := 7.0
+const LAMP_ARM := 2.6
+const LAMP_SETBACK := 0.6  ## m behind the barrier
+const LAMP_POOL_RADIUS := 7.0
+const LAMP_POOL_ALPHA := 0.32
+const POOL_Y := 0.06
+const KERB_Y := 0.035
+const BARRIER_THICKNESS := 0.5
+const WAYPOINT_EVERY := 10.0  ## m between bot racing-line points
+const SCENERY_COUNT := 10  ## trackside cover blocks (themes turn them into ruins, wrecks...)
+const SCENERY_CLEAR := 9.0  ## m they keep from any part of the road edge
+const GANTRY_HEIGHT := 6.5
+const START_LIGHTS := 5
+const KERB_RED := Color(0.75, 0.08, 0.06)
+const KERB_WHITE := Color(0.92, 0.92, 0.9)
+const LIGHT_OFF := Color(0.15, 0.02, 0.02)
+const LIGHT_RED := Color(1.0, 0.1, 0.05)
+const LIGHT_GREEN := Color(0.2, 1.0, 0.3)
+
+@export var track_def: TrackDef
+var path: TrackPath
+var road: MeshInstance3D
+var _road_mat: ShaderMaterial
+var _lights: Array[MeshInstance3D] = []
+var _light_mats: Array[StandardMaterial3D] = []
+
+func _ready() -> void:
+	if track_def == null:
+		track_def = load("res://data/tracks/riot_ring.tres")
+	path = TrackPath.new(track_def)
+	tiles = track_def.floor_tiles
+	tile_size = track_def.floor_tile_size
+	super._ready()
+
+func _build_layout(asphalt: Material, metal: Material, concrete: Material) -> void:
+	ArenaBuilder.floor_grid(self, tiles, tiles, tile_size, Vector3.ZERO, asphalt)
+	_build_road()
+	_build_kerbs()
+	for side: float in [-1.0, 1.0]:
+		_build_barrier(side, concrete)
+	_build_scenery(metal)
+	_build_gantry()
+	if theme.night:
+		_build_lamps()
+	for s: float in track_def.boost_at:
+		var pad := BoostPad.new()
+		pad.tier = 2
+		pad.position = path.pos_at(s)
+		pad.rotation.y = path.heading_at(s)
+		add_child(pad)
+
+func layout_scale() -> float:
+	return 1.0  ## ranges tuned for the 80 m yard read fine on a 14 m wide road
+
+func set_rain(on: bool, p_wetness: float) -> void:
+	super.set_rain(on, p_wetness)
+	if _road_mat != null:
+		_road_mat.set_shader_parameter("wetness", p_wetness if on else 0.0)
+
+# ------------------------------------------------------------------ layout getters
+
+func get_spawn_points() -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for i in NetConstants.MAX_KARTS:
+		out.append(_grid_pos(i))
+	return out
+
+func spawn_heading(i: int) -> float:
+	return path.heading_at(_grid_s(i))
+
+func _grid_s(i: int) -> float:
+	return path.length - track_def.grid_rows_gap * float(i / 2 + 1)
+
+func _grid_pos(i: int) -> Vector3:
+	var s := _grid_s(i)
+	var lane := track_def.grid_lane_offset * (-1.0 if i % 2 == 0 else 1.0)
+	return path.pos_at(s) + path.right_at(path.index_at(s)) * lane
+
+func get_waypoints() -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var n := int(path.length / WAYPOINT_EVERY)
+	for i in n:
+		out.append(path.pos_at(float(i) * path.length / n))
+	return out
+
+func get_crate_points() -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var spread := track_def.road_width * 0.3
+	for s: float in track_def.crate_rows:
+		var r := path.right_at(path.index_at(s))
+		for k in track_def.crate_row_count:
+			var t := 0.0 if track_def.crate_row_count == 1 else float(k) / (track_def.crate_row_count - 1) * 2.0 - 1.0
+			out.append(path.pos_at(s) + r * spread * t)
+	return out
+
+func get_beacon_point() -> Vector3:
+	return path.pos_at(path.length * 0.5)
+
+## Countdown lamps on the gantry: `red` lit red, or all green when `go`.
+func set_start_lights(red: int, go: bool) -> void:
+	for i in _light_mats.size():
+		var c := LIGHT_GREEN if go else (LIGHT_RED if i < red else LIGHT_OFF)
+		_light_mats[i].albedo_color = c
+		_light_mats[i].emission = c
+		_light_mats[i].emission_energy_multiplier = 3.0 if (go or i < red) else 0.2
+
+# ------------------------------------------------------------------ builders
+
+## The road ribbon in chunks of ROAD_CHUNK samples: the Mobile renderer caps the lights per mesh, so
+## a lamp lights the stretch it stands by, not one lap-long mesh. All chunks share one material.
+func _build_road() -> void:
+	_road_mat = ShaderMaterial.new()
+	_road_mat.shader = ROAD_SHADER
+	_road_mat.set_shader_parameter("albedo_tex", load(ASPHALT + "albedo.jpg"))
+	_road_mat.set_shader_parameter("normal_tex", load(ASPHALT + "normal.jpg"))
+	_road_mat.set_shader_parameter("rough_tex", load(ASPHALT + "roughness.jpg"))
+	_road_mat.set_shader_parameter("road_width", track_def.road_width)
+	_road_mat.set_shader_parameter("lap_length", path.length)
+	road = MeshInstance3D.new()  # parent of the chunks (tests and themes find "Road")
+	road.name = "Road"
+	add_child(road)
+	var n := path.count()
+	var start := 0
+	while start < n:
+		var end := mini(start + ROAD_CHUNK, n)
+		var mi := MeshInstance3D.new()
+		mi.name = "RoadChunk%d" % (start / ROAD_CHUNK)
+		mi.mesh = _ribbon(start, end)
+		mi.material_override = _road_mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		road.add_child(mi)
+		start = end
+
+func _ribbon(from: int, to: int) -> ArrayMesh:
+	var half_w := track_def.road_width * 0.5
+	var n := path.count()
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in range(from, to + 1):
+		var k := i % n
+		var p := path.positions[k]
+		var r := path.right_at(k)
+		var s := path.length if i == n else path.dists[k]
+		st.set_uv(Vector2(0.0, s))
+		st.set_normal(Vector3.UP)
+		st.add_vertex(p - r * half_w + Vector3.UP * ROAD_Y)
+		st.set_uv(Vector2(1.0, s))
+		st.set_normal(Vector3.UP)
+		st.add_vertex(p + r * half_w + Vector3.UP * ROAD_Y)
+	for i in to - from:
+		var a := i * 2
+		st.add_index(a)
+		st.add_index(a + 2)
+		st.add_index(a + 1)
+		st.add_index(a + 1)
+		st.add_index(a + 2)
+		st.add_index(a + 3)
+	st.generate_tangents()
+	return st.commit()
+
+## Night venues: lamp posts outside the barriers, alternating sides. Heads glow; the light on the
+## road is a painted pool (one additive MultiMesh), not a real light: no per-pixel lighting cost.
+func _build_lamps() -> void:
+	var n := int(path.length / LAMP_EVERY)
+	var post_xf: Array = []
+	var pool_xf: Array = []
+	var head_off := track_def.road_width * 0.5 + track_def.runoff + BARRIER_THICKNESS + LAMP_SETBACK
+	for i in n:
+		var s := (float(i) + 0.5) * path.length / n
+		var side := 1.0 if i % 2 == 0 else -1.0
+		var idx := path.index_at(s)
+		var r := path.right_at(idx)
+		var base := path.pos_at(s) + r * side * head_off
+		var face := Basis(Vector3.UP, path.heading_at(s) + (PI * 0.5 if side > 0.0 else -PI * 0.5))
+		post_xf.append(Transform3D(face, base))
+		var lit := path.pos_at(s) + r * side * (track_def.road_width * 0.5 - LAMP_POOL_RADIUS * 0.6)
+		pool_xf.append(Transform3D(Basis.from_scale(Vector3.ONE * LAMP_POOL_RADIUS * 2.0), lit + Vector3.UP * POOL_Y))
+	var steel := ThemeKit.flat(Color(0.18, 0.19, 0.2), 0.5, 0.6)
+	var glow := ThemeKit.flat(theme.lamp_color, 0.3, 0.0, 6.0)
+	var post := ThemeKit.compose([
+		[ThemeKit.cone(0.12, 0.09, LAMP_HEIGHT, 8), ThemeKit.xf(Vector3(0, LAMP_HEIGHT * 0.5, 0)), steel],
+		[ThemeKit.box(Vector3(0.12, 0.12, LAMP_ARM)), ThemeKit.xf(Vector3(0, LAMP_HEIGHT, -LAMP_ARM * 0.5)), steel],
+		[ThemeKit.box(Vector3(0.5, 0.14, 0.9)), ThemeKit.xf(Vector3(0, LAMP_HEIGHT - 0.1, -LAMP_ARM)), glow]])
+	ThemeKit.scatter(self, "LampPosts", post, post_xf)
+	var pool_mat := StandardMaterial3D.new()
+	pool_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	pool_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	pool_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	pool_mat.no_depth_test = false
+	pool_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	pool_mat.albedo_color = Color(theme.lamp_color, LAMP_POOL_ALPHA)
+	var g := GradientTexture2D.new()
+	g.fill = GradientTexture2D.FILL_RADIAL
+	g.fill_from = Vector2(0.5, 0.5)
+	g.fill_to = Vector2(1.0, 0.5)
+	var grad := Gradient.new()
+	grad.set_color(0, Color(1, 1, 1, 1))
+	grad.set_color(1, Color(1, 1, 1, 0))
+	g.gradient = grad
+	pool_mat.albedo_texture = g
+	var quad := PlaneMesh.new()
+	quad.size = Vector2.ONE
+	quad.material = pool_mat
+	ThemeKit.scatter(self, "LightPools", quad, pool_xf)
+
+func _build_kerbs() -> void:
+	var half_w := track_def.road_width * 0.5
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := path.count()
+	var quads := 0
+	for i in n:
+		if path.radius_at(i) > track_def.kerb_radius and path.radius_at((i + 1) % n) > track_def.kerb_radius:
+			continue
+		var c := KERB_RED if i % 2 == 0 else KERB_WHITE
+		for side: float in [-1.0, 1.0]:
+			var outer := half_w * side
+			var inner := (half_w - track_def.kerb_width) * side
+			var p0 := path.positions[i]
+			var p1 := path.positions[(i + 1) % n]
+			var r0 := path.right_at(i)
+			var r1 := path.right_at((i + 1) % n)
+			var v := [p0 + r0 * inner, p0 + r0 * outer, p1 + r1 * outer, p1 + r1 * inner]
+			for idx: int in [0, 1, 2, 0, 2, 3] if side > 0.0 else [0, 2, 1, 0, 3, 2]:
+				st.set_color(c)
+				st.set_normal(Vector3.UP)
+				st.add_vertex((v[idx] as Vector3) + Vector3.UP * KERB_Y)
+			quads += 1
+	if quads == 0:
+		return
+	var mi := MeshInstance3D.new()
+	mi.name = "Kerbs"
+	mi.mesh = st.commit()
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.roughness = 0.55
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+## One barrier body per side: a box shape every `barrier_segment` metres, drawn as ONE merged mesh.
+## On the inside of a hairpin the offset line folds back on itself; those points are skipped.
+func _build_barrier(side: float, mat: Material) -> void:
+	var off := (track_def.road_width * 0.5 + track_def.runoff + BARRIER_THICKNESS * 0.5) * side
+	var body := StaticBody3D.new()
+	body.name = "WallL" if side < 0.0 else "WallR"
+	body.collision_layer = ArenaBuilder.WORLD_LAYER
+	body.collision_mask = 0
+	add_child(body)
+	var pts: Array[Vector3] = []
+	var n := path.count()
+	for i in n:
+		var p := path.positions[i] + path.right_at(i) * off
+		if not pts.is_empty():
+			var step := p - pts[-1]
+			if step.dot(path.dirs[i]) <= 0.0:
+				continue  # folded inside a tight bend
+		pts.append(p)
+	var segs: Array[Vector3] = []
+	var acc := 0.0
+	segs.append(pts[0])
+	for i in range(1, pts.size()):
+		acc += pts[i].distance_to(pts[i - 1])
+		if acc >= track_def.barrier_segment:
+			segs.append(pts[i])
+			acc = 0.0
+	segs.append(pts[0])
+	var h := track_def.barrier_height
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in range(segs.size() - 1):
+		var a := segs[i]
+		var b := segs[i + 1]
+		var len := a.distance_to(b)
+		if len < 0.05:
+			continue
+		var mid := (a + b) * 0.5 + Vector3.UP * h * 0.5
+		var basis := Basis.looking_at((b - a).normalized(), Vector3.UP)
+		var box := BoxShape3D.new()
+		box.size = Vector3(BARRIER_THICKNESS, h, len + BARRIER_THICKNESS)  # overlap: no gaps at joints
+		var cs := CollisionShape3D.new()
+		cs.shape = box
+		cs.transform = Transform3D(basis, mid)
+		body.add_child(cs)
+		var bm := BoxMesh.new()
+		bm.size = box.size
+		st.append_from(bm, 0, Transform3D(basis, mid))
+	var mi := MeshInstance3D.new()
+	mi.name = "BarrierMesh"
+	mi.mesh = st.commit()
+	if mat != null:
+		mi.material_override = mat
+	body.add_child(mi)
+
+## Trackside blocks and corner poles, far enough from every part of the road that themes can turn
+## them into anything without touching the racing surface.
+func _build_scenery(metal: Material) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(track_def.id)
+	var half := tiles * tile_size * 0.5
+	var placed := 0
+	var tries := 0
+	var clear := track_def.road_width * 0.5 + track_def.runoff + SCENERY_CLEAR
+	while placed < SCENERY_COUNT and tries < 400:
+		tries += 1
+		var s := rng.randf() * path.length
+		var side := -1.0 if rng.randf() < 0.5 else 1.0
+		var p := path.pos_at(s) + path.right_at(path.index_at(s)) * side * (clear + rng.randf_range(0.0, 8.0))
+		if maxf(absf(p.x), absf(p.z)) > half - 8.0:
+			continue
+		if path.positions[path.closest(p)].distance_to(p) < clear:
+			continue
+		ArenaBuilder.box(self, Vector3(6.1, 2.6, 2.44),
+			Transform3D(Basis(Vector3.UP, path.heading_at(s)), p + Vector3.UP * 1.3), metal, "Container")
+		placed += 1
+	for corner: Vector3 in [Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(1, 0, 1), Vector3(-1, 0, 1)]:
+		var c := corner * (half - 6.0)
+		var pole := ArenaBuilder.box(self, Vector3(0.4, 9.0, 0.4), Transform3D(Basis(), c + Vector3(0, 4.5, 0)),
+			null, "FloodPole")
+		pole.collision_layer = ArenaBuilder.WORLD_LAYER
+
+## Start/finish gantry over s = 0: two pillars outside the barriers, a beam, five countdown lamps.
+func _build_gantry() -> void:
+	var g := Node3D.new()
+	g.name = "StartGantry"
+	add_child(g)
+	g.position = path.pos_at(0.0)
+	g.rotation.y = path.heading_at(0.0)
+	var span := track_def.road_width + (track_def.runoff + BARRIER_THICKNESS) * 2.0 + 1.0
+	var steel := StandardMaterial3D.new()
+	steel.albedo_color = Color(0.2, 0.21, 0.23)
+	steel.metallic = 0.7
+	steel.roughness = 0.4
+	for side: float in [-1.0, 1.0]:
+		var pillar := MeshInstance3D.new()
+		pillar.mesh = ThemeKit.box(Vector3(0.6, GANTRY_HEIGHT, 0.6))
+		pillar.position = Vector3(side * span * 0.5, GANTRY_HEIGHT * 0.5, 0)
+		pillar.material_override = steel
+		g.add_child(pillar)
+	var beam := MeshInstance3D.new()
+	beam.mesh = ThemeKit.box(Vector3(span + 0.6, 1.2, 0.6))
+	beam.position = Vector3(0, GANTRY_HEIGHT, 0)
+	beam.material_override = steel
+	g.add_child(beam)
+	for i in START_LIGHTS:
+		var lamp := MeshInstance3D.new()
+		lamp.mesh = ThemeKit.sphere(0.32)
+		var m := StandardMaterial3D.new()
+		m.emission_enabled = true
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		lamp.material_override = m
+		lamp.position = Vector3((float(i) - (START_LIGHTS - 1) * 0.5) * 0.9, GANTRY_HEIGHT, 0.35)
+		lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		g.add_child(lamp)
+		_lights.append(lamp)
+		_light_mats.append(m)
+	set_start_lights(0, false)

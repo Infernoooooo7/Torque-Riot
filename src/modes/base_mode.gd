@@ -47,6 +47,23 @@ func remove_kart(kart_id: int) -> void:
 func allows_damage(_attacker: int, _victim: int) -> bool:
 	return true
 
+## Inputs held (race countdown): the kart gets an empty InputFrame this tick.
+func input_locked(_kart_id: int) -> bool:
+	return false
+
+## Weapons held (race start): Fire does nothing this tick.
+func fire_locked(_kart_id: int) -> bool:
+	return false
+
+## Host: where a smashed kart comes back, [pos, heading]; empty = the arena's spawn points (Race:
+## its last checkpoint).
+func respawn_pose(_kart_id: int) -> Array:
+	return []
+
+## Host, every tick before the mode's own tick (Race reads kart positions here).
+func host_track(_delta: float) -> void:
+	pass
+
 ## Handling speed multiplier a mode imposes on a kart (Beacon Hold holder).
 func speed_mult_for(_kart_id: int) -> float:
 	return 1.0

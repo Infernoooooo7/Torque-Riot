@@ -76,6 +76,8 @@ func _ready() -> void:
 			Net.settings["map"] = str(opts["map"])
 		if opts.has("round-time"):
 			Net.settings["round_time"] = float(opts["round-time"])
+		if opts.has("race-laps"):
+			Net.settings["race_laps"] = int(opts["race-laps"])
 		Net.settings["seed"] = int(opts.get("seed", "1234"))
 		var err := Net.host(port, opts.has("server"))
 		_event("hosted", {"error": err, "dedicated": opts.has("server")})
@@ -141,6 +143,12 @@ func _on_game_event(kind: String, a: Array) -> void:
 			_event("fired", {"kart_id": int(a[0]), "weapon": str(a[1])})
 		"smash":
 			_event("smash", {"victim": int(a[0]), "attacker": int(a[1])})
+		"race_go":
+			_event("race_go", {})
+		"race_lap":
+			_event("race_lap", {"kart_id": int(a[0]), "laps": int(a[1])})
+		"race_finish":
+			_event("race_finish", {"kart_id": int(a[0]), "place": int(a[1])})
 		"score":
 			_event("score", {"kart_id": int(a[0]), "score": int(a[1])})
 		"round_end":

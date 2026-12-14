@@ -19,7 +19,9 @@ extends Resource
 @export var fog_color: Color = Color(0.5, 0.55, 0.6)
 @export var fog_density: float = 0.004
 @export var fog_height_density: float = 0.0
-@export var fog_sky_affect: float = 0.3  ## how much fog veils the sky (1 = sky hidden at any density)
+@export var fog_sky_affect: float = 0.3
+@export var night: bool = false  ## race tracks get lamp posts with light pools (harbor, neon)
+@export var lamp_color: Color = Color(1.0, 0.62, 0.25)  ## sodium orange  ## how much fog veils the sky (1 = sky hidden at any density)
 @export_group("Ground")
 @export var floor_texture: String = ""  ## Poly Haven slug under assets/textures/
 @export var floor_uv_scale: float = 0.25

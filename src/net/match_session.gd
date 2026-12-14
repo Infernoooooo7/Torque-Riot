@@ -18,14 +18,16 @@ const MODE_DEFS := {"scrap_brawl": preload("res://data/modes/scrap_brawl.tres"),
 	"bolt_rush": preload("res://data/modes/bolt_rush.tres"),
 	"last_engine": preload("res://data/modes/last_engine.tres"),
 	"upgrade_ladder": preload("res://data/modes/upgrade_ladder.tres"),
-	"tick_tock": preload("res://data/modes/tick_tock.tres")}
+	"tick_tock": preload("res://data/modes/tick_tock.tres"),
+	"race": preload("res://data/modes/race.tres")}
 const MODE_SCRIPTS := {"scrap_brawl": preload("res://src/modes/scrap_brawl.gd"),
 	"crew_brawl": preload("res://src/modes/crew_brawl.gd"),
 	"beacon_hold": preload("res://src/modes/beacon_hold.gd"),
 	"bolt_rush": preload("res://src/modes/bolt_rush.gd"),
 	"last_engine": preload("res://src/modes/last_engine.gd"),
 	"upgrade_ladder": preload("res://src/modes/upgrade_ladder.gd"),
-	"tick_tock": preload("res://src/modes/tick_tock.gd")}
+	"tick_tock": preload("res://src/modes/tick_tock.gd"),
+	"race": preload("res://src/modes/race.gd")}
 const CLOCK_SMOOTHING := 0.1
 const CLOCK_SNAP_MS := 250.0
 
@@ -69,7 +71,12 @@ func setup(as_host: bool, p_settings: Dictionary, players: Dictionary = {}) -> v
 	Audio.menu_music(false)  # the match has its own music
 	is_host = as_host
 	settings = p_settings
-	arena = ARENA_SCENE.instantiate()
+	if str(settings.get("mode", "")) == "race":  # a circuit instead of the brawl yard (0.12.0)
+		var track := RaceTrack.new()
+		track.track_def = load("res://data/tracks/%s.tres" % str(settings.get("track", RaceMode.DEFAULT_TRACK)))
+		arena = track
+	else:
+		arena = ARENA_SCENE.instantiate()
 	arena.theme_id = GreyboxArena.resolve_map(str(settings.get("map", "harbor")), int(settings.get("seed", 12345)))
 	add_child(arena)
 	_local_input = LocalInput.new()
@@ -88,8 +95,10 @@ func setup(as_host: bool, p_settings: Dictionary, players: Dictionary = {}) -> v
 	# Wreck Echo: absent = on (M4 behaviour); new lobbies and Practice switch it off (owner: a
 	# smashed car you can still drive looked like a bug).
 	mdef.wreck_echo = mdef.wreck_echo and bool(settings.get("wreck_echo", true))
-	if settings.has("round_time"):
+	if settings.has("round_time") and mode_id != "race":  # a race runs until the flag
 		mdef.round_time = float(settings["round_time"])
+	if settings.has("race_laps"):
+		mdef.race_laps = maxi(1, int(settings["race_laps"]))
 	var limits: Dictionary = settings.get("score_limits", {})
 	if limits.has(mode_id):
 		mdef.score_limit = int(limits[mode_id])  # per mode; 0 = no limit
@@ -125,13 +134,15 @@ func _host_spawn_all(p_settings: Dictionary, players: Dictionary) -> void:
 	for peer: int in peers:
 		if kart_id >= NetConstants.MAX_KARTS:
 			break
-		_host_spawn(kart_id, peer, str(players[peer]["name"]), spawns[kart_id % spawns.size()], PI,
+		_host_spawn(kart_id, peer, str(players[peer]["name"]), spawns[kart_id % spawns.size()],
+			arena.spawn_heading(kart_id % spawns.size()),
 			Prefs.GARAGE.sanitize(players[peer].get("look", {})))
 		kart_id += 1
 	var bots := clampi(int(p_settings.get("bots", 0)), 0, NetConstants.MAX_KARTS - kart_id)
 	for i in bots:
-		_host_spawn(kart_id, BOT_OWNER, "Bot %d" % (i + 1), spawns[kart_id % spawns.size()])
-		_bots[kart_id] = _make_bot(kart_id, 4 + i)
+		_host_spawn(kart_id, BOT_OWNER, "Bot %d" % (i + 1), spawns[kart_id % spawns.size()],
+			arena.spawn_heading(kart_id % spawns.size()))
+		_bots[kart_id] = _make_bot(kart_id, 0 if arena is RaceTrack else 4 + i)  # racers start at the line
 		kart_id += 1
 
 func _make_bot(kart_id: int, start_index: int) -> BotDriver:
@@ -230,11 +241,12 @@ func _host_tick() -> void:
 				frame = InputFrame.new()
 			else:
 				frame = entry["frame"]
-		if kart.disabled or mode.over:
+		if kart.disabled or mode.over or mode.input_locked(kart_id):
 			frame = InputFrame.new()
 		kart.set_input(frame)
 		frames[kart_id] = frame
 	var dt := 1.0 / NetConstants.TICK_RATE
+	mode.host_track(dt)
 	combat.host_tick(frames, tick, dt)
 	shifts.host_tick(dt)
 	mode.host_tick(dt)

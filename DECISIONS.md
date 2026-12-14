@@ -83,3 +83,14 @@ Owner asked for lower speed, bigger/wider maps and a 12 s crate respawn. The yar
 every hand-placed layout point scales by `layout_scale()` so cover, spawns, lap and crates stay in
 proportion, and containers keep real-world size. max_speed 19 m/s (was 22). 12 crate spots (was 8).
 M3-01's "~10 s" acceptance text is superseded by this decision (features.json evidence notes it).
+
+## 2026-12-14 — Race mode R1 (0.12.0)
+Owner: skip Unity; next major update = a race mode where you shoot while racing, as realistic as a phone
+allows. Owner picked a Cup of circuits (each race on one themed track) and respawn-at-checkpoint.
+- Tracks are data (TrackDef: control points, width, laps...) built by RaceTrack, a GreyboxArena
+  subclass made of the same named parts the themes dress, so all 10 maps are race venues for free.
+- Host-authoritative race state via events (race_count/go/lap/finish/pos); clients never compute laps.
+- Balance from measured 7-bot races (docs/research/race_mode.md): weapons held 3 s after GO, pistol 9
+  rivets per plate in races, bots use crate items within 5 s. No speed rubber-banding.
+- The galactic/neon/sakura wall trims now follow each barrier box's transform and merge per body
+  (they assumed one box per wall body). test_maps reads the neon material from the merged mesh.

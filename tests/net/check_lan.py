@@ -232,6 +232,17 @@ class Checker:
     def s_ticktock(self):
         self._mode_match("tick_tock")
 
+    def s_race(self):
+        self._mode_match("race")
+        h = self.r.get("host", {})
+        fin = [(e["kart_id"], e["place"]) for e in events(h, "race_finish")]
+        self.check(len(fin) >= 1, f"someone finished the race ({fin})")
+        for n in ("clientA", "clientB"):
+            r = self.r.get(n, {})
+            self.check(bool(events(r, "race_go")), f"{n} saw the start (GO)")
+            theirs = [(e["kart_id"], e["place"]) for e in events(r, "race_finish")]
+            self.check(theirs == fin, f"{n}: same finish order as the host ({theirs})")
+
     def s_latejoin(self):
         late = self.r.get("clientLate", {})
         lob = late.get("lobby", [])

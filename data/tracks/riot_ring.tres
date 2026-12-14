@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="TrackDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/arena/track_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"riot_ring"
+display_name = "Riot Ring"
+points = PackedVector2Array(-40, 75, 20, 76, 62, 66, 80, 38, 76, 6, 52, -6, 30, 4, 12, 26, -12, 24, -24, 0, -12, -28, 20, -40, 52, -44, 74, -62, 60, -84, 24, -86, -30, -82, -70, -70, -82, -30, -80, 20, -70, 58)
+boost_at = PackedFloat32Array(60, 520)
+crate_rows = PackedFloat32Array(120, 300, 450, 640)

@@ -51,14 +51,19 @@ static func _wall_caps(arena: GreyboxArena) -> void:
 	var beam := ThemeKit.flat(LACQUER, 0.45)
 	var tiles := ThemeKit.flat(ROOF, 0.5, 0.3)
 	for b in ThemeKit.bodies(arena, "Wall"):
+		var parts: Array = []  # one merged mesh per wall body
 		for c in b.get_children():
 			if c is CollisionShape3D and (c as CollisionShape3D).shape is BoxShape3D:
 				var size := ((c as CollisionShape3D).shape as BoxShape3D).size
-				var mi := MeshInstance3D.new()
-				mi.name = "WallCap"
-				mi.mesh = ThemeKit.compose([[ThemeKit.box(Vector3(size.x + 0.04, 0.14, size.z + 0.04)), ThemeKit.xf(Vector3(0, size.y * 0.5 - 0.07, 0)), beam],
-					[ThemeKit.box(Vector3(size.x + 0.5, 0.08, size.z + 0.5)), ThemeKit.xf(Vector3(0, size.y * 0.5 + 0.05, 0)), tiles]])
-				b.add_child(mi)
+				var t := (c as CollisionShape3D).transform
+				parts.append([ThemeKit.box(Vector3(size.x + 0.04, 0.14, size.z + 0.04)), t * ThemeKit.xf(Vector3(0, size.y * 0.5 - 0.07, 0)), beam])
+				parts.append([ThemeKit.box(Vector3(size.x + 0.5, 0.08, size.z + 0.5)), t * ThemeKit.xf(Vector3(0, size.y * 0.5 + 0.05, 0)), tiles])
+		if parts.is_empty():
+			continue
+		var mi := MeshInstance3D.new()
+		mi.name = "WallCap"
+		mi.mesh = ThemeKit.compose(parts)
+		b.add_child(mi)
 
 ## Cover box → a small shrine pavilion: stone plinth, red posts, a dark flared roof.
 static func _shrine(body: StaticBody3D) -> void:

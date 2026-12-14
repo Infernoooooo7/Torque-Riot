@@ -30,6 +30,7 @@ sections = {
 "avatar": 0,
 "car": 0,
 "practice_map": "harbor",
+"practice_mode": "scrap_brawl",
 "decal": 0,
 "howto_seen": 0,
 "horn": 0,

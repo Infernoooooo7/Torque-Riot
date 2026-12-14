@@ -1,0 +1,46 @@
+extends TestCase
+## Race mode R1 (0.12.0): Race in the lobby (with a lap count) and a Practice Race button.
+
+func after_each() -> void:
+	if Net.state != Net.State.OFFLINE:
+		Net.leave("")
+	Net.settings = {"mode": "scrap_brawl", "bots": 0, "bot_takeover": false}
+	Prefs.set_value("profile", "practice_mode", "scrap_brawl")
+
+func test_lobby_offers_race_with_laps() -> void:
+	assert_eq(Net.host(47833), OK)
+	var lobby: Control = load("res://src/ui/lobby.tscn").instantiate()
+	add_child(lobby)
+	await get_tree().process_frame
+	var mode := lobby.find_child("Mode", true, false) as OptionButton
+	var idx := -1
+	for i in mode.item_count:
+		if mode.get_item_text(i) == "Race":
+			idx = i
+	assert_true(idx >= 0, "Race in the mode list")
+	mode.item_selected.emit(idx)
+	assert_eq(Net.settings["mode"], "race")
+	var laps := lobby.find_child("Laps", true, false) as SpinBox
+	assert_true(laps != null, "laps control")
+	laps.value = 5
+	assert_eq(int(Net.settings["race_laps"]), 5)
+	lobby.queue_free()
+
+func test_practice_race_button_starts_a_race() -> void:
+	var m: Control = load("res://src/ui/main_menu.tscn").instantiate()
+	add_child(m)
+	await get_tree().process_frame
+	(m.find_child("PracticeRace", true, false) as Button).pressed.emit()
+	assert_true(UiKit.last_navigation.contains("drive_test"))
+	assert_eq(str(Prefs.get_value("profile", "practice_mode")), "race")
+	(m.find_child("Practice", true, false) as Button).pressed.emit()
+	assert_eq(str(Prefs.get_value("profile", "practice_mode")), "scrap_brawl", "plain Practice is a brawl")
+	m.queue_free()
+	Prefs.set_value("profile", "practice_mode", "race")
+	var d: Node = load("res://src/main/drive_test.tscn").instantiate()
+	add_child(d)
+	await physics_frames(2)
+	var s: MatchSession = d.get("session")
+	assert_true(s.mode is RaceMode, "practice race runs Race mode")
+	assert_true(s.arena is RaceTrack)
+	d.queue_free()

@@ -1062,5 +1062,55 @@
   "passes": true,
   "evidence": "2026-12-13: test_stretch_modes.gd PASS: crates off, one permanent Tick Charge (a new one 2 s after a blast); the holder loses a life when it blows and the kart that passed it scores; the bot match ends with a valid winner. LAN: --scenario ticktock PASS",
   "optional": true
+ },
+ {
+  "id": "RACE-01",
+  "milestone": "RACE",
+  "description": "Race track",
+  "acceptance": "A circuit from data/tracks/*.tres builds road, barriers both sides, grid of 8 slots behind the line facing down the track, crate rows on the road; every map theme dresses it; barriers keep a kart in; night venues get lamps",
+  "test": "tests/integration/test_race_track.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-14: scripts/run_tests.sh 387/387 PASS; scripts/run_lan_test.sh --scenario all 17/17 PASS (race: 15 ok)."
+ },
+ {
+  "id": "RACE-02",
+  "milestone": "RACE",
+  "description": "Race rules",
+  "acceptance": "Countdown holds inputs; weapons held after GO; a lap counts only after all key gates (reversing over the line gains nothing); live positions by progress; smashed karts respawn at the last checkpoint facing down the track; finishers rank first; race points by place",
+  "test": "tests/integration/test_race_mode.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-14: scripts/run_tests.sh 387/387 PASS; scripts/run_lan_test.sh --scenario all 17/17 PASS (race: 15 ok)."
+ },
+ {
+  "id": "RACE-03",
+  "milestone": "RACE",
+  "description": "Race HUD",
+  "acceptance": "Place (P2/8), lap and lap time, countdown and GO!, WRONG WAY when driving against the track, FINISHED with place; no race HUD in brawl modes",
+  "test": "tests/integration/test_race_hud.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-14: scripts/run_tests.sh 387/387 PASS; scripts/run_lan_test.sh --scenario all 17/17 PASS (race: 15 ok)."
+ },
+ {
+  "id": "RACE-04",
+  "milestone": "RACE",
+  "description": "Race in menus",
+  "acceptance": "Lobby offers Race with a Laps setting; main menu Practice Race starts a race against bots",
+  "test": "tests/integration/test_race_menus.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-14: scripts/run_tests.sh 387/387 PASS; scripts/run_lan_test.sh --scenario all 17/17 PASS (race: 15 ok)."
+ },
+ {
+  "id": "RACE-05",
+  "milestone": "RACE",
+  "description": "Race over LAN",
+  "acceptance": "Host + 2 clients (separate processes) race: all see GO, the same finish order and the same final standings",
+  "test": "scripts/run_lan_test.sh --scenario race",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-14: scripts/run_tests.sh 387/387 PASS; scripts/run_lan_test.sh --scenario all 17/17 PASS (race: 15 ok)."
  }
 ]

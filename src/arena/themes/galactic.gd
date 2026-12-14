@@ -48,16 +48,19 @@ static func dress(arena: GreyboxArena, _theme: MapTheme) -> Dictionary:
 static func _wall_strips(arena: GreyboxArena) -> void:
 	var glow := ThemeKit.flat(Color(0.3, 0.9, 1.0), 0.3, 0.0, 0.9)
 	for b in ThemeKit.bodies(arena, "Wall"):
+		var parts: Array = []  # one merged mesh per barrier body (a race track has ~190 boxes a side)
 		for c in b.get_children():
 			if c is CollisionShape3D and (c as CollisionShape3D).shape is BoxShape3D:
 				var size := ((c as CollisionShape3D).shape as BoxShape3D).size
-				var strip := MeshInstance3D.new()
-				strip.name = "WallGlow"
-				strip.mesh = ThemeKit.box(Vector3(size.x + 0.02, 0.06, size.z + 0.02))
-				strip.material_override = glow
-				strip.position.y = size.y * 0.5 - 0.25
-				strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				b.add_child(strip)
+				parts.append([ThemeKit.box(Vector3(size.x + 0.02, 0.06, size.z + 0.02)),
+					(c as CollisionShape3D).transform * ThemeKit.xf(Vector3(0, size.y * 0.5 - 0.25, 0)), glow])
+		if parts.is_empty():
+			continue
+		var strip := MeshInstance3D.new()
+		strip.name = "WallGlow"
+		strip.mesh = ThemeKit.compose(parts)
+		strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		b.add_child(strip)
 
 ## Cover box → a cluster of glowing crystal prisms on a rock base.
 static func _crystals(body: StaticBody3D, rng: RandomNumberGenerator) -> void:

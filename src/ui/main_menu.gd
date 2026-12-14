@@ -1,5 +1,5 @@
 extends Screen
-## Main menu: Practice, Multiplayer (LAN), Garage, Settings, Credits, Quit.
+## Main menu: Practice, Practice Race, Multiplayer (LAN), Garage, Settings, Credits, Quit.
 
 const PRACTICE := "res://src/main/drive_test.tscn"
 const MULTIPLAYER := "res://src/ui/host_join.tscn"
@@ -36,8 +36,13 @@ func build() -> void:
 	var map := UiKit.options(names, maxi(0, map_ids.find(str(Prefs.get_value("profile", "practice_map")))),
 		func(i: int) -> void: Prefs.set_value("profile", "practice_map", map_ids[i]))
 	map.name = "PracticeMap"
-	UiKit.button(body, "Practice (with bots)", func() -> void: UiKit.go(self, PRACTICE), "Practice", "PrimaryButton")
-	body.add_child(map)  # under the Practice button
+	UiKit.button(body, "Practice (with bots)", func() -> void:
+		Prefs.set_value("profile", "practice_mode", "scrap_brawl")
+		UiKit.go(self, PRACTICE), "Practice", "PrimaryButton")
+	UiKit.button(body, "Practice Race (with bots)", func() -> void:
+		Prefs.set_value("profile", "practice_mode", "race")
+		UiKit.go(self, PRACTICE), "PracticeRace")
+	body.add_child(map)  # under the Practice buttons: the venue for both
 	UiKit.button(body, "Multiplayer (LAN)", func() -> void: UiKit.go(self, MULTIPLAYER), "Multiplayer")
 	UiKit.button(body, "Garage", func() -> void: UiKit.go(self, GARAGE), "Garage")
 	UiKit.button(body, "Settings", func() -> void: UiKit.go(self, SETTINGS), "Settings")

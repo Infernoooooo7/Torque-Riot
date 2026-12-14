@@ -56,20 +56,28 @@ func think(kart: Kart, tick: int) -> InputFrame:
 		target = waypoints[index]
 	var fire_now := false
 	var rear_now := false
+	var race_throttle := -1.0
 	if combat != null and kart_id != -1 and combat.hull(kart_id) != null:
-		var plan := _combat_plan(kart, pos) if level < 2 else _combat_plan_v2(kart, pos)
+		var race_track := combat.session.arena as RaceTrack
+		var plan := {}
+		if race_track != null:
+			plan = _combat_plan_race(kart, pos, race_track)
+			race_throttle = float(plan.get("throttle", -1.0))
+		else:
+			plan = _combat_plan(kart, pos) if level < 2 else _combat_plan_v2(kart, pos)
 		if plan.has("goal"):
 			target = plan["goal"]
 		# Mode objectives (bolts, the Tick Tock bomb) win over wandering; an armed bot still fires.
 		var m := combat.session.mode
-		if m.has_method("bot_goal") and (combat.hull(kart_id).weapon == &"" or m is TickTock):
+		if race_track == null and m.has_method("bot_goal") and (combat.hull(kart_id).weapon == &"" or m is TickTock):
 			var g: Variant = m.call("bot_goal", kart_id, pos)
 			if g is Vector3:
 				target = g
 		fire_now = plan.get("fire", false)
 		rear_now = plan.get("rear", false)
-	# Fire on a fresh press only (the host fires on the rising edge).
-	f.fire = fire_now and not _prev_fire
+	# Fire on a fresh press only (the host fires on the rising edge); race bots hold the trigger on
+	# the automatic pistol.
+	f.fire = fire_now and (not _prev_fire or _hold_trigger)
 	f.rear_modifier = rear_now
 	_prev_fire = fire_now
 	var err := heading_error(kart, target)
@@ -85,6 +93,9 @@ func think(kart: Kart, tick: int) -> InputFrame:
 		f.steer = 1.0 if f.steer >= 0.0 else -1.0
 		f.throttle = 0.6
 	f.drift = absf(err) > 0.5 and absf(err) < 1.3 and kart.get_speed() > kart.tuning.drift_min_speed + 3.0
+	if race_throttle >= 0.0 and not wall:
+		f.throttle = minf(f.throttle, race_throttle)
+		f.drift = f.drift or (race_throttle < 1.0 and kart.get_speed() > kart.tuning.drift_min_speed + 3.0)
 	if absf(kart.get_speed()) < STUCK_SPEED and f.throttle > 0.0:
 		_stuck += 1
 		if _stuck > STUCK_TICKS:
@@ -260,6 +271,99 @@ func _combat_plan_v2(kart: Kart, pos: Vector3) -> Dictionary:
 		tol = maxf(tol, deg_to_rad(def.radius))  # hitscan cone half-angle
 	if absf(heading_error(kart, aim)) < tol and d2 >= window.x and d2 <= window.y:
 		plan["fire"] = true
+	return plan
+
+# ------------------------------------------------------------------ race (0.12.0)
+## Race bots chase a point a little way down the centreline (pure pursuit, never a waypoint they
+## could miss and turn back for), ease off before tight bends, only detour for crates that lie ahead,
+## shoot rivals ahead of them and drop rear weapons on chasers. They never turn round to hunt.
+const RACE_LOOK_BASE := 7.0  ## m ahead along the track
+const RACE_LOOK_PER_MS := 0.45  ## + this many m per m/s of speed
+const RACE_BRAKE_SCAN := 30.0  ## m of track ahead checked for tight bends
+const RACE_TIGHT_RADIUS := 16.0  ## m: a bend this tight needs braking
+const RACE_CORNER_SPEED := 12.0  ## m/s through such a bend
+const RACE_CRATE_AHEAD := 30.0  ## m: crates further than this are ignored
+const RACE_CRATE_CONE := 0.45  ## rad either side of straight ahead
+const RACE_HOLD_MAX := 5.0  ## s a race bot sits on a crate weapon before using it anyway
+const RACE_DUMP_AHEAD := 60.0  ## m: ...at the nearest rival ahead within this
+const RACE_PISTOL_REACH := 0.6  ## race bots use the pistol only inside this share of its range
+const RACE_PISTOL_ALIGN := 0.12  ## rad: and only on a clean line (crate weapons get the wide cone)
+var _race_hint: int = -1
+var _hold_trigger: bool = false
+var _held_weapon: StringName = &""
+var _held_ticks: int = 0
+
+func _combat_plan_race(kart: Kart, pos: Vector3, t: RaceTrack) -> Dictionary:
+	var plan := {}
+	var path := t.path
+	_race_hint = path.closest(pos, _race_hint)
+	var s := path.dist_of(_race_hint)
+	var speed := kart.get_speed()
+	plan["goal"] = path.pos_at(s + RACE_LOOK_BASE + maxf(0.0, speed) * RACE_LOOK_PER_MS)
+	var tight := INF
+	var step := t.track_def.sample_step
+	var k := 0.0
+	while k < RACE_BRAKE_SCAN:
+		tight = minf(tight, path.radius_at(path.index_at(s + k)))
+		k += step * 2.0
+	if tight < RACE_TIGHT_RADIUS and speed > RACE_CORNER_SPEED:
+		plan["throttle"] = 0.2
+	var h := combat.hull(kart_id)
+	var fwd := kart.forward_dir()
+	if h.weapon == &"":
+		var best_c := RACE_CRATE_AHEAD
+		for cid: int in combat.crates:
+			var c: Dictionary = combat.crates[cid]
+			var cp: Vector3 = c["pos"]
+			var d := pos.distance_to(cp)
+			if c["active"] and d < best_c and (cp - pos).dot(fwd) > 0.0 and absf(heading_error(kart, cp)) < RACE_CRATE_CONE:
+				best_c = d
+				plan["goal"] = cp
+	var weapon := h.weapon
+	_hold_trigger = false
+	if weapon != _held_weapon:
+		_held_weapon = weapon
+		_held_ticks = 0
+	elif weapon != &"":
+		_held_ticks += 1
+	if weapon == &"" and combat.mode.sidearm:
+		weapon = CombatSystem.SIDEARM_ID
+	if weapon == &"":
+		return plan
+	var impatient := h.weapon != &"" and _held_ticks > int(RACE_HOLD_MAX * NetConstants.TICK_RATE)
+	if UTILITY_V2.has(weapon) or REAR_USERS_V2.has(weapon):
+		for id in combat.live_karts():
+			if id == kart_id or not combat.session.mode.allows_damage(kart_id, id):
+				continue
+			var ep := combat.kart(id).get_kart_position()
+			if (ep - pos).dot(fwd) < 0.0 and pos.distance_to(ep) < REAR_THREAT_RANGE:
+				plan["fire"] = true
+				plan["rear"] = true
+				return plan
+	var def := CombatSystem.weapon_def(weapon)
+	var window: Vector2 = FIRE_WINDOW_V2.get(weapon, Vector2(0, def.range if def != null else 30.0))
+	for id in combat.live_karts():
+		if id == kart_id or not combat.session.mode.allows_damage(kart_id, id):
+			continue
+		var ep := combat.kart(id).get_kart_position()
+		var d := pos.distance_to(ep)
+		if d < window.x or d > window.y or (ep - pos).dot(fwd) <= 0.0:
+			continue
+		# Race shots are snap shots at whoever is in front: the widest aim a human gets with assist.
+		var tol := ALIGN_MAX
+		if combat.mode.aim_assist:
+			tol = maxf(tol, deg_to_rad(combat.mode.aim_assist_deg))
+		if weapon == CombatSystem.SIDEARM_ID:
+			if d > window.y * RACE_PISTOL_REACH:
+				continue
+			tol = RACE_PISTOL_ALIGN
+		if absf(heading_error(kart, ep)) < tol or (impatient and d < RACE_DUMP_AHEAD):
+			plan["fire"] = true
+			_hold_trigger = weapon == CombatSystem.SIDEARM_ID
+			break
+	if impatient and not plan.has("fire"):  # nobody ahead: leave it behind for the chasers
+		plan["fire"] = true
+		plan["rear"] = REAR_USERS_V2.has(weapon) or UTILITY_V2.has(weapon)
 	return plan
 
 ## Signed heading error to a point: positive = target is to the left (counter-clockwise).

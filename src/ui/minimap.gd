@@ -16,6 +16,11 @@ const CRATE_DOT := 3.5
 var session: MatchSession
 var _t: float = 0.0
 
+const TRACK_EVERY := 4  ## centreline samples per minimap point
+const TRACK_WIDTH := 5.0
+const COL_TRACK := Color(1, 1, 1, 0.28)
+const COL_START := Color(1, 1, 1, 0.9)
+
 func setup(p_session: MatchSession) -> void:
 	session = p_session
 	custom_minimum_size = Vector2(SIZE, SIZE)
@@ -58,6 +63,16 @@ func _draw() -> void:
 		return
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.45))
 	draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, 0.25), false, 2.0)
+	var t := session.arena as RaceTrack
+	if t != null:  # race: the circuit
+		var pts := PackedVector2Array()
+		for i in range(0, t.path.count(), TRACK_EVERY):
+			pts.append(to_map(t.path.positions[i]))
+		pts.append(pts[0])
+		draw_polyline(pts, COL_TRACK, TRACK_WIDTH, true)
+		var a := to_map(t.path.pos_at(0.0) - t.path.right_at(0) * t.track_def.road_width * 0.5)
+		var b := to_map(t.path.pos_at(0.0) + t.path.right_at(0) * t.track_def.road_width * 0.5)
+		draw_line(a, b, COL_START, 2.0)
 	if session.mode is BeaconHold:
 		draw_circle(to_map((session.mode as BeaconHold).beacon_pos), 6.0, COL_BEACON)
 	for sid: int in session.combat.shield_pickups:  # where to get a shield

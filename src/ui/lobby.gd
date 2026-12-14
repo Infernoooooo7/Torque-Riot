@@ -5,7 +5,7 @@ extends Screen
 
 const MODES := [["scrap_brawl", "Scrap Brawl"], ["crew_brawl", "Crew Brawl"], ["beacon_hold", "Beacon Hold"],
 	["bolt_rush", "Bolt Rush"], ["last_engine", "Last Engine Running"], ["upgrade_ladder", "Upgrade Ladder"],
-	["tick_tock", "Tick Tock"]]
+	["tick_tock", "Tick Tock"], ["race", "Race"]]
 
 var players_box: VBoxContainer
 var info: Label
@@ -82,6 +82,8 @@ func _host_controls(v: VBoxContainer) -> Array:
 			var limits: Dictionary = (Net.settings.get("score_limits", {}) as Dictionary).duplicate()
 			limits[str(Net.settings.get("mode", "scrap_brawl"))] = int(x)
 			Net.set_setting("score_limits", limits)))
+	out.append(_spin(v, "Laps", "Laps (Race):", 1, 9, int(Net.settings.get("race_laps", 3)),
+		func(x: float) -> void: Net.set_setting("race_laps", int(x))))
 	out.append(_spin(v, "Lives", "Lives (0 = unlimited):", 0, 9, int(Net.settings.get("lives", 0)),
 		func(x: float) -> void: Net.set_setting("lives", int(x))))
 	out.append(_spin(v, "Bots", "Bots:", 0, NetConstants.MAX_KARTS - 1, int(Net.settings.get("bots", 0)),
