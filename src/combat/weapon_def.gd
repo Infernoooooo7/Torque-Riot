@@ -9,6 +9,11 @@ extends Resource
 @export var hint_rear: String  ## HUD hint for Rear + Fire
 @export var use_callout: String  ## big HUD line when you use it: says what just happened
 @export var automatic: bool = false  ## holding Fire keeps shooting at the weapon's cadence
+@export_group("Gun (race crates, 0.12.2)")
+@export var gun: bool = false  ## loads into the roof turret: `magazine` rounds at `duration` cadence, then gone
+@export var rarity: String = ""  ## common | rare | epic | legendary | mythic (HUD colour, callout)
+@export var damage_plates: float = 0.2  ## share of a plate per round/pellet (chips = share x the mode's chips per plate; 1 = a whole plate)
+@export var pellets: int = 1  ## rounds per shot (shotgun)
 @export_group("Numbers")
 @export var speed: float = 0.0  ## m/s (projectiles) or dash speed
 @export var range: float = 0.0  ## m (hitscan reach, lob distance)

@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="WeaponDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/combat/weapon_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"gun_pistol"
+display_name = "Pistol"
+rarity_weight = 40.0
+hint_forward = "Semi-auto: tap Fire"
+hint_rear = "Shoot behind"
+use_callout = "BANG!"
+automatic = false
+gun = true
+rarity = "common"
+damage_plates = 0.22
+pellets = 1
+speed = 0
+range = 26
+radius = 7
+duration = 0.25
+magazine = 15
+spread_base = 1.0
+spread_move = 1.5
+hit_radius = 1.1

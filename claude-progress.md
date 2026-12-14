@@ -571,3 +571,11 @@ OLDER ITEMS (done unless noted):
   gets clients dropped right after Rematch/Next race.
 - Tests 394/394, LAN 18/18 (new `cup` scenario: two races back to back).
 - Next: trackside realism (grandstands, tyre walls, spray, boost speed lines), bot difficulty, more cups.
+
+## 0.12.2 — RACE GUNS + RACE MINIMAP (2026-12-14, owner request)
+- Race crates drop guns by rarity: Pistol 40% (common, 15 rds), Assault Rifle 27% (rare, 30, full auto),
+  Shotgun 18% (epic, 6 shells x 8 pellets), Sniper 10% (legendary, 5, a plate per hit, 80 m), Rocket
+  Launcher 5% (mythic, 3 rockets, 4.5 m blast). Guns load into the turret, then the pistol returns.
+- HUD: pickup callout + weapon line in rarity colour (theme styles), gun ammo. Race minimap: me green
+  (outlined), rivals white, crates gold. Crates in pairs. Race bots use guns.
+- Tests 402/402 (new test_race_guns 8). LAN race/cup/smash PASS.

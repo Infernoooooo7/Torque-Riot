@@ -120,7 +120,10 @@ func setup(as_host: bool, p_settings: Dictionary, players: Dictionary = {}) -> v
 	combat = CombatSystem.new()
 	combat.name = "Combat"
 	add_child(combat)
-	combat.setup(self, mdef, is_host, int(settings.get("seed", 12345)), settings.get("weapons", null))
+	var pool: Variant = settings.get("weapons", null)
+	if not mdef.crate_pool.is_empty() and mdef.crates:
+		pool = mdef.crate_pool  # Race: crates drop guns by rarity (0.12.2)
+	combat.setup(self, mdef, is_host, int(settings.get("seed", 12345)), pool)
 	combat.add_crate_points(arena.get_crate_points())
 	shifts = HarborShifts.new()
 	shifts.name = "HarborShifts"

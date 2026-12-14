@@ -22,4 +22,4 @@ extends Resource
 @export var floor_tile_size: float = 16.0
 @export var boost_at: PackedFloat32Array = []  ## track distances (m) of boost pads
 @export var crate_rows: PackedFloat32Array = []  ## track distances (m) of crate rows across the road
-@export var crate_row_count: int = 3  ## crates per row
+@export var crate_row_count: int = 2  ## crates per row: a pair, so one driver can't take the row

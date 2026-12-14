@@ -1132,5 +1132,15 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-14: scripts/run_tests.sh 394/394 PASS; scripts/run_lan_test.sh --scenario all 18/18 PASS (cup: 20 ok)."
+ },
+ {
+  "id": "RACE-08",
+  "milestone": "RACE",
+  "description": "Race guns by rarity + race minimap",
+  "acceptance": "Race crates drop only the five guns at 40/27/18/10/5% (common Pistol, rare Assault Rifle, epic Shotgun, legendary Sniper, mythic Rocket Launcher); a gun loads into the turret with its own ammo then the pistol returns; rifle is full auto; sniper takes a plate at range; shotgun is close range; rocket fires rockets; HUD names gun + rarity + ammo in the rarity colour; race minimap: me green, rivals white, crates gold; brawl crates unchanged",
+  "test": "tests/integration/test_race_guns.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-14: scripts/run_tests.sh 402/402 PASS (test_race_guns 8/8); scripts/run_lan_test.sh race/cup/smash PASS."
  }
 ]

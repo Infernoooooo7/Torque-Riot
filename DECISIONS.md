@@ -105,3 +105,15 @@ allows. Owner picked a Cup of circuits (each race on one themed track) and respa
 - CupDef uses Array[String], not PackedStringArray (empty in exported builds, test_export_presets).
 - New tracks use the same centreline maths; layouts checked by a script for lap length, tightest bend
   (> 7 m on 2 m samples) and clearance between road sections (test_race_cup asserts the same).
+
+## 2026-12-14 — Race guns by rarity (0.12.2, owner request)
+- Owner: crates drop common pistol / rare assault rifle / epic shotgun / legendary sniper / mythic
+  rocket launcher; first to reach a crate gets it; minimap: rivals white, player green.
+- Drop rates chosen: 40 / 27 / 18 / 10 / 5 %. Guns are race-only (ModeDef.crate_pool); "all weapons"
+  and the lobby's toggles never include them, so brawls are unchanged.
+- Guns reuse the turret (cadence buffer, full auto, aim assist, spread) with their own ammo; damage is
+  a share of a plate, so it means the same with the race's 9 chips per plate and the brawl's 5.
+- Race crates come in pairs (was rows of 3) so a row is contested. Race minimap crates turn gold so
+  they never look like the green player dot.
+- Rarity colours live in Rarity.COLORS (no dependencies: the theme tool reads it) and reach the HUD
+  through theme label styles PopupGun*/HudGun*, not overrides (one theme).

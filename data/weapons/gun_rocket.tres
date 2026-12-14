@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="WeaponDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/combat/weapon_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"gun_rocket"
+display_name = "Rocket Launcher"
+rarity_weight = 5.0
+hint_forward = "Rockets: big blast"
+hint_rear = "Shoot behind"
+use_callout = "ROCKET AWAY!"
+automatic = false
+gun = true
+rarity = "mythic"
+damage_plates = 1.0
+pellets = 1
+speed = 48
+range = 70
+radius = 4.5
+duration = 1.0
+magazine = 3
+spread_base = 0.0
+spread_move = 0.0
+hit_radius = 1.0

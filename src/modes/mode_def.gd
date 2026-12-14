@@ -11,6 +11,7 @@ extends Resource
 @export var hull_plates: int = 2
 @export var smash_points: int = 1
 @export var crate_respawn: float = 12.0
+@export var crate_pool: Array[String] = []  ## weapons this mode's crates drop (overrides the lobby's list); [] = lobby/all
 @export var crate_pickup_radius: float = 1.8
 @export var crown_bonus: int = 2  ## points for smashing the Bounty Crown holder (SPEC §5.2)
 @export var ghost_touch_radius: float = 1.8  ## m, Wreck Echo steal reach

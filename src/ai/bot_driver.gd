@@ -330,7 +330,9 @@ func _combat_plan_race(kart: Kart, pos: Vector3, t: RaceTrack) -> Dictionary:
 		weapon = CombatSystem.SIDEARM_ID
 	if weapon == &"":
 		return plan
-	var impatient := h.weapon != &"" and _held_ticks > int(RACE_HOLD_MAX * NetConstants.TICK_RATE)
+	var held_def := CombatSystem.weapon_def(h.weapon) if h.weapon != &"" else null
+	var is_gun := held_def != null and held_def.gun  # race guns have ammo: no need to dump them
+	var impatient := h.weapon != &"" and not is_gun and _held_ticks > int(RACE_HOLD_MAX * NetConstants.TICK_RATE)
 	if UTILITY_V2.has(weapon) or REAR_USERS_V2.has(weapon):
 		for id in combat.live_karts():
 			if id == kart_id or not combat.session.mode.allows_damage(kart_id, id):
@@ -357,9 +359,11 @@ func _combat_plan_race(kart: Kart, pos: Vector3, t: RaceTrack) -> Dictionary:
 			if d > window.y * RACE_PISTOL_REACH:
 				continue
 			tol = RACE_PISTOL_ALIGN
+		elif is_gun:
+			tol = maxf(tol, deg_to_rad(def.radius))  # the gun's own aim cone, at least the crate-item cone
 		if absf(heading_error(kart, ep)) < tol or (impatient and d < RACE_DUMP_AHEAD):
 			plan["fire"] = true
-			_hold_trigger = weapon == CombatSystem.SIDEARM_ID
+			_hold_trigger = weapon == CombatSystem.SIDEARM_ID or (is_gun and def.automatic)
 			break
 	if impatient and not plan.has("fire"):  # nobody ahead: leave it behind for the chasers
 		plan["fire"] = true

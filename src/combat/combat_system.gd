@@ -31,6 +31,12 @@ const WEAPON_DEFS := {
 	&"tar_lobber": preload("res://data/weapons/tar_lobber.tres"),
 	&"magnet_pulse": preload("res://data/weapons/magnet_pulse.tres"),
 	&"tick_charge": preload("res://data/weapons/tick_charge.tres"),
+	# Race crate guns (0.12.2): only in pools that name them (ModeDef.crate_pool), never in "all".
+	&"gun_pistol": preload("res://data/weapons/gun_pistol.tres"),
+	&"gun_rifle": preload("res://data/weapons/gun_rifle.tres"),
+	&"gun_shotgun": preload("res://data/weapons/gun_shotgun.tres"),
+	&"gun_sniper": preload("res://data/weapons/gun_sniper.tres"),
+	&"gun_rocket": preload("res://data/weapons/gun_rocket.tres"),
 }
 const BEHAVIOURS := {
 	&"rivet_spitter": preload("res://src/combat/weapons/rivet_spitter.gd"),
@@ -43,7 +49,14 @@ const BEHAVIOURS := {
 	&"tar_lobber": preload("res://src/combat/weapons/tar_lobber.gd"),
 	&"magnet_pulse": preload("res://src/combat/weapons/magnet_pulse.gd"),
 	&"tick_charge": preload("res://src/combat/weapons/tick_charge.gd"),
+	&"gun_pistol": preload("res://src/combat/weapons/gun.gd"),
+	&"gun_rifle": preload("res://src/combat/weapons/gun.gd"),
+	&"gun_shotgun": preload("res://src/combat/weapons/gun.gd"),
+	&"gun_sniper": preload("res://src/combat/weapons/gun.gd"),
+	&"gun_rocket": preload("res://src/combat/weapons/gun_rocket.gd"),
 }
+## HUD colours by gun rarity (0.12.2).
+const RARITY_COLORS := Rarity.COLORS
 const MAGNET_PULL := 14.0  ## m/s² towards a vortex centre
 const TICK_PASS_COOLDOWN_TICKS := 30
 const TICK_BLAST_RADIUS := 3.0
@@ -92,7 +105,8 @@ func setup(p_session: MatchSession, p_mode: ModeDef, host: bool, seed_value: int
 	enabled_weapons.clear()
 	if weapons == null:
 		for w: StringName in WEAPON_DEFS:
-			enabled_weapons.append(w)
+			if not (WEAPON_DEFS[w] as WeaponDef).gun:  # guns only where a mode's pool names them
+				enabled_weapons.append(w)
 	else:
 		for w in weapons:
 			if WEAPON_DEFS.has(StringName(w)):
@@ -224,7 +238,7 @@ func _add_shield_pickup(sid: int, at: Vector3) -> void:
 	shield_pickups_changed.emit()
 
 ## Host: a pistol rivet hit `victim`. Every SIDEARM_DEF.count chips (within the window) = one hit.
-func pistol_chip(victim: int, attacker: int, tick: int) -> void:
+func pistol_chip(victim: int, attacker: int, tick: int, amount: int = 1) -> void:
 	var h := hull(victim)
 	if h == null or h.smashed or round_over or not session.mode.allows_damage(attacker, victim):
 		return
@@ -232,9 +246,9 @@ func pistol_chip(victim: int, attacker: int, tick: int) -> void:
 		session.emit_event("blocked", [victim])
 		return
 	if h.shield_hp > 0.0:  # the shield bar soaks rivets first
-		session.emit_event("shield_hp", [victim, maxf(0.0, h.shield_hp - 1.0 / chips_per_plate())])
+		session.emit_event("shield_hp", [victim, maxf(0.0, h.shield_hp - float(amount) / chips_per_plate())])
 		return
-	var count := (h.chips if tick - h.chip_tick <= int(CHIP_WINDOW_S * NetConstants.TICK_RATE) else 0) + 1
+	var count := (h.chips if tick - h.chip_tick <= int(CHIP_WINDOW_S * NetConstants.TICK_RATE) else 0) + amount
 	if count >= chips_per_plate():
 		try_hit(victim, attacker, kart(attacker).get_kart_position())
 		return
@@ -353,7 +367,19 @@ func _host_fire_check(id: int, f: InputFrame, tick: int) -> void:
 		_fire_buffer.erase(id)
 		return
 	var weapon := h.weapon
-	if weapon != &"":
+	var gun_def := weapon_def(weapon) if weapon != &"" else null
+	if gun_def != null and gun_def.gun:
+		# A crate gun in the turret (0.12.2): its own cadence, full auto if it has it, until it's dry.
+		if edge:
+			_fire_buffer[id] = tick + int(round(mode.fire_buffer_time * NetConstants.TICK_RATE))
+			_auto_armed[id] = true
+		var gun_held := pressed and gun_def.automatic and bool(_auto_armed.get(id, false))
+		if not gun_held and tick > int(_fire_buffer.get(id, -1)):
+			return
+		if tick < int(_sidearm_ready.get(id, 0)) or h.gun_ammo <= 0:
+			return
+		_sidearm_ready[id] = tick + int(round(gun_def.duration * NetConstants.TICK_RATE))
+	elif weapon != &"":
 		if not edge:
 			return  # crate items: one use per fresh press (a held or buffered pistol press never spends one)
 		_auto_armed[id] = false  # the press that used the item must not roll on into pistol fire
@@ -764,6 +790,8 @@ func apply_event(kind: String, a: Array) -> void:
 			var h := hull(int(a[1]))
 			if h != null:
 				h.weapon = StringName(a[2])
+				var wd := weapon_def(h.weapon)
+				h.gun_ammo = wd.magazine if wd != null and wd.gun else 0
 			crate_taken.emit(int(a[0]), int(a[1]), StringName(a[2]))
 			weapon_changed.emit(int(a[1]), StringName(a[2]))
 		"crate_ready":
@@ -795,14 +823,20 @@ func apply_event(kind: String, a: Array) -> void:
 			shield_pickups_changed.emit()
 		"fired":
 			var h2 := hull(int(a[0]))
-			if h2 != null:
+			var fired_def := weapon_def(StringName(a[1]))
+			if h2 != null and fired_def != null and fired_def.gun:  # a gun round: keep the gun until dry
+				h2.gun_ammo = maxi(0, h2.gun_ammo - 1)
+				if h2.gun_ammo == 0:
+					h2.weapon = &""
+			elif h2 != null:
 				h2.weapon = &""
 				if StringName(a[1]) == SIDEARM_ID:  # every peer counts the magazine the same way
 					h2.ammo = maxi(0, h2.ammo - 1)
 					if h2.ammo == 0:
 						h2.reload_left = SIDEARM_DEF.reload_time
 			weapon_fired.emit(int(a[0]), StringName(a[1]), bool(a[2]))
-			weapon_changed.emit(int(a[0]), &"")
+			if h2 != null:
+				weapon_changed.emit(int(a[0]), h2.weapon)
 		"proj_add":
 			var p := Projectile.new()
 			p.id = int(a[0])

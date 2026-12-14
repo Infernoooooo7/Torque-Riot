@@ -211,6 +211,11 @@ func _variations(t: Theme) -> void:
 	_label_variation(t, "CaptionLabel", ui, 18, TEXT, 6)
 	_label_variation(t, "BoostLabel", num, 20, BOOST, 6)
 	_label_variation(t, "PickupLabel", num, 20, PICKUP, 6)
+	# Race guns (0.12.2): pickup callout and weapon line in the gun's rarity colour.
+	for rarity: String in Rarity.COLORS:
+		var rc: Color = Rarity.COLORS[rarity]
+		_label_variation(t, "PopupGun" + rarity.capitalize(), display, 54, rc, 8)
+		_label_variation(t, "HudGun" + rarity.capitalize(), num, 22, rc, 6)
 	# Primary action: accent plate, dark text.
 	t.set_type_variation("PrimaryButton", "Button")
 	t.set_stylebox("normal", "PrimaryButton", plate(ACCENT, ACCENT))

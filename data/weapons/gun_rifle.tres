@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="WeaponDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/combat/weapon_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"gun_rifle"
+display_name = "Assault Rifle"
+rarity_weight = 27.0
+hint_forward = "Full auto: hold Fire"
+hint_rear = "Shoot behind"
+use_callout = "RAT-A-TAT!"
+automatic = true
+gun = true
+rarity = "rare"
+damage_plates = 0.22
+pellets = 1
+speed = 0
+range = 32
+radius = 7
+duration = 0.09
+magazine = 30
+spread_base = 1.6
+spread_move = 2.0
+hit_radius = 1.1

@@ -16,6 +16,12 @@ const CRATE_DOT := 3.5
 var session: MatchSession
 var _t: float = 0.0
 
+## Race (owner, 0.12.2): you are a green dot, every rival a white dot; crates turn gold there so they
+## never look like you.
+const RACE_ME := Color(0.2, 1.0, 0.35)
+const RACE_RIVAL := Color(1, 1, 1)
+const RACE_CRATE := Color(1.0, 0.78, 0.2)
+const RACE_ME_DOT := 5.5
 const TRACK_EVERY := 4  ## centreline samples per minimap point
 const TRACK_WIDTH := 5.0
 const COL_TRACK := Color(1, 1, 1, 0.28)
@@ -36,6 +42,14 @@ func _process(delta: float) -> void:
 func to_map(p: Vector3) -> Vector2:
 	var half := session.arena.tiles * session.arena.tile_size * 0.5
 	return Vector2((p.x / half * 0.5 + 0.5) * SIZE, (p.z / half * 0.5 + 0.5) * SIZE)
+
+## Dot colour for a kart: race — you green, rivals white; crews — team colours; else white/grey.
+func kart_color(id: int) -> Color:
+	if session.arena is RaceTrack:
+		return RACE_ME if id == session.local_kart_id else RACE_RIVAL
+	if session.mode is CrewBrawl:
+		return CrewBrawl.team_color(int((session.mode as CrewBrawl).teams.get(id, 0)))
+	return COL_ME if id == session.local_kart_id else COL_OTHER
 
 ## What the map shows right now (tests read this): [{"id", "kind"}...]
 func markers() -> Array:
@@ -82,18 +96,20 @@ func _draw() -> void:
 		var c: Dictionary = session.combat.crates[cid]
 		if c["active"]:
 			var cp := to_map(c["pos"])
-			draw_rect(Rect2(cp - Vector2.ONE * CRATE_DOT, Vector2.ONE * CRATE_DOT * 2.0), COL_CRATE)
+			draw_rect(Rect2(cp - Vector2.ONE * CRATE_DOT, Vector2.ONE * CRATE_DOT * 2.0), RACE_CRATE if t != null else COL_CRATE)
 	for id: int in session.karts:
 		var k: Kart = session.karts[id]
 		if k.disabled:
 			continue
 		var p := to_map(k.get_kart_position())
-		var col := COL_ME if id == session.local_kart_id else COL_OTHER
-		if session.mode is CrewBrawl:
-			col = CrewBrawl.team_color(int((session.mode as CrewBrawl).teams.get(id, 0)))
+		var col := kart_color(id)
 		if k.ghost:
 			col.a = 0.4
-		draw_circle(p, 4.5 if id == session.local_kart_id else 3.5, col)
+		var r := 4.5 if id == session.local_kart_id else 3.5
+		if t != null and id == session.local_kart_id:
+			r = RACE_ME_DOT
+			draw_circle(p, r + 1.5, Color(0, 0, 0, 0.6))  # an outline: you stand out on the track line
+		draw_circle(p, r, col)
 		if id == session.mode.crown:
 			draw_arc(p, 8.0, 0.0, TAU, 16, COL_CROWN, 2.5)
 		if id == session.combat.tick_holder:

@@ -14,6 +14,11 @@ const PAUSE_SCENE := "res://src/ui/pause_menu.tscn"
 
 const POPUP_SECONDS := 1.4
 
+## Race gun rarity -> theme label style (tools/ui/build_theme.gd builds them from Rarity.COLORS).
+const GUN_POPUP_STYLE := {"common": "PopupGunCommon", "rare": "PopupGunRare", "epic": "PopupGunEpic",
+	"legendary": "PopupGunLegendary", "mythic": "PopupGunMythic"}
+const GUN_HUD_STYLE := {"common": "HudGunCommon", "rare": "HudGunRare", "epic": "HudGunEpic",
+	"legendary": "HudGunLegendary", "mythic": "HudGunMythic"}
 var session: MatchSession
 var touch: TouchControls
 var popup: Label
@@ -132,7 +137,11 @@ func setup(p_session: MatchSession, with_touch: bool) -> void:
 	session.combat.kart_smashed.connect(_on_smash)
 	session.combat.crate_taken.connect(func(_c: int, kart_id: int, w: StringName) -> void:
 		if kart_id == session.local_kart_id and kart_id != -1:
-			show_popup("GOT %s!" % CombatSystem.weapon_def(w).display_name.to_upper()))
+			var wd := CombatSystem.weapon_def(w)
+			if wd.gun:  # race guns: say how rare it is, in its colour
+				show_popup("GOT %s %s!" % [wd.rarity.to_upper(), wd.display_name.to_upper()], GUN_POPUP_STYLE.get(wd.rarity, "PopupLabel"))
+			else:
+				show_popup("GOT %s!" % wd.display_name.to_upper()))
 	session.combat.weapon_fired.connect(func(kart_id: int, w: StringName, _rear: bool) -> void:
 		if kart_id == session.local_kart_id and kart_id != -1:
 			var callout := CombatSystem.weapon_def(w).use_callout
@@ -174,7 +183,9 @@ func _on_smash(victim: int, attacker: int) -> void:
 	elif victim == session.local_kart_id:
 		show_popup("SMASHED BY %s" % _kart_name(attacker).to_upper() if attacker >= 0 else "WRECKED")
 
-func show_popup(text: String) -> void:
+## `variation`: a theme label style (race gun pickups use their rarity's, e.g. "PopupGunEpic").
+func show_popup(text: String, variation: String = "PopupLabel") -> void:
+	popup.theme_type_variation = variation
 	popup.text = text
 	popup.visible = true
 	popup_left = POPUP_SECONDS
@@ -263,16 +274,23 @@ func _process(delta: float) -> void:
 	health_bar.fill = HEALTH_LOW.lerp(HEALTH_HIGH, health_bar.value)
 	shield_bar.value = h.shield_hp if not h.is_shielded() else 1.0
 	shield_bar.visible = shield_bar.value > 0.0
-	if not session.mode.def.sidearm:
+	var gun := CombatSystem.weapon_def(h.weapon) if h.weapon != &"" else null
+	if gun != null and gun.gun:
+		ammo_label.text = "%d" % h.gun_ammo  # the crate gun's own rounds
+	elif not session.mode.def.sidearm:
 		ammo_label.text = ""
 	elif h.ammo <= 0:
 		ammo_label.text = "RELOADING %.1f" % h.reload_left
 	else:
 		ammo_label.text = "%d / %d" % [h.ammo, h.mag_size]
+	_weapon.theme_type_variation = "HudWeapon"  # a gun below swaps in its rarity style
 	var held := h.weapon if h.weapon != &"" else (CombatSystem.SIDEARM_ID if session.mode.def.sidearm else &"")
 	if held != &"":
 		var d := CombatSystem.weapon_def(held)
 		_weapon.text = "%s\nFIRE: %s   ·   REAR + FIRE: %s" % [d.display_name, d.hint_forward, d.hint_rear]
+		if d.gun:
+			_weapon.text = "%s · %s\n%s" % [d.display_name, d.rarity.to_upper(), d.hint_forward]
+			_weapon.theme_type_variation = GUN_HUD_STYLE.get(d.rarity, "HudWeapon")
 		if h.weapon == &"":  # short: the pistol needs no manual, the crates do
 			_weapon.text = "%s  ·  green light beams = crate weapons" % d.display_name
 	else:

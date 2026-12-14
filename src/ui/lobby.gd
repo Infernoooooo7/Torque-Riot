@@ -103,8 +103,10 @@ func _host_controls(v: VBoxContainer) -> Array:
 		func(on: bool) -> void: Net.set_setting("bot_takeover", on)))
 	UiKit.label(v, "Weapons in crates", "", "SectionLabel")
 	for w: StringName in CombatSystem.WEAPON_DEFS:
+		if CombatSystem.weapon_def(w).gun:
+			continue  # race guns come from the Race crates, not this list
 		out.append(_check(v, "Weapon_" + w, CombatSystem.weapon_def(w).display_name, _list_has("weapons", w),
-			func(on: bool) -> void: _toggle_list("weapons", w, on, CombatSystem.WEAPON_DEFS.keys())))
+			func(on: bool) -> void: _toggle_list("weapons", w, on, CombatSystem.WEAPON_DEFS.keys().filter(func(x: StringName) -> bool: return not CombatSystem.weapon_def(x).gun))))
 	UiKit.label(v, "Harbor Shifts", "", "SectionLabel")
 	for k: String in HarborShifts.KINDS:
 		out.append(_check(v, "Shift_" + k, HarborShifts.DISPLAY[k].capitalize(), _list_has("shifts", k),

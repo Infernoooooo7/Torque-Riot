@@ -20,6 +20,7 @@ var chip_tick: int = 0  ## host tick of the last chip
 var mag_size: int = 0  ## Scrap Pistol magazine
 var ammo: int = 0
 var reload_left: float = 0.0  ## s until the magazine is full again
+var gun_ammo: int = 0  ## rounds left in a crate gun (0.12.2); the gun is dropped at 0
 
 func reset(p_plates: int) -> void:
 	max_plates = p_plates
@@ -30,6 +31,7 @@ func reset(p_plates: int) -> void:
 	ram_shield_left = 0.0
 	reflect_ready = false
 	weapon = &""
+	gun_ammo = 0
 	shield_hp = 0.0
 	chips = 0
 	ammo = mag_size

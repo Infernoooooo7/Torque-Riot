@@ -179,6 +179,11 @@ Shared arena + weapons; modes differ in scoring rules (`src/modes/`, data in
   Desert, Neon Hook @ Neon City (`data/cups/riot_cup.tres`); race points add up by driver name; the
   results show the Cup table and the host's Next race; after the last race, New cup. Practice Race
   runs the Cup; the lobby's Race event picks the Cup or one circuit.
+  **Race guns (0.12.2, owner):** race crates (in pairs, 12 s respawn, first to reach takes it) drop
+  guns by rarity: Pistol common 40%, Assault Rifle rare 27%, Shotgun epic 18%, Sniper legendary 10%,
+  Rocket Launcher mythic 5%. A gun loads into the roof turret with its own ammo (15/30/6/5/3) and
+  goes when empty. Damage is a share of a plate per round (pistol/rifle 0.22, shotgun 8 pellets x
+  0.2, sniper a whole plate; rocket blast a plate, 4.5 m). Race minimap: you green, rivals white.
   Research and sources: `docs/research/race_mode.md`.
 - **Lobby config:** time limit, score limit, lives, per-weapon toggles, per-Harbor-Shift
   toggles, Glass Hull, bot count.
