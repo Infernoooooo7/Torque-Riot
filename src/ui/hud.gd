@@ -296,6 +296,10 @@ func _on_round_end(standings: Array, awards: Dictionary) -> void:
 	r.set("standings", standings)
 	r.set("awards", awards)
 	r.set("can_rematch", session.is_host)
+	if session.mode is RaceMode and RaceMode.load_cup(session.settings) != null:
+		r.set("cup_title", RaceMode.cup_title(session.settings))
+		r.set("cup_rows", RaceMode.cup_rows(session.settings, standings))
+		r.set("cup_final", RaceMode.is_last_cup_race(session.settings))
 	r.set("lan", Net.state != Net.State.OFFLINE)
 	r.connect("rematch_requested", func() -> void: rematch_requested.emit())
 	r.connect("menu_requested", func() -> void: menu_requested.emit())

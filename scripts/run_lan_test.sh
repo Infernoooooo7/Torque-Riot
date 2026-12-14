@@ -75,6 +75,11 @@ run_one() {
       launch host "$dir" --lan-role=host --expect=3 --bots=5 --mode=race --race-laps=1 --map=desert --duration=80; pids+=($LAST_PID); sleep 1
       launch clientA "$dir" --lan-role=client --script=gas --duration=79; pids+=($LAST_PID)
       launch clientB "$dir" --lan-role=client --script=circle --duration=79; pids+=($LAST_PID) ;;
+    cup)  # two Cup races back to back: everyone moves to race 2's circuit and venue with the same points
+      DEADLINE=200
+      launch host "$dir" --lan-role=host --expect=3 --bots=3 --mode=race --cup=riot_cup --race-laps=1 --race-grace=5 --next-race --matches=2 --duration=0; pids+=($LAST_PID); sleep 1
+      launch clientA "$dir" --lan-role=client --script=gas --duration=0 --matches=2; pids+=($LAST_PID)
+      launch clientB "$dir" --lan-role=client --script=circle --duration=0 --matches=2; pids+=($LAST_PID) ;;
     latejoin)
       launch host "$dir" --lan-role=host --expect=3 --start-after=8 --set-at=2:bots=2 --duration=4; pids+=($LAST_PID); sleep 1
       launch clientA "$dir" --lan-role=client --duration=3; pids+=($LAST_PID)
@@ -94,7 +99,7 @@ run_one() {
       launch clientLate "$dir" --lan-role=client --duration=0 --matches=1; pids+=($LAST_PID) ;;
     *) echo "unknown scenario $scen"; return 2 ;;
   esac
-  local deadline=$(( $(date +%s) + 90 ))
+  local deadline=$(( $(date +%s) + ${DEADLINE:-90} ))
   for p in "${pids[@]}"; do
     while kill -0 "$p" 2>/dev/null; do
       [ "$(date +%s)" -gt "$deadline" ] && { kill -9 "$p" 2>/dev/null; echo "timeout: killed $p"; }
@@ -108,7 +113,7 @@ STATUS=0
 if [ "$SCEN" = "modes" ]; then
   for s in smash crew beacon bolts ticktock race; do run_one "$s" || STATUS=1; done
 elif [ "$SCEN" = "all" ]; then
-  for s in basic dedicated disconnect hostquit full latejoin hoststall clientstall smash crew beacon bolts ticktock tolobby crewpick autofire race; do run_one "$s" || STATUS=1; done
+  for s in basic dedicated disconnect hostquit full latejoin hoststall clientstall smash crew beacon bolts ticktock tolobby crewpick autofire race cup; do run_one "$s" || STATUS=1; done
 else
   run_one "$SCEN" || STATUS=1
 fi

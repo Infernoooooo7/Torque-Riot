@@ -78,6 +78,12 @@ func _ready() -> void:
 			Net.settings["round_time"] = float(opts["round-time"])
 		if opts.has("race-laps"):
 			Net.settings["race_laps"] = int(opts["race-laps"])
+		if opts.has("race-grace"):
+			Net.settings["race_grace"] = float(opts["race-grace"])
+		if opts.has("cup"):
+			Net.settings["cup"] = str(opts["cup"])
+			Net.settings["cup_round"] = 0
+			Net.settings["cup_points"] = {}
 		Net.settings["seed"] = int(opts.get("seed", "1234"))
 		var err := Net.host(port, opts.has("server"))
 		_event("hosted", {"error": err, "dedicated": opts.has("server")})
@@ -118,7 +124,9 @@ func _on_match_started() -> void:
 	_matches_started += 1
 	_match_start_ms = Time.get_ticks_msec()
 	var s := Net.session
-	_event("match_started", {"map": s.arena.theme.id if s != null and s.arena != null else ""})
+	_event("match_started", {"map": s.arena.theme.id if s != null and s.arena != null else "",
+		"track": str((s.arena as RaceTrack).track_def.id) if s != null and s.arena is RaceTrack else "",
+		"cup_round": int(Net.settings.get("cup_round", -1)), "cup_points": Net.settings.get("cup_points", {})})
 	s.kart_spawned.connect(func(id: int) -> void: _event("kart_spawned", {"kart_id": id, "owner": s.owners.get(id, -1),
 		"paint": int((s.looks.get(id, {}) as Dictionary).get("paint", -1)),
 		"car": int((s.looks.get(id, {}) as Dictionary).get("car", -1)), "name": str(s.names.get(id, ""))}))
@@ -226,6 +234,12 @@ func _physics_process(delta: float) -> void:
 		var duration := float(opts.get("duration", "10"))
 		if duration > 0.0 and (now - _match_start_ms) / 1000.0 >= duration:
 			_finish()
+		elif opts.has("next-race") and Net.session != null and Net.session.mode.over and _matches_started < int(opts.get("matches", "1")):
+			if _over_ms < 0:
+				_over_ms = now
+			elif (now - _over_ms) / 1000.0 >= REMATCH_DELAY_S:
+				_over_ms = -1
+				Net.next_match()  # the results screen's Next race
 		elif opts.has("loop") and Net.session != null and Net.session.mode.over:
 			if _over_ms < 0:
 				_over_ms = now

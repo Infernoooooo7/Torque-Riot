@@ -44,3 +44,26 @@ func test_practice_race_button_starts_a_race() -> void:
 	assert_true(s.mode is RaceMode, "practice race runs Race mode")
 	assert_true(s.arena is RaceTrack)
 	d.queue_free()
+
+func test_lobby_race_event_picks_cup_or_single_track() -> void:
+	assert_eq(Net.host(47834), OK)
+	var lobby: Control = load("res://src/ui/lobby.tscn").instantiate()
+	add_child(lobby)
+	await get_tree().process_frame
+	var ev := lobby.find_child("RaceEvent", true, false) as OptionButton
+	assert_true(ev != null, "race event picker")
+	var single := -1
+	var cup := -1
+	for i in ev.item_count:
+		if ev.get_item_text(i).contains("Dune Sprint"):
+			single = i
+		if ev.get_item_text(i).contains("Riot Cup"):
+			cup = i
+	assert_true(single >= 0 and cup >= 0, "cup and single tracks listed")
+	ev.item_selected.emit(single)
+	assert_eq(str(Net.settings.get("cup", "")), "")
+	assert_eq(str(Net.settings["track"]), "dune_sprint")
+	ev.item_selected.emit(cup)
+	assert_eq(str(Net.settings["cup"]), "riot_cup")
+	assert_eq(int(Net.settings["cup_round"]), 0)
+	lobby.queue_free()

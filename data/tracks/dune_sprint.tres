@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="TrackDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/arena/track_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"dune_sprint"
+display_name = "Dune Sprint"
+points = PackedVector2Array(-70, 72, 30, 76, 78, 62, 86, 20, 80, -40, 62, -78, 20, -84, -14, -62, -34, -38, -52, -46, -60, -70, -76, -78, -88, -56, -86, 0, -84, 40)
+boost_at = PackedFloat32Array(50, 352)
+crate_rows = PackedFloat32Array(102, 256, 397, 544)

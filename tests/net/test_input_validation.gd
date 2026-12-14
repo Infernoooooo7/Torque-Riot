@@ -34,3 +34,11 @@ func test_rejects_old_seq() -> void:
 
 func test_malformed_frame_is_neutral() -> void:
 	assert_false(session.host_receive_input(5, 0, [1, 2, 3]), "seq 0 frame rejected")
+
+## 0.12.1: Rematch / Next race starts a new match at once; a straggler frame from the client's old
+## match (high seq) must not poison the new match's seq check and get the client dropped as silent.
+func test_frames_from_another_match_are_ignored() -> void:
+	session.settings = {"seed": 777}
+	assert_false(session.host_receive_input(5, 0, _raw(4000, 1.0, 0.0), 123), "old match's frame ignored")
+	assert_true(session.host_receive_input(5, 0, _raw(1, 0.5, 0.0), 777), "new match's first frame accepted")
+	assert_eq(session.host_input_for(0).throttle, 0.5)

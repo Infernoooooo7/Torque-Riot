@@ -13,6 +13,62 @@ extends BaseMode
 ##   time cap. Race points by place (`race_points`) are the round's score.
 
 const DEFAULT_TRACK := "riot_ring"
+const DEFAULT_CUP := "riot_cup"
+
+## Practice: the settings of the next Cup race, carried across the scene reload (empty = fresh).
+static var practice_next: Dictionary = {}
+
+# ------------------------------------------------------------------ Cup (0.12.1)
+## Cup points are kept by driver name in settings["cup_points"]; settings["cup_round"] is the race
+## index. Single races (no "cup") are unaffected.
+static func load_cup(settings: Dictionary) -> CupDef:
+	var id := str(settings.get("cup", ""))
+	if id.is_empty() or not ResourceLoader.exists("res://data/cups/%s.tres" % id):
+		return null
+	return load("res://data/cups/%s.tres" % id)
+
+static func cup_round(settings: Dictionary) -> int:
+	var cup := load_cup(settings)
+	return 0 if cup == null else clampi(int(settings.get("cup_round", 0)), 0, cup.race_count() - 1)
+
+static func is_last_cup_race(settings: Dictionary) -> bool:
+	var cup := load_cup(settings)
+	return cup != null and cup_round(settings) >= cup.race_count() - 1
+
+## Totals after this race: [[name, points], ...] best first (ties by name).
+static func cup_rows(settings: Dictionary, standings: Array) -> Array:
+	var totals: Dictionary = (settings.get("cup_points", {}) as Dictionary).duplicate()
+	for r: Array in standings:
+		totals[str(r[1])] = int(totals.get(str(r[1]), 0)) + int(r[2])
+	var rows: Array = []
+	for n: String in totals:
+		rows.append([n, int(totals[n])])
+	rows.sort_custom(func(a: Array, b: Array) -> bool: return a[1] > b[1] or (a[1] == b[1] and str(a[0]) < str(b[0])))
+	return rows
+
+## Settings for the match after this one: the next Cup race with the points so far, or a fresh Cup
+## after the last race. Anything else rematches unchanged.
+static func after_race(settings: Dictionary, standings: Array) -> Dictionary:
+	if load_cup(settings) == null:
+		return settings
+	var out := settings.duplicate(true)
+	if is_last_cup_race(settings):
+		out["cup_round"] = 0
+		out["cup_points"] = {}
+		return out
+	var totals := {}
+	for r: Array in cup_rows(settings, standings):
+		totals[r[0]] = r[1]
+	out["cup_round"] = cup_round(settings) + 1
+	out["cup_points"] = totals
+	return out
+
+## "Riot Cup — race 2 of 4" (empty for a single race).
+static func cup_title(settings: Dictionary) -> String:
+	var cup := load_cup(settings)
+	if cup == null:
+		return ""
+	return "%s — race %d of %d" % [cup.display_name, cup_round(settings) + 1, cup.race_count()]
 
 var go: bool = false
 var countdown_left: float = 0.0

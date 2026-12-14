@@ -6,12 +6,16 @@ signal menu_requested
 signal lobby_requested
 
 const PODIUM_H: Array[float] = [120.0, 170.0, 90.0]  ## 2nd, 1st, 3rd block heights
+const CUP_ROWS_SHOWN := 8
 const PODIUM_COLORS: Array[Color] = [Color(0.6, 0.62, 0.66), Color(1.0, 0.54, 0.12), Color(0.55, 0.35, 0.2)]
 
 var standings: Array = []  ## [[kart_id, name, score], ...] best first
 var awards: Dictionary = {}
 var can_rematch: bool = false
 var lan: bool = false  ## LAN match: the host can take everyone back to the lobby
+var cup_title: String = ""  ## Cup race: "Riot Cup — race 2 of 4"
+var cup_rows: Array = []  ## Cup totals after this race: [[name, points], ...]
+var cup_final: bool = false  ## the last race of the Cup
 
 func _init() -> void:
 	title_text = "Round over"
@@ -47,6 +51,14 @@ func build() -> void:
 		place.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		col.add_child(place)
 		podium.add_child(col)
+	if not cup_rows.is_empty():
+		UiKit.label(body, ("%s — FINAL" % cup_title.get_slice(" — ", 0)) if cup_final else cup_title, "CupTitle", "SectionLabel")
+		var lines: PackedStringArray = []
+		for i in mini(cup_rows.size(), CUP_ROWS_SHOWN):
+			lines.append("%d. %s  %d" % [i + 1, cup_rows[i][0], cup_rows[i][1]])
+		if cup_final:
+			lines.insert(0, "CUP WINNER: %s" % cup_rows[0][0])
+		UiKit.label(body, "\n".join(lines), "CupTable")
 	if not awards.is_empty():
 		UiKit.label(body, "Awards", "", "SectionLabel")
 	for award: String in awards:
@@ -55,6 +67,8 @@ func build() -> void:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	var rematch := UiKit.button(row, "Rematch", func() -> void: rematch_requested.emit(), "Rematch", "PrimaryButton")
 	rematch.visible = can_rematch
+	if not cup_rows.is_empty():
+		rematch.text = "New cup" if cup_final else "Next race"
 	var lobby := UiKit.button(row, "Back to lobby", func() -> void: lobby_requested.emit(), "Lobby")
 	lobby.visible = can_rematch and lan
 	UiKit.button(row, "Menu", func() -> void: menu_requested.emit(), "Menu")

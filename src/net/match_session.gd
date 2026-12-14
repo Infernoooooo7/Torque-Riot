@@ -73,7 +73,14 @@ func setup(as_host: bool, p_settings: Dictionary, players: Dictionary = {}) -> v
 	settings = p_settings
 	if str(settings.get("mode", "")) == "race":  # a circuit instead of the brawl yard (0.12.0)
 		var track := RaceTrack.new()
-		track.track_def = load("res://data/tracks/%s.tres" % str(settings.get("track", RaceMode.DEFAULT_TRACK)))
+		var track_id := str(settings.get("track", RaceMode.DEFAULT_TRACK))
+		var cup := RaceMode.load_cup(settings)
+		if cup != null:  # a Cup race: its circuit on its venue (0.12.1)
+			var round_i := RaceMode.cup_round(settings)
+			track_id = cup.tracks[round_i]
+			settings = settings.duplicate()
+			settings["map"] = cup.maps[round_i]
+		track.track_def = load("res://data/tracks/%s.tres" % track_id)
 		arena = track
 	else:
 		arena = ARENA_SCENE.instantiate()
@@ -97,6 +104,8 @@ func setup(as_host: bool, p_settings: Dictionary, players: Dictionary = {}) -> v
 	mdef.wreck_echo = mdef.wreck_echo and bool(settings.get("wreck_echo", true))
 	if settings.has("round_time") and mode_id != "race":  # a race runs until the flag
 		mdef.round_time = float(settings["round_time"])
+	if settings.has("race_grace"):  # LAN tests: a short wait after the winner
+		mdef.race_finish_grace = float(settings["race_grace"])
 	if settings.has("race_laps"):
 		mdef.race_laps = maxi(1, int(settings["race_laps"]))
 	var limits: Dictionary = settings.get("score_limits", {})
@@ -191,8 +200,11 @@ func host_add_kart(owner_peer: int, kart_name: String, pos: Vector3, heading: fl
 
 ## Validate and store a client's InputFrame (SPEC §10: sender check + clamping).
 ## Returns false when rejected.
-func host_receive_input(sender: int, kart_id: int, raw: Array) -> bool:
+## `match_id` (the match's seed, -1 = unchecked) rejects frames sent by a client's previous match.
+func host_receive_input(sender: int, kart_id: int, raw: Array, match_id: int = -1) -> bool:
 	if not owners.has(kart_id) or owners[kart_id] != sender:
+		return false
+	if match_id != -1 and match_id != int(settings.get("seed", match_id)):
 		return false
 	var frame := InputFrame.from_array(raw).clamped()
 	if frame.seq <= int(_last_seq.get(kart_id, 0)):

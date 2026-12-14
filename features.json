@@ -1112,5 +1112,25 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-14: scripts/run_tests.sh 387/387 PASS; scripts/run_lan_test.sh --scenario all 17/17 PASS (race: 15 ok)."
+ },
+ {
+  "id": "RACE-06",
+  "milestone": "RACE",
+  "description": "Riot Cup",
+  "acceptance": "Four sound circuits (lap 550-850 m, bends >7 m radius, sections apart, inside the floor); a bot laps each; the Cup runs them on their venues in order with points carried by name, Next race from results, cup table, a new cup after the last race; Practice Race is the Cup; lobby picks Cup or a single circuit",
+  "test": "tests/integration/test_race_cup.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-14: scripts/run_tests.sh 394/394 PASS; scripts/run_lan_test.sh --scenario all 18/18 PASS (cup: 20 ok)."
+ },
+ {
+  "id": "RACE-07",
+  "milestone": "RACE",
+  "description": "Cup over LAN + rematch input fix",
+  "acceptance": "Two Cup races back to back over LAN: every peer moves to race 2's circuit and venue with the host's cup points; inputs carry the match id so a straggler from the previous match can't get a client dropped",
+  "test": "scripts/run_lan_test.sh --scenario cup",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-14: scripts/run_tests.sh 394/394 PASS; scripts/run_lan_test.sh --scenario all 18/18 PASS (cup: 20 ok)."
  }
 ]

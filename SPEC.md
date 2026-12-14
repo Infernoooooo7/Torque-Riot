@@ -175,7 +175,10 @@ Shared arena + weapons; modes differ in scoring rules (`src/modes/`, data in
   held 3 s more after GO; a lap counts only after every key gate; live positions; a smashed kart
   respawns at its last checkpoint after 2 s; race ends when all finish or 20 s after the winner;
   race points 10-8-6-5-4-3-2-1. Pistol needs 9 rivets per plate in races. Lobby: Race + Laps;
-  menu: Practice Race. Planned next: a Cup of 3-4 tracks with points across races (owner's choice).
+  menu: Practice Race. **Riot Cup (0.12.1):** Riot Ring @ Harbor, Canopy Run @ Jungle, Dune Sprint @
+  Desert, Neon Hook @ Neon City (`data/cups/riot_cup.tres`); race points add up by driver name; the
+  results show the Cup table and the host's Next race; after the last race, New cup. Practice Race
+  runs the Cup; the lobby's Race event picks the Cup or one circuit.
   Research and sources: `docs/research/race_mode.md`.
 - **Lobby config:** time limit, score limit, lives, per-weapon toggles, per-Harbor-Shift
   toggles, Glass Hull, bot count.

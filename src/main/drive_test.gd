@@ -1,7 +1,7 @@
 extends Node3D
 ## Practice: an offline Scrap Brawl (or Race, profile "practice_mode" / --mode=race) against bots, using the same MatchSession as LAN games (no
 ## network peers). Args: --autodrive (a bot drives the player kart, for screenshots/benchmarks),
-## --touch (force touch controls on desktop), --bots=N.
+## --touch (force touch controls on desktop), --bots=N, --mode=race, --track=<id> (one race, no Cup).
 
 const MENU := "res://src/ui/main_menu.tscn"
 const DEFAULT_BOTS := 5
@@ -40,11 +40,29 @@ func _ready() -> void:
 			mode_id = a.substr(7)
 	var settings := {"mode": mode_id, "bots": bot_count, "seed": seed_value, "sidearm": true, "aim_assist": true, "wreck_echo": false,
 		"map": map_override if not map_override.is_empty() else str(Prefs.get_value("profile", "practice_map"))}
+	if mode_id == "race":  # Practice Race runs the Cup (0.12.1); Next race reloads with the carried settings
+		settings["cup"] = RaceMode.DEFAULT_CUP
+		settings["cup_round"] = 0
+		settings["cup_points"] = {}
+		for a in args:
+			if a.begins_with("--track="):  # one race on this circuit (screenshots, benchmarks)
+				settings["cup"] = ""
+				settings["track"] = a.substr(8)
+		if not RaceMode.practice_next.is_empty():
+			settings = RaceMode.practice_next.duplicate(true)
+			RaceMode.practice_next = {}
 	session.setup(true, settings, {1: {"name": Net.local_name, "look": Prefs.look()}})
 	var hud := session.create_presentation(args.has("--touch") or TouchControls.wanted())
-	hud.rematch_requested.connect(func() -> void: get_tree().reload_current_scene())
-	hud.menu_requested.connect(func() -> void: UiKit.go(self, MENU))
-	hud.leave_requested.connect(func() -> void: UiKit.go(self, MENU))
+	hud.rematch_requested.connect(func() -> void:
+		if session.mode is RaceMode:
+			RaceMode.practice_next = RaceMode.after_race(session.settings, session.mode.standings())
+		get_tree().reload_current_scene())
+	hud.menu_requested.connect(func() -> void:
+		RaceMode.practice_next = {}
+		UiKit.go(self, MENU))
+	hud.leave_requested.connect(func() -> void:
+		RaceMode.practice_next = {}
+		UiKit.go(self, MENU))
 	# First two Practice runs: explain the controls before the first crate goes missing.
 	if not args.has("--autodrive") and int(Prefs.get_value("profile", "howto_seen")) < HOWTO_RUNS:
 		Prefs.set_value("profile", "howto_seen", int(Prefs.get_value("profile", "howto_seen")) + 1)

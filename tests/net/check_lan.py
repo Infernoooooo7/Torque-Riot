@@ -243,6 +243,29 @@ class Checker:
             theirs = [(e["kart_id"], e["place"]) for e in events(r, "race_finish")]
             self.check(theirs == fin, f"{n}: same finish order as the host ({theirs})")
 
+    def s_cup(self):
+        names = ("host", "clientA", "clientB")
+        if not self.check(all(self.r.get(n) for n in names), "reports exist"):
+            return
+        starts = {n: events(self.r[n], "match_started") for n in names}
+        ends = {n: events(self.r[n], "round_end") for n in names}
+        self.check(all(len(starts[n]) == 2 for n in names), f"two races started everywhere ({[len(starts[n]) for n in names]})")
+        self.check(all(len(ends[n]) == 2 for n in names), f"two races finished everywhere ({[len(ends[n]) for n in names]})")
+        if not all(len(starts[n]) == 2 and len(ends[n]) == 2 for n in names):
+            return
+        for n in names:
+            a, b = starts[n]
+            self.check((a["track"], a["map"]) == ("riot_ring", "harbor"), f"{n}: race 1 Riot Ring at the harbor ({a['track']}, {a['map']})")
+            self.check((b["track"], b["map"]) == ("canopy_run", "jungle"), f"{n}: race 2 Canopy Run in the jungle ({b['track']}, {b['map']})")
+            self.check(b["cup_round"] == 1, f"{n}: cup round 1 ({b['cup_round']})")
+        pts = starts["host"][1]["cup_points"]
+        first = ends["host"][0]["standings"]
+        self.check(pts and all(pts.get(r[1]) == r[2] for r in first), f"cup points = race 1 points ({pts})")
+        for n in ("clientA", "clientB"):
+            self.check(starts[n][1]["cup_points"] == pts, f"{n}: same cup points as the host")
+            self.check(ends[n][1]["own_standings"] == ends["host"][1]["standings"], f"{n}: race 2 standings agree")
+        self.logs_clean()
+
     def s_latejoin(self):
         late = self.r.get("clientLate", {})
         lob = late.get("lobby", [])

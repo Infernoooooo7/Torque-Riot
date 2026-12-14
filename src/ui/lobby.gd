@@ -82,6 +82,7 @@ func _host_controls(v: VBoxContainer) -> Array:
 			var limits: Dictionary = (Net.settings.get("score_limits", {}) as Dictionary).duplicate()
 			limits[str(Net.settings.get("mode", "scrap_brawl"))] = int(x)
 			Net.set_setting("score_limits", limits)))
+	out.append(_race_event(v))
 	out.append(_spin(v, "Laps", "Laps (Race):", 1, 9, int(Net.settings.get("race_laps", 3)),
 		func(x: float) -> void: Net.set_setting("race_laps", int(x))))
 	out.append(_spin(v, "Lives", "Lives (0 = unlimited):", 0, 9, int(Net.settings.get("lives", 0)),
@@ -228,3 +229,28 @@ func _leave() -> void:
 func go_back() -> void:
 	Audio.play_ui("ui_back")
 	_leave()
+
+## Race: the Riot Cup (races on four venues, points carried) or one race on a chosen circuit (0.12.1).
+func _race_event(v: VBoxContainer) -> OptionButton:
+	var ids: Array = [""]
+	var names: Array = ["Riot Cup (4 races)"]
+	var files := Array(DirAccess.get_files_at("res://data/tracks"))
+	files.sort()
+	for f: String in files:
+		if f.ends_with(".tres"):
+			var def: TrackDef = load("res://data/tracks/" + f)
+			ids.append(str(def.id))
+			names.append("Single race: " + def.display_name)
+	var cur := 0 if not str(Net.settings.get("cup", "")).is_empty() \
+		else maxi(1, ids.find(str(Net.settings.get("track", RaceMode.DEFAULT_TRACK))))
+	var opt := UiKit.options(names, cur, func(i: int) -> void:
+		if i == 0:
+			Net.set_setting("cup", RaceMode.DEFAULT_CUP)
+			Net.set_setting("cup_round", 0)
+			Net.set_setting("cup_points", {})
+		else:
+			Net.set_setting("cup", "")
+			Net.set_setting("track", ids[i]))
+	opt.name = "RaceEvent"
+	UiKit.row(v, "Race event:", opt, "RaceEventRow")
+	return opt

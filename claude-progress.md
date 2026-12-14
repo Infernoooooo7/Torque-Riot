@@ -560,3 +560,14 @@ OLDER ITEMS (done unless noted):
   Race venues 154–167 draws at HIGH (same as the yard).
 - Next: Cup (3–4 tracks, points across races, podium), more realism (grandstands, tyre walls, spray,
   boost speed lines), bot difficulty.
+
+## 0.12.1 — RIOT CUP (2026-12-14)
+- 3 new circuits: Canopy Run (715 m, jungle), Dune Sprint (641 m, desert, fast), Neon Hook (744 m, neon,
+  technical). Riot Cup = Riot Ring@harbor → Canopy Run@jungle → Dune Sprint@desert → Neon Hook@neon.
+- Cup flow: points by driver name in settings, results show cup table + Next race (host) / New cup,
+  Practice Race = the Cup (carried across scene reloads), lobby "Race event" (Cup or single circuit),
+  practice --track=<id>.
+- FIX (also brawl Rematch over LAN): inputs carry the match id; a straggler from the old match no longer
+  gets clients dropped right after Rematch/Next race.
+- Tests 394/394, LAN 18/18 (new `cup` scenario: two races back to back).
+- Next: trackside realism (grandstands, tyre walls, spray, boost speed lines), bot difficulty, more cups.

@@ -94,3 +94,14 @@ allows. Owner picked a Cup of circuits (each race on one themed track) and respa
   rivets per plate in races, bots use crate items within 5 s. No speed rubber-banding.
 - The galactic/neon/sakura wall trims now follow each barrier box's transform and merge per body
   (they assumed one box per wall body). test_maps reads the neon material from the merged mesh.
+
+## 2026-12-14 — Riot Cup (0.12.1)
+- Cup = data (CupDef: tracks + venues). Points live in match settings ("cup_round", "cup_points" by
+  driver name) so the host's Next race carries them to every client with the normal match start.
+- Found by the new LAN cup test: Rematch/Next race starts the next match at once, and a client's last
+  input from the old match (high seq) reached the new match first, so every new frame failed the seq
+  check and the client was dropped as silent after the join grace. Inputs now carry the match id
+  (settings seed); the host ignores frames from another match. Applies to brawl rematches too.
+- CupDef uses Array[String], not PackedStringArray (empty in exported builds, test_export_presets).
+- New tracks use the same centreline maths; layouts checked by a script for lap length, tightest bend
+  (> 7 m on 2 m samples) and clearance between road sections (test_race_cup asserts the same).

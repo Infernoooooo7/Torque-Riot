@@ -167,6 +167,16 @@ func start_match() -> void:
 	_to_clients(_start_match, [settings])
 	_begin_session(true)
 
+## Host: Rematch, or in a Cup the next race (settings carry the Cup points; 0.12.1).
+func next_match() -> void:
+	if not is_host():
+		return
+	if session != null and session.mode is RaceMode:
+		settings = RaceMode.after_race(settings, session.mode.standings())
+		lobby_changed.emit()
+	end_match()
+	start_match()
+
 func end_match() -> void:
 	if is_host():
 		_to_clients(_end_match)
@@ -312,9 +322,9 @@ func _snapshot(data: PackedByteArray) -> void:
 		session.client_snapshot(data)
 
 @rpc("any_peer", "call_remote", "unreliable_ordered", 2)
-func _kart_input(kart_id: int, frame: Array) -> void:
+func _kart_input(match_id: int, kart_id: int, frame: Array) -> void:
 	if session != null and multiplayer.is_server():
-		session.host_receive_input(multiplayer.get_remote_sender_id(), kart_id, frame)
+		session.host_receive_input(multiplayer.get_remote_sender_id(), kart_id, frame, match_id)
 
 ## Called by MatchSession (host) to replicate.
 func broadcast_spawn(kart_id: int, owner_peer: int, kart_name: String, pos: Vector3, heading: float,
@@ -331,7 +341,7 @@ func broadcast_snapshot(data: PackedByteArray) -> void:
 	_to_clients(_snapshot, [data])
 
 func send_input(kart_id: int, frame: InputFrame) -> void:
-	_kart_input.rpc_id(1, kart_id, frame.to_array())
+	_kart_input.rpc_id(1, int(settings.get("seed", 0)), kart_id, frame.to_array())  # match id: see host_receive_input
 
 ## Send an authority RPC to every fully connected client (skips peers mid-disconnect, which
 ## would make ENet log send errors).
@@ -380,9 +390,7 @@ func _begin_session(as_host: bool) -> void:
 	session.setup(as_host, settings)
 	if DisplayServer.get_name() != "headless":
 		var hud := session.create_presentation(TouchControls.wanted())
-		hud.rematch_requested.connect(func() -> void:
-			end_match()
-			start_match())
+		hud.rematch_requested.connect(next_match)
 		var to_menu := func() -> void:
 			leave("")
 			get_tree().change_scene_to_file("res://src/ui/main_menu.tscn")

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="TrackDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/arena/track_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"canopy_run"
+display_name = "Canopy Run"
+points = PackedVector2Array(-60, 70, 0, 80, 50, 74, 82, 50, 72, 20, 44, 18, 26, -2, 44, -26, 74, -38, 82, -66, 50, -84, 4, -78, -22, -58, -52, -64, -80, -66, -86, -30, -58, -16, -40, 8, -54, 30, -78, 40, -84, 58)
+boost_at = PackedFloat32Array(50, 393)
+crate_rows = PackedFloat32Array(114, 286, 443, 607)
