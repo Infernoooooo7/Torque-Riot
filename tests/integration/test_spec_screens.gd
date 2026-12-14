@@ -80,3 +80,34 @@ func test_threat_arrows_for_rivals_out_of_view() -> void:
 	arrows.queue_free()
 	cam.queue_free()
 	s.queue_free()
+
+## 0.11.7: bigger yard — an unarmed player gets a green edge arrow to the nearest active crate that is
+## off screen; none when armed or when that crate is on screen. Rival range grows with the yard.
+func test_crate_arrow_when_unarmed_and_crate_off_screen() -> void:
+	var s := CombatHarness.session(self)
+	var me := s.host_add_kart(1, "Me", Vector3(0, 0, 40), 0.0)  # faces -Z
+	await physics_frames(3)
+	var cam := Camera3D.new()
+	add_child(cam)
+	cam.global_position = Vector3(0, 3, 46)
+	cam.look_at(Vector3(0, 1, 30))
+	var arrows := ThreatArrows.new()
+	add_child(arrows)
+	arrows.setup(s)
+	arrows.camera = cam
+	var c: Dictionary = arrows.compute_crate()
+	assert_false(c.is_empty(), "unarmed: arrow to the nearest crate")
+	var nearest := -1
+	var best := INF
+	for cid: int in s.combat.crates:
+		var d := Vector3(0, 0, 40).distance_to(s.combat.crates[cid]["pos"])
+		if d < best:
+			best = d
+			nearest = cid
+	assert_eq(int(c.get("crate", -2)), nearest, "points at the nearest active crate")
+	CombatHarness.give(s, me, &"bait_crate")
+	assert_true((arrows.compute_crate() as Dictionary).is_empty(), "armed: no crate arrow")
+	assert_gt(ThreatArrows.range_for(s), ThreatArrows.RANGE, "rival range grows with the yard")
+	arrows.queue_free()
+	cam.queue_free()
+	s.queue_free()

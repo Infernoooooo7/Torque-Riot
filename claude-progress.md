@@ -535,3 +535,11 @@ OLDER ITEMS (done unless noted):
   is respawning.
 - Tests 369/369 (new tests/integration/test_yard_scale.gd; test_bots reads the wall bound from the arena).
   LAN 16/16. Soak harbor/volcano/scrapyard/neon: bots never stuck/fallen/out of bounds (k0 = idle player slot).
+
+## 0.11.7 — crate arrow + per-map render audit (2026-12-14)
+- Owner: Unity rebuild skipped for now (blocked: Unity hosts not allowed + license needs owner's Unity ID).
+- Render audit at HIGH on the 104 m yard (Xvfb/lavapipe; counts only, fps meaningless): 128–183 draws,
+  339–391 objects, 43k–148k triangles per map (winter highest). Well inside a flagship's budget, and
+  shadows are already budgeted per preset, so no blind cuts without phone numbers.
+- HUD: unarmed player gets a green diamond at the screen edge pointing to the nearest active crate when
+  it's off screen; rival threat-arrow range scales with the yard. Test in test_spec_screens. Tests 370/370.
