@@ -51,6 +51,16 @@
       "modifications": "none"
     },
     {
+      "path": "assets/hdri/industrial_sunset_puresky_1k.hdr",
+      "name": "Industrial Sunset (Pure Sky)",
+      "source": "Poly Haven",
+      "url": "https://polyhaven.com/a/industrial_sunset_puresky",
+      "author": "Jarod Guest, Sergej Majboroda",
+      "license": "CC0-1.0",
+      "date_fetched": "2026-12-14",
+      "modifications": "none"
+    },
+    {
       "path": "assets/hdri/modern_buildings_night_1k.hdr",
       "name": "Modern Buildings Night",
       "source": "Poly Haven",
@@ -238,6 +248,16 @@
       "author": "Dimitrios Savva",
       "license": "CC0-1.0",
       "date_fetched": "2026-12-13",
+      "modifications": "maps renamed (Diffuse->albedo, nor_gl->normal, Rough->roughness, AO->ao)"
+    },
+    {
+      "path": "assets/textures/brown_mud_rocks_01/",
+      "name": "Brown Mud Rocks 01",
+      "source": "Poly Haven",
+      "url": "https://polyhaven.com/a/brown_mud_rocks_01",
+      "author": "Rob Tuytel",
+      "license": "CC0-1.0",
+      "date_fetched": "2026-12-14",
       "modifications": "maps renamed (Diffuse->albedo, nor_gl->normal, Rough->roughness, AO->ao)"
     },
     {

@@ -144,6 +144,18 @@
       "slug": "castle_wall_slates",
       "kind": "material",
       "res": "1k"
+    },
+    {
+      "source": "polyhaven",
+      "slug": "industrial_sunset_puresky",
+      "kind": "hdri",
+      "res": "1k"
+    },
+    {
+      "source": "polyhaven",
+      "slug": "brown_mud_rocks_01",
+      "kind": "material",
+      "res": "1k"
     }
   ]
 }

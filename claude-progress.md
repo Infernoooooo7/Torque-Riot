@@ -471,6 +471,14 @@
   Assets fetched + import-fixed + ledgered. Soak clean.
 - Tests 356/356.
 
+## 2026-12-14 — 0.11.2 (new map 10: Scrapyard)
+- Scrapyard: industrial_sunset_puresky HDRI, brown_mud_rocks_01 floor, rusted-sheet walls, cover =
+  stacks of three crushed cars, corners = magnet crane towers, scrap heaps + tyre piles outside, a big
+  magnet crane swinging a wreck, burning oil drums, crows, a junkyard dog (circle clears the corners,
+  test). Shifts: STORM, SMOKE, CAR DROP. Soak clean. Tests 357/357.
+- Next (coordinator 01:50Z): turret polish, then optimization/polish passes of my own choosing.
+  Always arm a wake-up after a stop.
+
 ## QUEUED (owner, via coordinator) — do in this order
 CURRENT (19:37Z, ANDROID ONLY; PC build cancelled 19:34Z and reverted in 0.9.9; mobile maxing = top priority):
    GPU pass done (0.10.0 textures+probes, 0.10.1 preset scaling). Next:
@@ -478,7 +486,7 @@ CURRENT (19:37Z, ANDROID ONLY; PC build cancelled 19:34Z and reverted in 0.9.9; 
        transitions; full Profile page (name, age, profile picture from a preset set; device-only);
        player names floating above cars in matches, synced over LAN.
    (2) DONE 0.11.0. Car model rework: sharp, realistic shapes/materials/detail within frame budget, same hitbox.
-   (3) Then more maps, then the roof-turret gun. Summary per build.
+   (3) Maps 9 (sakura 0.11.1) + 10 (scrapyard 0.11.2) done → turret polish → optimization/polish passes.
 OLDER ITEMS (done unless noted):
 0. NEW ROUND (2026-12-13 19:24Z): 1 optimize+hotfix (soak) → 2 more maps → 3 roof turret gun
    (visible, aims, recoils; muzzle flash, recoil, spread, tracers, impacts, reloads; LAN-synced;

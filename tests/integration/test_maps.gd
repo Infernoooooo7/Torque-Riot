@@ -2,7 +2,7 @@ extends TestCase
 ## 0.8.2+: themed maps (owner request). Every map keeps the yard's collision layout (bots, spawns,
 ## modes unchanged) and brings its own sky, ground, cover, weather and wildlife.
 
-const BUILT: PackedStringArray = ["harbor", "jungle", "winter", "underwater", "galactic", "desert", "volcano", "neon", "sakura"]  ## grows as each map lands
+const BUILT: PackedStringArray = ["harbor", "jungle", "winter", "underwater", "galactic", "desert", "volcano", "neon", "sakura", "scrapyard"]  ## grows as each map lands
 
 func after_each() -> void:
 	GreyboxArena.force_dressing = false
@@ -194,7 +194,7 @@ func test_sandstorm_thickens_the_air() -> void:
 ## Scenery scattered "outside the walls" must really be outside the square yard, corners included
 ## (a circular ring dips inside the walls on the diagonals; cars would drive through trees).
 func test_outside_scenery_stays_outside_the_walls() -> void:
-	var outside := ["Trunks", "Canopy", "Pines", "PineSnow", "Kelp", "Reef", "Craters", "Rocks", "Dunes", "Cacti", "Mesas", "VolcanoRocks", "Skyline", "SakuraTrees", "Blossoms", "Bamboo"]
+	var outside := ["Trunks", "Canopy", "Pines", "PineSnow", "Kelp", "Reef", "Craters", "Rocks", "Dunes", "Cacti", "Mesas", "VolcanoRocks", "Skyline", "SakuraTrees", "Blossoms", "Bamboo", "ScrapHeaps", "TyrePiles"]
 	for id in BUILT:
 		var a := _arena(id)
 		await get_tree().process_frame
@@ -212,7 +212,7 @@ func test_outside_scenery_stays_outside_the_walls() -> void:
 
 ## Ground animals circling the yard must clear its corners too (a circle of radius half + x cuts them).
 func test_ground_animals_circle_outside_the_corners() -> void:
-	for spec in [["jungle", "Jaguar"], ["winter", "ArcticFox"], ["desert", "Tumbleweed0"], ["desert", "Tumbleweed1"], ["desert", "Camel0"]]:
+	for spec in [["jungle", "Jaguar"], ["winter", "ArcticFox"], ["desert", "Tumbleweed0"], ["desert", "Tumbleweed1"], ["desert", "Camel0"], ["scrapyard", "Dog"]]:
 		var a := _arena(spec[0])
 		await get_tree().process_frame
 		var n := a.find_child(spec[1], true, false) as Node3D
@@ -334,4 +334,20 @@ func test_sakura_temple_has_blossoms_pagodas_koi_and_cranes() -> void:
 	assert_gt(crane.global_position.distance_to(p0), 0.05, "the cranes fly")
 	var sky := a._env.sky.sky_material as PanoramaSkyMaterial
 	assert_true(sky != null and sky.panorama.resource_path.contains("chinese_garden"), "garden sky")
+	a.queue_free()
+
+func test_scrapyard_has_scrap_heaps_a_magnet_crane_and_fires() -> void:
+	var a := _arena("scrapyard")
+	await get_tree().process_frame
+	for n in ["ScrapHeaps", "TyrePiles", "MagnetCrane", "HeldWreck", "BarrelFires", "Crow0", "Crow1", "Dog"]:
+		assert_true(a.find_child(n, true, false) != null, "scrapyard: " + n)
+	assert_true(a.find_child("CrushedStack", true, false) != null, "cover boxes became crushed-car stacks")
+	assert_true(a.find_child("MagnetTower", true, false) != null, "corner pillars became magnet towers")
+	assert_eq(a.theme.drop_name, "CAR DROP")
+	var arm := a.find_child("MagnetCrane", true, false) as Node3D
+	var r0 := arm.rotation.y
+	await get_tree().create_timer(0.4).timeout
+	assert_ne(arm.rotation.y, r0, "the crane swings its wreck")
+	var sky := a._env.sky.sky_material as PanoramaSkyMaterial
+	assert_true(sky != null and sky.panorama.resource_path.contains("industrial_sunset"), "industrial sunset sky")
 	a.queue_free()
