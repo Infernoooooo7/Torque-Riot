@@ -622,3 +622,9 @@ OLDER ITEMS (done unless noted):
 - Orbit Ring (galactic, 685 m) + Reef Run (underwater, 667 m); TrackDef.reverse (same points, the other
   way, same start line): Riot Ring Reverse @ neon, Dune Sprint Reverse @ harbor. Star Cup = those four.
 - All 10 maps host a cup race; 12 circuits. Trackside test covers every circuit. Tests 420/420.
+
+## 0.12.8 — SLIPSTREAM + LAP RECORDS (2026-12-14)
+- RaceMode.draft_target/drafting/speed_mult_for: 3–16 m behind, ≤2.2 m off line, both ≥10 m/s, 0.5 s
+  build → +8% cap (host). HUD shows SLIPSTREAM from geometry on any peer.
+- Best laps per circuit in Prefs profile.best_laps; NEW LAP RECORD popup; BEST in the lap line.
+- Tests 423/423, LAN race + cup PASS.

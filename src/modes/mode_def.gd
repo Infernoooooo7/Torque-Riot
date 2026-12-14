@@ -44,7 +44,13 @@ extends Resource
 @export var race_positions_every: float = 0.5  ## s between live position updates (host event)
 @export var race_gate_window: float = 30.0  ## m: a gate counts if crossed within this step
 @export var race_respawn_lane: float = 3.0
-@export var race_weapons_after: float = 3.0  ## s after GO before anyone can fire (no grid massacre)  ## m between karts respawning at the same checkpoint
+@export var race_weapons_after: float = 3.0  ## s after GO before anyone can fire (no grid massacre)
+@export var draft_bonus: float = 0.08  ## slipstream: +8% top speed
+@export var draft_min: float = 3.0  ## m behind the car ahead...
+@export var draft_max: float = 16.0  ## ...up to this far
+@export var draft_lateral: float = 2.2  ## m off its line at most
+@export var draft_min_speed: float = 10.0  ## m/s, both cars
+@export var draft_build: float = 0.5  ## s in the tow before it pulls  ## m between karts respawning at the same checkpoint
 @export_group("Shield pickups")
 @export var shield_pickup_interval: float = 12.0  ## s between new shield pickups (owner request)
 @export var shield_pickup_max: int = 2  ## on the ground at once

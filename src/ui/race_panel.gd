@@ -27,8 +27,18 @@ static func ordinal(n: int) -> String:
 			3: suffix = "rd"
 	return "%d%s" % [n, suffix]
 
+## Personal best lap on a circuit, saved on this device (0.12.8). 0 = none yet.
+static func best_lap(track_id: String) -> float:
+	return float((Prefs.get_value("profile", "best_laps") as Dictionary).get(track_id, 0.0))
+
+static func _save_best(track_id: String, t: float) -> void:
+	var all: Dictionary = (Prefs.get_value("profile", "best_laps") as Dictionary).duplicate()
+	all[track_id] = t
+	Prefs.set_value("profile", "best_laps", all)
+
 func setup(p_session: MatchSession) -> void:
 	session = p_session
+	session.event_applied.connect(_on_event)
 	name = "RacePanel"
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -71,6 +81,11 @@ func _process(delta: float) -> void:
 		var lap := clampi(int(st["laps"]) + 1, 1, race.laps_total())
 		var lap_t := race.race_time - float(st["lap_start"]) if bool(st["started"]) and race.go else 0.0
 		lap_label.text = "LAP %d/%d  %s" % [lap, race.laps_total(), _clock(lap_t)]
+		var best := best_lap(_track_id())
+		if best > 0.0:
+			lap_label.text += "   BEST %s" % _clock(best)
+		if race.draft_target(me) != -1:
+			lap_label.text += "   SLIPSTREAM"
 	# Countdown, GO!, finish.
 	if not st.is_empty() and bool(st["finished"]):
 		countdown_label.text = "FINISHED %s" % ordinal(race.finish_order.find(me) + 1)
@@ -100,3 +115,21 @@ func _update_wrong_way(race: RaceMode, me: int, delta: float) -> void:
 
 static func _clock(t: float) -> String:
 	return "%d:%04.1f" % [int(t) / 60, fmod(t, 60.0)]
+
+func _track_id() -> String:
+	var race := session.mode as RaceMode
+	return str(race.track().track_def.id) if race != null and race.track() != null else ""
+
+## A lap of mine finished: a new personal best is saved and called out.
+func _on_event(kind: String, a: Array) -> void:
+	if kind != "race_lap" or int(a[0]) != session.local_kart_id:
+		return
+	var t := float(a[2])
+	var id := _track_id()
+	var best := best_lap(id)
+	if id.is_empty() or t <= 0.0 or (best > 0.0 and t >= best):
+		return
+	_save_best(id, t)
+	var hud := get_parent().get_parent() as Hud if get_parent() != null else null
+	if hud != null:
+		hud.show_popup("NEW LAP RECORD %s" % _clock(t))

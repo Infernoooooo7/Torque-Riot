@@ -131,6 +131,39 @@ func place_of(kart_id: int) -> int:
 func laps_total() -> int:
 	return def.race_laps
 
+# ------------------------------------------------------------------ slipstream (0.12.8)
+var _draft: Dictionary = {}  ## kart_id -> seconds in a tow (host)
+
+## The kart `kart_id` is tucked in behind, or -1 (pure geometry; the HUD calls it on any peer).
+func draft_target(kart_id: int) -> int:
+	if not session.karts.has(kart_id):
+		return -1
+	var me := session.karts[kart_id] as Kart
+	if me.disabled or me.get_speed() < def.draft_min_speed:
+		return -1
+	var fwd := me.forward_dir()
+	var pos := me.get_kart_position()
+	for id: int in session.karts:
+		if id == kart_id:
+			continue
+		var other := session.karts[id] as Kart
+		if other.disabled or other.get_velocity().dot(fwd) < def.draft_min_speed:
+			continue
+		var d := other.get_kart_position() - pos
+		d.y = 0.0
+		var along := d.dot(fwd)
+		if along < def.draft_min or along > def.draft_max:
+			continue
+		if (d - fwd * along).length() <= def.draft_lateral:
+			return id
+	return -1
+
+func drafting(kart_id: int) -> bool:
+	return float(_draft.get(kart_id, 0.0)) >= def.draft_build
+
+func speed_mult_for(kart_id: int) -> float:
+	return 1.0 + def.draft_bonus if drafting(kart_id) else 1.0
+
 func input_locked(_kart_id: int) -> bool:
 	return not go
 
@@ -187,9 +220,11 @@ func host_tick(delta: float) -> void:
 		if _grace_left <= 0.0:
 			host_end()
 
-func host_track(_delta: float) -> void:
+func host_track(delta: float) -> void:
 	if not go or over or track() == null:
 		return
+	for id: int in session.karts:
+		_draft[id] = float(_draft.get(id, 0.0)) + delta if draft_target(id) != -1 else 0.0
 	var path := track().path
 	var L := path.length
 	var gates := maxi(1, track().track_def.key_checkpoints)

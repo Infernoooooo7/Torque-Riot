@@ -1202,5 +1202,15 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-14: scripts/run_tests.sh 420/420 PASS (test_race_cup 7/7, test_trackside 4/4 over all 12 circuits); LAN cup PASS."
+ },
+ {
+  "id": "RACE-12",
+  "milestone": "RACE",
+  "description": "Slipstream + personal best laps",
+  "acceptance": "A car 3-16 m behind and within 2.2 m of another's line at speed gets +8% top speed after 0.5 s and closes the gap; side by side gets nothing; best laps are saved per circuit on the device, NEW LAP RECORD callout, BEST and SLIPSTREAM in the race HUD",
+  "test": "tests/integration/test_slipstream.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-14: scripts/run_tests.sh 423/423 PASS (test_slipstream 3/3); LAN race + cup PASS."
  }
 ]
