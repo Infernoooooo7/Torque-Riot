@@ -49,9 +49,7 @@ static func pbr(slug: String, uv_scale: float, tint: Color = Color.WHITE, roughn
 	m.roughness_texture = load(p + "roughness.jpg")
 	m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
 	m.roughness = roughness
-	if ResourceLoader.exists(p + "ao.jpg"):
-		m.ao_enabled = true
-		m.ao_texture = load(p + "ao.jpg")
+	# No AO map (mobile pass): a texture read per pixel for a subtle effect; the APK leaves them out.
 	m.uv1_triplanar = true
 	m.uv1_world_triplanar = true
 	m.uv1_scale = Vector3.ONE * uv_scale

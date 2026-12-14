@@ -486,6 +486,12 @@
   test_turret (8). Tests 360/360.
 - Next: optimization/polish passes of my own choosing (mobile).
 
+## 2026-12-14 — 0.11.4 (mobile: AO maps out)
+- Themed materials (ThemeKit.pbr) no longer sample ambient-occlusion maps (one texture read per pixel
+  saved); the Android export excludes every unused *_ao.jpg (harbor's asphalt_track + rusty_metal_02
+  keep theirs). test_apk_textures enforces the exclude list for any new texture set. APK 96 → 86 MB.
+- Tests 362/362.
+
 ## QUEUED (owner, via coordinator) — do in this order
 CURRENT (19:37Z, ANDROID ONLY; PC build cancelled 19:34Z and reverted in 0.9.9; mobile maxing = top priority):
    GPU pass done (0.10.0 textures+probes, 0.10.1 preset scaling). Next:
