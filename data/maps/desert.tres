@@ -29,3 +29,5 @@ weather_fog_mult = 5.0
 fog_name = "HEAT HAZE"
 drop_name = "ROCKFALL"
 shift_title = "DESERT SHIFT"
+kick_up = "dust"
+kick_color = Color(0.82, 0.68, 0.48, 0.5)

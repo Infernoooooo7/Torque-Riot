@@ -232,6 +232,10 @@ func get_crate_points() -> PackedVector3Array:
 func get_waypoints() -> PackedVector3Array:
 	return _sa(bot_waypoints)
 
+## Should floor decorations of size `radius` stay away from `p`? (A race road: yes. The yard: no.)
+func keeps_clear(_p: Vector3, _radius: float) -> bool:
+	return false
+
 ## Heading (rotation.y) for grid slot i. The yard faces everyone the same way.
 func spawn_heading(_i: int) -> float:
 	return PI

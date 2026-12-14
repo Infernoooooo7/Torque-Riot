@@ -1162,5 +1162,15 @@
   "verify": "manual",
   "passes": "needs_manual_check",
   "evidence": ""
+ },
+ {
+  "id": "RACE-09",
+  "milestone": "RACE",
+  "description": "Trackside realism",
+  "acceptance": "Every circuit gets a grandstand with a crowd on the start straight, tyre walls outside tight bends and 3-2-1 braking boards, all clear of the road and in under 10 mesh nodes; yard floor decor (ice sheets, lava veins) stays off the road; wheels kick up dust/snow by venue and spray in rain, nothing when slow",
+  "test": "tests/integration/test_trackside.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-14: scripts/run_tests.sh 413/413 PASS (test_trackside 4/4); LAN race PASS; harbor race at HIGH 173 draws / 73k triangles (was 167 / 61k)."
  }
 ]

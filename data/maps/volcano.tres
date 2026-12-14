@@ -28,3 +28,5 @@ weather_fog_mult = 3.5
 fog_name = "SULFUR CLOUD"
 drop_name = "LAVA BOMB"
 shift_title = "ERUPTION ALERT"
+kick_up = "dust"
+kick_color = Color(0.27, 0.25, 0.24, 0.55)

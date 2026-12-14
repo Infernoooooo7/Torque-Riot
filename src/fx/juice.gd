@@ -267,6 +267,7 @@ func _process(delta: float) -> void:
 	_update_turrets()
 	_update_skids()
 	_update_damage_smoke()
+	_update_kick_up()
 	if camera == null:
 		return
 	if hitstop_left_ms > 0.0:
@@ -570,3 +571,61 @@ func _add_hole(at: Vector3, from: Vector3) -> void:
 	_hole_next = (_hole_next + 1) % HOLE_MAX
 	hole_count += 1
 	_holes.multimesh.visible_instance_count = mini(hole_count, HOLE_MAX)
+
+# ---------------------------------------------------------------- wheels kick up dust / snow / spray (0.12.4)
+const KICK_MIN_SPEED := 7.0  ## m/s before the wheels throw anything up
+const KICK_PARTICLES := 16  ## at particle scale 1
+const SPRAY_COLOR := Color(0.78, 0.85, 0.92, 0.45)
+
+## What this kart's wheels throw up right now: "spray" (rain), the venue's "dust"/"snow", or "".
+func kick_kind(id: int) -> String:
+	if session == null or session.arena == null or not session.karts.has(id):
+		return ""
+	var k := session.karts[id] as Kart
+	if k.disabled or absf(k.get_speed()) < KICK_MIN_SPEED:
+		return ""
+	if session.arena.is_raining():
+		return "spray"
+	return session.arena.theme.kick_up
+
+func _update_kick_up() -> void:
+	if session == null or session.arena == null:
+		return
+	for id: int in session.karts:
+		var k := session.karts[id] as Node3D
+		var kind := kick_kind(id)
+		var p := k.get_node_or_null("KickUp") as CPUParticles3D
+		if p == null:
+			if kind.is_empty():
+				continue
+			p = _make_kick_up(k)
+		if not kind.is_empty():
+			p.color = SPRAY_COLOR if kind == "spray" else session.arena.theme.kick_color
+		p.emitting = not kind.is_empty()
+
+func _make_kick_up(k: Node3D) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.name = "KickUp"
+	p.amount = maxi(2, int(round(KICK_PARTICLES * particle_count_scale())))
+	p.lifetime = 0.6
+	p.local_coords = false
+	p.position = Vector3(0, 0.15, 0.9)  # behind the rear wheels (forward is -Z)
+	p.direction = Vector3(0, 0.6, 1)
+	p.spread = 25.0
+	p.initial_velocity_min = 2.0
+	p.initial_velocity_max = 4.0
+	p.gravity = Vector3(0, -4, 0)
+	p.scale_amount_min = 0.5
+	p.scale_amount_max = 1.4
+	var q := QuadMesh.new()
+	q.size = Vector2(0.55, 0.55)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.vertex_color_use_as_albedo = true
+	m.albedo_texture = HarborLife._puff_texture()
+	q.material = m
+	p.mesh = q
+	k.add_child(p)
+	return p

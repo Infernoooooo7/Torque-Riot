@@ -8,6 +8,7 @@ const SEED := 53
 const TREE_COUNT := 54
 const DRIFT_COUNT := 40
 const ICE_PATCHES := 9
+const ICE_MAX_RADIUS := 6.0  ## the largest ice sheet's half-length
 const SNOWFALL := 260
 
 static func dress(arena: GreyboxArena, _theme: MapTheme) -> Dictionary:
@@ -127,6 +128,8 @@ static func _ice_sheets(arena: GreyboxArena, half: float, rng: RandomNumberGener
 	var xs: Array = []
 	for i in ICE_PATCHES:
 		var p := Vector3(rng.randf_range(-half + 6, half - 6), 0.015, rng.randf_range(-half + 6, half - 6))
+		if arena.keeps_clear(p, ICE_MAX_RADIUS):
+			continue  # race road
 		xs.append(ThemeKit.xf(p, Vector3(0, rng.randf() * 180.0, 0), Vector3(rng.randf_range(3.0, 6.0), 1.0, rng.randf_range(2.0, 4.0))))
 	ThemeKit.scatter(arena, "IcePatches", disc, xs)
 

@@ -29,3 +29,5 @@ fog_name = "NEBULA CLOUD"
 blackout_name = "ECLIPSE"
 drop_name = "SATELLITE CRASH"
 shift_title = "COSMIC SHIFT"
+kick_up = "dust"
+kick_color = Color(0.62, 0.62, 0.66, 0.5)

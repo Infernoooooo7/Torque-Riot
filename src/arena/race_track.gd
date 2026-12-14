@@ -16,6 +16,27 @@ const LAMP_SETBACK := 0.6  ## m behind the barrier
 const LAMP_POOL_RADIUS := 7.0
 const LAMP_POOL_ALPHA := 0.32
 const POOL_Y := 0.06
+## Trackside (0.12.4): grandstand on the start straight, tyre walls outside tight bends, 3-2-1 boards.
+const CROWD_SHADER := preload("res://src/shaders/crowd.gdshader")
+const GRAND_STARTS: Array[float] = [8.0, 40.0, -60.0]  ## candidate track distances (m) for the stand
+const GRAND_LENGTH := 30.0
+const GRAND_TIERS := 5
+const GRAND_TIER_H := 0.55
+const GRAND_TIER_D := 1.3
+const GRAND_SETBACK := 2.5  ## m behind the barrier
+const GRAND_ROOF_CLEAR := 2.6
+const CROWD_SPACING := 0.75
+const CROWD_FILL := 0.8
+const CROWD_COLORS: Array[Color] = [Color(0.85, 0.2, 0.15), Color(0.15, 0.35, 0.8), Color(0.95, 0.8, 0.2),
+	Color(0.9, 0.9, 0.9), Color(0.15, 0.6, 0.3), Color(0.1, 0.1, 0.12), Color(0.95, 0.5, 0.1)]
+const TYRE_SETBACK := 0.45
+const TYRE_RADIUS := 20.0  ## m: tyre walls only in bends tighter than this (kerbs go wider)
+const TYRE_SIDES := 10  ## a tyre is a short 10-sided cylinder (~40 triangles; hundreds of them)
+const TYRE_STACK := 3
+const TYRE_RING := 0.22  ## m tyre height in the stack
+const BOARD_DISTANCES: Array[float] = [75.0, 50.0, 25.0]  ## the 3, 2 and 1 boards before a bend
+const BOARD_SETBACK := 0.9
+const BOARD_MIN_GAP := 90.0  ## m between bends that get their own boards
 const KERB_Y := 0.035
 const BARRIER_THICKNESS := 0.5
 const WAYPOINT_EVERY := 10.0  ## m between bot racing-line points
@@ -52,6 +73,9 @@ func _build_layout(asphalt: Material, metal: Material, concrete: Material) -> vo
 		_build_barrier(side, concrete)
 	_build_scenery(metal)
 	_build_gantry()
+	_build_grandstand()
+	_build_tyre_walls()
+	_build_brake_boards()
 	if theme.night:
 		_build_lamps()
 	for s: float in track_def.boost_at:
@@ -60,6 +84,11 @@ func _build_layout(asphalt: Material, metal: Material, concrete: Material) -> vo
 		pad.position = path.pos_at(s)
 		pad.rotation.y = path.heading_at(s)
 		add_child(pad)
+
+## Floor decorations (ice sheets, lava veins) keep off the road.
+func keeps_clear(p: Vector3, radius: float) -> bool:
+	var q := Vector3(p.x, 0.0, p.z)
+	return path.positions[path.closest(q)].distance_to(q) <= track_def.road_width * 0.5 + radius
 
 func layout_scale() -> float:
 	return 1.0  ## ranges tuned for the 80 m yard read fine on a 14 m wide road
@@ -367,3 +396,176 @@ func _build_gantry() -> void:
 		_lights.append(lamp)
 		_light_mats.append(m)
 	set_start_lights(0, false)
+
+# ------------------------------------------------------------------ trackside (0.12.4)
+
+## Is `p` at least `margin` beyond the barrier line of every part of the road?
+func _clear_of_road(p: Vector3, margin: float) -> bool:
+	var q := Vector3(p.x, 0.0, p.z)
+	var half := tiles * tile_size * 0.5
+	if maxf(absf(q.x), absf(q.z)) > half - 2.0:
+		return false
+	return path.positions[path.closest(q)].distance_to(q) > track_def.road_width * 0.5 + track_def.runoff + margin
+
+## Outer side of the bend at sample i: +1 = right of the driving direction.
+func _outer_side(i: int) -> float:
+	var n := path.count()
+	return 1.0 if path.dirs[posmod(i - 2, n)].cross(path.dirs[(i + 2) % n]).y > 0.0 else -1.0
+
+func _build_grandstand() -> void:
+	var base_off := track_def.road_width * 0.5 + track_def.runoff + BARRIER_THICKNESS + GRAND_SETBACK
+	var depth := GRAND_TIERS * GRAND_TIER_D
+	for s0: float in GRAND_STARTS:
+		for side: float in [1.0, -1.0]:
+			var a := path.pos_at(s0)
+			var b := path.pos_at(s0 + GRAND_LENGTH)
+			var along := (b - a).normalized()
+			var away := along.cross(Vector3.UP).normalized() * side
+			var origin := (a if side > 0.0 else b) + away * base_off
+			var x_axis := Vector3.UP.cross(away)  # right-handed: x along the stand, z away from the road
+			var footprint: Array[Vector3] = []
+			var ok := true
+			for k in 7:
+				for d: float in [0.0, depth]:
+					var c := origin + x_axis * (GRAND_LENGTH * k / 6.0) + away * d
+					footprint.append(c)
+					ok = ok and _clear_of_road(c, GRAND_SETBACK * 0.5)
+			if ok:
+				_make_grandstand(Transform3D(Basis(x_axis, Vector3.UP, away), origin), footprint)
+				return
+
+func _make_grandstand(xform: Transform3D, footprint: Array[Vector3]) -> void:
+	var g := Node3D.new()
+	g.name = "Grandstand"
+	g.transform = xform
+	g.set_meta("footprint", footprint)
+	add_child(g)
+	var concrete := ThemeKit.flat(Color(0.55, 0.55, 0.56), 0.9)
+	var steel := ThemeKit.flat(Color(0.25, 0.27, 0.3), 0.5, 0.6)
+	var roof := ThemeKit.flat(Color(0.8, 0.82, 0.85), 0.6, 0.3)
+	var depth := GRAND_TIERS * GRAND_TIER_D
+	var top := GRAND_TIERS * GRAND_TIER_H
+	var parts: Array = []
+	for t in GRAND_TIERS:
+		var h := GRAND_TIER_H * (t + 1)
+		parts.append([ThemeKit.box(Vector3(GRAND_LENGTH, h, GRAND_TIER_D)),
+			ThemeKit.xf(Vector3(GRAND_LENGTH * 0.5, h * 0.5, GRAND_TIER_D * (t + 0.5))), concrete])
+	parts.append([ThemeKit.box(Vector3(GRAND_LENGTH, top + GRAND_ROOF_CLEAR, 0.3)),
+		ThemeKit.xf(Vector3(GRAND_LENGTH * 0.5, (top + GRAND_ROOF_CLEAR) * 0.5, depth + 0.15)), concrete])
+	parts.append([ThemeKit.box(Vector3(GRAND_LENGTH + 1.0, 0.18, depth + 2.0)),
+		ThemeKit.xf(Vector3(GRAND_LENGTH * 0.5, top + GRAND_ROOF_CLEAR, depth * 0.5 - 0.5), Vector3(-6, 0, 0)), roof])
+	for k in 4:
+		parts.append([ThemeKit.cone(0.12, 0.12, top + GRAND_ROOF_CLEAR, 8),
+			ThemeKit.xf(Vector3(GRAND_LENGTH * k / 3.0, (top + GRAND_ROOF_CLEAR) * 0.5, depth - 0.2)), steel])
+	var mi := MeshInstance3D.new()
+	mi.name = "Stand"
+	mi.mesh = ThemeKit.compose(parts)
+	g.add_child(mi)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(track_def.id) + 7
+	var xforms: Array[Transform3D] = []
+	var colors: Array[Color] = []
+	for t in GRAND_TIERS:
+		var x := CROWD_SPACING * 0.5
+		while x < GRAND_LENGTH:
+			if rng.randf() < CROWD_FILL:
+				xforms.append(Transform3D(Basis(), Vector3(x + rng.randf_range(-0.1, 0.1),
+					GRAND_TIER_H * (t + 1) + 0.42, GRAND_TIER_D * (t + 0.55))))
+				colors.append(CROWD_COLORS[rng.randi() % CROWD_COLORS.size()])
+			x += CROWD_SPACING
+	var person := CapsuleMesh.new()
+	person.radius = 0.2
+	person.height = 0.8
+	person.radial_segments = 6
+	person.rings = 2
+	var mat := ShaderMaterial.new()
+	mat.shader = CROWD_SHADER
+	person.material = mat
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = person
+	mm.instance_count = xforms.size()
+	for i in xforms.size():
+		mm.set_instance_transform(i, xforms[i])
+		mm.set_instance_color(i, colors[i])
+	var crowd := MultiMeshInstance3D.new()
+	crowd.name = "Crowd"
+	crowd.multimesh = mm
+	crowd.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	g.add_child(crowd)
+
+## Stacks of tyres just outside the barrier on the outer side of every tight bend (one MultiMesh).
+func _build_tyre_walls() -> void:
+	var off := track_def.road_width * 0.5 + track_def.runoff + BARRIER_THICKNESS + TYRE_SETBACK
+	var n := path.count()
+	var xforms: Array = []
+	for i in n:
+		if path.radius_at(i) > TYRE_RADIUS:
+			continue
+		var side := _outer_side(i)
+		for half_step: float in [0.0, 0.5]:
+			var s := path.dists[i] + half_step * track_def.sample_step
+			var base := path.pos_at(s) + path.right_at(path.index_at(s)) * side * off
+			if not _clear_of_road(base, 0.2):
+				continue
+			for k in TYRE_STACK:
+				xforms.append(Transform3D(Basis(Vector3.UP, float(k) * 0.7), base + Vector3.UP * (TYRE_RING * (k + 0.5))))
+	if xforms.is_empty():
+		return
+	var tyre := CylinderMesh.new()
+	tyre.top_radius = 0.42
+	tyre.bottom_radius = 0.42
+	tyre.height = TYRE_RING * 0.95
+	tyre.radial_segments = TYRE_SIDES
+	tyre.rings = 0
+	tyre.material = ThemeKit.flat(Color(0.08, 0.08, 0.09), 0.92)
+	ThemeKit.scatter(self, "TyreWalls", tyre, xforms)
+
+## 3-2-1 braking boards on the outside before each tight bend (one MultiMesh per number).
+func _build_brake_boards() -> void:
+	var off := track_def.road_width * 0.5 + track_def.runoff + BARRIER_THICKNESS + BOARD_SETBACK
+	var n := path.count()
+	var by_num := {3: [], 2: [], 1: []}
+	var last_entry := -INF
+	for i in n:
+		var entry := path.radius_at(i) <= track_def.kerb_radius and path.radius_at(posmod(i - 1, n)) > track_def.kerb_radius
+		if not entry or path.dists[i] - last_entry < BOARD_MIN_GAP:
+			continue
+		last_entry = path.dists[i]
+		var side := _outer_side(i)
+		for k in BOARD_DISTANCES.size():
+			var s := path.dists[i] - BOARD_DISTANCES[k]
+			var idx := path.index_at(s)
+			var p := path.pos_at(s) + path.right_at(idx) * side * off
+			if not _clear_of_road(p, 0.3):
+				continue
+			var face := -path.dir_at(s)  # the board faces the cars coming towards it
+			by_num[BOARD_DISTANCES.size() - k].append(Transform3D(Basis(Vector3.UP.cross(face), Vector3.UP, face), p))
+	for num: int in by_num:
+		var mat := StandardMaterial3D.new()
+		mat.albedo_texture = _board_texture(num)
+		mat.roughness = 0.6
+		var post := ThemeKit.flat(Color(0.3, 0.3, 0.32), 0.6, 0.5)
+		var board := QuadMesh.new()
+		board.size = Vector2(0.9, 1.3)
+		var mesh := ThemeKit.compose([[board, ThemeKit.xf(Vector3(0, 1.75, 0)), mat],
+			[ThemeKit.cone(0.05, 0.05, 1.2, 6), ThemeKit.xf(Vector3(0, 0.6, -0.05)), post]])
+		var mmi := ThemeKit.scatter(self, "BrakeBoards%d" % num, mesh, by_num[num])
+		mmi.name = "BrakeBoards%d" % num
+
+## White board with `n` black diagonal stripes (the 3-2-1 countdown to a braking point).
+static func _board_texture(n: int) -> ImageTexture:
+	var w := 48
+	var h := 72
+	var img := Image.create(w, h, false, Image.FORMAT_RGB8)
+	img.fill(Color(0.95, 0.95, 0.95))
+	for y in h:
+		for x in w:
+			if x < 2 or y < 2 or x >= w - 2 or y >= h - 2:
+				img.set_pixel(x, y, Color(0.05, 0.05, 0.05))
+				continue
+			var band := int(floor(float(y - x * 0.6 + w) / (float(h) / (n * 2 + 1)))) - 1
+			if band >= 0 and band < n * 2 and band % 2 == 1:
+				img.set_pixel(x, y, Color(0.05, 0.05, 0.05))
+	return ImageTexture.create_from_image(img)

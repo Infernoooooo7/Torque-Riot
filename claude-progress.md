@@ -594,3 +594,13 @@ OLDER ITEMS (done unless noted):
   repo secrets (key + password), (2) owner uploads each APK as a release by hand, (3) Obtainium on top
   of either. Drafted workflow kept out of the repo. Release key is only in this container: owner
   should keep a backup (offered).
+
+## 0.12.4 — TRACKSIDE REALISM (2026-12-14)
+- RaceTrack: grandstand + bobbing crowd (one MultiMesh, crowd.gdshader) on the start straight (first
+  clear spot/side), tyre walls (10-sided cylinders, bends < 20 m radius, outer side), 3-2-1 brake boards
+  (3 MultiMeshes, generated stripe textures). All placements checked clear of every part of the road.
+- arena.keeps_clear(): winter ice sheets + volcano lava veins skip the race road.
+- Juice KickUp per kart: MapTheme.kick_up dust/snow (desert, scrapyard, volcano, galactic, winter),
+  spray in rain; off below 7 m/s; particle count scales with the preset.
+- Cost: harbor race HIGH 167→173 draws, 61k→73k triangles. Tests 413/413, LAN race PASS.
+- Updater publishing still waits on the owner (see 0.12.3). release notes written for 0.12.4 anyway.

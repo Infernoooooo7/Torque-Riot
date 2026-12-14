@@ -7,6 +7,7 @@ extends RefCounted
 const SEED := 97
 const ROCKS := 36
 const VEINS := 28
+const VEIN_MAX_HALF := 3.0  ## half the longest lava vein (5 m), rounded up
 const ASH := 220
 const EMBERS := 120
 const BOMBS := 3
@@ -82,6 +83,8 @@ static func _veins(arena: GreyboxArena, half: float, rng: RandomNumberGenerator)
 	var xs: Array = []
 	for i in VEINS:
 		var p := Vector3(rng.randf_range(-half + 3, half - 3), 0.015, rng.randf_range(-half + 3, half - 3))
+		if arena.keeps_clear(p, VEIN_MAX_HALF):
+			continue  # race road
 		xs.append(ThemeKit.xf(p, Vector3(0, rng.randf() * 180.0, 0), Vector3(0.09, 1, rng.randf_range(2.0, 5.0))))
 	ThemeKit.scatter(arena, "LavaVeins", q, xs)
 

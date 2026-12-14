@@ -28,6 +28,8 @@ extends Resource
 @export var floor_tint: Color = Color(1, 1, 1)
 @export var floor_roughness: float = 0.8
 @export var grip_mult: float = 1.0  ## < 1 = slippery (ice)
+@export var kick_up: String = ""  ## what wheels throw up at speed: "dust", "snow" or "" (rain: spray, any map)
+@export var kick_color: Color = Color(0.8, 0.7, 0.55, 0.5)
 @export_group("Play")
 @export var shifts: Array[String] = ["fog", "rain", "crane", "blackout"]  ## Harbor Shifts that suit this map
 @export var weather_name: String = "RAIN SQUALL"  ## what the "rain" shift is called here
