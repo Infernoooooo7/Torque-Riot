@@ -1172,5 +1172,15 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-14: scripts/run_tests.sh 413/413 PASS (test_trackside 4/4); LAN race PASS; harbor race at HIGH 173 draws / 73k triangles (was 167 / 61k)."
+ },
+ {
+  "id": "BOT-01",
+  "milestone": "BOTS",
+  "description": "Bot difficulty Easy/Normal/Hard",
+  "acceptance": "Difficulties are data (data/bots/*.tres) and ordered; Normal equals the earlier bots; bots get the lobby/practice difficulty; in a 1-lap race hard bots place better than easy bots; lobby and main menu pick it",
+  "test": "tests/integration/test_bot_difficulty.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-14: scripts/run_tests.sh test_bot_difficulty 4/4 PASS; full suite 416/417 with the one failure a port clash with a concurrent LAN run (re-run below)."
  }
 ]

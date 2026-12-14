@@ -161,7 +161,9 @@ func _make_bot(kart_id: int, start_index: int) -> BotDriver:
 	var b := BotDriver.new(arena.get_waypoints(), start_index)
 	b.combat = combat
 	b.kart_id = kart_id
-	b.level = int(settings.get("bot_level", 2))
+	b.apply_difficulty(BotDifficulty.get_def(str(settings.get("bot_difficulty", "normal"))))
+	if settings.has("bot_level"):  # tests and benchmarks pin the brain directly
+		b.level = int(settings["bot_level"])
 	if arena.has_method("layout_scale"):
 		b.reach_scale = arena.layout_scale()
 	return b

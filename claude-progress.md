@@ -604,3 +604,8 @@ OLDER ITEMS (done unless noted):
   spray in rain; off below 7 m/s; particle count scales with the preset.
 - Cost: harbor race HIGH 167→173 draws, 61k→73k triangles. Tests 413/413, LAN race PASS.
 - Updater publishing still waits on the owner (see 0.12.3). release notes written for 0.12.4 anyway.
+
+## 0.12.5 — BOT DIFFICULTY (2026-12-14)
+- data/bots/{easy,normal,hard}.tres (BotDifficulty: level, throttle cap, reaction time, race corner
+  speed). Normal = previous bots exactly. Lobby "Bot difficulty", main menu "Bots: …" for Practice.
+- Measured: 1-lap race, 3 hard vs 3 easy bots → hard place better (test).

@@ -27,6 +27,17 @@ var _prev_fire: bool = false
 var level: int = 2
 ## Arena layout scale (GreyboxArena.layout_scale): search ranges grow with the yard (2026-12-14).
 var reach_scale: float = 1.0
+## Difficulty (0.12.5; Normal = these defaults).
+var throttle_cap: float = 1.0
+var reaction_ticks: int = 0  ## a shot must stay lined up this many ticks before the bot fires
+var corner_speed: float = RACE_CORNER_SPEED
+var _aim_ticks: int = 0
+
+func apply_difficulty(d: BotDifficulty) -> void:
+	level = d.level
+	throttle_cap = d.throttle_cap
+	reaction_ticks = int(round(d.reaction_s * NetConstants.TICK_RATE))
+	corner_speed = d.corner_speed
 
 const HUNT_RANGE := 45.0
 const FIRE_ALIGN := 0.12  ## rad
@@ -74,6 +85,8 @@ func think(kart: Kart, tick: int) -> InputFrame:
 			if g is Vector3:
 				target = g
 		fire_now = plan.get("fire", false)
+		_aim_ticks = _aim_ticks + 1 if fire_now else 0
+		fire_now = fire_now and _aim_ticks > reaction_ticks  # reaction time (easy bots hesitate)
 		rear_now = plan.get("rear", false)
 	# Fire on a fresh press only (the host fires on the rising edge); race bots hold the trigger on
 	# the automatic pistol.
@@ -93,6 +106,7 @@ func think(kart: Kart, tick: int) -> InputFrame:
 		f.steer = 1.0 if f.steer >= 0.0 else -1.0
 		f.throttle = 0.6
 	f.drift = absf(err) > 0.5 and absf(err) < 1.3 and kart.get_speed() > kart.tuning.drift_min_speed + 3.0
+	f.throttle = minf(f.throttle, throttle_cap)
 	if race_throttle >= 0.0 and not wall:
 		f.throttle = minf(f.throttle, race_throttle)
 		f.drift = f.drift or (race_throttle < 1.0 and kart.get_speed() > kart.tuning.drift_min_speed + 3.0)
@@ -306,7 +320,7 @@ func _combat_plan_race(kart: Kart, pos: Vector3, t: RaceTrack) -> Dictionary:
 	while k < RACE_BRAKE_SCAN:
 		tight = minf(tight, path.radius_at(path.index_at(s + k)))
 		k += step * 2.0
-	if tight < RACE_TIGHT_RADIUS and speed > RACE_CORNER_SPEED:
+	if tight < RACE_TIGHT_RADIUS and speed > corner_speed:
 		plan["throttle"] = 0.2
 	var h := combat.hull(kart_id)
 	var fwd := kart.forward_dir()

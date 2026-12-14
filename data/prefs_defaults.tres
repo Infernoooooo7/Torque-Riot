@@ -32,6 +32,7 @@ sections = {
 "practice_map": "harbor",
 "practice_mode": "scrap_brawl",
 "update_check": true,
+"bot_difficulty": "normal",
 "decal": 0,
 "howto_seen": 0,
 "horn": 0,

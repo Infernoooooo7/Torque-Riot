@@ -38,7 +38,7 @@ func _ready() -> void:
 	for a in args:
 		if a.begins_with("--mode="):
 			mode_id = a.substr(7)
-	var settings := {"mode": mode_id, "bots": bot_count, "seed": seed_value, "sidearm": true, "aim_assist": true, "wreck_echo": false,
+	var settings := {"mode": mode_id, "bots": bot_count, "bot_difficulty": str(Prefs.get_value("profile", "bot_difficulty")), "seed": seed_value, "sidearm": true, "aim_assist": true, "wreck_echo": false,
 		"map": map_override if not map_override.is_empty() else str(Prefs.get_value("profile", "practice_map"))}
 	if mode_id == "race":  # Practice Race runs the Cup (0.12.1); Next race reloads with the carried settings
 		settings["cup"] = RaceMode.DEFAULT_CUP

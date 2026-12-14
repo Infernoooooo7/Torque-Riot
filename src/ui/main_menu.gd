@@ -55,6 +55,11 @@ func build() -> void:
 		Prefs.set_value("profile", "practice_mode", "race")
 		UiKit.go(self, PRACTICE), "PracticeRace")
 	body.add_child(map)  # under the Practice buttons: the venue for both
+	var bots := UiKit.options(BotDifficulty.IDS.map(func(d: String) -> String: return "Bots: " + BotDifficulty.get_def(d).display_name),
+		maxi(0, BotDifficulty.IDS.find(str(Prefs.get_value("profile", "bot_difficulty")))),
+		func(i: int) -> void: Prefs.set_value("profile", "bot_difficulty", BotDifficulty.IDS[i]))
+	bots.name = "PracticeBots"
+	body.add_child(bots)
 	UiKit.button(body, "Multiplayer (LAN)", func() -> void: UiKit.go(self, MULTIPLAYER), "Multiplayer")
 	UiKit.button(body, "Garage", func() -> void: UiKit.go(self, GARAGE), "Garage")
 	UiKit.button(body, "Settings", func() -> void: UiKit.go(self, SETTINGS), "Settings")

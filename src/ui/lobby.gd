@@ -89,6 +89,12 @@ func _host_controls(v: VBoxContainer) -> Array:
 		func(x: float) -> void: Net.set_setting("lives", int(x))))
 	out.append(_spin(v, "Bots", "Bots:", 0, NetConstants.MAX_KARTS - 1, int(Net.settings.get("bots", 0)),
 		func(x: float) -> void: Net.set_setting("bots", int(x))))
+	var diff := UiKit.options(BotDifficulty.IDS.map(func(d: String) -> String: return BotDifficulty.get_def(d).display_name),
+		maxi(0, BotDifficulty.IDS.find(str(Net.settings.get("bot_difficulty", "normal")))),
+		func(i: int) -> void: Net.set_setting("bot_difficulty", BotDifficulty.IDS[i]))
+	diff.name = "BotDifficulty"
+	UiKit.row(v, "Bot difficulty:", diff, "BotDifficultyRow")
+	out.append(diff)
 	out.append(_spin(v, "Teams", "Crews (Crew Brawl):", 2, 4, int(Net.settings.get("teams", 2)),
 		func(x: float) -> void: Net.set_setting("teams", int(x))))
 	out.append(_check(v, "Sidearm", "Scrap Pistol: Fire always works, even without a crate", bool(Net.settings.get("sidearm", false)),
