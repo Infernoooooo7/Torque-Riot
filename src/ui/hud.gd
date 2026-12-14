@@ -314,6 +314,8 @@ func _on_round_end(standings: Array, awards: Dictionary) -> void:
 	r.set("standings", standings)
 	r.set("awards", awards)
 	r.set("can_rematch", session.is_host)
+	if session.mode is RaceMode:
+		r.set("race_rows", (session.mode as RaceMode).race_rows())
 	if session.mode is RaceMode and RaceMode.load_cup(session.settings) != null:
 		r.set("cup_title", RaceMode.cup_title(session.settings))
 		r.set("cup_rows", RaceMode.cup_rows(session.settings, standings))

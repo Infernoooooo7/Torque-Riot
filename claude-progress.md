@@ -628,3 +628,6 @@ OLDER ITEMS (done unless noted):
   build → +8% cap (host). HUD shows SLIPSTREAM from geometry on any peer.
 - Best laps per circuit in Prefs profile.best_laps; NEW LAP RECORD popup; BEST in the lap line.
 - Tests 423/423, LAN race + cup PASS.
+
+## 0.12.9 — RACE RESULTS TABLE (2026-12-14)
+- RaceMode.race_rows (place, name, time/gap/DNF, best lap, points) -> results RaceTable. Tests 424/424.

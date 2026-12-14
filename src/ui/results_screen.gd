@@ -7,6 +7,8 @@ signal lobby_requested
 
 const PODIUM_H: Array[float] = [120.0, 170.0, 90.0]  ## 2nd, 1st, 3rd block heights
 const CUP_ROWS_SHOWN := 8
+const RACE_ROWS_SHOWN := 8
+const RACE_COLUMNS: Array[String] = ["Pos", "Driver", "Time", "Best lap", "Pts"]
 const PODIUM_COLORS: Array[Color] = [Color(0.6, 0.62, 0.66), Color(1.0, 0.54, 0.12), Color(0.55, 0.35, 0.2)]
 
 var standings: Array = []  ## [[kart_id, name, score], ...] best first
@@ -16,6 +18,7 @@ var lan: bool = false  ## LAN match: the host can take everyone back to the lobb
 var cup_title: String = ""  ## Cup race: "Riot Cup — race 2 of 4"
 var cup_rows: Array = []  ## Cup totals after this race: [[name, points], ...]
 var cup_final: bool = false  ## the last race of the Cup
+var race_rows: Array = []  ## Race: [[place, name, time/gap/DNF, best lap, points], ...] (RaceMode.race_rows)
 
 func _init() -> void:
 	title_text = "Round over"
@@ -51,6 +54,17 @@ func build() -> void:
 		place.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		col.add_child(place)
 		podium.add_child(col)
+	if not race_rows.is_empty():
+		UiKit.label(body, "Race result", "RaceTitle", "SectionLabel")
+		var grid := GridContainer.new()
+		grid.name = "RaceTable"
+		grid.columns = RACE_COLUMNS.size()
+		for h: String in RACE_COLUMNS:
+			UiKit.label(grid, h, "", "DimLabel")
+		for row: Array in race_rows.slice(0, RACE_ROWS_SHOWN):
+			for v: Variant in row:
+				UiKit.label(grid, str(v))
+		body.add_child(grid)
 	if not cup_rows.is_empty():
 		UiKit.label(body, ("%s — FINAL" % cup_title.get_slice(" — ", 0)) if cup_final else cup_title, "CupTitle", "SectionLabel")
 		var lines: PackedStringArray = []

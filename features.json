@@ -1212,5 +1212,15 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-14: scripts/run_tests.sh 423/423 PASS (test_slipstream 3/3); LAN race + cup PASS."
+ },
+ {
+  "id": "RACE-13",
+  "milestone": "RACE",
+  "description": "Race results table",
+  "acceptance": "Results after a race list place, driver, winner's time / gap / DNF, best lap and points for every driver, from replicated race events",
+  "test": "tests/integration/test_race_mode.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-14: scripts/run_tests.sh 424/424 PASS (test_race_rows_for_the_results_table); LAN race PASS."
  }
 ]

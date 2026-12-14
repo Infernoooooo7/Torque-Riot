@@ -304,6 +304,26 @@ func host_end() -> void:
 	session.emit_event("race_pos", order)
 	super.host_end()
 
+## Results table (0.12.9): [[place, name, time / gap / "DNF", best lap, points], ...] in race order.
+func race_rows() -> Array:
+	var rows: Array = []
+	var win_t := 0.0
+	for i in _order.size():
+		var id: int = _order[i]
+		var st: Dictionary = _states.get(id, {})
+		var time_s := "DNF"
+		if not st.is_empty() and bool(st["finished"]):
+			var t := float(st["finish_time"])
+			if i == 0:
+				win_t = t
+				time_s = RacePanel._clock(t)
+			else:
+				time_s = "+%.1f s" % (t - win_t)
+		var best := float(st.get("best_lap", 0.0)) if not st.is_empty() else 0.0
+		rows.append([i + 1, str(session.names.get(id, "?")), time_s, RacePanel._clock(best) if best > 0.0 else "—",
+			int(scores.get(id, 0))])
+	return rows
+
 ## Race standings: finishing order, then the live order of the rest. [[id, name, points], ...]
 func standings() -> Array:
 	var rows: Array = []

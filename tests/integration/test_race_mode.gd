@@ -147,3 +147,37 @@ func test_race_pistol_needs_more_hits_per_plate() -> void:
 	var b := CombatHarness.session(self)
 	assert_eq(b.combat.chips_per_plate(), CombatSystem.SIDEARM_DEF.count, "brawls keep the pistol as is")
 	b.queue_free()
+
+## 0.12.9: the results show a race table — place, driver, time (winner) / gap / DNF, best lap, points.
+func test_race_rows_for_the_results_table() -> void:
+	var s := _race({"race_laps": 2})
+	var a := _grid_kart(s, 0, "Ana")
+	var b := _grid_kart(s, 1, "Bo")
+	var c := _grid_kart(s, 2, "Cy")
+	s.emit_event("race_lap", [a, 1, 40.0])
+	s.emit_event("race_lap", [b, 1, 41.0])
+	s.emit_event("race_lap", [a, 2, 39.5])
+	s.emit_event("race_finish", [a, 1, 79.5])
+	s.emit_event("race_lap", [b, 2, 42.0])
+	s.emit_event("race_finish", [b, 2, 83.0])
+	s.emit_event("race_pos", [a, b, c])
+	var rows := (s.mode as RaceMode).race_rows()
+	assert_eq(rows.size(), 3)
+	assert_eq(rows[0], [1, "Ana", "1:19.5", "0:39.5", 0], "winner: total time, best lap")
+	assert_eq(rows[1][2], "+3.5 s", "second: the gap")
+	assert_eq(rows[1][3], "0:41.0")
+	assert_eq(rows[2][2], "DNF", "did not finish")
+	assert_eq(rows[2][3], "—", "no lap")
+	var r: Screen = load("res://src/ui/results_screen.tscn").instantiate()
+	r.set("standings", [[a, "Ana", 10], [b, "Bo", 8], [c, "Cy", 6]])
+	r.set("race_rows", rows)
+	add_child(r)
+	await get_tree().process_frame
+	var table := r.find_child("RaceTable", true, false) as GridContainer
+	assert_true(table != null, "race table on the results")
+	var text := ""
+	for l: Label in table.find_children("*", "Label", true, false):
+		text += l.text + "|"
+	assert_true(text.contains("1:19.5") and text.contains("+3.5 s") and text.contains("DNF"), text)
+	r.queue_free()
+	s.queue_free()
