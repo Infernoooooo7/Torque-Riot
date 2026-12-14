@@ -457,7 +457,7 @@
   "test": "tests/unit/test_crates.gd",
   "verify": "auto",
   "passes": true,
-  "evidence": "2026-12-13: owner changed the respawn to 5 s after play-testing (DECISIONS.md); test_crates.gd 4/4 PASS (seeded rolls, 10k distribution within 3%, pickup, respawn after 5.0 s, holder leaves crate). Earlier: respawn ~10 s verified in M3."
+  "evidence": "2026-12-14: owner set the respawn to 12 s with the bigger yard (DECISIONS.md); `scripts/run_tests.sh test_crates` 4/4 PASS (seeded rolls, 10k distribution within 3%, pickup, respawn after 12.0 s, holder leaves crate); test_yard_scale checks 12 s in every crate mode. 2026-12-13: owner changed the respawn to 5 s after play-testing (DECISIONS.md); test_crates.gd 4/4 PASS (seeded rolls, 10k distribution within 3%, pickup, respawn after 5.0 s, holder leaves crate). Earlier: respawn ~10 s verified in M3."
  },
  {
   "id": "M3-02",

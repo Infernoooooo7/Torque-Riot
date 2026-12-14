@@ -10,7 +10,7 @@ extends Resource
 @export var spawn_shield: float = 2.0
 @export var hull_plates: int = 2
 @export var smash_points: int = 1
-@export var crate_respawn: float = 10.0
+@export var crate_respawn: float = 12.0
 @export var crate_pickup_radius: float = 1.8
 @export var crown_bonus: int = 2  ## points for smashing the Bounty Crown holder (SPEC §5.2)
 @export var ghost_touch_radius: float = 1.8  ## m, Wreck Echo steal reach

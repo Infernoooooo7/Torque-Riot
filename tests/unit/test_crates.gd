@@ -1,6 +1,6 @@
 extends TestCase
-## M3-01: Scrap Crates — seeded rarity-weighted rolls, pickup, respawn (5 s: owner decision
-## 2026-12-13 after play-testing; was ~10 s).
+## M3-01: Scrap Crates — seeded rarity-weighted rolls, pickup, respawn (12 s: owner decision
+## 2026-12-14 with the bigger yard; was 5 s, before that ~10 s).
 
 func _pool() -> Array[StringName]:
 	var p: Array[StringName] = []
@@ -33,9 +33,9 @@ func test_distribution_matches_weights() -> void:
 		var got := float(counts.get(w, 0)) / n
 		assert_near(got, expected, 0.03, "%s: %.3f vs %.3f" % [w, got, expected])
 
-func test_pickup_and_respawn_after_5s() -> void:
+func test_pickup_and_respawn_after_12s() -> void:
 	var s := CombatHarness.session(self)
-	var crate_pos: Vector3 = s.arena.get_crate_points()[1]  # (0, 0, 12)
+	var crate_pos: Vector3 = s.arena.get_crate_points()[1]  # (0, 0, 12) before layout scaling
 	var k := CombatHarness.kart(s, crate_pos + Vector3(0, 0, 8), 0.0, "K")
 	await physics_frames(5)
 	var taken := CombatHarness.count_events(s, "crate_taken")
@@ -46,9 +46,9 @@ func test_pickup_and_respawn_after_5s() -> void:
 	assert_false(bool(s.combat.crates[1]["active"]), "crate gone")
 	var t0 := s.tick
 	await CombatHarness.frames(self, s, k, InputFrame.new(), 1)
-	while ready.is_empty() and s.tick - t0 < 800:
+	while ready.is_empty() and s.tick - t0 < 1000:
 		await physics_frames(1)
-	assert_near((s.tick - t0) / 60.0, 5.0, 0.1, "crate back after ~5 s")
+	assert_near((s.tick - t0) / 60.0, 12.0, 0.1, "crate back after ~12 s")
 
 func test_kart_holding_weapon_leaves_crate() -> void:
 	var s := CombatHarness.session(self)

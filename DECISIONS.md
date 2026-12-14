@@ -77,3 +77,9 @@ One line per notable decision: date — decision — reason.
   named in MeshBuilder; all models rebuilt; test_cars checks the paint material really is on the body.
 - Blackout forces every headlight on (MEDIUM hides rival headlights for the 8-spot-light budget).
 
+
+## 2026-12-14 — Bigger yard, slower karts, 12 s crates (owner play-test)
+Owner asked for lower speed, bigger/wider maps and a 12 s crate respawn. The yard is 104 m (was 80);
+every hand-placed layout point scales by `layout_scale()` so cover, spawns, lap and crates stay in
+proportion, and containers keep real-world size. max_speed 19 m/s (was 22). 12 crate spots (was 8).
+M3-01's "~10 s" acceptance text is superseded by this decision (features.json evidence notes it).

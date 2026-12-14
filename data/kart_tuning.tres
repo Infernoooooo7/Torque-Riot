@@ -13,7 +13,7 @@ point_count = 3
 
 [resource]
 script = ExtResource("1")
-max_speed = 22.0
+max_speed = 19.0
 reverse_speed = 8.0
 accel = 26.0
 accel_curve = SubResource("Curve_accel")
@@ -49,14 +49,14 @@ ground_probe = 0.25
 align_speed = 12.0
 stun_spin_rate = 720.0
 seam_jitter_max = 0.02
-cam_distance = 6.2
-cam_height = 3.0
+cam_distance = 6.8
+cam_height = 3.3
 cam_look_height = 1.1
 cam_fov_base = 68.0
 cam_fov_kick = 14.0
 cam_follow_rate = 12.0
 cam_yaw_rate = 5.0
 cam_look_ahead_s = 0.12
-cam_look_ahead_max = 3.0
+cam_look_ahead_max = 4.0
 cam_velocity_follow = 0.6
 cam_velocity_follow_speed = 4.0

@@ -4,8 +4,11 @@ extends Node3D
 ## container stacks, two ramps, a boost strip, moonlight + sodium floodlight placeholders.
 ## Replaced by the full harbor arena in M5. Layout values are exported scene data.
 
-@export var tiles: int = 10
+@export var tiles: int = 13
 @export var tile_size: float = 8.0
+## Hand-placed layout below (cover, ramps, pad, spawns, lap, crates, beacon, poles) is authored for a
+## yard of this width and scaled on X/Z to the real yard (play-test 2026-12-14: bigger maps).
+@export var layout_base: float = 80.0
 @export var wall_height: float = 2.5
 ## Lap that crosses the west ramp (heading -Z at x=-20) and the boost strip (heading +X at z=-20).
 @export var bot_waypoints: PackedVector3Array = PackedVector3Array([
@@ -127,15 +130,14 @@ func _ready() -> void:
 	ArenaBuilder.floor_grid(self, tiles, tiles, tile_size, Vector3.ZERO, asphalt)
 	ArenaBuilder.walls(self, size, wall_height, Vector3.ZERO, concrete)
 	# Container stacks (6.1 x 2.6 x 2.44 m, standard 20 ft box) as cover in the middle ring.
-	for spec: Array in [[Vector3(-10, 1.3, -6), 0.0], [Vector3(10, 1.3, 6), 0.0], [Vector3(-10, 1.3, 8), 90.0],
-			[Vector3(12, 1.3, -10), 90.0], [Vector3(0, 1.3, 0), 45.0], [Vector3(0, 3.9, 0), 45.0]]:
+	for spec: Array in container_specs:
 		ArenaBuilder.box(self, Vector3(6.1, 2.6, 2.44),
-			Transform3D(Basis(Vector3.UP, deg_to_rad(spec[1])), spec[0]), metal, "Container")
-	ArenaBuilder.ramp(self, Vector3(-20, 0, -8), 8.0, 8.0, 14.0, concrete)
-	ArenaBuilder.ramp(self, Vector3(20, 0, 8), 8.0, 8.0, 14.0, concrete).rotate_y(PI)
+			Transform3D(Basis(Vector3.UP, deg_to_rad(spec[1])), _s(spec[0])), metal, "Container")
+	ArenaBuilder.ramp(self, _s(Vector3(-20, 0, -8)), 8.0, 8.0, 14.0, concrete)
+	ArenaBuilder.ramp(self, _s(Vector3(20, 0, 8)), 8.0, 8.0, 14.0, concrete).rotate_y(PI)
 	var pad := BoostPad.new()
 	pad.tier = 2
-	pad.position = Vector3(0, 0, -20)
+	pad.position = _s(Vector3(0, 0, -20))
 	pad.rotation.y = PI * 0.5
 	add_child(pad)
 	_add_lighting()
@@ -144,7 +146,7 @@ func _ready() -> void:
 	_rain.amount = 600
 	_rain.lifetime = 1.0
 	_rain.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	_rain.emission_box_extents = Vector3(40, 1, 40)
+	_rain.emission_box_extents = Vector3(size * 0.5, 1, size * 0.5)
 	_rain.direction = Vector3(0.1, -1, 0)
 	_rain.spread = 2.0
 	_rain.initial_velocity_min = 22.0
@@ -180,30 +182,52 @@ func _ready() -> void:
 	else:
 		for p: Vector3 in [Vector3(-34, 12, -34), Vector3(34, 12, -34), Vector3(34, 12, 34), Vector3(-34, 12, 34)]:
 			var l := OmniLight3D.new()  # cheap stand-ins so Blackout etc. still have lights to switch
-			l.position = p
+			l.position = _s(p)
 			add_child(l)
 			_floodlights.append(l)
 	GraphicsSettings.changed.connect(_on_graphics)
 	_on_graphics(GraphicsSettings.current)
 
 ## Scrap Crate spots: inner ring between the container stacks and on the lap.
+## Outer four (2026-12-14) fill the corners and flanks of the bigger yard.
 @export var crate_points: PackedVector3Array = PackedVector3Array([
 	Vector3(0, 0, -12), Vector3(0, 0, 12), Vector3(-16, 0, 0), Vector3(16, 0, 0),
-	Vector3(-20, 0, -24), Vector3(28, 0, -20), Vector3(28, 0, 20), Vector3(-24, 0, 26)])
+	Vector3(-20, 0, -24), Vector3(28, 0, -20), Vector3(28, 0, 20), Vector3(-24, 0, 26),
+	Vector3(-30, 0, -6), Vector3(30, 0, 4), Vector3(8, 0, -30), Vector3(-8, 0, 32)])
+
+## Container stacks: [base position, yaw deg]. Outer four (2026-12-14) are cover for the wider yard.
+@export var container_specs: Array = [[Vector3(-10, 1.3, -6), 0.0], [Vector3(10, 1.3, 6), 0.0],
+	[Vector3(-10, 1.3, 8), 90.0], [Vector3(12, 1.3, -10), 90.0], [Vector3(0, 1.3, 0), 45.0],
+	[Vector3(0, 3.9, 0), 45.0], [Vector3(-28, 1.3, 12), 90.0], [Vector3(20, 1.3, -14), 0.0],
+	[Vector3(-8, 1.3, -28), 0.0], [Vector3(24, 1.3, 32), 0.0]]
+
+func layout_scale() -> float:
+	return tiles * tile_size / layout_base
+
+## Scales an authored layout point to the real yard (X/Z only; heights stay real).
+func _s(p: Vector3) -> Vector3:
+	var k := layout_scale()
+	return Vector3(p.x * k, p.y, p.z * k)
+
+func _sa(pts: PackedVector3Array) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for p: Vector3 in pts:
+		out.append(_s(p))
+	return out
 
 @export var beacon_point: Vector3 = Vector3(30, 0, -8)
 
 func get_beacon_point() -> Vector3:
-	return beacon_point
+	return _s(beacon_point)
 
 func get_crate_points() -> PackedVector3Array:
-	return crate_points
+	return _sa(crate_points)
 
 func get_waypoints() -> PackedVector3Array:
-	return bot_waypoints
+	return _sa(bot_waypoints)
 
 func get_spawn_points() -> PackedVector3Array:
-	return spawn_points
+	return _sa(spawn_points)
 
 ## Sky, sun, ambient and fog from the map theme (the harbor keeps its own night rig below).
 func _add_map_lighting() -> void:
@@ -254,7 +278,7 @@ func _add_map_lighting() -> void:
 	add_child(sun)
 	for p: Vector3 in [Vector3(-34, 9, -34), Vector3(34, 9, -34), Vector3(34, 9, 34), Vector3(-34, 9, 34)]:
 		var pole := ArenaBuilder.box(self, Vector3(0.4, 9.0, 0.4),
-			Transform3D(Basis(), p - Vector3(0, 4.5, 0)), null, "FloodPole")
+			Transform3D(Basis(), _s(p) - Vector3(0, 4.5, 0)), null, "FloodPole")
 		pole.collision_layer = ArenaBuilder.WORLD_LAYER
 
 func _pbr(prefix: String, uv_scale: float) -> StandardMaterial3D:
@@ -320,5 +344,5 @@ func _add_lighting() -> void:
 	add_child(moon)
 	for p: Vector3 in [Vector3(-34, 9, -34), Vector3(34, 9, -34), Vector3(34, 9, 34), Vector3(-34, 9, 34)]:
 		var pole := ArenaBuilder.box(self, Vector3(0.4, 9.0, 0.4),
-			Transform3D(Basis(), p - Vector3(0, 4.5, 0)), null, "FloodPole")
+			Transform3D(Basis(), _s(p) - Vector3(0, 4.5, 0)), null, "FloodPole")
 		pole.collision_layer = ArenaBuilder.WORLD_LAYER

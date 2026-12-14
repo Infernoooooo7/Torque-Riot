@@ -524,3 +524,14 @@ OLDER ITEMS (done unless noted):
    with sparks on a strong colour; send a picture with the build.
 4. Then overnight improvements (brainstorm/research, pick best, ship builds); Ultra perf pass.
    Re-arm a send_later wake-up ~5 min after each usage reset.
+
+## 0.11.6 — slower karts, bigger yard, 12 s crates (2026-12-14, play-test request)
+- Yard 80 m → 104 m (tiles 10 → 13) on every map. `GreyboxArena.layout_base` (80) + `layout_scale()`
+  scale all hand-placed layout (cover, ramps, pad, poles, spawns, bot lap, crates, beacon) on X/Z; themes
+  already follow `half`. Containers keep real size; 4 more stacks as outer cover; 12 crate spots (was 8).
+- max_speed 22 → 19. Camera: distance 6.8, height 3.3, look-ahead max 4 (FOV kick is speed-relative).
+- crate_respawn 12 s in every mode (+ ModeDef default). test_crates updated per owner (was 5 s).
+- Bots: hunt/beacon/shield-detour ranges × layout_scale; L2 bots hunt with the pistol while every crate
+  is respawning.
+- Tests 369/369 (new tests/integration/test_yard_scale.gd; test_bots reads the wall bound from the arena).
+  LAN 16/16. Soak harbor/volcano/scrapyard/neon: bots never stuck/fallen/out of bounds (k0 = idle player slot).

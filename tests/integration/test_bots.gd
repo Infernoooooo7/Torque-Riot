@@ -4,7 +4,6 @@ extends TestCase
 ## matches. Both levels race in the same matches (3 v 3), alternating spawn slots per seed.
 ## 15 seeds (the acceptance asks for 5; one match is noisy, so the mean is taken over 15).
 
-const ARENA_HALF := 40.0
 const SEEDS: Array[int] = [11, 22, 33, 44, 55, 66, 77, 88, 99, 110, 121, 132, 143, 154, 165]
 const ROUND_S := 90.0
 
@@ -18,6 +17,7 @@ func test_four_bots_sixty_seconds() -> void:
 	var hits := CombatHarness.count_events(s, "hit")
 	var worst_y := INF
 	var outside := 0
+	var arena_half: float = s.arena.tiles * s.arena.tile_size * 0.5  # walls (yard grew 2026-12-14)
 	for i in 3600:
 		await physics_frames(1)
 		for k: Kart in s.karts.values():
@@ -25,7 +25,7 @@ func test_four_bots_sixty_seconds() -> void:
 				continue
 			var p := k.get_kart_position()
 			worst_y = minf(worst_y, p.y)
-			if absf(p.x) > ARENA_HALF or absf(p.z) > ARENA_HALF:
+			if absf(p.x) > arena_half or absf(p.z) > arena_half:
 				outside += 1
 	assert_true(crates.size() >= 3, "crates picked: %d" % crates.size())
 	assert_true(fired.size() >= 2, "weapons fired: %d" % fired.size())

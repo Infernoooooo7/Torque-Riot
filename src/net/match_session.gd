@@ -139,6 +139,8 @@ func _make_bot(kart_id: int, start_index: int) -> BotDriver:
 	b.combat = combat
 	b.kart_id = kart_id
 	b.level = int(settings.get("bot_level", 2))
+	if arena.has_method("layout_scale"):
+		b.reach_scale = arena.layout_scale()
 	return b
 
 func _host_spawn(kart_id: int, owner_peer: int, kart_name: String, pos: Vector3, heading: float = PI,

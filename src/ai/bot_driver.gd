@@ -25,6 +25,8 @@ var _prev_fire: bool = false
 ## 1 = M3 behaviour (kept as the benchmark opponent), 2 = M6 (leads shots, picks weak targets,
 ## knows every weapon's range). Set by MatchSession from settings "bot_level".
 var level: int = 2
+## Arena layout scale (GreyboxArena.layout_scale): search ranges grow with the yard (2026-12-14).
+var reach_scale: float = 1.0
 
 const HUNT_RANGE := 45.0
 const FIRE_ALIGN := 0.12  ## rad
@@ -102,7 +104,7 @@ func _combat_plan(kart: Kart, pos: Vector3) -> Dictionary:
 			return plan
 		if beacon.holder == kart_id:
 			return plan  # keep lapping with it (default racing line)
-		if h.weapon == &"" and pos.distance_to(beacon.beacon_pos) > 25.0:
+		if h.weapon == &"" and pos.distance_to(beacon.beacon_pos) > 25.0 * reach_scale:
 			pass  # far away and unarmed: fall through to crate hunting
 		else:
 			var hp := beacon.beacon_pos
@@ -132,7 +134,7 @@ func _combat_plan(kart: Kart, pos: Vector3) -> Dictionary:
 		var to := ep - pos
 		if to.dot(kart.forward_dir()) < 0.0 and d < REAR_THREAT_RANGE:
 			chaser = id
-		if d < enemy_d and d < HUNT_RANGE:
+		if d < enemy_d and d < HUNT_RANGE * reach_scale:
 			enemy_d = d
 			enemy = id
 	if chaser != -1 and REAR_USERS.has(h.weapon):
@@ -176,7 +178,7 @@ func _combat_plan_v2(kart: Kart, pos: Vector3) -> Dictionary:
 		return _combat_plan(kart, pos)  # beacon logic is shared
 	var plan := {}
 	if h.shield_hp <= 0.0:  # an empty shield bar and a pickup close by: grab it
-		var best_s := SHIELD_DETOUR
+		var best_s := SHIELD_DETOUR * reach_scale
 		for sid: int in combat.shield_pickups:
 			var sp := (combat.shield_pickups[sid] as Node3D).global_position
 			var ds := pos.distance_to(sp)
@@ -204,6 +206,16 @@ func _combat_plan_v2(kart: Kart, pos: Vector3) -> Dictionary:
 			if c["active"] and cost < best_c:
 				best_c = cost
 				plan["goal"] = c["pos"]
+		if not plan.has("goal") and combat.mode.sidearm:
+			# Every crate is respawning (12 s): go after the nearest rival with the pistol instead.
+			var best_e := HUNT_RANGE * reach_scale
+			for id in combat.live_karts():
+				if id == kart_id or not combat.session.mode.allows_damage(kart_id, id):
+					continue
+				var ep := combat.kart(id).get_kart_position()
+				if pos.distance_to(ep) < best_e:
+					best_e = pos.distance_to(ep)
+					plan["goal"] = ep
 		return plan
 	if UTILITY_V2.has(h.weapon):
 		plan["fire"] = true
@@ -225,7 +237,7 @@ func _combat_plan_v2(kart: Kart, pos: Vector3) -> Dictionary:
 		var oh := combat.hull(id)
 		var score := (d + TURN_COST * absf(heading_error(kart, ep))) \
 			* (WEAK_TARGET_BIAS if oh.plates <= 1 else 1.0) * (SHIELDED_BIAS if oh.is_shielded() else 1.0)
-		if score < best and d < HUNT_RANGE:
+		if score < best and d < HUNT_RANGE * reach_scale:
 			best = score
 			enemy = id
 	if chaser != -1 and REAR_USERS_V2.has(h.weapon):
