@@ -134,3 +134,19 @@ func test_frontier_cup_and_the_practice_cup_picker() -> void:
 	d.queue_free()
 	Prefs.set_value("profile", "practice_mode", "scrap_brawl")
 	Prefs.set_value("profile", "practice_cup", "riot_cup")
+
+## 0.12.7: Star Cup — Orbit Ring (galactic), Reef Run (underwater) and two circuits run in reverse.
+func test_reverse_tracks_run_the_other_way() -> void:
+	var fwd := TrackPath.new(load("res://data/tracks/riot_ring.tres"))
+	var rev := TrackPath.new(load("res://data/tracks/riot_ring_reverse.tres"))
+	assert_near(rev.length, fwd.length, 1.0, "same circuit")
+	assert_lt(rev.pos_at(0.0).distance_to(fwd.pos_at(0.0)), 0.5, "same start line")
+	assert_lt(rev.dir_at(0.0).dot(fwd.dir_at(0.0)), -0.9, "the other way round")
+	var star: CupDef = load("res://data/cups/star_cup.tres")
+	assert_eq(star.maps, ["galactic", "underwater", "neon", "harbor"] as Array[String])
+	var every_map := {}
+	for c: CupDef in RaceMode.cups():
+		for m: String in c.maps:
+			every_map[m] = true
+	for m: String in GreyboxArena.MAPS:
+		assert_true(every_map.has(m), "%s hosts a cup race" % m)

@@ -1192,5 +1192,15 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-14: scripts/run_tests.sh 419/419 PASS (test_race_cup 6/6, test_race_menus 4/4); scripts/run_lan_test.sh --scenario cup PASS (20 ok)."
+ },
+ {
+  "id": "RACE-11",
+  "milestone": "RACE",
+  "description": "Star Cup, reverse circuits, every map hosts a race",
+  "acceptance": "Orbit Ring and Reef Run are sound and lapped by a bot; a reverse circuit has the same length and start line and runs the other way; every map hosts a cup race; every circuit gets its trackside dressing clear of the road",
+  "test": "tests/integration/test_race_cup.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-14: scripts/run_tests.sh 420/420 PASS (test_race_cup 7/7, test_trackside 4/4 over all 12 circuits); LAN cup PASS."
  }
 ]

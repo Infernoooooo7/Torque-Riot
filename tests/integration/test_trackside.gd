@@ -18,7 +18,10 @@ func _road_gap(t: RaceTrack, p: Vector3) -> float:
 	return t.path.positions[t.path.closest(p)].distance_to(Vector3(p.x, 0, p.z))
 
 func test_grandstand_tyre_walls_and_boards_clear_of_the_road() -> void:
-	for track: String in ["riot_ring", "canopy_run", "dune_sprint", "neon_hook"]:
+	for f: String in DirAccess.get_files_at("res://data/tracks"):  # every circuit
+		if not f.ends_with(".tres"):
+			continue
+		var track := f.get_basename()
 		var t := _track("harbor", track)
 		await physics_frames(1)
 		var stand := t.find_child("Grandstand", false, false) as Node3D

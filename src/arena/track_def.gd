@@ -6,6 +6,7 @@ extends Resource
 @export var id: StringName
 @export var display_name: String
 @export var points: PackedVector2Array
+@export var reverse: bool = false  ## drive the same points the other way round (same start line)
 @export var road_width: float = 14.0  ## m, kerb to kerb
 @export var runoff: float = 1.0  ## m between the road edge and the barrier
 @export var barrier_height: float = 1.2

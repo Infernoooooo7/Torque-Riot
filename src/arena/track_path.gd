@@ -15,12 +15,17 @@ var dists: PackedFloat32Array = []
 func _init(p_def: TrackDef) -> void:
 	def = p_def
 	var dense := PackedVector3Array()
-	var n := def.points.size()
+	var pts := def.points
+	if def.reverse:  # same start point, the rest in the opposite order
+		pts = PackedVector2Array([def.points[0]])
+		for i in range(def.points.size() - 1, 0, -1):
+			pts.append(def.points[i])
+	var n := pts.size()
 	for i in n:
-		var p0 := def.points[(i - 1 + n) % n]
-		var p1 := def.points[i]
-		var p2 := def.points[(i + 1) % n]
-		var p3 := def.points[(i + 2) % n]
+		var p0 := pts[(i - 1 + n) % n]
+		var p1 := pts[i]
+		var p2 := pts[(i + 1) % n]
+		var p3 := pts[(i + 2) % n]
 		for k in SUBSTEPS:
 			var q := _catmull(p0, p1, p2, p3, float(k) / SUBSTEPS)
 			dense.append(Vector3(q.x, 0.0, q.y))

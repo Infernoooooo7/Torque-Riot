@@ -55,7 +55,7 @@ func test_lobby_race_event_picks_cup_or_single_track() -> void:
 	var single := -1
 	var cup := -1
 	for i in ev.item_count:
-		if ev.get_item_text(i).contains("Dune Sprint"):
+		if ev.get_item_text(i) == "Single race: Dune Sprint":  # exact: "Dune Sprint Reverse" exists too
 			single = i
 		if ev.get_item_text(i).contains("Riot Cup"):
 			cup = i

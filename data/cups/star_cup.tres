@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="CupDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/modes/cup_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"star_cup"
+display_name = "Star Cup"
+tracks = Array[String](["orbit_ring", "reef_run", "riot_ring_reverse", "dune_sprint_reverse"])
+maps = Array[String](["galactic", "underwater", "neon", "harbor"])
+order = 3

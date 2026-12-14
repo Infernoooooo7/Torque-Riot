@@ -617,3 +617,8 @@ OLDER ITEMS (done unless noted):
 - Frontier Cup (winter, volcano, sakura, scrapyard); CupDef.order; RaceMode.cups(); main-menu
   "Race: <cup>" picker (profile practice_cup); lobby Race event lists every cup + circuit.
 - Tests 419/419 (bot laps all 8 circuits), LAN cup PASS.
+
+## 0.12.7 — STAR CUP (2026-12-14)
+- Orbit Ring (galactic, 685 m) + Reef Run (underwater, 667 m); TrackDef.reverse (same points, the other
+  way, same start line): Riot Ring Reverse @ neon, Dune Sprint Reverse @ harbor. Star Cup = those four.
+- All 10 maps host a cup race; 12 circuits. Trackside test covers every circuit. Tests 420/420.

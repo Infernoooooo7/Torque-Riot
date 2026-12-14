@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="TrackDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/arena/track_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"orbit_ring"
+display_name = "Orbit Ring"
+reverse = false
+points = PackedVector2Array(-60, 76, 0, 80, 56, 74, 84, 44, 80, 0, 56, -20, 30, -6, 6, -24, 22, -52, 60, -60, 63.5, -76.7, 30, -86, -20, -80, -44.4, -58.9, -32.4, -30.4, -56, -8, -76.3, -1.7, -86, 30)
+boost_at = PackedFloat32Array(50, 334)
+crate_rows = PackedFloat32Array(113, 267, 414, 561)
