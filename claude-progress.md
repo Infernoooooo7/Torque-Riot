@@ -702,3 +702,12 @@ OLDER ITEMS (done unless noted):
 - Updater.updates_allowed(): false in the cinematic build (check() and launch check).
 - Forward+ CINEMATIC render on lavapipe: no errors; visible haze, contact AO, softer bounce (modest).
 - REAL-05b (manual): owner's phone benchmark of both apps. Tests 453/453.
+
+## 1.0.0 — OFFICIAL RELEASE (2026-12-15)
+- Polish: turret weapon mount (turntable, cradle plates, trunnion, shield, electronics box); door mirrors
+  on stalks with chrome faces (build_cars mirror()); turret height = roof under it (KartVisual
+  _roof_height, ROOF_WINDOW) — it hovered over canopies on cars with tall wings.
+- Verification: tests 453/453; LAN all 18 scenarios PASS; soak harbor/desert/winter-race clean (k0 =
+  idle player slot); harbor race LOW 208/103k, MEDIUM 268/199k, HIGH 231/284k, ULTRA 227/329k.
+- Docs: release_notes/1.0.0.md, DECISIONS (overhaul → 1.0), README (Cinematic app).
+- After 1.0: stage 6 baked lighting (1.0.x); REAL-05b phone benchmark from the owner.

@@ -1312,5 +1312,15 @@
   "verify": "manual",
   "passes": "needs_manual_check",
   "evidence": ""
+ },
+ {
+  "id": "REAL-06",
+  "milestone": "REALISM",
+  "description": "1.0.0 release (realism overhaul complete)",
+  "acceptance": "Version 1.0.0 in both Android presets; full test suite, every LAN scenario and soak runs clean; turret sits on the roof under it; signed APK under the 400 MB delivery limit; release notes docs/release_notes/1.0.0.md",
+  "test": "scripts/run_tests.sh + scripts/run_lan_test.sh --scenario all",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-15: run_tests 453/453 PASS; run_lan_test.sh --scenario all: 18/18 scenarios PASS; soak harbor/desert/race clean (no bot stuck/fallen/out of bounds); harbor race draws/prims LOW 208/103k, MEDIUM 268/199k, HIGH 231/284k, ULTRA 227/329k."
  }
 ]
