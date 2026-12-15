@@ -1492,5 +1492,15 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-15: test_camera_views 4/4 + test_camera PASS; test_input_map, test_settings PASS; renders screenshots/camera_hood_fulmine.png (bonnet, headlights, arches in view) and camera_far.png; full suite 511/511; LAN race 17/17."
+ },
+ {
+  "id": "RIVALS",
+  "milestone": "POLISH",
+  "description": "Named rival drivers with signature cars (1.0.16)",
+  "acceptance": "data/bots/rivals.tres has more rivals than bot slots, unique names that fit the standings, valid looks, every car driven by someone; a match picks distinct rivals from its seed (same seed, same field); bots spawn with the rival's name and car; LAN peers see the same drivers",
+  "test": "tests/unit/test_rivals.gd + scripts/run_lan_test.sh --scenario race",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-15: test_rivals 3/3 PASS; LAN race 20/20 incl. 'bots race as named rivals' and 'clientA/B: same drivers as the host'; screenshots/rivals.png (standings Rossa / Torque Tess / Diesel Dot, signature cars); full suite 514/514."
  }
 ]

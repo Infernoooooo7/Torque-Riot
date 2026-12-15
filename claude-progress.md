@@ -843,3 +843,8 @@ OLDER ITEMS (done unless noted):
   "camera" input action (C, JOY_BUTTON_BACK). Hood: KartCamera.hood_point (CarRoster.hoods + cam_hood_up,
   cam_hood_back), bolted to the visual (no lerp), yaw = heading. Far: cam_far_distance/height.
 - drive_test --camera= / --car= for renders. Renders: screenshots/camera_hood_fulmine.png, camera_far.png.
+## 1.0.16 — named rivals (2026-12-15)
+- RivalRoster (src/ai/rival_roster.gd) + data/bots/rivals.tres: 14 original characters with car id, paint,
+  finish, decal, rims, calipers, horn. pick(n, seed) Fisher-Yates on the match seed (cups keep their field).
+- MatchSession._host_spawn_all spawns bots with the rival's name + look (spawn broadcast carries both).
+- LAN race checks the drivers' names agree on all peers and none is "Bot N".

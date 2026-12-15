@@ -237,6 +237,11 @@ class Checker:
         h = self.r.get("host", {})
         fin = [(e["kart_id"], e["place"]) for e in events(h, "race_finish")]
         self.check(len(fin) >= 1, f"someone finished the race ({fin})")
+        drivers = sorted(e["name"] for e in events(h, "kart_spawned"))
+        self.check(drivers and not any(d.startswith("Bot ") for d in drivers), f"bots race as named rivals ({drivers})")
+        for n in ("clientA", "clientB"):
+            theirs_d = sorted(e["name"] for e in events(self.r.get(n, {}), "kart_spawned"))
+            self.check(theirs_d == drivers, f"{n}: same drivers as the host")
         for n in ("clientA", "clientB"):
             r = self.r.get(n, {})
             self.check(bool(events(r, "race_go")), f"{n} saw the start (GO)")

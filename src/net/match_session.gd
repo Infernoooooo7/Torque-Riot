@@ -158,9 +158,11 @@ func _host_spawn_all(p_settings: Dictionary, players: Dictionary) -> void:
 			Prefs.GARAGE.sanitize(players[peer].get("look", {})))
 		kart_id += 1
 	var bots := clampi(int(p_settings.get("bots", 0)), 0, NetConstants.MAX_KARTS - kart_id)
+	var rivals := RivalRoster.get_roster()
+	var field := rivals.pick(bots, int(p_settings.get("seed", 0)))  # 1.0.16: named rivals in their own cars
 	for i in bots:
-		_host_spawn(kart_id, BOT_OWNER, "Bot %d" % (i + 1), spawns[kart_id % spawns.size()],
-			arena.spawn_heading(kart_id % spawns.size()))
+		_host_spawn(kart_id, BOT_OWNER, rivals.names[field[i]], spawns[kart_id % spawns.size()],
+			arena.spawn_heading(kart_id % spawns.size()), rivals.look(field[i]))
 		_bots[kart_id] = _make_bot(kart_id, 0 if arena is RaceTrack else 4 + i)  # racers start at the line
 		kart_id += 1
 
