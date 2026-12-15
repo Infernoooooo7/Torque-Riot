@@ -35,12 +35,14 @@ func build() -> void:
 	var cars := Prefs.GARAGE.CARS
 	var car := UiKit.options(cars.names, int(Prefs.get_value("profile", "car")), func(i: int) -> void:
 		_pick("car", i)
-		tagline.text = cars.taglines[i]
-		_refresh_sound_row())
+		tagline.text = car_tagline(i)
+		_refresh_sound_row()
+		hear_engine())
 	car.name = "Car"
 	UiKit.row(controls, "Car", car)
-	tagline = UiKit.label(controls, cars.taglines[posmod(int(Prefs.get_value("profile", "car")), cars.count())], "Tagline", "DimLabel")
+	tagline = UiKit.label(controls, car_tagline(int(Prefs.get_value("profile", "car"))), "Tagline", "DimLabel")
 	tagline.custom_minimum_size.x = 0
+	UiKit.button(controls, "Hear engine", hear_engine, "HearEngine").custom_minimum_size.x = 240
 	var paint := UiKit.options(g.paint_names, int(Prefs.get_value("profile", "paint")), func(i: int) -> void: _pick("paint", i))
 	paint.name = "Paint"
 	for i in g.paints.size():
@@ -114,6 +116,15 @@ func use_custom_sound(path: String) -> void:
 		"Couldn't use that file (%s). Pick an .ogg, .mp3 or .wav." % error_string(err)
 	if err == OK:
 		Audio.play_ui_stream(Audio.lets_go_stream())
+
+## The car's tagline and its engine (1.0.12: every car has its own).
+static func car_tagline(i: int) -> String:
+	var cars := Prefs.GARAGE.CARS
+	return "%s · %s" % [cars.taglines[posmod(i, cars.count())], EngineSound.voice_for(i).display_name]
+
+## A blip of the chosen car's engine.
+func hear_engine() -> void:
+	Audio.play_ui_stream(EngineSound.rev_clip(EngineSound.voice_for(int(Prefs.get_value("profile", "car")))))
 
 func test_horn() -> void:
 	Audio.play_ui(Prefs.GARAGE.horn(int(Prefs.get_value("profile", "horn"))))

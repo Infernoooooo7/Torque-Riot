@@ -1442,5 +1442,25 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-15: scripts/run_tests.sh test_track_rubber PASS (BrakeMarks on all 12 circuits, streaks before each bend <20 m); test_mul_blend PASS (FAILS with the gain set to 1); screenshots/brake_marks.png, props_contact_0.png; full suite 484/484; LAN race PASS."
+ },
+ {
+  "id": "ENGINES",
+  "milestone": "POLISH",
+  "description": "Per-car engine voices with gears, turbo and lift-off pops; opponents audible with doppler; Garage engine preview (1.0.12)",
+  "acceptance": "Each of the 8 cars has its own EngineVoice; revs stay between idle and redline, every gear is used and each upshift drops the revs, no gear hunting at steady speed; loops are seamless, unclipped and repeat once per engine cycle; every kart in a match gets an Engine (opponents doppler-tracked, yours not); a turbo car blows off once on a lift and crackly engines pop; loops build in the menu warm-up; Garage shows the engine and revs it on pick",
+  "test": "tests/unit/test_engine_sound.gd + tests/integration/test_engine_race.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-15: scripts/run_tests.sh test_engine -> 11/11 PASS (test_engine_sound 8, test_engine_race 3); test_audio PASS (pitch still follows revs); offline render spectrogram shows harmonics climbing and dropping on each upshift; full suite 495/495; LAN race PASS."
+ },
+ {
+  "id": "ENGINES-EAR",
+  "milestone": "POLISH",
+  "description": "Engines sound right on the phone (1.0.12)",
+  "acceptance": "On the OnePlus 15R: each car sounds distinct, shifts are audible on launch, opponents pass with a pitch drop, no clicks or warble, the engine doesn't drown out guns and announcer",
+  "test": "MANUAL_TESTS.md#engines",
+  "verify": "manual",
+  "passes": "needs_manual_check",
+  "evidence": ""
  }
 ]

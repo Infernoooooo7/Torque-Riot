@@ -96,3 +96,10 @@ screenshot helps).
 1. Install torque_riot-cinematic.apk (installs next to Torque Riot; app name "Torque Riot Cinematic").
 2. In each app: Settings → Benchmark (Cinematic app runs CINEMATIC; normal app: pick ULTRA first).
 3. Report avg fps and 1% low from both, and whether the phone got hot.
+
+## engines
+(1.0.12) In Practice, pick each car in the Garage and press "Hear engine": eight different engines.
+Race on any circuit with bots: on the launch you hear 3-4 quick upshifts (revs climb, drop, climb);
+lift off at speed in the Albion or Fulmine and hear pops; in the Let's Go car hear the turbo whistle and
+the blow-off sigh on a lift. Let a bot pass you: its engine rises in pitch as it comes, drops as it goes.
+No clicks, warbling or stutter. Guns, crashes and the announcer are still clear over the engines.

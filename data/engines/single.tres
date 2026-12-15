@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="EngineVoice" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/audio/engine_voice.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Single-cylinder two-stroke"
+cylinders = 2
+idle_rpm = 2200.0
+redline_rpm = 11000.0
+gears = 1
+first_gear_top = 1.04
+uneven = 0.0
+rough = 0.5
+body_order = 3.0
+body_q = 2.5
+rasp = 0.6
+turbo = 0.0
+crackle = 0.15
+volume_db = -2.0

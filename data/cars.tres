@@ -12,3 +12,4 @@ headlights = Array[Vector3]([Vector3(0, 0.66, -0.9), Vector3(0, 0.42, -1.15), Ve
 hoods = Array[Vector3]([Vector3(0, 0.535, -0.82), Vector3(0, 0.5, -0.8), Vector3(0, 0.52, -0.82), Vector3(0, 0.46, -0.75), Vector3(0, 0.36, -0.75), Vector3(0, 0.5, -0.85), Vector3(0, 0.48, -0.8), Vector3(0, 0.63, -0.8)])
 hood_tilts = Array[float]([-25.0, -8.0, -8.0, -17.0, -10.0, -8.0, -8.0, 0.0])
 lets_go = Array[bool]([false, false, false, false, false, false, false, true])
+engines = Array[String](["single", "v8_flatplane_tt", "w16_quad_turbo", "v12_na", "v10_formula", "v12_tt", "v8_crossplane", "i4_turbo"])

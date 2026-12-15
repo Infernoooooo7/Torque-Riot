@@ -78,6 +78,9 @@ func warm_sfx() -> void:
 		SfxSynth.get_stream(n)
 		await get_tree().process_frame
 	SfxSynth.lets_go()
+	for step: Callable in EngineSound.warm_steps():  # 1.0.12: every car's engine loops
+		step.call()
+		await get_tree().process_frame
 	sfx_warm = true
 
 func _ready() -> void:

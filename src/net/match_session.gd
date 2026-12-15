@@ -39,6 +39,7 @@ var owners: Dictionary = {}  ## kart_id -> peer id (0 = bot)
 var names: Dictionary = {}  ## kart_id -> String
 var looks: Dictionary = {}  ## kart_id -> garage look {"paint", "decal", "horn"}
 var local_kart_id: int = -1
+static var force_audio: bool = false  ## tests: build engine sounds even headless (servers skip them)
 ## Where the local driver's input comes from (default: touch/keyboard/gamepad). Tests and the LAN
 ## harness replace it; it still produces InputFrames.
 var input_source: Callable
@@ -466,10 +467,7 @@ func _spawn_local(kart_id: int, owner_peer: int, kart_name: String, pos: Vector3
 			fx.name = "CameraFx"
 			_camera.lens().add_child(fx)
 			fx.setup(kart, arena)
-			var engine := EngineSound.new()
-			engine.name = "Engine"
-			kart.visual.add_child(engine)
-			engine.setup(kart)
+			_camera.lens().doppler_tracking = Camera3D.DOPPLER_TRACKING_PHYSICS_STEP  # 1.0.12: engines passing by (both move on physics ticks)
 			if juice != null:
 				juice.camera = _camera
 		if mode is RaceMode:  # 1.0.4: wind in the slipstream
@@ -477,6 +475,11 @@ func _spawn_local(kart_id: int, owner_peer: int, kart_name: String, pos: Vector3
 			wind.name = "Slipstream"
 			add_child(wind)
 			wind.setup(self, kart_id)
+	if force_audio or DisplayServer.get_name() != "headless":  # 1.0.12: every car's own engine
+		var engine := EngineSound.new()
+		engine.name = "Engine"
+		kart.visual.add_child(engine)
+		engine.setup(kart, EngineSound.voice_for(kart.visual.car_index), kart_id == local_kart_id)
 	kart_spawned.emit(kart_id)
 
 func _remove_kart(kart_id: int) -> void:

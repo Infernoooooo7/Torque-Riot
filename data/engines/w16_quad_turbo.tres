@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="EngineVoice" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/audio/engine_voice.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Quad-turbo W16"
+cylinders = 16
+idle_rpm = 800.0
+redline_rpm = 6700.0
+gears = 4
+first_gear_top = 0.45
+uneven = 0.04
+rough = 0.1
+body_order = 1.2
+body_q = 2.0
+rasp = 0.15
+turbo = 0.85
+crackle = 0.05
+volume_db = 0.0

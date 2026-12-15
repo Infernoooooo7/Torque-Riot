@@ -809,3 +809,16 @@ OLDER ITEMS (done unless noted):
   This lightens the 1.0.1 AO strips and 0.14.0 prop contact shadows to their designed values.
 - test_track_rubber, test_mul_blend (fails with gain 1). Review scenes tools/models/track_check (--props),
   tools/models/mul_check.
+## 1.0.12 — engines (2026-12-15)
+- EngineVoice (src/audio/engine_voice.gd) + data/engines/*.tres; CarRoster.engines maps the 8 cars.
+- EngineSound rewrite: 2 seamless loops per voice (LOW_AT 1.6×idle, HIGH_AT 0.62×redline), pitched by
+  rpm and equal-power cross-faded; formants scale with the loop (consistent timbre across the fade).
+  Synthesis: one pulse per cylinder per cycle (uneven/rough per voice) → 2 resonators, filtered twice
+  round the loop for a clean seam. ~12 ms/loop desktop; built in Audio.warm_sfx (EngineSound.warm_steps).
+- Gears: geometric ratios from first_gear_top to TOP_REDLINE; upshift at 0.97 redline, downshift only
+  when the gear below has room (no hunting). Turbo whistle loop + blow_off; exhaust_pop on lift / shifts.
+- Every kart gets an Engine (not headless; MatchSession.force_audio for tests). Opponents: doppler
+  PHYSICS_STEP (karts and camera move on physics ticks; IDLE_STEP would spike on double ticks).
+- Remote (snapshot) karts: load from acceleration; your own car on a client: its input.
+- Garage: tagline + engine name, "Hear engine", rev on pick (EngineSound.rev_clip).
+- I can't listen here: checked with an offline render → spectrogram (harmonics climb, drop on shifts).

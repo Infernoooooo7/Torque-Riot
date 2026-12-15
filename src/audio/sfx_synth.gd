@@ -5,7 +5,7 @@ extends RefCounted
 
 const RATE := 22050
 
-const NAMES: PackedStringArray = ["explosion", "hit", "fire", "pickup", "boost", "beep", "horn", "horn_tri", "horn_fog", "horn_squeak", "ui_error", "ui_back", "ui_tick", "ui_click", "ui_confirm", "reload", "turret_shot", "gun_pistol", "gun_rifle", "gun_shotgun", "gun_sniper", "gun_rocket", "shot_tail", "ricochet", "hit_metal", "shot_far", "whiz", "wind_tow", "shotgun_pump", "bolt_cycle"]  ## every clip _make builds
+const NAMES: PackedStringArray = ["explosion", "hit", "fire", "pickup", "boost", "beep", "horn", "horn_tri", "horn_fog", "horn_squeak", "ui_error", "ui_back", "ui_tick", "ui_click", "ui_confirm", "reload", "turret_shot", "gun_pistol", "gun_rifle", "gun_shotgun", "gun_sniper", "gun_rocket", "shot_tail", "ricochet", "hit_metal", "shot_far", "whiz", "wind_tow", "shotgun_pump", "bolt_cycle", "exhaust_pop", "blow_off"]  ## every clip _make builds
 
 static var _cache: Dictionary = {}
 
@@ -124,6 +124,18 @@ static func _make(sfx_name: String) -> AudioStreamWAV:
 				var f := 3200.0 - 9000.0 * t
 				var env := sin(PI * clampf(t / 0.22, 0.0, 1.0)) * exp(-t * 6.0)
 				return (sin(TAU * maxf(f, 600.0) * t) * 0.35 + rng.randf_range(-1, 1) * 0.5) * env)
+		"exhaust_pop":  # 1.0.12: unburnt fuel lighting off in the exhaust on a lift: a sharp low crack
+			var st := [0.0, 0.0]
+			return _render(0.12, func(t: float, rng: RandomNumberGenerator) -> float:
+				var crack := rng.randf_range(-1, 1) * exp(-t * 160.0)
+				var body := _reson(st, crack, 170.0, 90.0) * 0.5
+				return (crack * 0.7 + body) * minf(1.0, t * 2000.0))
+		"blow_off":  # 1.0.12: a turbo's blow-off valve venting on a lift: a bright falling sigh
+			var st2 := [0.0, 0.0]
+			return _render(0.5, func(t: float, rng: RandomNumberGenerator) -> float:
+				var env := minf(1.0, t * 80.0) * exp(-t * 6.5)
+				var hiss := _reson(st2, rng.randf_range(-1, 1), 2600.0 - 1400.0 * t, 1500.0)
+				return hiss * 0.5 * env * (0.8 + 0.2 * sin(TAU * 28.0 * t)))
 		"wind_tow":  # air rushing past in a slipstream (looped)
 			var w := [0.0, 0.0]
 			var wind := _render(2.0, func(t: float, rng: RandomNumberGenerator) -> float:
