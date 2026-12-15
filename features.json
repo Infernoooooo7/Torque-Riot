@@ -1342,5 +1342,15 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-15: test_bot_racecraft 3/3 (the top-speed test fails without the fix: 89/120 samples over cap); full suite 458/458 incl. test_bot_difficulty; probe across 6 physics states: Hard 1-2-3 every time (was 2-3/6 wins)."
+ },
+ {
+  "id": "UPD-404",
+  "milestone": "POLISH",
+  "description": "Update check with no published release (1.0.2)",
+  "acceptance": "releases/latest answering 404 (no release yet) is reported as 'no update published yet' with the installed build, not as an error; other failures still report errors",
+  "test": "tests/integration/test_updater_none.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-15: test_updater_none 2/2 (local server with no release -> none_published), test_updater 7/7; full suite 460/460."
  }
 ]

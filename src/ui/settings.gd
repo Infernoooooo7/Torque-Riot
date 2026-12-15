@@ -199,12 +199,8 @@ func _updates() -> void:
 		up.checked.connect(func(info: Dictionary) -> void:
 			btn.disabled = false
 			up.queue_free()
-			if info.has("error"):
-				status.text = str(info["error"])
-			elif info.is_empty():
-				status.text = "You're up to date."
-			else:
-				status.text = "Torque Riot %s is available." % str(info["version"])
+			status.text = Updater.status_text(info)
+			if info.has("version"):
 				var d: Screen = load(UPDATE_DIALOG).instantiate()
 				d.set("info", info)
 				add_child(d))

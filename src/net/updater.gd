@@ -23,6 +23,18 @@ var _check_http: HTTPRequest
 var _dl_http: HTTPRequest
 var _total: int = 0
 
+const HTTP_NOT_FOUND := 404
+
+## What Settings shows for a check result.
+static func status_text(info: Dictionary) -> String:
+	if info.has("error"):
+		return str(info["error"])
+	if bool(info.get("none_published", false)):
+		return "No update has been published yet. You have build %s." % local_version()
+	if info.has("version"):
+		return "Torque Riot %s is available." % str(info["version"])
+	return "You're up to date."
+
 static func local_version() -> String:
 	return str(ProjectSettings.get_setting("application/config/version", "0.0.0"))
 
@@ -86,6 +98,9 @@ func check() -> void:
 		checked.emit({"error": "Couldn't start the check (%s)" % error_string(err)})
 
 func _on_checked(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+	if result == HTTPRequest.RESULT_SUCCESS and code == HTTP_NOT_FOUND:
+		checked.emit({"none_published": true})  # no release exists yet: nothing to update to (1.0.2)
+		return
 	if result != HTTPRequest.RESULT_SUCCESS or code != 200:
 		checked.emit({"error": "Couldn't reach the update server (offline?)" if result != HTTPRequest.RESULT_SUCCESS
 			else "Update server said %d" % code})

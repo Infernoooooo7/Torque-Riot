@@ -731,3 +731,11 @@ OLDER ITEMS (done unless noted):
   test_bot_racecraft 3/3; full suite 458/458; LAN race/cup PASS; LAN basic 3 of 4 runs PASS — the
   failure is the known start-up dip in clientB snapshots/s (also visible at 1.0.0), not a regression.
 - 1.0.1 shipped (baked AO + bot racecraft).
+
+## 1.0.2 — update check fix (2026-12-15)
+- Owner (via chat session, 16:31 IST): "Auto update is broken btw, gives 404 error". Cause: the repo
+  (public) has 0 GitHub Releases — this session can't create them (403) — so releases/latest is 404.
+- App: 404 → {"none_published": true}; Updater.status_text() used by Settings ("No update has been
+  published yet. You have build X."). docs/UPDATES.md: "Publishing by hand" steps for the owner.
+- Real fix needs the owner: publish releases by hand, or let a build machine publish (still open).
+- Tests 460/460.

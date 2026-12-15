@@ -8,6 +8,16 @@
   Settings > Updates. If the tag is newer than `config/version`, it shows the version, the notes and the
   size; **Update now** downloads the APK into the app's own storage and opens Android's installer.
 
+## Publishing by hand (until a build machine may publish)
+The cloud build session is not allowed to create GitHub Releases (GitHub answers 403), so until that
+changes nothing is published and the in-app check finds no release (1.0.2+ says "No update has been
+published yet"; older builds showed "Update server said 404"). To publish a build yourself:
+1. Open https://github.com/infernoooooo7/torque-riot/releases/new (on a laptop is easiest).
+2. Tag: `v<version>` (e.g. `v1.0.2`), target the session branch; title `Torque Riot <version>`;
+   paste `docs/release_notes/<version>.md` as the description.
+3. Attach the APK you were sent, renamed to exactly `torque_riot.apk`. Publish (not draft, not pre-release).
+From then on, every phone with an older build sees the update on launch and in Settings > Updates.
+
 ## What Android allows
 - **No silent updates** for a sideloaded app. Android always shows the install prompt; the player taps
   Install. (Silent installs need the Play Store, a device-owner/MDM app, root, or Shizuku.)
