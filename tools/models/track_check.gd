@@ -28,3 +28,7 @@ func _ready() -> void:
 			var idx := mini(int(OS.get_environment("PROP_IDX")), mm.instance_count - 1)
 			var p := shadows.global_transform * mm.get_instance_transform(idx).origin
 			cam.look_at_from_position(p + Vector3(5.0, 4.0, 5.0), p, Vector3.UP)
+	if "--fireworks" in OS.get_cmdline_user_args():  # 1.0.17: the winner's show, seen from the grid
+		var start := t.path.pos_at(-25.0)
+		cam.look_at_from_position(start + Vector3.UP * 3.0, t.path.pos_at(0.0) + Vector3.UP * 12.0, Vector3.UP)
+		t.celebrate()

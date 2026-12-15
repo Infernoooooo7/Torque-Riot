@@ -848,3 +848,10 @@ OLDER ITEMS (done unless noted):
   finish, decal, rims, calipers, horn. pick(n, seed) Fisher-Yates on the match seed (cups keep their field).
 - MatchSession._host_spawn_all spawns bots with the rival's name + look (spawn broadcast carries both).
 - LAN race checks the drivers' names agree on all peers and none is "Bot N".
+## 1.0.17 — crowd + fireworks (2026-12-15)
+- CrowdSound (src/audio/crowd_sound.gd) under each Grandstand (when audio is on): murmur + roar loops on
+  the Ambience bus; excitement from the nearest fast car within 40 m (rise 3/s, fall 0.6/s) + cheer lift;
+  drives crowd.gdshader bob_height/bob_rate. cheer() plays SfxSynth "crowd_cheer".
+- Fireworks (src/fx/fireworks.gd) on the StartGantry: launch() = 8 CPU-particle bursts 0.3 s apart, round
+  additive-free glow sparks, "firework" boom. RaceTrack.celebrate(); Juice calls it on race_finish place 1.
+- track_check.tscn --fireworks for renders (screenshots/fireworks.png).

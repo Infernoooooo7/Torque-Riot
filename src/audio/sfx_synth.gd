@@ -5,7 +5,7 @@ extends RefCounted
 
 const RATE := 22050
 
-const NAMES: PackedStringArray = ["explosion", "hit", "fire", "pickup", "boost", "beep", "horn", "horn_tri", "horn_fog", "horn_squeak", "ui_error", "ui_back", "ui_tick", "ui_click", "ui_confirm", "reload", "turret_shot", "gun_pistol", "gun_rifle", "gun_shotgun", "gun_sniper", "gun_rocket", "shot_tail", "ricochet", "hit_metal", "shot_far", "whiz", "wind_tow", "shotgun_pump", "bolt_cycle", "exhaust_pop", "blow_off"]  ## every clip _make builds
+const NAMES: PackedStringArray = ["explosion", "hit", "fire", "pickup", "boost", "beep", "horn", "horn_tri", "horn_fog", "horn_squeak", "ui_error", "ui_back", "ui_tick", "ui_click", "ui_confirm", "reload", "turret_shot", "gun_pistol", "gun_rifle", "gun_shotgun", "gun_sniper", "gun_rocket", "shot_tail", "ricochet", "hit_metal", "shot_far", "whiz", "wind_tow", "shotgun_pump", "bolt_cycle", "exhaust_pop", "blow_off", "crowd_cheer", "firework"]  ## every clip _make builds
 
 static var _cache: Dictionary = {}
 
@@ -136,6 +136,23 @@ static func _make(sfx_name: String) -> AudioStreamWAV:
 				var env := minf(1.0, t * 80.0) * exp(-t * 6.5)
 				var hiss := _reson(st2, rng.randf_range(-1, 1), 2600.0 - 1400.0 * t, 1500.0)
 				return hiss * 0.5 * env * (0.8 + 0.2 * sin(TAU * 28.0 * t)))
+		"crowd_cheer":  # 1.0.17: a stand on its feet: a roar that swells and fades, with whistles
+			var c1 := [0.0, 0.0]
+			var c2 := [0.0, 0.0]
+			return _render(2.4, func(t: float, rng: RandomNumberGenerator) -> float:
+				var n := rng.randf_range(-1, 1)
+				var env := minf(1.0, t * 3.0) * exp(-maxf(0.0, t - 0.6) * 1.6)
+				var roar := _reson(c1, n, 900.0, 900.0) * 0.5 + _reson(c2, n, 2300.0, 1400.0) * 0.25
+				var whistle := sin(TAU * (2600.0 + 500.0 * sin(TAU * 1.3 * t)) * t) * 0.08 * maxf(0.0, sin(PI * t / 1.2))
+				return (roar + whistle) * env)
+		"firework":  # 1.0.17: a burst high up: a soft low boom, then the crackle of sparks
+			var lp := [0.0]
+			return _render(1.4, func(t: float, rng: RandomNumberGenerator) -> float:
+				var n := rng.randf_range(-1, 1)
+				lp[0] = lp[0] * 0.96 + n * 0.04
+				var boom: float = float(lp[0]) * 9.0 * exp(-t * 7.0)
+				var crackle := (n if rng.randf() < 0.035 else 0.0) * 0.6 * clampf((t - 0.15) * 4.0, 0.0, 1.0) * exp(-t * 2.2)
+				return boom + crackle)
 		"wind_tow":  # air rushing past in a slipstream (looped)
 			var w := [0.0, 0.0]
 			var wind := _render(2.0, func(t: float, rng: RandomNumberGenerator) -> float:

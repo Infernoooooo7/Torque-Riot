@@ -1502,5 +1502,15 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-15: test_rivals 3/3 PASS; LAN race 20/20 incl. 'bots race as named rivals' and 'clientA/B: same drivers as the host'; screenshots/rivals.png (standings Rossa / Torque Tess / Diesel Dot, signature cars); full suite 514/514."
+ },
+ {
+  "id": "CROWD",
+  "milestone": "POLISH",
+  "description": "Grandstand crowd sound, roar as cars pass, winner's cheer and fireworks (1.0.17)",
+  "acceptance": "Each circuit's grandstand has a CrowdSound murmuring all race; its excitement stays low with nobody near and rises past 0.4 as a car drives by at speed, and the crowd figures bob higher; the winner's race_finish triggers a cheer and a fireworks show (several bursts) over the gantry, once; the crowd loops are built in the menu warm-up",
+  "test": "tests/integration/test_crowd.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-15: test_crowd 3/3 PASS (calm < 0.15, roar peak > 0.4 as a car passes, bob x1.5+, winner cheer + >2 bursts, one show); render screenshots/fireworks.png; full suite 517/517; LAN race PASS."
  }
 ]

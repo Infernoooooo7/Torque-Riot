@@ -258,6 +258,15 @@ func get_crate_points() -> PackedVector3Array:
 func get_beacon_point() -> Vector3:
 	return path.pos_at(path.length * 0.5)
 
+## The winner crossed the line: fireworks over the gantry and a cheer from the stand (1.0.17).
+func celebrate() -> void:
+	var fw := find_child("Fireworks", true, false) as Fireworks
+	if fw != null:
+		fw.launch()
+	var crowd := find_child("CrowdSound", true, false) as CrowdSound
+	if crowd != null:
+		crowd.cheer()
+
 ## Countdown lamps on the gantry: `red` lit red, or all green when `go`.
 func set_start_lights(red: int, go: bool) -> void:
 	for i in _light_mats.size():
@@ -509,6 +518,10 @@ func _build_gantry() -> void:
 	var beam := MeshInstance3D.new()
 	beam.mesh = ThemeKit.box(Vector3(span + 0.6, 1.2, 0.6))
 	beam.position = Vector3(0, GANTRY_HEIGHT, 0)
+	var fw := Fireworks.new()  # 1.0.17: for the winner
+	fw.name = "Fireworks"
+	fw.position = Vector3(0, GANTRY_HEIGHT, 0)
+	g.add_child(fw)
 	beam.material_override = steel
 	g.add_child(beam)
 	for i in START_LIGHTS:
@@ -622,6 +635,11 @@ func _make_grandstand(xform: Transform3D, footprint: Array[Vector3]) -> void:
 	crowd.multimesh = mm
 	crowd.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	g.add_child(crowd)
+	if MatchSession.force_audio or DisplayServer.get_name() != "headless":  # 1.0.17: a crowd you hear
+		var voice := CrowdSound.new()
+		g.add_child(voice)
+		voice.position = Vector3(GRAND_LENGTH * 0.5, GRAND_TIER_H * 2.0, GRAND_TIER_D)
+		voice.setup(self, mat, path.dist_of(path.closest(g.transform * voice.position)))
 
 ## Stacks of tyres just outside the barrier on the outer side of every tight bend (one MultiMesh).
 func _build_tyre_walls() -> void:

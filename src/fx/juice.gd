@@ -51,6 +51,9 @@ func setup(p_session: MatchSession, p_camera: KartCamera) -> void:
 	session.shifts.announced.connect(func(_k: String, _s: float) -> void: Audio.play_ui("horn"))
 	session.mode.round_clock.connect(func(t: float) -> void: Audio.set_round_time_left(t))
 	session.mode.round_ended.connect(func(_s: Array, _a: Dictionary) -> void: Audio.stop_music())
+	session.event_applied.connect(func(kind: String, a: Array) -> void:
+		if kind == "race_finish" and int(a[1]) == 1 and session.arena is RaceTrack:  # 1.0.17: the winner
+			(session.arena as RaceTrack).celebrate())
 
 ## A destroyed car blows up: flash, shockwave, boom, and a charred burning wreck left where it died
 ## until the respawn (the car itself is hidden while wrecked; presentation only).
