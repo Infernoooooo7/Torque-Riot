@@ -31,6 +31,7 @@ func setup(p_session: MatchSession, p_camera: KartCamera) -> void:
 	session.combat.hit_landed.connect(_on_hit)
 	session.combat.kart_smashed.connect(_on_smash)
 	session.combat.shot.connect(_on_shot)
+	session.combat.kart_respawned.connect(func(kart_id: int) -> void: _quiet(kart_id))  # 1.0.19: a teleport is no crash
 	session.combat.kart_respawned.connect(func(kart_id: int) -> void:
 		if is_lets_go_car(kart_id) and session.karts.has(kart_id):
 			Audio.play_lets_go((session.karts[kart_id] as Kart).get_kart_position()))
@@ -134,6 +135,9 @@ const CHIP_DB := -9.0  ## pistol chips sound lighter than real hits
 const RING_TIME := 0.45  ## s
 
 func _on_explosion(pos: Vector3, radius: float) -> void:
+	for id: int in session.karts:  # 1.0.19: the blast shoves cars about: not crashes
+		if (session.karts[id] as Kart).get_kart_position().distance_to(pos) < radius * 2.0:
+			_quiet(id)
 	Audio.play_at("explosion", pos)
 	pool.burst(pos, Color(1.0, 0.5, 0.1))
 	pool.burst(pos + Vector3.UP * 0.5, Color(0.45, 0.45, 0.45))
@@ -316,7 +320,76 @@ func _involves_me(victim: int, attacker: int) -> bool:
 	var me := session.local_kart_id
 	return me != -1 and (victim == me or attacker == me)
 
+# ---------------------------------------------------------------- 1.0.19: crashes and scrapes
+
+const CRASH_DV := 3.0  ## m/s lost in one tick: only a collision does that (driving moves < 1 per tick)
+const CRASH_FULL := 12.0  ## m/s lost: the hardest crash
+const CRASH_GAIN_OK := 0.5  ## m/s: a jolt that speeds the car up more than this is a boost, not a crash
+const CRASH_QUIET_MS := 300  ## after a weapon hit, a respawn or a wreck: that jolt is not a crash
+const CRASH_DB_MIN := -9.0
+const CRASH_DB_MAX := 3.0
+const CRASH_HAPTIC_MIN := 20
+const CRASH_HAPTIC_MAX := 70
+const CRASH_SHAKE_MS := 140.0
+const CRASH_SPARKS := Color(1.0, 0.8, 0.45)
+const SCRAPE_SPARK_EVERY := 0.06  ## s between spark bursts while grinding a barrier
+var crashes: int = 0  ## collisions felt this match (tests)
+var _prev_v: Dictionary = {}  ## kart_id -> horizontal velocity last tick
+var _quiet_until: Dictionary = {}  ## kart_id -> msec
+var _scrape_spark: float = 0.0
+
+func _quiet(kart_id: int) -> void:
+	_quiet_until[kart_id] = Time.get_ticks_msec() + CRASH_QUIET_MS
+	_prev_v.erase(kart_id)
+
+func _physics_process(_delta: float) -> void:
+	if session == null:
+		return
+	for id: int in session.karts:
+		var k := session.karts[id] as Kart
+		if k == null or k.disabled or k.ghost:
+			_prev_v.erase(id)
+			continue
+		var v := k.get_velocity()
+		v.y = 0.0
+		var had: Variant = _prev_v.get(id)
+		_prev_v[id] = v
+		if had == null or Time.get_ticks_msec() < int(_quiet_until.get(id, 0)):
+			continue
+		var lost: Vector3 = (had as Vector3) - v
+		# A sudden change that doesn't speed the car up (a boost pad or a shove from behind does).
+		if lost.length() >= CRASH_DV and v.length() <= (had as Vector3).length() + CRASH_GAIN_OK:
+			_crash(id, k, lost)
+
+## A collision: crunch and sparks where it hit, and for your car a jolt of the camera and the phone.
+func _crash(id: int, k: Kart, lost: Vector3) -> void:
+	crashes += 1
+	var hard := clampf((lost.length() - CRASH_DV) / (CRASH_FULL - CRASH_DV), 0.0, 1.0)
+	var at := k.get_kart_position() + lost.normalized() * k.tuning.ball_radius * 1.6 + Vector3.UP * 0.3
+	pool.burst(at, CRASH_SPARKS)
+	Audio.play_at("crash", at, lerpf(CRASH_DB_MIN, CRASH_DB_MAX, hard))
+	if id == session.local_kart_id:
+		shake_left_ms = maxf(shake_left_ms, CRASH_SHAKE_MS * (0.4 + 0.6 * hard))
+		var ms := int(round(lerpf(CRASH_HAPTIC_MIN, CRASH_HAPTIC_MAX, hard) * haptics_scale))
+		if ms > 0:
+			haptic_calls.append(ms)
+			Input.vibrate_handheld(ms)
+
+## Your car grinding a barrier: sparks off the side that touches (the sound is the tyres' scrape).
+func _update_scrape(delta: float) -> void:
+	var k: Kart = session.karts.get(session.local_kart_id)
+	if k == null:
+		return
+	var tyres := k.visual.find_child("Tyres", false, false) as TyreSound
+	if tyres == null or tyres.scrape < 0.2:
+		return
+	_scrape_spark -= delta
+	if _scrape_spark <= 0.0:
+		_scrape_spark = SCRAPE_SPARK_EVERY
+		pool.burst(tyres.wall_point(), CRASH_SPARKS)
+
 func _on_hit(victim: int, attacker: int, plates_left: int) -> void:
+	_quiet(victim)
 	if session.karts.has(victim):
 		Audio.play_at("hit", (session.karts[victim] as Kart).get_kart_position())
 		pool.burst((session.karts[victim] as Kart).get_kart_position() + Vector3.UP * 0.6, Color(1.0, 0.8, 0.3))
@@ -324,6 +397,7 @@ func _on_hit(victim: int, attacker: int, plates_left: int) -> void:
 		_kick(def.haptic_hit_ms)
 
 func _on_smash(victim: int, attacker: int) -> void:
+	_quiet(victim)
 	if session.karts.has(victim):
 		var at := (session.karts[victim] as Kart).get_kart_position() + Vector3.UP * 0.6
 		pool.burst(at, Color(1.0, 0.45, 0.1))
@@ -363,6 +437,7 @@ func _process(delta: float) -> void:
 	_update_name_tags()
 	_update_turrets()
 	_update_skids()
+	_update_scrape(delta)
 	_update_damage_smoke()
 	_update_kick_up()
 	if camera == null:

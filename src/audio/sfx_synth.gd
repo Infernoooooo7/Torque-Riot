@@ -5,7 +5,7 @@ extends RefCounted
 
 const RATE := 22050
 
-const NAMES: PackedStringArray = ["explosion", "hit", "fire", "pickup", "boost", "beep", "horn", "horn_tri", "horn_fog", "horn_squeak", "ui_error", "ui_back", "ui_tick", "ui_click", "ui_confirm", "reload", "turret_shot", "gun_pistol", "gun_rifle", "gun_shotgun", "gun_sniper", "gun_rocket", "shot_tail", "ricochet", "hit_metal", "shot_far", "whiz", "wind_tow", "shotgun_pump", "bolt_cycle", "exhaust_pop", "blow_off", "crowd_cheer", "firework"]  ## every clip _make builds
+const NAMES: PackedStringArray = ["explosion", "hit", "fire", "pickup", "boost", "beep", "horn", "horn_tri", "horn_fog", "horn_squeak", "ui_error", "ui_back", "ui_tick", "ui_click", "ui_confirm", "reload", "turret_shot", "gun_pistol", "gun_rifle", "gun_shotgun", "gun_sniper", "gun_rocket", "shot_tail", "ricochet", "hit_metal", "shot_far", "whiz", "wind_tow", "shotgun_pump", "bolt_cycle", "exhaust_pop", "blow_off", "crowd_cheer", "firework", "crash"]  ## every clip _make builds
 
 static var _cache: Dictionary = {}
 
@@ -136,6 +136,15 @@ static func _make(sfx_name: String) -> AudioStreamWAV:
 				var env := minf(1.0, t * 80.0) * exp(-t * 6.5)
 				var hiss := _reson(st2, rng.randf_range(-1, 1), 2600.0 - 1400.0 * t, 1500.0)
 				return hiss * 0.5 * env * (0.8 + 0.2 * sin(TAU * 28.0 * t)))
+		"crash":  # 1.0.19: car into a barrier or a car: a heavy thump, a metal crunch, a rattle of bits
+			var cr1 := [0.0, 0.0]
+			var cr2 := [0.0, 0.0]
+			return _render(0.7, func(t: float, rng: RandomNumberGenerator) -> float:
+				var n := rng.randf_range(-1, 1)
+				var thump := sin(TAU * (70.0 - 30.0 * t) * t) * exp(-t * 14.0)
+				var crunch := (_reson(cr1, n, 900.0, 700.0) * 0.6 + _reson(cr2, n, 2400.0, 900.0) * 0.4) * exp(-t * 9.0)
+				var rattle := (n if rng.randf() < 0.05 else 0.0) * 0.4 * exp(-t * 4.0)
+				return clampf(thump * 0.9 + crunch + rattle, -1.0, 1.0))
 		"crowd_cheer":  # 1.0.17: a stand on its feet: a roar that swells and fades, with whistles
 			var c1 := [0.0, 0.0]
 			var c2 := [0.0, 0.0]

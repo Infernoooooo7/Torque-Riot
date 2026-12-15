@@ -862,3 +862,9 @@ OLDER ITEMS (done unless noted):
 - CarRoster.exhausts / exhaust_pairs (data/cars.tres; measured from the models' rear extents and the
   build_cars exhaust() calls); boost flame + backfire use POINTS emission on twin pipes; smoke at the tip.
 - car_lineup --brake for renders (screenshots/brake_lights.png).
+## 1.0.19 — crashes you feel (2026-12-16)
+- Juice._physics_process: per kart, horizontal velocity change per tick >= 3 m/s that doesn't speed the
+  car up = a crash (driving/drifting/boost stay under ~1 m/s/tick; boosts gain speed). Quiet 300 ms after
+  hits, smashes, respawns, blasts. Crash: SfxSynth "crash" (-9..+3 dB), sparks, local shake + haptic 20-70 ms.
+- TyreSound "scrape" kind: RaceTrack.wall_gap < ball radius + 0.2 at > 3 m/s; Juice sparks at wall_point().
+- Test lesson: a 50-frame hard drift on a 14 m road hits the barrier (a real crash): use S-drifts.

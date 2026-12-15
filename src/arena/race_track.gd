@@ -114,6 +114,10 @@ func surface_at(p: Vector3, i: int) -> int:
 		return SURFACE_KERB
 	return SURFACE_ROAD
 
+## Metres from `p` to the face of the barrier on its side of the road (1.0.19 scrapes).
+func wall_gap(p: Vector3, i: int) -> float:
+	return track_def.road_width * 0.5 + track_def.runoff - absf(path.lateral(p, i))
+
 ## Segment i..i+1 has kerbs (the rule _build_kerbs uses).
 func _kerbed(i: int) -> bool:
 	var n := path.count()

@@ -1522,5 +1522,15 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-15: test_car_lights 4/4 PASS (tips for all 8 cars, brake lamps on/off with the pedal, backfires == pops, smoke at each car's tip); render screenshots/brake_lights.png; full suite 521/521; LAN race PASS."
+ },
+ {
+  "id": "CRASHES",
+  "milestone": "POLISH",
+  "description": "Crash and scrape feedback (1.0.19)",
+  "acceptance": "Driving into a barrier counts a crash with a 'crash' sound and a haptic buzz for your car; flat-out driving, S-drifts, drift boosts, hard braking and a boost-pad kick count none; leaning on a barrier at speed raises the tyres' scrape above 0.3 with sparks; weapon hits, blasts and respawns are ignored",
+  "test": "tests/integration/test_crashes.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-16: test_crashes 4/4 PASS (barrier hit: crash + 'crash' sound + haptic; flat out / S-drifts / boosts / hard braking: 0 crashes; boost kick: 0; barrier scrape peak > 0.3); full suite 525/525; LAN race PASS."
  }
 ]

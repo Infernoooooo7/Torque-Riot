@@ -5,7 +5,7 @@ extends Node3D
 ## shift on maps where it rains). Four seamless synthesised loops shared by every car (built in the menu
 ## warm-up); your car plays all four, the others only their squeal.
 
-const KINDS: PackedStringArray = ["squeal", "rumble", "crunch", "hiss"]
+const KINDS: PackedStringArray = ["squeal", "rumble", "crunch", "hiss", "scrape"]
 const RATE := 22050
 const LOOP_SECONDS := 1.0
 const SLIP_START := 2.0  ## m/s sideways before the tyres start to squeal
@@ -19,7 +19,9 @@ const RUMBLE_RIDGE := 0.6  ## m between the ridges of a kerb
 const RUMBLE_HZ := 20.0  ## thumps per second in the rumble loop at pitch 1
 const WET := 0.5  ## arena wetness above this: the road is wet
 const FOLLOW := 14.0  ## /s, levels chasing their targets
-const LEVEL_DB := {"squeal": -5.0, "rumble": -3.0, "crunch": -6.0, "hiss": -9.0}
+const LEVEL_DB := {"squeal": -5.0, "rumble": -3.0, "crunch": -6.0, "hiss": -9.0, "scrape": -2.0}
+const WALL_TOUCH := 0.2  ## m: the car's side this close to a barrier face grinds it (1.0.19)
+const SCRAPE_SPEED := 3.0  ## m/s: slower than this it only rubs
 const SILENT_DB := -80.0
 
 var kart: Kart
@@ -29,6 +31,8 @@ var squeal: float = 0.0
 var rumble: float = 0.0
 var crunch: float = 0.0
 var hiss: float = 0.0
+var scrape: float = 0.0  ## 1.0.19: grinding a barrier
+var _wall_side: float = 0.0  ## which side touches (1 right, -1 left, 0 none)
 var _players: Dictionary = {}  ## kind -> AudioStreamPlayer3D
 var _hint: int = -1  ## nearest centreline sample, carried between frames (race tracks)
 
@@ -63,7 +67,7 @@ func _process(delta: float) -> void:
 	var speed := flat.length()
 	var fwd := kart.forward_dir()
 	var slip := (flat - fwd * flat.dot(fwd)).length()
-	var want := {"squeal": 0.0, "rumble": 0.0, "crunch": 0.0, "hiss": 0.0}
+	var want := {"squeal": 0.0, "rumble": 0.0, "crunch": 0.0, "hiss": 0.0, "scrape": 0.0}
 	var on_ground := kart.remote or kart.is_grounded()  # snapshot cars don't probe the ground here
 	if on_ground and not kart.ghost and not kart.disabled:
 		var sq := clampf((slip - SLIP_START) / (SLIP_FULL - SLIP_START), 0.0, 1.0)
@@ -76,16 +80,20 @@ func _process(delta: float) -> void:
 		want["crunch"] = share.y * pace
 		if arena != null and arena.wetness > WET and arena.theme != null and arena.theme.wet_weather:
 			want["hiss"] = pace * (1.0 - share.y)
+		if _wall_side != 0.0 and speed > SCRAPE_SPEED:
+			want["scrape"] = clampf(speed / FULL_SPEED, 0.0, 1.0)
 	var k := 1.0 - exp(-FOLLOW * delta)
 	squeal = lerpf(squeal, want["squeal"], k)
 	rumble = lerpf(rumble, want["rumble"], k)
 	crunch = lerpf(crunch, want["crunch"], k)
 	hiss = lerpf(hiss, want["hiss"], k)
-	var levels := {"squeal": squeal, "rumble": rumble, "crunch": crunch, "hiss": hiss}
+	scrape = lerpf(scrape, want["scrape"], k)
+	var levels := {"squeal": squeal, "rumble": rumble, "crunch": crunch, "hiss": hiss, "scrape": scrape}
 	var pitch := {"squeal": 0.9 + 0.2 * squeal,
 		"rumble": clampf(speed / RUMBLE_RIDGE / RUMBLE_HZ, 0.3, 3.0),
 		"crunch": 0.8 + 0.4 * clampf(speed / FULL_SPEED, 0.0, 1.0),
-		"hiss": 0.7 + 0.5 * clampf(speed / FULL_SPEED, 0.0, 1.0)}
+		"hiss": 0.7 + 0.5 * clampf(speed / FULL_SPEED, 0.0, 1.0),
+		"scrape": 0.8 + 0.4 * clampf(speed / FULL_SPEED, 0.0, 1.0)}
 	for kind: String in _players:
 		var p := _players[kind] as AudioStreamPlayer3D
 		var lv: float = levels[kind]
@@ -100,6 +108,10 @@ func _surfaces(fwd: Vector3) -> Vector2:
 	var c := kart.get_kart_position()
 	_hint = t.path.closest(c, _hint)
 	var right := Vector3(-fwd.z, 0.0, fwd.x)
+	var lat := t.path.lateral(c, _hint)
+	_wall_side = 0.0
+	if t.wall_gap(c, _hint) < kart.tuning.ball_radius + WALL_TOUCH:
+		_wall_side = signf(lat)
 	var out := Vector2.ZERO
 	for side: float in [-1.0, 1.0]:
 		match t.surface_at(c + right * HALF_TRACK * side, _hint):
@@ -108,6 +120,14 @@ func _surfaces(fwd: Vector3) -> Vector2:
 			RaceTrack.SURFACE_OFF:
 				out.y += 0.5
 	return out
+
+## Where the car touches the barrier (for sparks): its side, at the barrier face.
+func wall_point() -> Vector3:
+	var t := arena as RaceTrack
+	var c := kart.get_kart_position()
+	if t == null or _wall_side == 0.0:
+		return c
+	return c + t.path.right_at(_hint) * _wall_side * kart.tuning.ball_radius + Vector3.UP * 0.25
 
 # ---------------------------------------------------------------- synthesis (once, shared by every car)
 
@@ -149,6 +169,16 @@ static func loop_for(kind: String) -> AudioStreamWAV:
 			var low := _band(grind, 180.0, 200.0)
 			for i in n:
 				x[i] = ticks[i] + low[i] * 0.5
+		"scrape":  # 1.0.19: bodywork grinding a barrier: metallic tones over harsh noise, juddering
+			for i in n:
+				x[i] = rng.randf_range(-1.0, 1.0)
+			var m1 := _band(x, 1250.0, 120.0)
+			var m2 := _band(x, 2700.0, 180.0)
+			var m3 := _band(x, 4100.0, 300.0)
+			var grit := _band(x, 2000.0, 3000.0)
+			for i in n:
+				var judder := 0.7 + 0.3 * sin(TAU * 13.0 * i / n) * sin(TAU * 29.0 * i / n)
+				x[i] = (m1[i] + m2[i] * 0.8 + m3[i] * 0.5 + grit[i] * 0.4) * judder
 		"hiss":  # tyres through standing water: a broad high wash
 			for i in n:
 				x[i] = rng.randf_range(-1.0, 1.0)
