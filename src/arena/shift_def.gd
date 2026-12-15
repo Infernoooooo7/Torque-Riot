@@ -8,6 +8,7 @@ extends Resource
 @export var fog_density_mult: float = 8.0
 @export var rain_duration: float = 25.0
 @export var rain_wetness: float = 1.0  ## 0..1 for the wet-asphalt shader (M5)
+@export var race_fog_mult: float = 4.0  ## a whole race in fog (1.0.6): thinner than a fog-bank shift
 @export var blackout_duration: float = 12.0
 @export var crane_drops: int = 3
 @export var crane_telegraph: float = 3.0  ## s rings show before containers land

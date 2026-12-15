@@ -13,6 +13,13 @@ extends BaseMode
 ##   time cap. Race points by place (`race_points`) are the round's score.
 
 const DEFAULT_TRACK := "riot_ring"
+## Race weather (1.0.6): "changing" = the random shifts (as before); the rest last the whole race.
+const WEATHERS: Array[String] = ["changing", "clear", "storm", "fog"]
+const WEATHER_NAMES: Array[String] = ["Changing", "Clear", "Storm", "Fog"]
+
+static func weather_of(settings: Dictionary) -> String:
+	var w := str(settings.get("weather", "changing"))
+	return w if WEATHERS.has(w) else "changing"
 const DEFAULT_CUP := "riot_cup"
 
 ## Practice: the settings of the next Cup race, carried across the scene reload (empty = fresh).

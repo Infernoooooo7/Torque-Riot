@@ -1382,5 +1382,15 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-15: test_hud_layout (8 device cases) PASS; phone-DPI renders screenshots/hud_phone.png -> hud_phone_after.png, hud_phone_small.png -> hud_phone_small_after.png; full suite 469/469."
+ },
+ {
+  "id": "RACE-WEATHER",
+  "milestone": "POLISH",
+  "description": "Race weather choice (1.0.6)",
+  "acceptance": "Race setting 'weather' (changing / clear / storm / fog; unknown -> changing) chosen in the lobby and Practice (saved); non-changing weather switches the random shifts off and applies its condition from the start on every peer: storm = the shift's rain (wet road, rain grip) all race, fog = race_fog_mult all race, clear = nothing; main menu still fits without scrolling",
+  "test": "tests/integration/test_race_weather.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-15: test_race_weather 4/4; storm render screenshots/race_storm.png; menu screenshots/menu_weather.png (no scrollbar); full suite 473/473; LAN race PASS."
  }
 ]

@@ -15,6 +15,7 @@ func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	var bot_count := DEFAULT_BOTS
 	var map_override := ""
+	var weather_override := ""
 	var seed_value := randi()
 	for a in args:
 		if a.begins_with("--preset="):
@@ -28,6 +29,8 @@ func _ready() -> void:
 			GraphicsSettings.apply()
 		if a.begins_with("--seed="):  # deterministic A/B renders
 			seed_value = a.substr(7).to_int()
+		if a.begins_with("--weather="):  # race weather for renders (1.0.6)
+			weather_override = a.substr(10)
 		if a.begins_with("--map="):
 			map_override = a.substr(6)
 		if a.begins_with("--bots="):
@@ -40,6 +43,7 @@ func _ready() -> void:
 		if a.begins_with("--mode="):
 			mode_id = a.substr(7)
 	var settings := {"mode": mode_id, "bots": bot_count, "bot_difficulty": str(Prefs.get_value("profile", "bot_difficulty")), "seed": seed_value, "sidearm": true, "aim_assist": true, "wreck_echo": false,
+		"weather": weather_override if not weather_override.is_empty() else str(Prefs.get_value("profile", "race_weather")),  # races only (1.0.6)
 		"map": map_override if not map_override.is_empty() else str(Prefs.get_value("profile", "practice_map"))}
 	if mode_id == "time_trial":  # Time Trial (0.13.0): one circuit, alone, against your ghost
 		settings["mode"] = "race"

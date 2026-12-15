@@ -113,6 +113,15 @@ func apply_event(kind: String, a: Array) -> void:
 				active = ""
 			pending = ""
 
+## Race weather for the whole race (1.0.6), applied on every peer from the match settings:
+## "storm" = this map's rain / sandstorm / blizzard (wet road, less grip), "fog" = a lasting fog.
+func set_weather(kind: String) -> void:
+	match kind:
+		"storm":
+			_apply("rain", true, [])
+		"fog":
+			session.arena.set_fog_mult(def.race_fog_mult)
+
 ## Apply or revert a shift's effects on this peer (visuals everywhere, handling on the host).
 func _apply(kind: String, on: bool, extra: Array) -> void:
 	var arena := session.arena

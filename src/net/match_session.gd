@@ -136,6 +136,9 @@ func setup(as_host: bool, p_settings: Dictionary, players: Dictionary = {}) -> v
 		if arena.theme.shifts.has(str(k)):
 			kinds.append(k)
 	shifts.setup(self, kinds, float(settings.get("shift_interval", 0.0)))
+	if mode_id == "race" and RaceMode.weather_of(settings) != "changing":  # 1.0.6: one weather all race
+		shifts.enabled = PackedStringArray()
+		shifts.set_weather(RaceMode.weather_of(settings))
 	if is_host:
 		_host_spawn_all(settings, players if not players.is_empty() else Net.players)
 

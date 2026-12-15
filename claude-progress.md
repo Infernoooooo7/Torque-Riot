@@ -768,3 +768,10 @@ OLDER ITEMS (done unless noted):
 - Known, pre-existing: test_hud_events::test_kill_feed_and_popup fails when run alone (First Blood
   achievement popup replaces SMASHED on a fresh stats file); passes in the full suite. Not changed.
 - Tests 469/469.
+## 1.0.6 — race weather (2026-12-15)
+- RaceMode.WEATHERS/WEATHER_NAMES/weather_of(); settings "weather" (lobby RaceWeather, Practice
+  PracticeWeather → Prefs race_weather → drive_test settings; --weather= for renders).
+- MatchSession: race + non-changing weather → shifts.enabled = [] and HarborShifts.set_weather():
+  storm = _apply("rain") all race (grip, wetness, particles, theme storm fog), fog = race_fog_mult 4.
+- Main menu: driver chip moved into the header (the 5th practice option made the menu scroll).
+- Tests 473/473, LAN race PASS.

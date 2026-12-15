@@ -10,6 +10,7 @@ const PROFILE := "res://src/ui/profile.tscn"
 const UPDATE_DIALOG := "res://src/ui/update_dialog.tscn"
 const MENU_COLUMNS := 2
 const MENU_CELL := Vector2(300, 60)
+const DRIVER_CHIP_W := 240.0
 const MENU_GAP := 4.0  ## the grid's default column gap
 
 const SCRIM_ALPHA := 0.35  ## the 3D backdrop shows through
@@ -37,9 +38,13 @@ func _ready() -> void:
 func build() -> void:
 	var title := header.get_node("Title") as Label
 	title.theme_type_variation = "TitleLabel"
-	var chip := UiKit.button(body, Prefs.driver_name(), func() -> void: UiKit.go(self, PROFILE), "ProfileChip")
+	# The driver chip sits beside the title (1.0.6: frees a row so the menu still fits without scrolling).
+	var chip := UiKit.button(header, Prefs.driver_name(), func() -> void: UiKit.go(self, PROFILE), "ProfileChip")
 	chip.icon = AvatarArt.make(int(Prefs.get_value("profile", "avatar")))
 	chip.expand_icon = true
+	chip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	chip.custom_minimum_size = Vector2(DRIVER_CHIP_W, MENU_CELL.y)
 	if not Net.last_message.is_empty():
 		UiKit.label(body, Net.last_message, "Message")
 		Net.last_message = ""
@@ -86,6 +91,11 @@ func build() -> void:
 		func(i: int) -> void: Prefs.set_value("profile", "practice_cup", str(cup_list[i].id)))
 	cup.name = "PracticeCup"
 	options.add_child(cup)
+	var weather := UiKit.options(RaceMode.WEATHER_NAMES.map(func(w: String) -> String: return "Weather: " + w),
+		maxi(0, RaceMode.WEATHERS.find(str(Prefs.get_value("profile", "race_weather")))),
+		func(i: int) -> void: Prefs.set_value("profile", "race_weather", RaceMode.WEATHERS[i]))
+	weather.name = "PracticeWeather"
+	options.add_child(weather)
 	var track_ids: Array = []
 	var files := Array(DirAccess.get_files_at("res://data/tracks"))
 	files.sort()
@@ -102,5 +112,3 @@ func build() -> void:
 		grid.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN  # left side; the car shows on the right
 		for c in grid.get_children():
 			(c as Control).custom_minimum_size = MENU_CELL
-	chip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	chip.custom_minimum_size = Vector2(MENU_CELL.x * MENU_COLUMNS + MENU_GAP, MENU_CELL.y)

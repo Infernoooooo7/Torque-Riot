@@ -85,6 +85,11 @@ func _host_controls(v: VBoxContainer) -> Array:
 	out.append(_race_event(v))
 	out.append(_spin(v, "Laps", "Laps (Race):", 1, 9, int(Net.settings.get("race_laps", 3)),
 		func(x: float) -> void: Net.set_setting("race_laps", int(x))))
+	var weather := UiKit.options(RaceMode.WEATHER_NAMES, maxi(0, RaceMode.WEATHERS.find(RaceMode.weather_of(Net.settings))),
+		func(i: int) -> void: Net.set_setting("weather", RaceMode.WEATHERS[i]))
+	weather.name = "RaceWeather"
+	UiKit.row(v, "Weather (Race):", weather, "RaceWeatherRow")
+	out.append(weather)
 	out.append(_spin(v, "Lives", "Lives (0 = unlimited):", 0, 9, int(Net.settings.get("lives", 0)),
 		func(x: float) -> void: Net.set_setting("lives", int(x))))
 	out.append(_spin(v, "Bots", "Bots:", 0, NetConstants.MAX_KARTS - 1, int(Net.settings.get("bots", 0)),
