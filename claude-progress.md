@@ -689,3 +689,5 @@ OLDER ITEMS (done unless noted):
 - SfxSynth: gun_pistol/rifle/shotgun/sniper/rocket, shot_tail, ricochet, hit_metal. Audio.recent_sfx.
 - Fixed: muzzle flash quad drew as a square (ADD blend without alpha transparency).
 - Cost: harbor race HIGH ~203 draws / 279k prims. Tests 449/449, LAN race PASS.
+- 0.14.3 APK first came out at 442 MB (over the 400 MB file-send limit). fix_texture_imports.py now sets
+  process/size_limit=1024 on scanned-model textures (2K sources kept): APK 210 MB, no visible change.
