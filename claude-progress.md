@@ -829,3 +829,12 @@ OLDER ITEMS (done unless noted):
 - RaceTrack.surface_at(p, i) + _kerbed(i) (the rule _build_kerbs uses). MapTheme.wet_weather false for
   desert, galactic, underwater, volcano, winter.
 - Loops: band-passed noise run twice round the loop (seamless); built in Audio.warm_sfx.
+## 1.0.14 — race gaps, best-lap delta, client race clock (2026-12-15)
+- RaceTiming (src/modes/race_timing.gd): per screen, timing points every 10 m; gap = when each car passed
+  the last point both passed; lap splits per car; completed/finished_lap_splits (the host's race_lap event
+  and this screen's line crossing can be a frame apart).
+- RacePanel.tower(): top 4, or leader + ahead + you + behind; gaps "%+.1f" (- ahead). Hud uses it in race.
+- Lap line: "  %+.2f" vs Prefs profile best_splits[track] (saved with a new best lap).
+- BUG FIXED: LAN clients never advanced RaceMode.race_time (host_tick is host only) → race clock and lap
+  timer at 0:00 on clients. BaseMode.client_tick + RaceMode.client_tick; race_go / race_lap set
+  started / lap_start on clients. LAN race check: client clock within 1.5 s at every finish (was 41-47 s off).

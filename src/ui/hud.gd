@@ -303,11 +303,14 @@ func _process(delta: float) -> void:
 	var race := session.mode as RaceMode
 	var t := int(ceil(session.mode.time_left)) if race == null else int(race.race_time)  # a race counts up
 	_timer.text = "%d:%02d" % [t / 60, t % 60]
-	var rows := session.mode.standings()
 	var lines: PackedStringArray = []
-	for i in mini(4, rows.size()):
-		var r: Array = rows[i]
-		lines.append("%s  %d" % [r[1], r[2]] if race == null else "%d. %s" % [i + 1, r[1]])
+	if race != null and race_panel != null:
+		lines = race_panel.tower_lines()  # 1.0.14: the cars around you, with their gaps
+	else:
+		var rows := session.mode.standings()
+		for i in mini(4, rows.size()):
+			var r: Array = rows[i]
+			lines.append("%s  %d" % [r[1], r[2]] if race == null else "%d. %s" % [i + 1, r[1]])
 	_scores.text = "\n".join(lines)
 	if popup_left > 0.0:
 		popup_left -= delta

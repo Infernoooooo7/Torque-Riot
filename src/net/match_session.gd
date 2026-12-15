@@ -421,6 +421,8 @@ func _client_tick() -> void:
 		if karts.has(local_kart_id):
 			# Remote karts don't simulate; this only feeds the camera (look-back) and wheel visuals.
 			(karts[local_kart_id] as Kart).set_input(frame)
+	if mode != null:
+		mode.client_tick(1.0 / NetConstants.TICK_RATE)
 	if not _clock_synced:
 		return
 	var now := Time.get_ticks_msec() + _clock_offset_ms

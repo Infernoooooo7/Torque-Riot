@@ -35,6 +35,7 @@ sections = {
 "bot_difficulty": "normal",
 "practice_cup": "riot_cup",
 "best_laps": {},
+"best_splits": {},
 "finish": 0,
 "rim": 0,
 "race_weather": "changing",

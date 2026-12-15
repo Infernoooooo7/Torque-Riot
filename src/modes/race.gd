@@ -227,6 +227,11 @@ func host_tick(delta: float) -> void:
 		if _grace_left <= 0.0:
 			host_end()
 
+## Clients run the race clock themselves from GO (the host sends events, not its clock), 1.0.14.
+func client_tick(delta: float) -> void:
+	if go and not over:
+		race_time += delta
+
 func host_track(delta: float) -> void:
 	if not go or over or track() == null:
 		return
@@ -370,6 +375,10 @@ func apply_event(kind: String, a: Array) -> void:
 		"race_go":
 			go = true
 			countdown_left = 0.0
+			if not session.is_host:  # the lap timer runs from GO here; the host starts it at the line
+				for st0: Dictionary in _states.values():
+					st0["started"] = true
+					st0["lap_start"] = race_time
 			if track() != null:
 				track().set_start_lights(0, true)
 		"race_pos":
@@ -379,6 +388,8 @@ func apply_event(kind: String, a: Array) -> void:
 			if not st.is_empty():
 				st["laps"] = int(a[1])
 				var t := float(a[2])
+				if not session.is_host:
+					st["lap_start"] = race_time
 				if float(st["best_lap"]) <= 0.0 or t < float(st["best_lap"]):
 					st["best_lap"] = t
 		"race_finish":

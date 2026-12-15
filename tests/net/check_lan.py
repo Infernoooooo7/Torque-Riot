@@ -240,6 +240,8 @@ class Checker:
         for n in ("clientA", "clientB"):
             r = self.r.get(n, {})
             self.check(bool(events(r, "race_go")), f"{n} saw the start (GO)")
+            clocks = [abs(e["race_time"] - e["finish_time"]) for e in events(r, "race_finish") if "race_time" in e]
+            self.check(clocks and max(clocks) < 1.5, f"{n}: race clock runs with the host's (off by {[round(c, 2) for c in clocks]} s at finishes)")
             theirs = [(e["kart_id"], e["place"]) for e in events(r, "race_finish")]
             self.check(theirs == fin, f"{n}: same finish order as the host ({theirs})")
 

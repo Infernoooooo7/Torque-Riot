@@ -199,6 +199,10 @@ func winner_id() -> int:
 	var rows := standings()
 	return -1 if rows.is_empty() else int(rows[0][0])
 
+## Clients, every tick (1.0.14): clocks that run between the host's events.
+func client_tick(_delta: float) -> void:
+	pass
+
 func apply_event(kind: String, a: Array) -> void:
 	match kind:
 		"score":

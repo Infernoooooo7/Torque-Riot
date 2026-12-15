@@ -156,7 +156,9 @@ func _on_game_event(kind: String, a: Array) -> void:
 		"race_lap":
 			_event("race_lap", {"kart_id": int(a[0]), "laps": int(a[1])})
 		"race_finish":
-			_event("race_finish", {"kart_id": int(a[0]), "place": int(a[1])})
+			# 1.0.14: this peer's own race clock when the host's finish arrives (clients ran it at 0:00).
+			var clock := (Net.session.mode as RaceMode).race_time if Net.session.mode is RaceMode else -1.0
+			_event("race_finish", {"kart_id": int(a[0]), "place": int(a[1]), "finish_time": float(a[2]), "race_time": clock})
 		"score":
 			_event("score", {"kart_id": int(a[0]), "score": int(a[1])})
 		"round_end":

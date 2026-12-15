@@ -1472,5 +1472,15 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-15: scripts/run_tests.sh test_tyre_sound -> 5/5 PASS (surfaces, drift squeal vs straight, kerb rumble / mid-road / run-off crunch, wet hiss harbor-storm yes, harbor-clear no, desert-sandstorm no, loops seamless + warmed); spectrogram of the 4 loops checked; full suite 500/500; LAN race PASS."
+ },
+ {
+  "id": "RACE-GAPS",
+  "milestone": "POLISH",
+  "description": "Race standings with gaps to you, live delta to your best lap, race clock on LAN clients (1.0.14)",
+  "acceptance": "RaceTiming gives the gap between two cars at the last timing point both passed (re-timed after a respawn, across the line); the standings show the top four or leader + the cars around you with +/- gaps; the lap line shows +/- vs the saved best-lap splits, which are kept with a new best lap; LAN clients' race clock stays within 1.5 s of the host's at every finish",
+  "test": "tests/unit/test_race_timing.gd + tests/integration/test_race_gaps.gd + scripts/run_lan_test.sh --scenario race",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-15: test_race_timing 5/5, test_race_gaps 2/2 PASS; scripts/run_lan_test.sh --scenario race PASS 17/17 incl. 'clientA/B: race clock runs with the host's (off by 0.02 s)' (FAILED before the fix: off by 41-47 s); screenshots/race_gaps.png shows '1. Bot 4 -6.0 / 5. Bot 3 -4.1 / 6. Driver'; full suite 507/507."
  }
 ]

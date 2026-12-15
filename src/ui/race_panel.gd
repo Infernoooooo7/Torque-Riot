@@ -17,6 +17,7 @@ var _go_left: float = 0.0
 var _was_go: bool = false
 var _wrong_for: float = 0.0
 var _hint: int = -1
+var timing := RaceTiming.new()  ## 1.0.14: gaps and splits on this screen
 
 static func ordinal(n: int) -> String:
 	var suffix := "th"
@@ -31,10 +32,53 @@ static func ordinal(n: int) -> String:
 static func best_lap(track_id: String) -> float:
 	return float((Prefs.get_value("profile", "best_laps") as Dictionary).get(track_id, 0.0))
 
-static func _save_best(track_id: String, t: float) -> void:
+static func _save_best(track_id: String, t: float, lap_splits: PackedFloat32Array = PackedFloat32Array()) -> void:
 	var all: Dictionary = (Prefs.get_value("profile", "best_laps") as Dictionary).duplicate()
 	all[track_id] = t
 	Prefs.set_value("profile", "best_laps", all)
+	var sp: Dictionary = (Prefs.get_value("profile", "best_splits") as Dictionary).duplicate()
+	sp[track_id] = lap_splits
+	Prefs.set_value("profile", "best_splits", sp)
+
+## Lap time at each timing point of the best lap on a circuit (1.0.14); empty before one is set.
+static func best_splits(track_id: String) -> PackedFloat32Array:
+	var v: Variant = (Prefs.get_value("profile", "best_splits") as Dictionary).get(track_id, PackedFloat32Array())
+	return PackedFloat32Array(v) if v is PackedFloat32Array or v is Array else PackedFloat32Array()
+
+const TOWER_ROWS := 4
+const TOWER_NAME := 12  ## characters of a name in the standings
+
+## Standings lines (1.0.14): the top four, or the leader and the cars around you when you're further back,
+## each other car with its gap to you in seconds (- ahead of you, + behind).
+static func tower(order: Array, names: Dictionary, me: int, gaps: Dictionary) -> PackedStringArray:
+	var idx := order.find(me)
+	var rows: Array[int] = []
+	if idx < TOWER_ROWS:
+		for i in mini(TOWER_ROWS, order.size()):
+			rows.append(i)
+	else:
+		rows = [0, idx - 1, idx]
+		if idx + 1 < order.size():
+			rows.append(idx + 1)
+	var lines := PackedStringArray()
+	for i in rows:
+		var id: int = order[i]
+		var line := "%d. %s" % [i + 1, str(names.get(id, "?")).left(TOWER_NAME)]
+		if id != me and gaps.has(id):
+			line += "  %+.1f" % float(gaps[id])
+		lines.append(line)
+	return lines
+
+## The standings as this screen shows them.
+func tower_lines() -> PackedStringArray:
+	var race := session.mode as RaceMode
+	var me := session.local_kart_id
+	var gaps := {}
+	for id: int in race.positions():
+		var g := timing.gap(id, me)
+		if id != me and not is_nan(g):
+			gaps[id] = g
+	return tower(race.positions(), session.names, me, gaps)
 
 func setup(p_session: MatchSession) -> void:
 	session = p_session
@@ -73,6 +117,8 @@ func _process(delta: float) -> void:
 	if race == null:
 		return
 	var me := session.local_kart_id
+	if race.go and not race.over and race.track() != null:
+		timing.update(race.track().path, session.karts, delta)
 	var st := race.state(me)
 	var total := race.positions().size()
 	place_label.text = "P%d/%d" % [race.place_of(me), total] if race.place_of(me) > 0 else ""
@@ -82,6 +128,9 @@ func _process(delta: float) -> void:
 		var lap := clampi(int(st["laps"]) + 1, 1, race.laps_total())
 		var lap_t := race.race_time - float(st["lap_start"]) if bool(st["started"]) and race.go else 0.0
 		lap_label.text = "LAP %d/%d  %s" % [lap, race.laps_total(), _clock(lap_t)]
+		var delta_best := timing.lap_delta(me, best_splits(_track_id()))
+		if not is_nan(delta_best) and bool(st["started"]):
+			lap_label.text += "  %+.2f" % delta_best  # up (-) or down (+) on your best lap here
 		var best := best_lap(_track_id())
 		if best > 0.0:
 			lap_label.text += "   BEST %s" % _clock(best)
@@ -130,7 +179,7 @@ func _on_event(kind: String, a: Array) -> void:
 	var best := best_lap(id)
 	if id.is_empty() or t <= 0.0 or (best > 0.0 and t >= best):
 		return
-	_save_best(id, t)
+	_save_best(id, t, timing.finished_lap_splits(session.local_kart_id))
 	PlayerStats.add("records")
 	var hud := get_parent().get_parent() as Hud if get_parent() != null else null
 	if hud != null:
