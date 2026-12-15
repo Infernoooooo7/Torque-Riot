@@ -739,3 +739,15 @@ OLDER ITEMS (done unless noted):
   published yet. You have build X."). docs/UPDATES.md: "Publishing by hand" steps for the owner.
 - Real fix needs the owner: publish releases by hand, or let a build machine publish (still open).
 - Tests 460/460.
+
+## IMPROVEMENT ROUND (owner via session_0112WPKCzDbaswqmZDbkBJ5d, 19:31Z): "keep working", one build each
+- Plan: 1.0.3 garage rims/calipers → 1.0.4 slipstream wind + distance-muffled guns → 1.0.5 small-screen
+  race HUD → 1.0.6 race weather → 1.0.7 MEDIUM budget per circuit → 1.0.8 better car bodies.
+  Fallback send_later wake-up trig_01WB5mnfn8o1vGZhecdaYEFJ (23:33Z); re-arm as work continues.
+## 1.0.3 — rims and calipers (2026-12-15)
+- GarageOptions rim_*/caliper_* (index 0 Stock), rim_material()/caliper_material() shared per choice;
+  look keys rim/caliper (Prefs defaults, sanitize, bot_look); KartVisual._apply_parts; Garage pickers.
+- BUG FOUND: glTF import numbers repeated material names per mesh (rubber2, disc2, plate2...), so only
+  WheelFL got CarMaterials tread/disc and HullPlateR was never painted (scrap kart too). Fixed with
+  KartVisual.surface_kind() (strip trailing digits). Regression test in test_garage_parts.
+- Tests 465/465, LAN basic PASS.

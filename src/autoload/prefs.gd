@@ -90,7 +90,8 @@ func driver_name() -> String:
 func look() -> Dictionary:
 	return {"paint": int(get_value("profile", "paint")), "decal": int(get_value("profile", "decal")),
 		"horn": int(get_value("profile", "horn")), "car": int(get_value("profile", "car")),
-		"finish": int(get_value("profile", "finish"))}
+		"finish": int(get_value("profile", "finish")),
+		"rim": int(get_value("profile", "rim")), "caliper": int(get_value("profile", "caliper"))}
 
 func team_colors() -> PackedColorArray:
 	return PALETTES.colors(str(get_value("access", "palette")))

@@ -12,6 +12,12 @@ extends Resource
 @export var finish_roughness: Array[float] = []
 @export var finish_clearcoat: Array[float] = []  ## 0 = no clear coat
 @export var finish_flake: Array[float] = []  ## metallic flake normal strength (0.14.2); 0 = none
+@export var rim_names: Array[String] = []  ## 1.0.3; index 0 = Stock (the car's own rims)
+@export var rim_colors: Array[Color] = []
+@export var rim_metallic: Array[float] = []
+@export var rim_roughness: Array[float] = []
+@export var caliper_names: Array[String] = []  ## 1.0.3; index 0 = Stock
+@export var caliper_colors: Array[Color] = []
 @export var horn_names: Array[String] = []
 @export var horn_sounds: Array[String] = []  ## SfxSynth clip names
 @export var max_name_length: int = 16
@@ -28,7 +34,9 @@ func sanitize(look: Variant) -> Dictionary:
 		"decal": posmod(int(d.get("decal", 0)), decal_names.size()),
 		"horn": posmod(int(d.get("horn", 0)), horn_sounds.size()),
 		"car": posmod(int(d.get("car", 0)), CARS.count()),
-		"finish": posmod(int(d.get("finish", 0)), finish_names.size())}
+		"finish": posmod(int(d.get("finish", 0)), finish_names.size()),
+		"rim": posmod(int(d.get("rim", 0)), rim_names.size()),
+		"caliper": posmod(int(d.get("caliper", 0)), caliper_names.size())}
 
 ## Set a car paint material to finish `i` (metallic, roughness, clear coat).
 func apply_finish(m: StandardMaterial3D, i: int) -> void:
@@ -45,7 +53,41 @@ func flake(i: int) -> float:
 func bot_look(kart_id: int) -> Dictionary:
 	return {"paint": posmod(kart_id + 1, paints.size()), "decal": 0, "horn": posmod(kart_id, horn_sounds.size()),
 		"car": posmod(kart_id * 3 + 1, CARS.count()),  # bots show off the roster
-		"finish": posmod(kart_id, finish_names.size())}
+		"finish": posmod(kart_id, finish_names.size()),
+		"rim": posmod(kart_id * 3, rim_names.size()), "caliper": posmod(kart_id * 5 + 1, caliper_names.size())}
+
+const CALIPER_METALLIC := 0.3
+const CALIPER_ROUGHNESS := 0.4
+static var _rim_mats: Dictionary = {}
+static var _caliper_mats: Dictionary = {}
+
+## Shared material for rim choice `i` (null = Stock: keep the car's own).
+func rim_material(i: int) -> StandardMaterial3D:
+	var r := posmod(i, rim_names.size())
+	if r == 0:
+		return null
+	if not _rim_mats.has(r):
+		var m := StandardMaterial3D.new()
+		m.resource_name = "rim_" + rim_names[r]
+		m.albedo_color = rim_colors[r]
+		m.metallic = rim_metallic[r]
+		m.roughness = rim_roughness[r]
+		_rim_mats[r] = m
+	return _rim_mats[r]
+
+## Shared material for caliper choice `i` (null = Stock).
+func caliper_material(i: int) -> StandardMaterial3D:
+	var c := posmod(i, caliper_names.size())
+	if c == 0:
+		return null
+	if not _caliper_mats.has(c):
+		var m := StandardMaterial3D.new()
+		m.resource_name = "caliper_" + caliper_names[c]
+		m.albedo_color = caliper_colors[c]
+		m.metallic = CALIPER_METALLIC
+		m.roughness = CALIPER_ROUGHNESS
+		_caliper_mats[c] = m
+	return _caliper_mats[c]
 
 func horn(i: int) -> String:
 	return horn_sounds[posmod(i, horn_sounds.size())]

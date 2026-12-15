@@ -49,6 +49,14 @@ func build() -> void:
 	var finish := UiKit.options(g.finish_names, int(Prefs.get_value("profile", "finish")), func(i: int) -> void: _pick("finish", i))
 	finish.name = "Finish"
 	UiKit.row(controls, "Finish", finish)
+	var rims := UiKit.options(g.rim_names, int(Prefs.get_value("profile", "rim")), func(i: int) -> void: _pick("rim", i))
+	rims.name = "Rims"
+	UiKit.row(controls, "Rims", rims)
+	var cal := UiKit.options(g.caliper_names, int(Prefs.get_value("profile", "caliper")), func(i: int) -> void: _pick("caliper", i))
+	cal.name = "Calipers"
+	for i in range(1, g.caliper_colors.size()):
+		cal.set_item_icon(i, _swatch(g.caliper_colors[i]))
+	UiKit.row(controls, "Brake calipers", cal)
 	var decal := UiKit.options(g.decal_names, int(Prefs.get_value("profile", "decal")), func(i: int) -> void: _pick("decal", i))
 	decal.name = "Decal"
 	UiKit.row(controls, "Hood decal", decal)

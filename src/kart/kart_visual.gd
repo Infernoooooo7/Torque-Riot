@@ -59,6 +59,7 @@ func apply_look(p_look: Dictionary, number: int) -> void:
 		Prefs.GARAGE.apply_finish(_body_mat, int(look.get("finish", 0)))
 		if Prefs.GARAGE.CARS.ids[car_index] != "scrap_kart":  # the kart keeps its rusty-panel maps
 			CarMaterials.set_flake(_body_mat, Prefs.GARAGE.flake(int(look.get("finish", 0))))
+	_apply_parts()
 	if decal != null:
 		decal.queue_free()
 		decal = null
@@ -144,6 +145,25 @@ static func _decal_texture(kind: int) -> ImageTexture:
 
 func body_color() -> Color:
 	return _body_mat.albedo_color if _body_mat != null else BODY_COLOR
+
+## A surface's kind: glTF import numbers repeated material names per mesh ("rim2", "plate2" on the
+## second wheel / plate), so the trailing digits are dropped (1.0.3 fix: only the first wheel got the
+## tread and disc maps, and the right armour plate kept its unpainted grey).
+static func surface_kind(surface_name: String) -> String:
+	return surface_name.rstrip("0123456789")
+
+## Rim and caliper surfaces of the loaded body: [MeshInstance3D, surface index, "rim" | "caliper"].
+var _part_surfaces: Array = []
+
+## Garage rim / caliper colours (1.0.3): a shared material per choice, Stock = the model's own.
+func _apply_parts() -> void:
+	var g := Prefs.GARAGE
+	for p: Array in _part_surfaces:
+		var mi: MeshInstance3D = p[0]
+		if not is_instance_valid(mi):
+			continue
+		var m: Material = g.rim_material(int(look.get("rim", 0))) if p[2] == "rim" else g.caliper_material(int(look.get("caliper", 0)))
+		mi.set_surface_override_material(int(p[1]), m)
 
 ## Team / paint colour for the body panels.
 func set_body_color(c: Color) -> void:
@@ -270,6 +290,7 @@ func _load_body(car: int) -> void:
 		remove_child(_body)
 		_body.queue_free()
 	_wheels.clear()
+	_part_surfaces.clear()
 	_front_pivots.clear()
 	_plates.clear()
 	decal = null
@@ -281,13 +302,15 @@ func _load_body(car: int) -> void:
 	_body_mat.albedo_color = color
 	for mi: MeshInstance3D in _body.find_children("*", "MeshInstance3D", true, false):
 		for i in mi.mesh.get_surface_count():
-			var n: String = mi.mesh.surface_get_name(i)
+			var n := surface_kind(mi.mesh.surface_get_name(i))
 			if n == "paint" or n == "plate":
 				mi.set_surface_override_material(i, _body_mat)
 			elif n == "taillight":
 				mi.set_surface_override_material(i, _taillight_material())
 			elif CarMaterials.for_surface(n) != null:  # tyres, discs, glass (0.14.2)
 				mi.set_surface_override_material(i, CarMaterials.for_surface(n))
+			elif n == "rim" or n == "caliper":  # Garage colours (1.0.3)
+				_part_surfaces.append([mi, i, n])
 		if mi.name.begins_with("HullPlate"):
 			_plates.append(mi)
 	# Wheels: pivot (steer) -> spinner (roll) -> mesh.

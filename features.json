@@ -1352,5 +1352,15 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-15: test_updater_none 2/2 (local server with no release -> none_published), test_updater 7/7; full suite 460/460."
+ },
+ {
+  "id": "GARAGE-PARTS",
+  "milestone": "POLISH",
+  "description": "Rim and brake-caliper colours (1.0.3)",
+  "acceptance": "Garage pickers for rims and calipers (index 0 = Stock), part of the saved look, sanitised over LAN, varied on bots; one shared material per choice on every rim / caliper surface; every wheel gets the tread and disc materials and both armour plates take the paint (glTF numbered surface names normalised)",
+  "test": "tests/integration/test_garage_parts.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-15: test_garage_parts 5/5; full suite 465/465; LAN basic PASS; close-up render screenshots/garage_parts_car.png (gold rims, blue calipers)."
  }
 ]

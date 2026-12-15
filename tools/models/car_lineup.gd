@@ -35,16 +35,22 @@ func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	var close := args.has("--close")
 	var only := 1
+	var rim := 0
+	var caliper := 0
 	for a in args:
 		if a.begins_with("--car="):
 			only = int(a.trim_prefix("--car="))
+		if a.begins_with("--rim="):  # 1.0.3 Garage parts
+			rim = int(a.trim_prefix("--rim="))
+		if a.begins_with("--caliper="):
+			caliper = int(a.trim_prefix("--caliper="))
 	for i in roster.count():
 		if close and i != only:
 			continue
 		var v := KartVisual.new()
 		add_child(v)
 		v.setup_preview()
-		v.apply_look({"car": i, "paint": i % 8}, 6)
+		v.apply_look({"car": i, "paint": i % 8, "rim": rim, "caliper": caliper}, 6)
 		v.position = Vector3.ZERO if close else Vector3((i % 4 - 1.5) * 2.7, 0, (i / 4) * 2.8 - 1.4)
 		v.rotation_degrees.y = 145.0  # three-quarter front view
 	var cam := Camera3D.new()
