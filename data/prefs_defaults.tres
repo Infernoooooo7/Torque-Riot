@@ -6,6 +6,7 @@
 script = ExtResource("1")
 sections = {
 "access": {
+"camera_view": "chase",
 "captions": true,
 "crosshair": true,
 "drift_toggle": false,

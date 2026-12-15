@@ -3,7 +3,7 @@ extends Node
 ## defaults (rebinding UI edits these later). Kept in code so tests can assert them.
 
 const ACTIONS: PackedStringArray = ["throttle", "brake", "steer_left", "steer_right", "drift", "fire",
-	"rear", "look_back", "pause"]
+	"rear", "look_back", "pause", "camera"]
 const DEADZONE := 0.2
 
 ## action -> [keycodes], [joy buttons], [[axis, direction]]
@@ -17,6 +17,7 @@ const DEFAULTS := {
 	"rear": [[KEY_K], [JOY_BUTTON_LEFT_SHOULDER], []],
 	"look_back": [[KEY_L], [JOY_BUTTON_Y], []],
 	"pause": [[KEY_ESCAPE, KEY_P], [JOY_BUTTON_START], []],
+	"camera": [[KEY_C], [JOY_BUTTON_BACK], []],  ## 1.0.15: cycle the camera view (presentation only)
 }
 
 func _enter_tree() -> void:

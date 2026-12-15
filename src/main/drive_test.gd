@@ -33,6 +33,10 @@ func _ready() -> void:
 			weather_override = a.substr(10)
 		if a.begins_with("--map="):
 			map_override = a.substr(6)
+		if a.begins_with("--car="):  # car for renders (1.0.15), not saved
+			Prefs.set_value("profile", "car", a.substr(6).to_int(), false)
+		if a.begins_with("--camera="):  # camera view for renders (1.0.15); saved like the Settings choice
+			Prefs.set_value("access", "camera_view", a.substr(9), false)
 		if a.begins_with("--bots="):
 			bot_count = clampi(a.substr(7).to_int(), 0, NetConstants.MAX_KARTS - 1)
 	session = MatchSession.new()

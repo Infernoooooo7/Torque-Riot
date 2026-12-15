@@ -60,6 +60,12 @@ extends Resource
 @export var cam_velocity_follow: float = 0.6  ## 0 = follow the nose, 1 = follow the travel direction
 @export var cam_velocity_follow_speed: float = 4.0  ## m/s before travel direction counts
 @export var cam_follow_rate: float  ## 1/s
+@export var cam_far_distance: float = 9.5  ## 1.0.15 far chase view: arm length (m)
+@export var cam_far_height: float = 4.4  ## m above the kart
+@export var cam_hood_up: float = 0.32  ## hood view: m above the bonnet point
+@export var cam_hood_back: float = 0.55  ## hood view: m back from the bonnet point (the bonnet shows below)
+@export var cam_hood_fov: float = 80.0  ## hood view: wider, to keep the speed sense up close
+@export var cam_hood_pitch: float = 4.0  ## hood view: degrees looking down at the road
 
 ## Current speed cap for a given boost tier (0 = no boost).
 func speed_cap(boost_tier: int) -> float:

@@ -117,6 +117,11 @@ func _controls() -> void:
 		Prefs.set_value("touch", "left_handed", on))
 	lh.name = "LeftHanded"
 	UiKit.row(content, "Left-handed (stick on the right)", lh)
+	var views := UiKit.options(PackedStringArray(["Chase", "Far chase", "Hood"]),
+		KartCamera.VIEWS.find(str(Prefs.get_value("access", "camera_view"))), func(i: int) -> void:
+			Prefs.set_value("access", "camera_view", KartCamera.VIEWS[i]))
+	views.name = "CameraView"
+	UiKit.row(content, "Camera (C / Back in a match)", views)
 	var reset := UiKit.button(content, "Reset touch layout", func() -> void:
 		Prefs.reset_section("touch")
 		show_tab("Controls"), "ResetLayout")

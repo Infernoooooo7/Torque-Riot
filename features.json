@@ -1482,5 +1482,15 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-15: test_race_timing 5/5, test_race_gaps 2/2 PASS; scripts/run_lan_test.sh --scenario race PASS 17/17 incl. 'clientA/B: race clock runs with the host's (off by 0.02 s)' (FAILED before the fix: off by 41-47 s); screenshots/race_gaps.png shows '1. Bot 4 -6.0 / 5. Bot 3 -4.1 / 6. Driver'; full suite 507/507."
+ },
+ {
+  "id": "CAMERA-VIEWS",
+  "milestone": "POLISH",
+  "description": "Chase / far chase / hood camera views (1.0.15)",
+  "acceptance": "Settings > Controls has a Camera choice (chase default); the hood view sits above and behind the car's bonnet point facing the heading, look-back faces out of the tail; far chase sits >1.5 m further back than chase; C / gamepad Back cycles the view in a match and the choice is saved; camera numbers live in data/kart_tuning.tres",
+  "test": "tests/integration/test_camera_views.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-15: test_camera_views 4/4 + test_camera PASS; test_input_map, test_settings PASS; renders screenshots/camera_hood_fulmine.png (bonnet, headlights, arches in view) and camera_far.png; full suite 511/511; LAN race 17/17."
  }
 ]

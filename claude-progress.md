@@ -838,3 +838,8 @@ OLDER ITEMS (done unless noted):
 - BUG FIXED: LAN clients never advanced RaceMode.race_time (host_tick is host only) → race clock and lap
   timer at 0:00 on clients. BaseMode.client_tick + RaceMode.client_tick; race_go / race_lap set
   started / lap_start on clients. LAN race check: client clock within 1.5 s at every finish (was 41-47 s off).
+## 1.0.15 — camera views (2026-12-15)
+- KartCamera.VIEWS chase/far/hood, set_view(), Prefs access.camera_view (live via Prefs.changed),
+  "camera" input action (C, JOY_BUTTON_BACK). Hood: KartCamera.hood_point (CarRoster.hoods + cam_hood_up,
+  cam_hood_back), bolted to the visual (no lerp), yaw = heading. Far: cam_far_distance/height.
+- drive_test --camera= / --car= for renders. Renders: screenshots/camera_hood_fulmine.png, camera_far.png.

@@ -14,6 +14,9 @@ var shake_offset: Vector3 = Vector3.ZERO
 var _arm: SpringArm3D
 var _cam: Camera3D
 
+const VIEWS: PackedStringArray = ["chase", "far", "hood"]  ## 1.0.15, Settings > Controls > Camera
+var view: String = "chase"
+
 func _ready() -> void:
 	top_level = true
 	_arm = SpringArm3D.new()
@@ -33,9 +36,31 @@ func lens() -> Camera3D:
 
 func follow(kart: Kart) -> void:
 	target = kart
-	_arm.spring_length = kart.tuning.cam_distance
-	_cam.fov = kart.tuning.cam_fov_base
+	if not Prefs.changed.is_connected(_on_pref):
+		Prefs.changed.connect(_on_pref)
+	set_view(str(Prefs.get_value("access", "camera_view")))
+
+## Switch view: chase, far (chase from further back and higher) or hood (on the bonnet).
+func set_view(v: String) -> void:
+	view = v if VIEWS.has(v) else VIEWS[0]
+	if target == null:
+		return
+	var t := target.tuning
+	_arm.spring_length = t.cam_far_distance if view == "far" else (0.0 if view == "hood" else t.cam_distance)
+	_cam.fov = _fov_base()
 	_snap()
+
+func _fov_base() -> float:
+	return target.tuning.cam_hood_fov if view == "hood" else target.tuning.cam_fov_base
+
+func _on_pref(section: String, key: String) -> void:
+	if section == "access" and key == "camera_view":
+		set_view(str(Prefs.get_value("access", "camera_view")))
+
+## C / gamepad Back: next view (saved, so the next match starts in it too).
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("camera"):
+		Prefs.set_value("access", "camera_view", VIEWS[(VIEWS.find(view) + 1) % VIEWS.size()])
 
 func camera() -> Camera3D:
 	return _cam
@@ -47,9 +72,21 @@ func _snap() -> void:
 	_arm.rotation = Vector3(_pitch(), _desired_yaw(), 0.0)
 	reset_physics_interpolation()
 
-## Look a little ahead of the kart along its motion, so the road ahead fills the screen.
+## Where the hood view sits on a car (car-local): above and a little behind the bonnet point, so the
+## bonnet shows at the bottom of the screen; mirrored to the tail when looking back.
+static func hood_point(car: int, t: KartTuning, back: bool) -> Vector3:
+	var hood: Vector3 = Prefs.GARAGE.CARS.hoods[maxi(0, car)]
+	var p := hood + Vector3(0.0, t.cam_hood_up, t.cam_hood_back)
+	if back:
+		p.z = -p.z
+	return p
+
+## Look a little ahead of the kart along its motion, so the road ahead fills the screen. The hood view
+## sits on the bonnet (the tail when looking back), moving with the body.
 func _pivot_position() -> Vector3:
 	var t := target.tuning
+	if view == "hood":
+		return target.visual.global_transform * hood_point(target.visual.car_index, t, target.get_input().look_back)
 	var v := target.get_velocity()
 	v.y = 0.0
 	var ahead := v * t.cam_look_ahead_s
@@ -62,6 +99,8 @@ func _pivot_position() -> Vector3:
 func _desired_yaw() -> float:
 	var t := target.tuning
 	var yaw := target.heading
+	if view == "hood":
+		return yaw + (PI if target.get_input().look_back else 0.0)  # fixed to the car: you see the slide
 	var v := target.get_velocity()
 	v.y = 0.0
 	if v.length() > t.cam_velocity_follow_speed and target.get_speed() > 0.0:
@@ -73,6 +112,10 @@ func _desired_yaw() -> float:
 
 func _pitch() -> float:
 	var t := target.tuning
+	if view == "hood":
+		return -deg_to_rad(t.cam_hood_pitch)
+	if view == "far":
+		return -atan2(t.cam_far_height - t.cam_look_height, t.cam_far_distance)
 	return -atan2(t.cam_height - t.cam_look_height, t.cam_distance)
 
 func _physics_process(delta: float) -> void:
@@ -85,6 +128,9 @@ func _physics_process(delta: float) -> void:
 		return
 	var w := minf(1.0, t.cam_follow_rate * delta)
 	var wy := minf(1.0, t.cam_yaw_rate * delta)
+	if view == "hood":
+		w = 1.0  # bolted to the car
+		wy = 1.0
 	global_position = global_position.lerp(_pivot_position(), w)
 	var yaw := _desired_yaw()
 	if target.get_input().look_back:
@@ -93,4 +139,4 @@ func _physics_process(delta: float) -> void:
 		_arm.rotation.y = lerp_angle(_arm.rotation.y, yaw, wy)
 	_arm.rotation.x = _pitch()
 	var speed_ratio := clampf(target.get_speed() / t.max_speed, 0.0, 1.5)
-	_cam.fov = lerpf(_cam.fov, t.cam_fov_base + t.cam_fov_kick * speed_ratio, w)
+	_cam.fov = lerpf(_cam.fov, _fov_base() + t.cam_fov_kick * speed_ratio, minf(1.0, t.cam_follow_rate * delta))
