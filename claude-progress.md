@@ -789,3 +789,9 @@ OLDER ITEMS (done unless noted):
   unindexed mesh's vertices. Index (st.index()) before committing; orient with _orient_to_normals.
 - test_car_fenders checks paint coverage over each tyre by barycentric point-in-triangle.
 - Tests 478/478.
+## 1.0.9 — gun feel (2026-12-15)
+- GunLook camera_kick, haptic_ms, sound_action, action_delay (data/guns). Juice._buzz() (no hit-stop),
+  kick = max(kick, look.camera_kick). shotgun_pump / bolt_cycle clips. Action delay = Timer child of the
+  car (a create_timer lambda capturing the car errored when the car was freed first).
+- Not done (deliberately): overtaking for Normal bots — 1.0.1 promised Normal stays unchanged.
+- Tests 480/480, LAN race PASS.

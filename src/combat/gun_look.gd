@@ -35,6 +35,11 @@ const DIR := "res://data/guns/"
 @export var sound_tail: String = "shot_tail"  ## the echo off the surroundings
 @export var sound_db: float = 0.0
 @export var tail_db: float = -8.0
+@export var sound_action: String = ""  ## 1.0.9: the gun's action after a shot ("shotgun_pump", "bolt_cycle")
+@export var action_delay: float = 0.35  ## s after the shot
+@export_group("Feel (1.0.9)")
+@export var camera_kick: float = 0.5  ## 0..2: how hard each round jolts your camera
+@export var haptic_ms: int = 8  ## phone buzz per round you fire
 
 static var _cache: Dictionary = {}
 

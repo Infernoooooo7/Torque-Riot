@@ -1412,5 +1412,15 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-15: test_car_fenders PASS; test_cars / test_car_detail / test_render_budget PASS; renders screenshots/fenders_lineup.png, fenders_close.png; full suite 478/478."
+ },
+ {
+  "id": "GUN-FEEL",
+  "milestone": "POLISH",
+  "description": "Per-gun camera kick, haptics and action sounds (1.0.9)",
+  "acceptance": "GunLook camera_kick / haptic_ms / sound_action / action_delay per gun (sniper > rifle in kick and buzz); the local shooter's camera kicks by the gun's amount and the phone buzzes (scaled by the Haptics setting); shotgun pump and sniper bolt play action_delay after the shot, on a timer owned by the car",
+  "test": "tests/integration/test_gun_feel.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-15: test_gun_feel 2/2; test_hotfix_fire 9/9 (the first version leaked a lambda capture of a freed car: moved to a Timer child of the car); full suite 480/480; LAN race PASS."
  }
 ]

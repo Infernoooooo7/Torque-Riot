@@ -24,3 +24,5 @@ sound_body = "gun_pistol"
 sound_tail = "shot_tail"
 sound_db = 0.0
 tail_db = -9.0
+camera_kick = 0.6
+haptic_ms = 8

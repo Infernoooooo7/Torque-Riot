@@ -24,3 +24,5 @@ sound_body = "turret_shot"
 sound_tail = "shot_tail"
 sound_db = 0.0
 tail_db = -10.0
+camera_kick = 0.5
+haptic_ms = 6

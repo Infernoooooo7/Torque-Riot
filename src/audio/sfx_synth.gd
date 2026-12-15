@@ -5,7 +5,7 @@ extends RefCounted
 
 const RATE := 22050
 
-const NAMES: PackedStringArray = ["explosion", "hit", "fire", "pickup", "boost", "beep", "horn", "horn_tri", "horn_fog", "horn_squeak", "ui_error", "ui_back", "ui_tick", "ui_click", "ui_confirm", "reload", "turret_shot", "gun_pistol", "gun_rifle", "gun_shotgun", "gun_sniper", "gun_rocket", "shot_tail", "ricochet", "hit_metal", "shot_far", "whiz", "wind_tow"]  ## every clip _make builds
+const NAMES: PackedStringArray = ["explosion", "hit", "fire", "pickup", "boost", "beep", "horn", "horn_tri", "horn_fog", "horn_squeak", "ui_error", "ui_back", "ui_tick", "ui_click", "ui_confirm", "reload", "turret_shot", "gun_pistol", "gun_rifle", "gun_shotgun", "gun_sniper", "gun_rocket", "shot_tail", "ricochet", "hit_metal", "shot_far", "whiz", "wind_tow", "shotgun_pump", "bolt_cycle"]  ## every clip _make builds
 
 static var _cache: Dictionary = {}
 
@@ -134,6 +134,22 @@ static func _make(sfx_name: String) -> AudioStreamWAV:
 			wind.loop_begin = 0
 			wind.loop_end = int(2.0 * RATE)
 			return wind
+		# 1.0.9 gun actions
+		"shotgun_pump":  # fore-end racked back, then slammed forward
+			return _render(0.36, func(t: float, rng: RandomNumberGenerator) -> float:
+				var back := exp(-maxf(0.0, t - 0.01) * 70.0) * (1.0 if t >= 0.01 else 0.0)
+				var slide := rng.randf_range(-1, 1) * 0.25 * (1.0 if t > 0.03 and t < 0.16 else 0.0) * exp(-(t - 0.03) * 12.0)
+				var fwd := exp(-maxf(0.0, t - 0.2) * 55.0) * (1.0 if t >= 0.2 else 0.0)
+				var ring := sin(TAU * 1500.0 * t) * 0.5 + sin(TAU * 2700.0 * t) * 0.25
+				return (back * 0.8 + fwd * 1.1) * (ring + rng.randf_range(-0.45, 0.45)) * 0.6 + slide)
+		"bolt_cycle":  # bolt up, back, forward, down: four metallic clicks
+			return _render(0.5, func(t: float, rng: RandomNumberGenerator) -> float:
+				var v := 0.0
+				for c: Array in [[0.02, 0.7, 3200.0], [0.12, 1.0, 2100.0], [0.27, 1.0, 2300.0], [0.38, 0.8, 3600.0]]:
+					var ct: float = t - float(c[0])
+					if ct >= 0.0:
+						v += float(c[1]) * exp(-ct * 95.0) * (sin(TAU * float(c[2]) * ct) * 0.6 + rng.randf_range(-0.4, 0.4))
+				return v * 0.6)
 		"reload":  # magazine out, magazine in: two metallic clacks
 			return _render(0.45, func(t: float, rng: RandomNumberGenerator) -> float:
 				var c1 := exp(-maxf(0.0, t - 0.02) * 90.0) * (1.0 if t >= 0.02 else 0.0)

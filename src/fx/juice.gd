@@ -149,7 +149,17 @@ func _on_fired(kart_id: int, _weapon: StringName, rear: bool) -> void:
 			var db := FAR_DB if clip == "shot_far" else (look.tail_db if clip == look.sound_tail else look.sound_db)
 			Audio.play_at(clip, k.get_kart_position(), db)
 		if kart_id == session.local_kart_id:
-			kick = 1.0  # a small camera kick per round of my own turret
+			kick = maxf(kick, look.camera_kick)  # 1.0.9: each gun jolts the camera by its own amount
+			_buzz(look.haptic_ms)
+		if look.sound_action != "":  # the shotgun pumps, the sniper works its bolt
+			var t := Timer.new()  # on the car: gone with it, so it never fires for a freed car
+			t.one_shot = true
+			t.wait_time = look.action_delay
+			k.add_child(t)
+			t.timeout.connect(func() -> void:
+				Audio.play_at(look.sound_action, k.get_kart_position())
+				t.queue_free())
+			t.start()
 		if look.tracer_speed <= 0.0 and k.visual != null and k.visual.turret != null:
 			k.visual.turret.fire(k.get_kart_position() + dir * 20.0)  # launcher: no shot line, still kicks
 	else:
@@ -326,6 +336,14 @@ func _on_smash(victim: int, attacker: int) -> void:
 			Audio.play_at(Prefs.GARAGE.horn(int(look.get("horn", 0))), at)
 	if _involves_me(victim, attacker):
 		_kick(def.haptic_smash_ms)
+
+## A light buzz for my own shots (no hit-stop or shake: those are for hits).
+func _buzz(haptic_ms: int) -> void:
+	var ms := int(round(haptic_ms * haptics_scale))
+	if ms <= 0:
+		return
+	haptic_calls.append(ms)
+	Input.vibrate_handheld(ms)
 
 func _kick(haptic_ms: int) -> void:
 	hitstop_left_ms = def.hitstop_ms

@@ -25,3 +25,7 @@ sound_body = "gun_shotgun"
 sound_tail = "shot_tail"
 sound_db = 1.0
 tail_db = -5.0
+camera_kick = 1.4
+haptic_ms = 28
+sound_action = "shotgun_pump"
+action_delay = 0.38

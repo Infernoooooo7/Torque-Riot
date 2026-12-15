@@ -24,3 +24,7 @@ sound_body = "gun_sniper"
 sound_tail = "shot_tail"
 sound_db = 2.0
 tail_db = -3.0
+camera_kick = 1.8
+haptic_ms = 40
+sound_action = "bolt_cycle"
+action_delay = 0.45
