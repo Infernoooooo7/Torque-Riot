@@ -39,7 +39,8 @@ var owners: Dictionary = {}  ## kart_id -> peer id (0 = bot)
 var names: Dictionary = {}  ## kart_id -> String
 var looks: Dictionary = {}  ## kart_id -> garage look {"paint", "decal", "horn"}
 var local_kart_id: int = -1
-static var force_audio: bool = false  ## tests: build engine sounds even headless (servers skip them)
+static var force_audio: bool = false
+var _autopilots: Dictionary = {}  ## kart_id -> BotDriver steering a finished player's car (1.0.22)  ## tests: build engine sounds even headless (servers skip them)
 ## Where the local driver's input comes from (default: touch/keyboard/gamepad). Tests and the LAN
 ## harness replace it; it still produces InputFrames.
 var input_source: Callable
@@ -272,6 +273,12 @@ func _host_tick() -> void:
 				frame = InputFrame.new()
 			else:
 				frame = entry["frame"]
+		if mode.autopilot(kart_id):  # 1.0.22: the victory lap drives itself, guns quiet
+			if not _autopilots.has(kart_id):
+				_autopilots[kart_id] = _make_bot(kart_id, 0)
+			frame = (_autopilots[kart_id] as BotDriver).think(kart, tick)
+			frame.fire = false
+			frame.rear_modifier = false
 		if kart.disabled or mode.over or mode.input_locked(kart_id):
 			if owner_peer != BOT_OWNER and not kart.disabled:
 				mode.observe_held_input(kart_id, frame)  # 1.0.21: timing the start

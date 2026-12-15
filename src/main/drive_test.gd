@@ -83,6 +83,9 @@ func _ready() -> void:
 	if not args.has("--autodrive") and int(Prefs.get_value("profile", "howto_seen")) < HOWTO_RUNS:
 		Prefs.set_value("profile", "howto_seen", int(Prefs.get_value("profile", "howto_seen")) + 1)
 		hud.open_how_to_play()
+	if args.has("--tv"):  # renders (1.0.22): the victory lap's TV cameras, 2 s after GO
+		get_tree().create_timer(5.5).timeout.connect(func() -> void:
+			session.emit_event("race_finish", [session.local_kart_id, 1, 60.0]))
 	if args.has("--autodrive"):
 		autodrive = session._make_bot(session.local_kart_id, 5)
 		session.input_source = func(tick: int) -> InputFrame: return autodrive.think(session.karts[session.local_kart_id], tick)

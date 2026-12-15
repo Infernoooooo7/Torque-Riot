@@ -553,6 +553,29 @@ func _clear_of_road(p: Vector3, margin: float) -> bool:
 	return path.positions[path.closest(q)].distance_to(q) > track_def.road_width * 0.5 + track_def.runoff + margin
 
 ## Outer side of the bend at sample i: +1 = right of the driving direction.
+const TV_SPACING := 55.0  ## m of circuit per TV camera (1.0.22 victory lap)
+const TV_SETBACK := 7.0  ## m outside the barrier
+const TV_HEIGHT := 4.5  ## m above the road
+var _tv: PackedVector3Array = PackedVector3Array()
+
+## Where the TV cameras stand: around the circuit, outside the barriers (on the outside of bends),
+## clear of any other stretch of road.
+func tv_camera_points() -> PackedVector3Array:
+	if not _tv.is_empty():
+		return _tv
+	var count := maxi(4, int(path.length / TV_SPACING))
+	var off := track_def.road_width * 0.5 + track_def.runoff + BARRIER_THICKNESS + TV_SETBACK
+	for k in count:
+		var s := path.length * k / count
+		var i := path.index_at(s)
+		var first := _outer_side(i) if path.radius_at(i) < TYRE_RADIUS * 4.0 else (1.0 if k % 2 == 0 else -1.0)
+		for side: float in [first, -first]:
+			var p := path.pos_at(s) + path.right_at(i) * side * off
+			if _clear_of_road(p, TV_SETBACK * 0.5):
+				_tv.append(p + Vector3.UP * TV_HEIGHT)
+				break
+	return _tv
+
 func _outer_side(i: int) -> float:
 	var n := path.count()
 	return 1.0 if path.dirs[posmod(i - 2, n)].cross(path.dirs[(i + 2) % n]).y > 0.0 else -1.0

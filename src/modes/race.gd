@@ -174,6 +174,11 @@ func speed_mult_for(kart_id: int) -> float:
 func input_locked(kart_id: int) -> bool:
 	return not go or race_time < float(_spin_until.get(kart_id, -1.0))
 
+## 1.0.22: a player who has finished cruises a victory lap on autopilot.
+func autopilot(kart_id: int) -> bool:
+	var st: Dictionary = _states.get(kart_id, {})
+	return not st.is_empty() and bool(st["finished"]) and session.owners.get(kart_id, MatchSession.BOT_OWNER) != MatchSession.BOT_OWNER
+
 # ------------------------------------------------------------------ 1.0.21: rocket starts
 
 var _press_left: Dictionary = {}  ## kart_id -> countdown left when the gas went down (held since)

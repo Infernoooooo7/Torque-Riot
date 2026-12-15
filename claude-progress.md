@@ -879,3 +879,10 @@ OLDER ITEMS (done unless noted):
   race_wheelspin (input_locked for race_wheelspin_s 0.7 s). Bots: BotDifficulty.rocket_starts (hard).
 - RacePanel: ROCKET_HINT in the status line during the countdown; popup + sound for your start.
   Juice: backfire flame + boost sound on every rocket.
+## 1.0.22 — victory lap (2026-12-16)
+- BaseMode/RaceMode.autopilot(id): a finished human's car. MatchSession._autopilots: a BotDriver per
+  such car (fire/rear stripped) replaces their input on the host.
+- RaceTrack.tv_camera_points(): every ~55 m, 7 m outside the barrier (outer side of bends), 4.5 m up,
+  clear of other road. KartCamera "tv" view: nearest camera with 12 m hysteresis (cuts, not pans),
+  aims at the car, FOV zoom keeps ~3 m around it. Juice starts it on your own race_finish.
+- drive_test --tv for renders (screenshots/tv_camera.png).

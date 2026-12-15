@@ -1552,5 +1552,15 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-16: test_rocket_start 5/5 PASS (timed press launches > 0.8 x rocket speed in 3 ticks; early press sits < 1 m/s then pulls away; press at GO ordinary; hard bots 3 rockets, normal 0, no bot wheelspin; hint during the countdown only); race tests 49/49; LAN race 20/20; full suite 532/532."
+ },
+ {
+  "id": "VICTORY-LAP",
+  "milestone": "POLISH",
+  "description": "Victory lap on autopilot with trackside TV cameras (1.0.22)",
+  "acceptance": "After a player's race_finish the host drives their car (it moves on with no input and never fires); their camera switches to the 'tv' view, sitting on one of RaceTrack.tv_camera_points() (more than 4 around the circuit), looking at the car, and cuts to another camera as it drives on; nothing changes for a player who hasn't finished",
+  "test": "tests/integration/test_victory_lap.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-16: test_victory_lap 3/3 PASS (car waits before the finish, drives on at > 5 m/s with no input after it and never fires; lens on a TV point looking at the car, cuts between points; nothing changes before your finish); render screenshots/tv_camera.png; full suite 535/535; LAN race PASS."
  }
 ]

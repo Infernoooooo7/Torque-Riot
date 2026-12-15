@@ -55,6 +55,8 @@ func setup(p_session: MatchSession, p_camera: KartCamera) -> void:
 	session.event_applied.connect(func(kind: String, a: Array) -> void:
 		if kind == "race_finish" and int(a[1]) == 1 and session.arena is RaceTrack:  # 1.0.17: the winner
 			(session.arena as RaceTrack).celebrate()
+		if kind == "race_finish" and int(a[0]) == session.local_kart_id and camera != null and session.arena is RaceTrack:
+			camera.start_tv((session.arena as RaceTrack).tv_camera_points())  # 1.0.22: the victory lap
 		if kind == "race_rocket" and session.karts.has(int(a[0])):  # 1.0.21: flames off the line
 			var rk := session.karts[int(a[0])] as Kart
 			rk.visual.backfire()

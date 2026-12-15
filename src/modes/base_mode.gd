@@ -199,6 +199,10 @@ func winner_id() -> int:
 	var rows := standings()
 	return -1 if rows.is_empty() else int(rows[0][0])
 
+## Host: whether a player's car drives itself now (1.0.22: the victory lap after a race finish).
+func autopilot(_kart_id: int) -> bool:
+	return false
+
 ## Host: a player's input while the mode holds the cars (1.0.21 race starts read it).
 func observe_held_input(_kart_id: int, _frame: InputFrame) -> void:
 	pass

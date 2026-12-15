@@ -15,7 +15,37 @@ var _arm: SpringArm3D
 var _cam: Camera3D
 
 const VIEWS: PackedStringArray = ["chase", "far", "hood"]  ## 1.0.15, Settings > Controls > Camera
-var view: String = "chase"
+var view: String = "chase"  ## or "tv" for the victory lap (1.0.22)
+var tv_points := PackedVector3Array()
+var _tv_i: int = -1
+const TV_FRAME := 3.0  ## m kept around the car by the zoom
+const TV_SWITCH := 12.0  ## m: cut to another camera once it's this much nearer the car
+const TV_FOV_MIN := 8.0
+const TV_FOV_MAX := 55.0
+
+## The race is over for you: trackside TV cameras film your car (1.0.22).
+func start_tv(points: PackedVector3Array) -> void:
+	if points.is_empty() or target == null:
+		return
+	tv_points = points
+	view = "tv"
+	_arm.spring_length = 0.0
+	_tv_i = -1
+	_tv_step()
+
+func _tv_step() -> void:
+	var car := target.get_kart_position() + Vector3.UP * 0.5
+	var best := 0
+	for i in tv_points.size():
+		if tv_points[i].distance_to(car) < tv_points[best].distance_to(car):
+			best = i
+	if _tv_i < 0 or tv_points[best].distance_to(car) + TV_SWITCH < tv_points[_tv_i].distance_to(car):
+		_tv_i = best  # a cut, not a pan
+		global_position = tv_points[_tv_i]
+		reset_physics_interpolation()
+	var dir := car - global_position
+	_arm.rotation = Vector3(atan2(dir.y, Vector2(dir.x, dir.z).length()), atan2(-dir.x, -dir.z), 0.0)
+	_cam.fov = clampf(rad_to_deg(2.0 * atan(TV_FRAME / maxf(dir.length(), 1.0))), TV_FOV_MIN, TV_FOV_MAX)
 
 func _ready() -> void:
 	top_level = true
@@ -54,7 +84,7 @@ func _fov_base() -> float:
 	return target.tuning.cam_hood_fov if view == "hood" else target.tuning.cam_fov_base
 
 func _on_pref(section: String, key: String) -> void:
-	if section == "access" and key == "camera_view":
+	if section == "access" and key == "camera_view" and view != "tv":
 		set_view(str(Prefs.get_value("access", "camera_view")))
 
 ## C / gamepad Back: next view (saved, so the next match starts in it too).
@@ -124,6 +154,9 @@ func _physics_process(delta: float) -> void:
 	var t := target.tuning
 	_cam.h_offset = shake_offset.x
 	_cam.v_offset = shake_offset.y
+	if view == "tv":
+		_tv_step()
+		return
 	if hold:
 		return
 	var w := minf(1.0, t.cam_follow_rate * delta)
