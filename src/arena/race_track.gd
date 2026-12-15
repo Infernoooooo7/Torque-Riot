@@ -90,6 +90,33 @@ func keeps_clear(p: Vector3, radius: float) -> bool:
 	var q := Vector3(p.x, 0.0, p.z)
 	return path.positions[path.closest(q)].distance_to(q) <= track_def.road_width * 0.5 + radius
 
+## Reflection probes every PROBE_EVERY m along the road (0.14.1): paint and wet asphalt reflect the
+## stretch they're on, not one far-away average. Rendered once; toggled with the preset.
+const PROBE_EVERY := 150.0
+const PROBE_SIZE := Vector3(150, 30, 150)
+var _road_probes: Array[ReflectionProbe] = []
+
+func _build_road_probes() -> void:
+	var n := maxi(1, int(round(path.length / PROBE_EVERY)))
+	for i in n:
+		var p := ReflectionProbe.new()
+		p.name = "RoadProbe%d" % i
+		p.size = PROBE_SIZE
+		p.position = path.pos_at(float(i) * path.length / n) + Vector3.UP * PROBE_SIZE.y * 0.2
+		p.box_projection = true
+		p.update_mode = ReflectionProbe.UPDATE_ONCE
+		add_child(p)
+		_road_probes.append(p)
+
+func _on_graphics(p: GraphicsPreset) -> void:
+	super._on_graphics(p)
+	if p == null:
+		return
+	if p.reflection_probes and _road_probes.is_empty() and GreyboxArena.wants_dressing():
+		_build_road_probes()
+	for rp in _road_probes:
+		rp.visible = p.reflection_probes
+
 func layout_scale() -> float:
 	return 1.0  ## ranges tuned for the 80 m yard read fine on a 14 m wide road
 

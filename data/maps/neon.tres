@@ -31,3 +31,7 @@ drop_name = "FALLING SIGN"
 shift_title = "CITY ALERT"
 night = true
 lamp_color = Color(0.55, 0.85, 1, 1)
+grade_shadows = Color(0.88, 0.98, 1.1, 1)
+grade_highlights = Color(1.08, 0.95, 1.08, 1)
+grade_contrast = 1.12
+grade_saturation = 1.15

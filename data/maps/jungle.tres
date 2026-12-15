@@ -26,3 +26,7 @@ weather_name = "TROPICAL DOWNPOUR"
 fog_name = "JUNGLE MIST"
 drop_name = "FALLING TIMBER"
 shift_title = "JUNGLE SHIFT"
+grade_shadows = Color(0.92, 1.04, 0.94, 1)
+grade_highlights = Color(1.05, 1.02, 0.92, 1)
+grade_contrast = 1.08
+grade_saturation = 1.1

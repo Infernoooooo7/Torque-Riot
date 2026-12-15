@@ -31,3 +31,7 @@ drop_name = "ROCKFALL"
 shift_title = "DESERT SHIFT"
 kick_up = "dust"
 kick_color = Color(0.82, 0.68, 0.48, 0.5)
+grade_shadows = Color(0.9, 0.98, 1.05, 1)
+grade_highlights = Color(1.1, 1.0, 0.86, 1)
+grade_contrast = 1.12
+grade_saturation = 1.08

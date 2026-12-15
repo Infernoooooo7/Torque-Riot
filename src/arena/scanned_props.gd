@@ -28,6 +28,7 @@ static func place(arena: GreyboxArena) -> Node3D:
 			for c: Vector3 in stand.get_meta("footprint", []):
 				taken.append([c, 3.0])
 	var density := GraphicsSettings.current.prop_density if GraphicsSettings.current != null else 1.0
+	var shadow_xf: Array = []  ## a soft dark patch under each prop (0.14.1): grounds them without a shadow pass
 	for e: Dictionary in entries:
 		var mesh := load("res://assets/models/%s/%s_prop.res" % [e["slug"], e["slug"]]) as Mesh
 		if mesh == null:
@@ -38,6 +39,8 @@ static func place(arena: GreyboxArena) -> Node3D:
 			var xf := _spot(arena, t, e, aabb, rng, taken)
 			if xf == Transform3D():
 				continue
+			var foot := maxf(aabb.size.x, aabb.size.z) * xf.basis.get_scale().x * CONTACT_SPREAD
+			shadow_xf.append(Transform3D(xf.basis.orthonormalized().scaled(Vector3(foot, 1, foot)), xf.origin + Vector3.UP * CONTACT_Y))
 			for k in maxi(1, int(e.get("stack", 1))):  # tyre stacks
 				var level := xf
 				level.origin.y += aabb.size.y * xf.basis.get_scale().y * k
@@ -54,7 +57,35 @@ static func place(arena: GreyboxArena) -> Node3D:
 			var mmi := ThemeKit.scatter(root, "%s_%d" % [e["slug"], q], mesh, quarters[q])
 			if bool(e.get("shadow", false)):
 				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	if not shadow_xf.is_empty():
+		ThemeKit.scatter(root, "ContactShadows", _contact_quad(), shadow_xf)
 	return root
+
+const CONTACT_SPREAD := 1.35  ## patch size vs the prop's footprint
+const CONTACT_Y := 0.035  ## just above the floor and the road
+const CONTACT_DARK := 0.35  ## how dark the middle gets (multiplied)
+
+static var _quad: PlaneMesh
+static func _contact_quad() -> PlaneMesh:
+	if _quad != null:
+		return _quad
+	var g := GradientTexture2D.new()
+	g.fill = GradientTexture2D.FILL_RADIAL
+	g.fill_from = Vector2(0.5, 0.5)
+	g.fill_to = Vector2(1.0, 0.5)
+	var grad := Gradient.new()
+	grad.set_color(0, Color(CONTACT_DARK, CONTACT_DARK, CONTACT_DARK))
+	grad.set_color(1, Color.WHITE)
+	g.gradient = grad
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_MUL
+	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	m.albedo_texture = g
+	_quad = PlaneMesh.new()
+	_quad.size = Vector2.ONE
+	_quad.material = m
+	return _quad
 
 ## A placement for one prop, or an identity transform when no free spot was found.
 static func _spot(arena: GreyboxArena, t: RaceTrack, e: Dictionary, aabb: AABB, rng: RandomNumberGenerator,

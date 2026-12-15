@@ -18,6 +18,9 @@ extends Resource
 @export var fog_cards: bool = true
 @export var rain_amount: int = 600
 @export var particle_scale: float = 1.0  ## multiplies VFX particle counts
+@export var grading: bool = true  ## per-map colour grade (3D LUT, 0.14.1)
+@export var lens_dirt: bool = false  ## dirt in the bloom (0.14.1)
+@export var soft_shadows: int = 0  ## sun shadow filter: 0 hard, 1 soft low, 2 soft medium, 3 soft high
 @export var prop_density: float = 1.0  ## share of the scanned props placed (0.14.0; applies from the next match)
 @export var reflection_probes: bool = true
 @export var camera_rain: bool = false

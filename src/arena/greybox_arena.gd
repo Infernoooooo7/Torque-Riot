@@ -37,6 +37,8 @@ var _floodlights: Array[Light3D] = []
 var _cones: Array[Node3D] = []
 var _fog_cards: Array[Node3D] = []
 var _floor_mat: ShaderMaterial
+var _grade_lut: ImageTexture3D
+const LENS_DIRT_STRENGTH := 0.55
 const DRY_WETNESS := 0.35  ## the yard is always damp at night
 var _base_fog: float = 0.0
 var _rain: CPUParticles3D
@@ -118,6 +120,16 @@ func _on_graphics(p: GraphicsPreset) -> void:
 	_env.glow_enabled = p.glow
 	if probe != null:
 		probe.visible = p.reflection_probes
+	# Light and lens (0.14.1): the map's colour grade and a dirty lens in the bloom.
+	if p.grading:
+		if _grade_lut == null:
+			_grade_lut = LookDev.grading_lut(theme)
+		_env.adjustment_enabled = true
+		_env.adjustment_color_correction = _grade_lut
+	else:
+		_env.adjustment_color_correction = null
+	_env.glow_map = LookDev.lens_dirt() if p.lens_dirt and p.glow else null
+	_env.glow_map_strength = LENS_DIRT_STRENGTH
 
 func _ready() -> void:
 	theme = load_theme(theme_id)

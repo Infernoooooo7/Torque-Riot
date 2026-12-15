@@ -1262,5 +1262,15 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-15: scripts/run_tests.sh 437/437 PASS (test_scanned_props 3/3); tools tests 13 OK; harbor race HIGH 225 draws / 229k tris, MEDIUM 153k; APK 397 MB."
+ },
+ {
+  "id": "REAL-02",
+  "milestone": "REALISM",
+  "description": "Light and lens (realism stage 2)",
+  "acceptance": "Per-map colour grade as a 3D LUT (neutral = identity, every map has its own), lens dirt in the glow on HIGH+, soft sun shadow filter by preset, reflection probes along circuits, contact shadows (multiplied radial patches) under scanned props",
+  "test": "tests/integration/test_look_dev.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-15: scripts/run_tests.sh 441/441 PASS (test_look_dev 4/4); harbor race HIGH 226 draws / 229k tris (unchanged cost)."
  }
 ]

@@ -30,3 +30,7 @@ drop_name = "ICICLE DROP"
 shift_title = "WINTER SHIFT"
 kick_up = "snow"
 kick_color = Color(0.95, 0.97, 1, 0.7)
+grade_shadows = Color(0.9, 0.97, 1.1, 1)
+grade_highlights = Color(1.0, 1.02, 1.05, 1)
+grade_contrast = 1.05
+grade_saturation = 0.95

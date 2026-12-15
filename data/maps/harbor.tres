@@ -8,3 +8,7 @@ id = "harbor"
 display_name = "Harbor Yard"
 tagline = "Rain-soaked container yard at night"
 night = true
+grade_shadows = Color(0.86, 0.96, 1.08, 1)
+grade_highlights = Color(1.08, 1.0, 0.9, 1)
+grade_contrast = 1.12
+grade_saturation = 1.05

@@ -28,3 +28,7 @@ weather_fog_mult = 1.6
 fog_name = "MORNING MIST"
 drop_name = "FALLING LANTERN"
 shift_title = "TEMPLE BELL"
+grade_shadows = Color(0.95, 0.97, 1.04, 1)
+grade_highlights = Color(1.06, 0.99, 1.0, 1)
+grade_contrast = 1.05
+grade_saturation = 1.05

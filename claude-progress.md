@@ -656,3 +656,10 @@ OLDER ITEMS (done unless noted):
   yard ring outside the walls; MultiMesh per kind per map quarter; prop_density per preset; no shadows.
 - HDRIs 1k → 2k. Jacaranda dropped (decimation stripped its leaves).
 - Cost: harbor race HIGH 225 draws / 229k tris (was 173 / 73k); APK 86 → 397 MB. Tests 437/437, LAN PASS.
+
+## 0.14.1 — REALISM STAGE 2: LIGHT AND LENS (2026-12-15)
+- Owner: the overhaul's final release is 1.0.0 (official version, AAA bar where the phone allows).
+- LookDev: per-map grade (MapTheme grade_* → 16³ LUT), lens dirt (glow_map) on HIGH+; preset grading /
+  lens_dirt / soft_shadows (RenderingServer directional soft shadow quality); RaceTrack road probes every
+  150 m; contact-shadow MultiMesh under scanned props. Cost unchanged (226 draws / 229k at HIGH).
+- MEDIUM > HIGH draw calls is by design: MEDIUM swaps real rival headlights for cheap fake cones.

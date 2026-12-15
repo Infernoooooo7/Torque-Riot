@@ -20,6 +20,12 @@ extends Resource
 @export var fog_density: float = 0.004
 @export var fog_height_density: float = 0.0
 @export var fog_sky_affect: float = 0.3
+@export_group("Grade (0.14.1)")
+@export var grade_shadows: Color = Color.WHITE  ## tint in the darks
+@export var grade_highlights: Color = Color.WHITE  ## tint in the lights
+@export var grade_contrast: float = 1.0
+@export var grade_saturation: float = 1.0
+@export_group("Race venue")
 @export var night: bool = false  ## race tracks get lamp posts with light pools (harbor, neon)
 @export var lamp_color: Color = Color(1.0, 0.62, 0.25)  ## sodium orange  ## how much fog veils the sky (1 = sky hidden at any density)
 @export_group("Ground")

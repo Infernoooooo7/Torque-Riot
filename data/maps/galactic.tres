@@ -31,3 +31,7 @@ drop_name = "SATELLITE CRASH"
 shift_title = "COSMIC SHIFT"
 kick_up = "dust"
 kick_color = Color(0.62, 0.62, 0.66, 0.5)
+grade_shadows = Color(0.95, 0.9, 1.1, 1)
+grade_highlights = Color(0.95, 1.05, 1.1, 1)
+grade_contrast = 1.15
+grade_saturation = 1.1

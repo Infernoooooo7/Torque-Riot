@@ -90,6 +90,8 @@ func set_override(field: String, value: Variant) -> void:
 	apply()
 	save_settings()
 
+var shadow_quality: int = RenderingServer.SHADOW_QUALITY_HARD  ## last applied sun shadow filter (0.14.1)
+
 func apply() -> void:
 	current = effective()
 	var vp := get_viewport()
@@ -104,6 +106,9 @@ func apply() -> void:
 		vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][clampi([0, 2, 4].find(current.msaa), 0, 2)]
 		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if current.fxaa else Viewport.SCREEN_SPACE_AA_DISABLED
 	RenderingServer.directional_shadow_atlas_set_size(current.shadow_atlas, true)
+	shadow_quality = [RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_LOW,
+		RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_HIGH][clampi(current.soft_shadows, 0, 3)]
+	RenderingServer.directional_soft_shadow_filter_set_quality(shadow_quality)
 	# Headless (tests, dedicated host) must not be throttled by a display frame cap.
 	Engine.max_fps = current.fps_cap if DisplayServer.get_name() != "headless" else 0
 	changed.emit(current)
