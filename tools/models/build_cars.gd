@@ -391,6 +391,12 @@ func cabin(mb: BM.MeshBuilder, z_front: float, z_rear: float, y: float, top: flo
 	ring.ring_segments = 6
 	mb.add("interior", ring, Transform3D(Basis(Vector3.RIGHT, deg_to_rad(65.0)), Vector3(-half_w * 0.5, y + h * 0.32, z_front + 0.17)))
 
+## Door mirror (1.0): housing on a stalk back to the body, a mirror-glass face looking rearwards.
+func mirror(mb: BM.MeshBuilder, key: String, pos: Vector3, side: float) -> void:
+	mb.box(key, Vector3(0.12, 0.055, 0.075), pos)
+	mb.box(key, Vector3(0.17, 0.02, 0.035), pos + Vector3(-side * 0.11, -0.025, -0.01), Vector3(0, 0, side * 10.0))
+	mb.box("chrome", Vector3(0.1, 0.04, 0.004), pos + Vector3(0, 0, 0.039))
+
 ## Projector headlamp: gloss-black housing, chrome bowl, glowing lens.
 func projector(mb: BM.MeshBuilder, pos: Vector3, r: float, face_deg: Vector3 = Vector3.ZERO) -> void:
 	var b := Basis.from_euler(face_deg * PI / 180.0)
@@ -435,7 +441,7 @@ func _nordvind() -> Node3D:
 	mb.box("carbon", Vector3(1.05, 0.025, 0.16), Vector3(0, 0.18, -1.16))  # splitter
 	for s in [-1.0, 1.0]:
 		mb.box("carbon", Vector3(0.04, 0.16, 0.34), Vector3(s * 0.65, 0.4, 0.22), Vector3(0, s * 5.0, 0))  # side intakes
-		mb.box("carbon", Vector3(0.12, 0.05, 0.08), Vector3(s * 0.69, 0.5, -0.36))  # mirror
+		mirror(mb, "carbon", Vector3(s * 0.69, 0.5, -0.36), s)
 		mb.cyl("chrome", 0.035, 0.035, 0.08, Vector3(s * 0.22, 0.3, 1.19), Vector3(90, 0, 0), 10)
 	lights(mb, 0.36, -1.08, 0.44, 1.17)
 	mb.box("carbon", Vector3(0.9, 0.07, 0.2), Vector3(0, 0.22, 1.12))  # diffuser
@@ -467,7 +473,7 @@ func _monarque() -> Node3D:
 			{"z": 0.32, "w": 0.02, "yb": 0.26, "yt": 0.32, "tw": 1.0, "n": 4.0, "x": s * 0.66}], 8)
 		for k in 4:  # quad-dot headlamps
 			mb.box("headlight", Vector3(0.05, 0.05, 0.03), Vector3(s * (0.26 + k * 0.06), 0.42, -1.1 + k * 0.01))
-		mb.box("accent", Vector3(0.12, 0.05, 0.08), Vector3(s * 0.7, 0.54, -0.34))  # mirror
+		mirror(mb, "accent", Vector3(s * 0.7, 0.54, -0.34), s)
 	mb.box("accent", Vector3(0.04, 0.1, 0.9), Vector3(0, 0.83, 0.32))  # roof fin
 	mb.cyl("chrome", 0.15, 0.15, 0.04, Vector3(0, 0.34, -1.15), Vector3(90, 0, 0), 20)  # horseshoe grille
 	mb.cyl("carbon", 0.11, 0.11, 0.05, Vector3(0, 0.33, -1.16), Vector3(90, 0, 0), 20)
@@ -508,7 +514,7 @@ func _fulmine() -> Node3D:
 		mb.box("headlight", Vector3(0.26, 0.035, 0.05), Vector3(s * 0.38, 0.33, -1.08), Vector3(0, s * 18.0, -s * 22.0))
 		mb.box("headlight", Vector3(0.12, 0.035, 0.05), Vector3(s * 0.46, 0.3, -1.04), Vector3(0, s * 18.0, s * 30.0))
 		mb.box("taillight", Vector3(0.3, 0.035, 0.04), Vector3(s * 0.34, 0.44, 1.17), Vector3(0, 0, s * 12.0))
-		mb.box("carbon", Vector3(0.12, 0.05, 0.08), Vector3(s * 0.7, 0.5, -0.32))  # mirror
+		mirror(mb, "carbon", Vector3(s * 0.7, 0.5, -0.32), s)
 		mb.cyl("chrome", 0.035, 0.035, 0.08, Vector3(s * 0.1, 0.3, 1.2), Vector3(90, 0, 0), 10)  # exhaust tips
 	mb.box("carbon", Vector3(1.05, 0.025, 0.14), Vector3(0, 0.18, -1.2))  # front splitter
 	mb.box("carbon", Vector3(0.6, 0.06, 0.12), Vector3(0, 0.24, -1.17))  # lower grille
@@ -582,7 +588,7 @@ func _vento() -> Node3D:
 		projector(mb, Vector3(s * 0.34, 0.36, -1.09), 0.045)
 		projector(mb, Vector3(s * 0.45, 0.35, -1.05), 0.034)
 		mb.cyl("taillight", 0.05, 0.05, 0.03, Vector3(s * 0.38, 0.44, 1.14), Vector3(90, 0, 0), 12)
-		mb.box("carbon", Vector3(0.11, 0.05, 0.08), Vector3(s * 0.62, 0.52, -0.38))  # mirror
+		mirror(mb, "carbon", Vector3(s * 0.62, 0.52, -0.38), s)
 	mb.box("carbon", Vector3(1.0, 0.025, 0.14), Vector3(0, 0.18, -1.13))
 	cabin(mb, -0.45, 0.4, 0.52, 0.75, 0.26)
 	return finish(r[0], mb, 0.36, 1.3, WHEEL_R, 0.24, {"spokes": 6, "double": true})
@@ -609,7 +615,7 @@ func _albion() -> Node3D:
 		mb.box("headlight", Vector3(0.26, 0.012, 0.04), Vector3(s * 0.36, 0.345, -1.1), Vector3(0, s * 15.0, s * 18.0))  # LED slash
 		projector(mb, Vector3(s * 0.38, 0.32, -1.09), 0.022, Vector3(0, s * 15.0, 0))
 		mb.box("taillight", Vector3(0.36, 0.03, 0.03), Vector3(s * 0.28, 0.46, 1.16), Vector3(0, 0, -s * 8.0))
-		mb.box("carbon", Vector3(0.12, 0.05, 0.08), Vector3(s * 0.68, 0.5, -0.36))
+		mirror(mb, "carbon", Vector3(s * 0.68, 0.5, -0.36), s)
 	mb.box("carbon", Vector3(0.95, 0.03, 0.2), Vector3(0, 0.6, 1.06), Vector3(-14, 0, 0))  # active wing
 	mb.box("carbon", Vector3(1.05, 0.025, 0.16), Vector3(0, 0.18, -1.15))
 	mb.box("carbon", Vector3(0.85, 0.07, 0.2), Vector3(0, 0.22, 1.1))

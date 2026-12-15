@@ -331,7 +331,24 @@ func _mount_turret() -> void:
 		first = false
 	turret = Turret.new()
 	_body.add_child(turret)
-	turret.position = Vector3(0.0, box.end.y - 0.02, box.get_center().z + box.size.z * 0.08)
+	var tz := box.get_center().z + box.size.z * 0.08
+	turret.position = Vector3(0.0, _roof_height(tz, box.end.y) - 0.02, tz)
+
+## 1.0: the roof right under the turret (cabin glass or roof panel), not the car's highest point anywhere
+## (a tall rear wing used to leave the turret hovering above the canopy).
+const ROOF_WINDOW := 0.28  ## m around the turret, in x and z
+func _roof_height(tz: float, fallback: float) -> float:
+	var top := -INF
+	for mi: MeshInstance3D in _body.find_children("*", "MeshInstance3D", true, false):
+		if mi.name.begins_with("Wheel") or mi.name.begins_with("HullPlate"):
+			continue
+		var xf := mi.transform
+		for s in mi.mesh.get_surface_count():
+			for v: Vector3 in mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
+				var w := xf * v
+				if absf(w.x) < ROOF_WINDOW and absf(w.z - tz) < ROOF_WINDOW:
+					top = maxf(top, w.y)
+	return top if top > -INF else fallback
 
 func _blackout() -> bool:
 	var arena := _kart.get_parent() as GreyboxArena if _kart != null else null

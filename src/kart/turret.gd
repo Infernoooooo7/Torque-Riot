@@ -16,6 +16,7 @@ const CLIMB_HOLD := 0.15  ## s after the last round before the muzzle starts to 
 const AMMO_BOX := "res://assets/models/ammo_box/ammo_box_prop.res"
 const WOOD := Color(0.32, 0.19, 0.1)
 const OLIVE := Color(0.22, 0.25, 0.16)
+const MOUNT_DARK := Color(0.08, 0.085, 0.09)
 const AIM_HOLD := 1.2  ## s the turret keeps pointing at its last shot before facing forward again
 const YAW_RATE := 9.0  ## how fast it swings (exp. smoothing per s)
 const RELOAD_PITCH := 0.45  ## rad the barrel dips while reloading
@@ -54,13 +55,7 @@ func _ready() -> void:
 	_yaw.name = "Yaw"
 	_yaw.position.y = 0.08
 	add_child(_yaw)
-	var housing := MeshInstance3D.new()
-	var hb := BoxMesh.new()
-	hb.size = Vector3(0.3, 0.2, 0.42)
-	hb.material = metal
-	housing.mesh = hb
-	housing.position = Vector3(0, 0.1, 0.02)
-	_yaw.add_child(housing)
+	_build_mount(metal)
 	var box := MeshInstance3D.new()  # ammo can on the side (CC0 scan, 0.14.3)
 	box.mesh = load(AMMO_BOX)
 	box.scale = Vector3.ONE * 1.1
@@ -125,6 +120,29 @@ func _no_shadows() -> void:
 	for n in find_children("*", "GeometryInstance3D", true, false):
 		if n != _casings:
 			(n as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+## 1.0: a proper weapon mount instead of a plain box: turntable, two cradle plates holding the gun on a
+## trunnion at the pitch pivot, a sloped front shield and an electronics box at the back.
+func _build_mount(metal: StandardMaterial3D) -> void:
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = MOUNT_DARK
+	dark.metallic = 0.6
+	dark.roughness = 0.5
+	var parts := [
+		[_cyl(0.2, 0.22, 0.05, dark), Vector3(0, 0.025, 0), Vector3.ZERO],  # turntable
+		[_box(Vector3(0.24, 0.07, 0.3), metal), Vector3(0, 0.085, 0.02), Vector3.ZERO],  # deck
+		[_box(Vector3(0.025, 0.17, 0.26), metal), Vector3(-0.115, 0.17, -0.04), Vector3.ZERO],  # cradle plates
+		[_box(Vector3(0.025, 0.17, 0.26), metal), Vector3(0.115, 0.17, -0.04), Vector3.ZERO],
+		[_cyl(0.035, 0.035, 0.26, dark), Vector3(0, 0.2, -0.1), Vector3(0, 0, 90)],  # trunnion (pitch axis)
+		[_box(Vector3(0.24, 0.12, 0.025), metal), Vector3(0, 0.12, -0.17), Vector3(-28, 0, 0)],  # front shield
+		[_box(Vector3(0.18, 0.09, 0.1), dark), Vector3(0, 0.165, 0.13), Vector3.ZERO],  # electronics box
+	]
+	for p: Array in parts:
+		var mi := MeshInstance3D.new()
+		mi.mesh = p[0]
+		mi.position = p[1]
+		mi.rotation_degrees = p[2]
+		_yaw.add_child(mi)
 
 ## Mount the gun the car holds (weapon id; anything without a look shows the turret pistol).
 func set_gun(weapon: StringName) -> void:
