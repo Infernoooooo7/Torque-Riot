@@ -148,6 +148,9 @@ func setup(p_session: MatchSession, with_touch: bool) -> void:
 			if not callout.is_empty():  # say what the crate item just did (owner: "items have no effect")
 				show_popup(callout))
 	session.mode.round_ended.connect(_on_round_end)
+	var stats := StatsTracker.new()  # the local player's stats and achievements (0.13.2)
+	add_child(stats)
+	stats.setup(session, self)
 	if session.mode is RaceMode:
 		race_panel = RacePanel.new()
 		root.add_child(race_panel)

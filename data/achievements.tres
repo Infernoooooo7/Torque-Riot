@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="AchievementList" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/prefs/achievement_list.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+entries = Array[Dictionary]([{"id": "first_blood", "name": "First Blood", "desc": "Smash a rival", "stat": "smashes", "goal": 1}, {"id": "wrecking_crew", "name": "Wrecking Crew", "desc": "Smash 50 rivals", "stat": "smashes", "goal": 50}, {"id": "winner", "name": "Top of the Heap", "desc": "Win a brawl", "stat": "wins", "goal": 1}, {"id": "champion", "name": "Yard Champion", "desc": "Win 10 brawls", "stat": "wins", "goal": 10}, {"id": "chequered_flag", "name": "Chequered Flag", "desc": "Win a race", "stat": "race_wins", "goal": 1}, {"id": "podium_regular", "name": "Podium Regular", "desc": "Finish on the podium 10 times", "stat": "podiums", "goal": 10}, {"id": "cup_winner", "name": "Cup Winner", "desc": "Win a Cup", "stat": "cups_won", "goal": 1}, {"id": "triple_crown", "name": "Triple Crown", "desc": "Win 3 Cups", "stat": "cups_won", "goal": 3}, {"id": "lap_hound", "name": "Lap Hound", "desc": "Drive 100 laps", "stat": "laps", "goal": 100}, {"id": "record_breaker", "name": "Record Breaker", "desc": "Set 5 personal best laps", "stat": "records", "goal": 5}, {"id": "veteran", "name": "Veteran", "desc": "Play 50 matches", "stat": "matches", "goal": 50}, {"id": "mythic_find", "name": "Mythic Find", "desc": "Grab a mythic Rocket Launcher", "stat": "mythic_guns", "goal": 1}])

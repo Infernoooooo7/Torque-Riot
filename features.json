@@ -1242,5 +1242,15 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-14: scripts/run_tests.sh 430/430 PASS (test_paint_finish 3/3); LAN basic PASS."
+ },
+ {
+  "id": "STAT-01",
+  "milestone": "STATS",
+  "description": "Stats and achievements",
+  "acceptance": "The local player's smashes, laps, races, race wins, podiums, cups, records and mythic finds are counted from match events (being smashed doesn't count); 12 data-driven achievements unlock at their goals with a callout; Profile opens a Stats screen with counters and progress",
+  "test": "tests/integration/test_stats.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-15: scripts/run_tests.sh 434/434 PASS (test_stats 4/4)."
  }
 ]

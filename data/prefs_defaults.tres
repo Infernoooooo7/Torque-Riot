@@ -36,6 +36,7 @@ sections = {
 "practice_cup": "riot_cup",
 "best_laps": {},
 "finish": 0,
+"stats": {},
 "practice_track": "riot_ring",
 "decal": 0,
 "howto_seen": 0,

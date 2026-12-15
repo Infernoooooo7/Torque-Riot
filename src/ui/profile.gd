@@ -2,6 +2,7 @@ extends Screen
 ## Profile (owner, 0.10.2): your driver name, age and profile picture (a preset set drawn in code).
 ## Everything here is stored on this phone only; other players see just your name.
 
+const STATS := "res://src/ui/stats_screen.tscn"
 const AGE_MAX := 99
 const AVATAR_BUTTON := Vector2(112, 112)
 const GRID_COLUMNS := 6
@@ -28,6 +29,7 @@ func build() -> void:
 	age.custom_minimum_size = Vector2(200, 56)
 	age.value_changed.connect(func(v: float) -> void: Prefs.set_value("profile", "age", int(v)))
 	UiKit.row(body, "Age (0 = don't say)", age, "AgeRow")
+	UiKit.button(body, "Stats & achievements", func() -> void: UiKit.go(self, STATS), "Stats")
 	UiKit.label(body, "Profile picture", "PictureHeading")
 	var grid := GridContainer.new()
 	grid.name = "Avatars"

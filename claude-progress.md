@@ -641,3 +641,6 @@ OLDER ITEMS (done unless noted):
 
 ## 0.13.1 — PAINT FINISHES (2026-12-14)
 - GarageOptions finish_* arrays (Gloss/Metallic/Matte/Chrome) + apply_finish; look/sanitize/bot_look carry "finish"; 4 more paints. Tests 430/430, LAN basic PASS.
+
+## 0.13.2 — STATS & ACHIEVEMENTS (2026-12-15)
+- PlayerStats (Prefs profile.stats), data/achievements.tres (12), StatsTracker in the HUD (local events + callouts), Stats screen from Profile. Tests 434/434.

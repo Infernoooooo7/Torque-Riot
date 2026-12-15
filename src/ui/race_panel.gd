@@ -130,6 +130,7 @@ func _on_event(kind: String, a: Array) -> void:
 	if id.is_empty() or t <= 0.0 or (best > 0.0 and t >= best):
 		return
 	_save_best(id, t)
+	PlayerStats.add("records")
 	var hud := get_parent().get_parent() as Hud if get_parent() != null else null
 	if hud != null:
 		hud.show_popup("NEW LAP RECORD %s" % _clock(t))
