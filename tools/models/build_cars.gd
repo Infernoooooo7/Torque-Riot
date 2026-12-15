@@ -292,7 +292,9 @@ func base(name: String, body: Color, extra: Dictionary = {}) -> Array:
 const RIM_DEFAULT := {"spokes": 5, "double": true, "color": Color(0.62, 0.63, 0.66), "metal": 1.0, "rough": 0.22}
 
 func finish(root: Node3D, mb: BM.MeshBuilder, plate_y: float = 0.36, plate_len: float = 1.3,
-		wheel_r: float = WHEEL_R, wheel_w: float = 0.24, rim: Dictionary = {}) -> Node3D:
+		wheel_r: float = WHEEL_R, wheel_w: float = 0.24, rim: Dictionary = {}, arches: bool = true) -> Node3D:
+	if arches:
+		fenders(mb, wheel_r, wheel_w)
 	for spec: Array in WHEELS:  # calipers grip the disc behind the axle; they stay put while the wheel spins
 		var out := signf(float(spec[1]))
 		var ca := deg_to_rad(40.0)
@@ -314,6 +316,60 @@ func finish(root: Node3D, mb: BM.MeshBuilder, plate_y: float = 0.36, plate_len: 
 		w.position = Vector3(spec[1], wheel_r, spec[2])
 		root.add_child(w)
 	return root
+
+## 1.0.8: wheel-arch fenders. The bodies are narrower than the wheel track, so each tyre gets a
+## painted shell arching over its top (front to back, 150°), a painted outer lip and a dark liner
+## underneath; the inner edge sinks into the body. Paint + trim surfaces: no extra draws.
+const ARCH_SEGS := 12
+const ARCH_SPAN_DEG := 68.0  ## each side of straight up
+const ARCH_GAP := 0.018  ## m between tyre and liner
+const ARCH_THICK := 0.03
+const ARCH_IN := 0.85  ## inner edge, share of the tyre width inboard of its centre (sinks into the body)
+const ARCH_OUT := 0.62  ## outer lip, share of the tyre width outboard
+
+func fenders(mb: BM.MeshBuilder, R: float, W: float) -> void:
+	for spec: Array in WHEELS:
+		var cx: float = spec[1]
+		var cz: float = spec[2]
+		var side := signf(cx)
+		var x_in := cx - side * W * ARCH_IN
+		var x_out := cx + side * W * ARCH_OUT
+		var r_in := R + ARCH_GAP
+		var r_out := r_in + ARCH_THICK
+		var top := SurfaceTool.new()  # outer shell + lip: paint
+		top.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var liner := SurfaceTool.new()  # underside: dark
+		liner.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for k in ARCH_SEGS:
+			var a0 := deg_to_rad(-ARCH_SPAN_DEG + 2.0 * ARCH_SPAN_DEG * k / ARCH_SEGS)
+			var a1 := deg_to_rad(-ARCH_SPAN_DEG + 2.0 * ARCH_SPAN_DEG * (k + 1) / ARCH_SEGS)
+			var d0 := Vector3(0, cos(a0), sin(a0))
+			var d1 := Vector3(0, cos(a1), sin(a1))
+			var c := Vector3(0, R, cz)
+			var quads := [  # [surface tool, 4 corners, normal hint (per corner)]
+				[top, [Vector3(x_in, 0, 0) + c + d0 * r_out, Vector3(x_out, 0, 0) + c + d0 * r_out,
+					Vector3(x_out, 0, 0) + c + d1 * r_out, Vector3(x_in, 0, 0) + c + d1 * r_out], [d0, d0, d1, d1]],
+				[top, [Vector3(x_out, 0, 0) + c + d0 * r_in, Vector3(x_out, 0, 0) + c + d0 * r_out,
+					Vector3(x_out, 0, 0) + c + d1 * r_out, Vector3(x_out, 0, 0) + c + d1 * r_in],
+					[Vector3(side, 0, 0), Vector3(side, 0, 0), Vector3(side, 0, 0), Vector3(side, 0, 0)]],
+				[liner, [Vector3(x_in, 0, 0) + c + d0 * r_in, Vector3(x_out, 0, 0) + c + d0 * r_in,
+					Vector3(x_out, 0, 0) + c + d1 * r_in, Vector3(x_in, 0, 0) + c + d1 * r_in], [-d0, -d0, -d1, -d1]],
+			]
+			for q: Array in quads:
+				var st: SurfaceTool = q[0]
+				var v: Array = q[1]
+				var nr: Array = q[2]
+				for idx in [0, 1, 2, 0, 2, 3]:
+					st.set_normal(nr[idx])
+					st.set_uv(Vector2(float(k) / ARCH_SEGS, float(idx % 2)))
+					st.add_vertex(v[idx])
+		for pair in [[top, "paint"], [liner, "trim"]]:
+			# Indexed like everything else in the surface: append_from() into an indexed surface drops
+			# the vertices of an unindexed mesh (no index refers to them).
+			(pair[0] as SurfaceTool).index()
+			var m := (pair[0] as SurfaceTool).commit()
+			_orient_to_normals(m)
+			mb.add(pair[1], m, Transform3D())
 
 ## 0.14.2 wheel: lathed tyre (tread UVs), concave multi-spoke alloy with lip and barrel, hub, lug nuts,
 ## textured brake disc. Built for the right side; left wheels are the same turned 180° about Y.
@@ -559,7 +615,7 @@ func _apex() -> Node3D:
 	mb.box("glass", Vector3(0.22, 0.06, 0.012), Vector3(0, 0.5, -0.3), Vector3(-30, 0, 0))  # aeroscreen
 	mb.box("taillight", Vector3(0.08, 0.06, 0.03), Vector3(0, 0.3, 1.0))  # rain light
 	mb.box("headlight", Vector3(0.06, 0.03, 0.03), Vector3(0, 0.27, -1.26))
-	return finish(r[0], mb, 0.3, 0.8, 0.29, 0.3, {"spokes": 8, "double": false, "color": Color(0.08, 0.08, 0.09), "metal": 0.6, "rough": 0.4})
+	return finish(r[0], mb, 0.3, 0.8, 0.29, 0.3, {"spokes": 8, "double": false, "color": Color(0.08, 0.08, 0.09), "metal": 0.6, "rough": 0.4}, false)
 
 ## Sculpted Italian hypercar: teardrop canopy, flowing haunches, quad exhausts in a circle.
 func _vento() -> Node3D:
@@ -641,4 +697,4 @@ func _letsgo() -> Node3D:
 	mb.box("chrome", Vector3(0.5, 0.05, 0.03), Vector3(0, 0.3, -1.14))  # grin
 	mb.box("chrome", Vector3(0.08, 0.05, 0.03), Vector3(-0.27, 0.33, -1.14), Vector3(0, 0, 30))
 	mb.box("chrome", Vector3(0.08, 0.05, 0.03), Vector3(0.27, 0.33, -1.14), Vector3(0, 0, -30))
-	return finish(r[0], mb, 0.42, 1.6, WHEEL_R, 0.24, {"spokes": 6, "double": false, "color": Color(0.85, 0.85, 0.88), "rough": 0.08})
+	return finish(r[0], mb, 0.42, 1.6, WHEEL_R, 0.24, {"spokes": 6, "double": false, "color": Color(0.85, 0.85, 0.88), "rough": 0.08}, false)

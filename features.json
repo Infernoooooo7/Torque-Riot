@@ -1402,5 +1402,15 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-15: test_render_budget 4/4; benchmark MEDIUM, 8 cars: 172-253 draws on all 12 circuits (riot_ring 251->215, frost_run 255->228), docs/perf/medium_circuits.md; full suite 477/477."
+ },
+ {
+  "id": "CAR-ARCHES",
+  "milestone": "POLISH",
+  "description": "Wheel-arch fenders on the supercars (1.0.8)",
+  "acceptance": "Nordvind, Monarque, Fulmine, Vento Arte and Albion: a painted surface spans above every tyre (across the tread, over the axle, at tyre-top height) with a trim liner; Apex F and Let's Go unchanged; car triangle budget and render budget unchanged",
+  "test": "tests/integration/test_car_fenders.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-15: test_car_fenders PASS; test_cars / test_car_detail / test_render_budget PASS; renders screenshots/fenders_lineup.png, fenders_close.png; full suite 478/478."
  }
 ]

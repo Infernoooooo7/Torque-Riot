@@ -782,3 +782,10 @@ OLDER ITEMS (done unless noted):
   MultiMesh blink groups; galactic crystals share 3 colour materials; scrapyard crushed trim shared.
 - Cars ≈ half the draws in a race (~26 + turret per car). Floor 7×7 chunks kept (light limit).
 - Tests 477/477. (1.0.8 fender work started in build_cars.gd + test_car_fenders.gd, not in this commit.)
+## 1.0.8 — wheel arches (2026-12-15)
+- build_cars.gd fenders(): per wheel an arc shell (paint) + lip + liner (trim), ±68°, gap 1.8 cm, inner
+  edge sunk into the body; finish(..., arches) false for Apex F and Let's Go.
+- Gotcha: MeshBuilder.add() → SurfaceTool.append_from() into an INDEXED surface silently drops an
+  unindexed mesh's vertices. Index (st.index()) before committing; orient with _orient_to_normals.
+- test_car_fenders checks paint coverage over each tyre by barycentric point-in-triangle.
+- Tests 478/478.
