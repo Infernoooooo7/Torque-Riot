@@ -53,6 +53,8 @@ func _ready() -> void:
 		v.apply_look({"car": i, "paint": i % 8, "rim": rim, "caliper": caliper}, 6)
 		v.position = Vector3.ZERO if close else Vector3((i % 4 - 1.5) * 2.7, 0, (i / 4) * 2.8 - 1.4)
 		v.rotation_degrees.y = -35.0 if args.has("--rear") else 145.0  # three-quarter rear / front view
+		if args.has("--brake"):  # 1.0.18: brake lights on
+			v.set_braking(true)
 	var cam := Camera3D.new()
 	cam.fov = 40.0
 	add_child(cam)

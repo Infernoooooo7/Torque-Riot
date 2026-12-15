@@ -1512,5 +1512,15 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-15: test_crowd 3/3 PASS (calm < 0.15, roar peak > 0.4 as a car passes, bob x1.5+, winner cheer + >2 bursts, one show); render screenshots/fireworks.png; full suite 517/517; LAN race PASS."
+ },
+ {
+  "id": "CAR-LIGHTS",
+  "milestone": "POLISH",
+  "description": "Brake lights, backfire flames, exhaust effects at real tips (1.0.18)",
+  "acceptance": "Every car has exhaust tip data behind the rear axle at bumper height; tail lamps switch to the brighter shared brake material while braking and back when released (snapshot cars: from deceleration); each engine pop shows a flame (backfires == pops); exhaust smoke sits at the car's tip; the flame emitter is hidden between pops (no idle draw call)",
+  "test": "tests/integration/test_car_lights.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-15: test_car_lights 4/4 PASS (tips for all 8 cars, brake lamps on/off with the pedal, backfires == pops, smoke at each car's tip); render screenshots/brake_lights.png; full suite 521/521; LAN race PASS."
  }
 ]

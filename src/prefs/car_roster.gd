@@ -13,6 +13,8 @@ extends Resource
 @export var hood_tilts: Array[float] = []  ## hood decal tilt (deg)
 @export var lets_go: Array[bool] = []  ## meme car: "Let's go!" on respawn and on every smash
 @export var engines: Array[String] = []  ## 1.0.12: data/engines/<id>.tres, the car's engine voice
+@export var exhausts: Array[Vector3] = []  ## 1.0.18: exhaust tip (right-hand one of a pair), car-local
+@export var exhaust_pairs: Array[bool] = []  ## a mirrored tip on the left too
 
 func count() -> int:
 	return ids.size()

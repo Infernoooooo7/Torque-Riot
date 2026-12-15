@@ -13,3 +13,5 @@ hoods = Array[Vector3]([Vector3(0, 0.535, -0.82), Vector3(0, 0.5, -0.8), Vector3
 hood_tilts = Array[float]([-25.0, -8.0, -8.0, -17.0, -10.0, -8.0, -8.0, 0.0])
 lets_go = Array[bool]([false, false, false, false, false, false, false, true])
 engines = Array[String](["single", "v8_flatplane_tt", "w16_quad_turbo", "v12_na", "v10_formula", "v12_tt", "v8_crossplane", "i4_turbo"])
+exhausts = Array[Vector3]([Vector3(0.22, 0.75, 1.27), Vector3(0.22, 0.3, 1.24), Vector3(0.3, 0.26, 1.2), Vector3(0.1, 0.3, 1.25), Vector3(0, 0.45, 1.22), Vector3(0, 0.36, 1.21), Vector3(0.28, 0.25, 1.2), Vector3(0.3, 0.26, 1.14)])
+exhaust_pairs = Array[bool]([false, true, true, true, false, false, true, false])

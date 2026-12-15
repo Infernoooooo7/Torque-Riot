@@ -855,3 +855,10 @@ OLDER ITEMS (done unless noted):
 - Fireworks (src/fx/fireworks.gd) on the StartGantry: launch() = 8 CPU-particle bursts 0.3 s apart, round
   additive-free glow sparks, "firework" boom. RaceTrack.celebrate(); Juice calls it on race_finish place 1.
 - track_check.tscn --fireworks for renders (screenshots/fireworks.png).
+## 1.0.18 — brake lights + backfire flames (2026-12-15)
+- KartVisual: braking (input; snapshot cars: decel > 6 m/s², 0.15 s hold), shared brake_material()
+  (emission 3.5) swapped onto the taillight surfaces only on change. backfire() = one-shot flame
+  CPUParticles3D, visible only while burning. EngineSound.popped -> visual.backfire (MatchSession).
+- CarRoster.exhausts / exhaust_pairs (data/cars.tres; measured from the models' rear extents and the
+  build_cars exhaust() calls); boost flame + backfire use POINTS emission on twin pipes; smoke at the tip.
+- car_lineup --brake for renders (screenshots/brake_lights.png).

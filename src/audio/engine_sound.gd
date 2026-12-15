@@ -39,6 +39,8 @@ const POP_RATE := 12.0  ## pops/s at crackle 1
 const BLOWOFF_BOOST := 0.5
 const SHIFT_POP_CRACKLE := 0.4  ## voices this crackly also pop on an upshift
 
+signal popped  ## the exhaust banged (lift-off crackle or a crackly upshift): the car shows a flame (1.0.18)
+
 var kart: Kart
 var voice: EngineVoice
 var local: bool = false
@@ -224,6 +226,7 @@ func _update_turbo_and_pops(delta: float, lift_signal: float) -> void:
 func _pop() -> void:
 	pops += 1
 	_play_fx("exhaust_pop", _rng.randf_range(0.8, 1.25))
+	popped.emit()
 
 func _play_fx(clip: String, pitch: float) -> void:
 	_fx.stream = SfxSynth.get_stream(clip)

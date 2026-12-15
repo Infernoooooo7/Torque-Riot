@@ -484,6 +484,7 @@ func _spawn_local(kart_id: int, owner_peer: int, kart_name: String, pos: Vector3
 		engine.name = "Engine"
 		kart.visual.add_child(engine)
 		engine.setup(kart, EngineSound.voice_for(kart.visual.car_index), kart_id == local_kart_id)
+		engine.popped.connect(kart.visual.backfire)  # 1.0.18: flame at the tips
 		var tyres := TyreSound.new()  # 1.0.13
 		tyres.name = "Tyres"
 		kart.visual.add_child(tyres)

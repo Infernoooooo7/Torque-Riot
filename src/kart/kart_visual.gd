@@ -54,6 +54,7 @@ const DECAL_TEX_PX := 64
 func apply_look(p_look: Dictionary, number: int) -> void:
 	look = p_look
 	_load_body(int(look.get("car", 0)))
+	_place_exhaust_fx()
 	set_body_color(Prefs.GARAGE.paint(int(look.get("paint", 0))))
 	if _body_mat != null:
 		Prefs.GARAGE.apply_finish(_body_mat, int(look.get("finish", 0)))
@@ -110,6 +111,15 @@ static func _blob_texture() -> GradientTexture2D:
 	return _blob_tex
 
 ## Red, not blown-out white under glow + grading (the model's own lamp emission is too hot).
+static var _brake_mat: StandardMaterial3D
+## 1.0.18: the tail lamps while braking: the same lamp, glowing much brighter (one shared material).
+static func brake_material() -> StandardMaterial3D:
+	if _brake_mat == null:
+		_brake_mat = _taillight_material().duplicate() as StandardMaterial3D
+		_brake_mat.albedo_color = Color(0.9, 0.08, 0.05)
+		_brake_mat.emission_energy_multiplier = BRAKE_GLOW
+	return _brake_mat
+
 static var _tail_mat: StandardMaterial3D
 static func _taillight_material() -> StandardMaterial3D:
 	if _tail_mat == null:
@@ -201,6 +211,81 @@ func _physics_process(delta: float) -> void:
 	_animate_wheels(delta)
 	if _boost_flame != null:
 		_update_vfx()
+	_update_lights(delta)
+
+# ---------------------------------------------------------------- 1.0.18: brake lights, backfire flames
+
+const BRAKE_GLOW := 3.5  ## tail-lamp emission while braking (1.2 otherwise)
+const BRAKE_MIN_SPEED := 1.0  ## m/s: slower than this the pedal holds the car, no lamp change
+const BRAKE_DECEL := 6.0  ## m/s² that reads as braking on a car this screen only sees in snapshots
+const BRAKE_HOLD := 0.15  ## s the lamps stay lit after the last braking reading
+const BACKFIRE_LIFE := 0.14  ## s of flame
+var braking: bool = false
+var backfires: int = 0
+var _tail_surfaces: Array = []  ## [MeshInstance3D, surface]
+var _backfire: CPUParticles3D
+var _backfire_left: float = 0.0
+var _brake_left: float = 0.0
+var _last_speed: float = 0.0
+
+func _update_lights(delta: float) -> void:
+	var speed := _kart.get_speed()
+	var now := false
+	if not _kart.ghost and not _kart.disabled and speed > BRAKE_MIN_SPEED:
+		if _kart.remote and not is_local:  # no inputs in snapshots: read it from the slowing down
+			now = (_last_speed - speed) / maxf(delta, 0.001) > BRAKE_DECEL
+		else:
+			now = _kart.get_input().throttle < -0.1
+	_last_speed = speed
+	_brake_left = BRAKE_HOLD if now else maxf(0.0, _brake_left - delta)
+	set_braking(now or _brake_left > 0.0)
+	if _backfire != null and _backfire_left > 0.0:
+		_backfire_left -= delta
+		if _backfire_left <= 0.0:
+			_backfire.visible = false  # no draw call while there's no flame
+
+func set_braking(on: bool) -> void:
+	if on == braking:
+		return
+	braking = on
+	for t: Array in _tail_surfaces:
+		(t[0] as MeshInstance3D).set_surface_override_material(int(t[1]), brake_material() if on else _taillight_material())
+
+func taillight_materials() -> Array[Material]:
+	var out: Array[Material] = []
+	for t: Array in _tail_surfaces:
+		out.append((t[0] as MeshInstance3D).get_surface_override_material(int(t[1])))
+	return out
+
+func exhaust_smoke() -> CPUParticles3D:
+	return _exhaust
+
+## The engine popped: a short flame out of the exhaust tip(s).
+func backfire() -> void:
+	backfires += 1
+	if _backfire == null or _ghost:
+		return
+	_backfire.visible = true
+	_backfire.restart()
+	_backfire_left = BACKFIRE_LIFE + 0.1
+
+## Put the exhaust effects on this car's tips (both of a pair for the flames).
+func _place_exhaust_fx() -> void:
+	if _exhaust == null or car_index < 0:
+		return
+	var cars := Prefs.GARAGE.CARS
+	var tip: Vector3 = cars.exhausts[car_index] if car_index < cars.exhausts.size() else Vector3(0, 0.6, 1.2)
+	var pair: bool = car_index < cars.exhaust_pairs.size() and cars.exhaust_pairs[car_index]
+	_exhaust.position = tip
+	for p: CPUParticles3D in [_boost_flame, _backfire]:
+		if p == null:
+			continue
+		p.position = Vector3(0.0 if pair else tip.x, tip.y, tip.z)
+		if pair:
+			p.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
+			p.emission_points = PackedVector3Array([Vector3(tip.x, 0, 0), Vector3(-tip.x, 0, 0)])
+		else:
+			p.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINT
 
 ## Body roll in corners, squat under power, dive under braking (presentation only; the hitbox
 ## doesn't move): weight transfer makes the cars feel heavier and more real.
@@ -274,6 +359,15 @@ func _build_placeholder() -> void:
 	_exhaust.initial_velocity_max = 1.2
 	_exhaust.gravity = Vector3(0, 0.6, 0)
 	_exhaust.emitting = true
+	_backfire = _particles(14, BACKFIRE_LIFE, Color(1.0, 0.55, 0.15), 0.16)  # 1.0.18
+	_backfire.one_shot = true
+	_backfire.explosiveness = 0.9
+	_backfire.direction = Vector3(0, 0.1, 1)
+	_backfire.spread = 15.0
+	_backfire.initial_velocity_min = 3.0
+	_backfire.initial_velocity_max = 6.0
+	_backfire.visible = false
+	_place_exhaust_fx()
 	GraphicsSettings.changed.connect(_on_graphics)
 	_on_graphics(GraphicsSettings.current)
 
@@ -291,6 +385,7 @@ func _load_body(car: int) -> void:
 		_body.queue_free()
 	_wheels.clear()
 	_part_surfaces.clear()
+	_tail_surfaces.clear()
 	_front_pivots.clear()
 	_plates.clear()
 	decal = null
@@ -306,7 +401,8 @@ func _load_body(car: int) -> void:
 			if n == "paint" or n == "plate":
 				mi.set_surface_override_material(i, _body_mat)
 			elif n == "taillight":
-				mi.set_surface_override_material(i, _taillight_material())
+				mi.set_surface_override_material(i, brake_material() if braking else _taillight_material())
+				_tail_surfaces.append([mi, i])
 			elif CarMaterials.for_surface(n) != null:  # tyres, discs, glass (0.14.2)
 				mi.set_surface_override_material(i, CarMaterials.for_surface(n))
 			elif n == "rim" or n == "caliper":  # Garage colours (1.0.3)
