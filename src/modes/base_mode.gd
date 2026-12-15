@@ -199,6 +199,10 @@ func winner_id() -> int:
 	var rows := standings()
 	return -1 if rows.is_empty() else int(rows[0][0])
 
+## Host: a player's input while the mode holds the cars (1.0.21 race starts read it).
+func observe_held_input(_kart_id: int, _frame: InputFrame) -> void:
+	pass
+
 ## Clients, every tick (1.0.14): clocks that run between the host's events.
 func client_tick(_delta: float) -> void:
 	pass

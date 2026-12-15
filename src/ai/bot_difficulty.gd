@@ -11,6 +11,7 @@ const IDS: Array[String] = ["easy", "normal", "hard"]
 @export var reaction_s: float = 0.0  ## a target must stay lined up this long before the bot fires
 @export var corner_speed: float = 12.0  ## m/s it allows into a tight race bend
 @export var overtakes: bool = false  ## races: pulls out to pass a car ahead instead of sitting behind (1.0.1)
+@export var rocket_starts: bool = false  ## races: times the start perfectly (1.0.21)
 @export var crate_chance: float = 1.0  ## races: share of crates ahead it goes out of its way for (1.0.1)
 
 ## Loaded on demand (the .tres files use this script, so a preload here would be circular).

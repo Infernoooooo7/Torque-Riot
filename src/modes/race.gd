@@ -171,8 +171,41 @@ func drafting(kart_id: int) -> bool:
 func speed_mult_for(kart_id: int) -> float:
 	return 1.0 + def.draft_bonus if drafting(kart_id) else 1.0
 
-func input_locked(_kart_id: int) -> bool:
-	return not go
+func input_locked(kart_id: int) -> bool:
+	return not go or race_time < float(_spin_until.get(kart_id, -1.0))
+
+# ------------------------------------------------------------------ 1.0.21: rocket starts
+
+var _press_left: Dictionary = {}  ## kart_id -> countdown left when the gas went down (held since)
+var _spin_until: Dictionary = {}  ## kart_id -> race time a wheelspin start ends
+var rockets: Array = []  ## kart ids that launched this race (tests)
+
+func observe_held_input(kart_id: int, frame: InputFrame) -> void:
+	if go:
+		return
+	if frame.throttle > 0.5:
+		if not _press_left.has(kart_id):
+			_press_left[kart_id] = countdown_left
+	else:
+		_press_left.erase(kart_id)
+
+## At GO: gas held since the last second of the countdown launches the car; held since earlier spins
+## its wheels for a moment. Hard bots launch. Players who press at GO just pull away.
+func _judge_starts() -> void:
+	for id: int in session.karts:
+		var owner_peer: int = session.owners.get(id, MatchSession.BOT_OWNER)
+		if owner_peer == MatchSession.BOT_OWNER:
+			if session.bot_rockets(id):
+				session.emit_event("race_rocket", [id])
+			continue
+		if not _press_left.has(id):
+			continue
+		if float(_press_left[id]) <= def.race_rocket_window:
+			session.emit_event("race_rocket", [id])
+		else:
+			session.emit_event("race_wheelspin", [id])
+	_press_left.clear()
+
 
 func fire_locked(_kart_id: int) -> bool:
 	return not go or race_time < def.race_weapons_after
@@ -211,6 +244,7 @@ func host_tick(delta: float) -> void:
 			session.emit_event("race_count", [n])
 		if countdown_left <= 0.0:
 			session.emit_event("race_go", [])
+			_judge_starts()
 		return
 	race_time += delta
 	super.host_tick(delta)  # time cap
@@ -381,6 +415,13 @@ func apply_event(kind: String, a: Array) -> void:
 					st0["lap_start"] = race_time
 			if track() != null:
 				track().set_start_lights(0, true)
+		"race_rocket":
+			rockets.append(int(a[0]))
+			var rk: Kart = session.karts.get(int(a[0]))
+			if session.is_host and rk != null:
+				rk.push(rk.forward_dir() * maxf(0.0, def.race_rocket_speed - rk.get_speed()))
+		"race_wheelspin":
+			_spin_until[int(a[0])] = race_time + def.race_wheelspin_s
 		"race_pos":
 			_order = a.duplicate()
 		"race_lap":

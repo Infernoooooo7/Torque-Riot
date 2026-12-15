@@ -156,12 +156,14 @@ func _update_wrong_way(race: RaceMode, me: int, delta: float) -> void:
 	var k: Kart = session.karts.get(me)
 	if t == null or k == null or not race.go or k.disabled:
 		_wrong_for = 0.0
-		wrong_way_label.text = ""
+		wrong_way_label.text = ROCKET_HINT if not race.go and k != null else ""  # 1.0.21
 		return
 	_hint = t.path.closest(k.get_kart_position(), _hint)
 	var along := k.get_velocity().dot(t.path.dirs[_hint])
 	_wrong_for = _wrong_for + delta if along < -WRONG_WAY_SPEED else 0.0
 	wrong_way_label.text = "WRONG WAY" if _wrong_for >= WRONG_WAY_DELAY else ""
+
+const ROCKET_HINT := "HOLD THE GAS ON 1: ROCKET START"
 
 static func _clock(t: float) -> String:
 	return "%d:%04.1f" % [int(t) / 60, fmod(t, 60.0)]
@@ -170,8 +172,14 @@ func _track_id() -> String:
 	var race := session.mode as RaceMode
 	return str(race.track().track_def.id) if race != null and race.track() != null else ""
 
-## A lap of mine finished: a new personal best is saved and called out.
+## A lap of mine finished: a new personal best is saved and called out. My start (1.0.21) too.
 func _on_event(kind: String, a: Array) -> void:
+	if (kind == "race_rocket" or kind == "race_wheelspin") and int(a[0]) == session.local_kart_id:
+		var hud0 := get_parent().get_parent() as Hud if get_parent() != null else null
+		if hud0 != null:
+			hud0.show_popup("ROCKET START!" if kind == "race_rocket" else "WHEELSPIN!")
+		Audio.play_ui("boost" if kind == "race_rocket" else "ui_error")
+		return
 	if kind != "race_lap" or int(a[0]) != session.local_kart_id:
 		return
 	var t := float(a[2])

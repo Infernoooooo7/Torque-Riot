@@ -33,6 +33,7 @@ var reaction_ticks: int = 0  ## a shot must stay lined up this many ticks before
 var corner_speed: float = RACE_CORNER_SPEED
 var crate_chance: float = 1.0  ## Easy bots chase only some crates (1.0.1)
 var overtakes: bool = false  ## Hard bots pass slower cars (1.0.1)
+var rocket_starts: bool = false  ## Hard bots time the race start (1.0.21)
 var _aim_ticks: int = 0
 
 func apply_difficulty(d: BotDifficulty) -> void:
@@ -42,6 +43,7 @@ func apply_difficulty(d: BotDifficulty) -> void:
 	corner_speed = d.corner_speed
 	crate_chance = d.crate_chance
 	overtakes = d.overtakes
+	rocket_starts = d.rocket_starts
 
 const HUNT_RANGE := 45.0
 const FIRE_ALIGN := 0.12  ## rad

@@ -38,6 +38,7 @@ var speed_mult: float = 1.0
 var in_tar: bool = false  ## set by Surface Shots: tar grabs the wheels (fast speed bleed)
 ## Remote karts (clients) don't simulate: they show host state from snapshots (SPEC §10).
 var remote: bool = false
+var grid_throttle: float = 0.0  ## presentation: gas held while the race start holds the car (engine revs)
 var _remote_velocity: Vector3 = Vector3.ZERO
 var _input: InputFrame = InputFrame.new()
 var _gravity: float = 9.8

@@ -166,6 +166,11 @@ func _host_spawn_all(p_settings: Dictionary, players: Dictionary) -> void:
 		_bots[kart_id] = _make_bot(kart_id, 0 if arena is RaceTrack else 4 + i)  # racers start at the line
 		kart_id += 1
 
+## Whether a bot times its race start (1.0.21): Hard bots do.
+func bot_rockets(kart_id: int) -> bool:
+	var b: BotDriver = _bots.get(kart_id)
+	return b != null and b.rocket_starts
+
 func _make_bot(kart_id: int, start_index: int) -> BotDriver:
 	var b := BotDriver.new(arena.get_waypoints(), start_index)
 	b.combat = combat
@@ -268,7 +273,12 @@ func _host_tick() -> void:
 			else:
 				frame = entry["frame"]
 		if kart.disabled or mode.over or mode.input_locked(kart_id):
+			if owner_peer != BOT_OWNER and not kart.disabled:
+				mode.observe_held_input(kart_id, frame)  # 1.0.21: timing the start
+				kart.grid_throttle = maxf(0.0, frame.throttle)  # the engine revs on the grid
 			frame = InputFrame.new()
+		else:
+			kart.grid_throttle = 0.0
 		kart.set_input(frame)
 		frames[kart_id] = frame
 	var dt := 1.0 / NetConstants.TICK_RATE

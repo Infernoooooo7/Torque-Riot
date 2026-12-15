@@ -200,6 +200,7 @@ func _throttle(k: Kart, speed: float, ratio: float, delta: float) -> float:
 	else:
 		var f: InputFrame = k.get_input()
 		t = absf(f.throttle) if (f.throttle < 0.0) == (speed < -0.5) else 0.0
+		t = maxf(t, k.grid_throttle)  # 1.0.21: revving on the grid
 	_last_speed = speed
 	return t
 

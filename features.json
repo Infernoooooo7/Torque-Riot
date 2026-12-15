@@ -1542,5 +1542,15 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-16: test_audio_budget 2/2 PASS (13 of 33 loops running in an 8-car race, was 33 of 33 before; kerb ticks on the kerb, none mid-road); engine/tyre/crowd/crash/light tests still PASS; full suite 527/527; LAN race PASS. Costs in docs/perf/presentation_cost.md."
+ },
+ {
+  "id": "ROCKET-START",
+  "milestone": "POLISH",
+  "description": "Rocket starts and wheelspin at the race start (1.0.21)",
+  "acceptance": "Gas held from inside the last race_rocket_window s of the countdown launches the car to ~race_rocket_speed at GO (race_rocket event); gas held from earlier holds the car race_wheelspin_s after GO (race_wheelspin) and it then pulls away; pressing at GO is an ordinary start; hard bots rocket, normal bots neither; the HUD shows a hint during the countdown only; LAN race still agrees",
+  "test": "tests/integration/test_rocket_start.gd + scripts/run_lan_test.sh --scenario race",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-16: test_rocket_start 5/5 PASS (timed press launches > 0.8 x rocket speed in 3 ticks; early press sits < 1 m/s then pulls away; press at GO ordinary; hard bots 3 rockets, normal 0, no bot wheelspin; hint during the countdown only); race tests 49/49; LAN race 20/20; full suite 532/532."
  }
 ]

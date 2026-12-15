@@ -45,6 +45,9 @@ extends Resource
 @export var race_gate_window: float = 30.0  ## m: a gate counts if crossed within this step
 @export var race_respawn_lane: float = 3.0
 @export var race_weapons_after: float = 3.0  ## s after GO before anyone can fire (no grid massacre)
+@export var race_rocket_window: float = 1.0  ## 1.0.21: s before GO: gas pressed from here on and held = rocket start
+@export var race_rocket_speed: float = 9.0  ## m/s a rocket start launches the car to
+@export var race_wheelspin_s: float = 0.7  ## s a too-early start sits spinning its wheels at GO
 @export var draft_bonus: float = 0.08  ## slipstream: +8% top speed
 @export var draft_min: float = 3.0  ## m behind the car ahead...
 @export var draft_max: float = 16.0  ## ...up to this far

@@ -54,7 +54,11 @@ func setup(p_session: MatchSession, p_camera: KartCamera) -> void:
 	session.mode.round_ended.connect(func(_s: Array, _a: Dictionary) -> void: Audio.stop_music())
 	session.event_applied.connect(func(kind: String, a: Array) -> void:
 		if kind == "race_finish" and int(a[1]) == 1 and session.arena is RaceTrack:  # 1.0.17: the winner
-			(session.arena as RaceTrack).celebrate())
+			(session.arena as RaceTrack).celebrate()
+		if kind == "race_rocket" and session.karts.has(int(a[0])):  # 1.0.21: flames off the line
+			var rk := session.karts[int(a[0])] as Kart
+			rk.visual.backfire()
+			Audio.play_at("boost", rk.get_kart_position()))
 
 ## A destroyed car blows up: flash, shockwave, boom, and a charred burning wreck left where it died
 ## until the respawn (the car itself is hidden while wrecked; presentation only).

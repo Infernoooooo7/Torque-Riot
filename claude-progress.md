@@ -872,3 +872,10 @@ OLDER ITEMS (done unless noted):
 - Measured the 1.0.12-1.0.19 per-frame cost: ~0.36 ms/frame desktop for 8 cars (docs/perf/presentation_cost.md).
 - Loops pause below gain 0.01 (EngineSound.AUDIBLE) instead of -80 dB: 13 of 33 running in an 8-car race.
 - TyreSound: opponents read surfaces every 4th frame. Juice: kerb ticks (8 ms / 0.12 s) when rumble > 0.3.
+## 1.0.21 — rocket starts (2026-12-16)
+- BaseMode.observe_held_input (MatchSession hands humans' held input to the mode while locked) +
+  Kart.grid_throttle (engine revs on the grid). RaceMode._judge_starts at GO: pressed within
+  race_rocket_window (1 s) -> race_rocket (host push to race_rocket_speed 9 m/s); earlier ->
+  race_wheelspin (input_locked for race_wheelspin_s 0.7 s). Bots: BotDifficulty.rocket_starts (hard).
+- RacePanel: ROCKET_HINT in the status line during the countdown; popup + sound for your start.
+  Juice: backfire flame + boost sound on every rocket.
