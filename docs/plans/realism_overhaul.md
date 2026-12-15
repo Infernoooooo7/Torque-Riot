@@ -3,6 +3,11 @@
 Goal: push Torque Riot's look (cars, maps, lighting, guns) as close to UE5-level realism as Godot 4.7.2
 on Android allows. App size up to 3–4 GB is allowed (owner).
 
+## Version
+Owner (2026-12-15): the build that completes this overhaul is **1.0.0**, the official version of the game,
+with the highest-end models and graphics reachable, measured against AAA games. Stage builds before it
+are 0.14.x; every stage summary says plainly how close it gets to that bar.
+
 ## What is realistic
 - **No Lumen / Nanite.** Godot has no dynamic GI on phones (SDFGI/VoxelGI are Forward+ only and far too
   heavy for 60 fps on a phone) and no virtual geometry. Even UE5 turns Lumen/Nanite off on Android.
