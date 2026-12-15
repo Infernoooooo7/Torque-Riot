@@ -447,6 +447,27 @@ func cabin(mb: BM.MeshBuilder, z_front: float, z_rear: float, y: float, top: flo
 	ring.ring_segments = 6
 	mb.add("interior", ring, Transform3D(Basis(Vector3.RIGHT, deg_to_rad(65.0)), Vector3(-half_w * 0.5, y + h * 0.32, z_front + 0.17)))
 
+## 1.0.10: rear-deck louvres (an engine cover you see all race from the chase camera): carbon slats
+## tilted back over a dark vent, following the deck from (z0, y0) to (z1, y1).
+const LOUVRE_SLATS := 5
+func louvres(mb: BM.MeshBuilder, z0: float, z1: float, y0: float, y1: float, half_w: float = 0.24) -> void:
+	mb.box("trim", Vector3(half_w * 2.0, 0.006, z1 - z0 + 0.03), Vector3(0, (y0 + y1) * 0.5 + 0.002, (z0 + z1) * 0.5),
+		Vector3(rad_to_deg(atan2(y0 - y1, z1 - z0)), 0, 0))
+	for k in LOUVRE_SLATS:
+		var t := (k + 0.5) / LOUVRE_SLATS
+		mb.box("carbon", Vector3(half_w * 2.0, 0.016, 0.045), Vector3(0, lerpf(y0, y1, t) + 0.014, lerpf(z0, z1, t)), Vector3(-25, 0, 0))
+
+## 1.0.10: vertical diffuser fins under the rear bumper.
+const FIN_X: Array[float] = [-0.3, -0.12, 0.12, 0.3]
+func diffuser_fins(mb: BM.MeshBuilder, z: float, y: float) -> void:
+	for x in FIN_X:
+		mb.box("carbon", Vector3(0.012, 0.09, 0.18), Vector3(x, y, z))
+
+## 1.0.10: an exhaust tip with a dark bore (was a solid chrome rod).
+func exhaust(mb: BM.MeshBuilder, pos: Vector3, r: float, length: float) -> void:
+	mb.cyl("chrome", r, r, length, pos, Vector3(90, 0, 0), 10)
+	mb.cyl("trim", r * 0.72, r * 0.72, 0.012, pos + Vector3(0, 0, length * 0.5 + 0.001), Vector3(90, 0, 0), 10)
+
 ## Door mirror (1.0): housing on a stalk back to the body, a mirror-glass face looking rearwards.
 func mirror(mb: BM.MeshBuilder, key: String, pos: Vector3, side: float) -> void:
 	mb.box(key, Vector3(0.12, 0.055, 0.075), pos)
@@ -498,10 +519,12 @@ func _nordvind() -> Node3D:
 	for s in [-1.0, 1.0]:
 		mb.box("carbon", Vector3(0.04, 0.16, 0.34), Vector3(s * 0.65, 0.4, 0.22), Vector3(0, s * 5.0, 0))  # side intakes
 		mirror(mb, "carbon", Vector3(s * 0.69, 0.5, -0.36), s)
-		mb.cyl("chrome", 0.035, 0.035, 0.08, Vector3(s * 0.22, 0.3, 1.19), Vector3(90, 0, 0), 10)
+		exhaust(mb, Vector3(s * 0.22, 0.3, 1.19), 0.035, 0.08)
 	lights(mb, 0.36, -1.08, 0.44, 1.17)
 	mb.box("carbon", Vector3(0.9, 0.07, 0.2), Vector3(0, 0.22, 1.12))  # diffuser
 	cabin(mb, -0.42, 0.5, 0.51, 0.74, 0.28)
+	louvres(mb, 0.8, 1.0, 0.522, 0.504)
+	diffuser_fins(mb, 1.12, 0.2)
 	return finish(r[0], mb)
 
 ## French luxury hypercar: rounded, horseshoe grille, two-tone with a sweeping side curve, roof fin.
@@ -539,6 +562,8 @@ func _monarque() -> Node3D:
 		mb.box("trim", Vector3(0.28, 0.08, 0.03), Vector3(s * 0.35, 0.42, -1.085))  # lamp housing behind the dots
 		mb.box("headlight", Vector3(0.24, 0.008, 0.02), Vector3(s * 0.35, 0.38, -1.1))  # LED brow
 	cabin(mb, -0.38, 0.55, 0.565, 0.78, 0.3)
+	louvres(mb, 0.8, 1.0, 0.553, 0.518)
+	diffuser_fins(mb, 1.1, 0.2)
 	return finish(r[0], mb, 0.36, 1.3, WHEEL_R, 0.24, {"spokes": 10, "double": false, "color": Color(0.78, 0.78, 0.8), "rough": 0.12})
 
 ## Italian wedge supercar: one sharp line from nose to roof, low wide haunches, hexagonal intakes,
@@ -571,7 +596,7 @@ func _fulmine() -> Node3D:
 		mb.box("headlight", Vector3(0.12, 0.035, 0.05), Vector3(s * 0.46, 0.3, -1.04), Vector3(0, s * 18.0, s * 30.0))
 		mb.box("taillight", Vector3(0.3, 0.035, 0.04), Vector3(s * 0.34, 0.44, 1.17), Vector3(0, 0, s * 12.0))
 		mirror(mb, "carbon", Vector3(s * 0.7, 0.5, -0.32), s)
-		mb.cyl("chrome", 0.035, 0.035, 0.08, Vector3(s * 0.1, 0.3, 1.2), Vector3(90, 0, 0), 10)  # exhaust tips
+		exhaust(mb, Vector3(s * 0.1, 0.3, 1.2), 0.035, 0.08)  # exhaust tips
 	mb.box("carbon", Vector3(1.05, 0.025, 0.14), Vector3(0, 0.18, -1.2))  # front splitter
 	mb.box("carbon", Vector3(0.6, 0.06, 0.12), Vector3(0, 0.24, -1.17))  # lower grille
 	mb.box("carbon", Vector3(0.95, 0.025, 0.16), Vector3(0, 0.58, 1.05))  # rear lip wing
@@ -579,6 +604,8 @@ func _fulmine() -> Node3D:
 	for s in [-1.0, 1.0]:
 		projector(mb, Vector3(s * 0.42, 0.33, -1.06), 0.022, Vector3(0, s * 18.0, 0))
 	cabin(mb, -0.35, 0.45, 0.52, 0.67, 0.27)
+	louvres(mb, 0.8, 1.0, 0.547, 0.516)
+	diffuser_fins(mb, 1.1, 0.2)
 	return finish(r[0], mb, 0.36, 1.3, WHEEL_R, 0.24, {"color": Color(0.12, 0.12, 0.13), "metal": 0.8, "rough": 0.3})
 
 ## Open-wheel formula racer: needle nose, sidepods, airbox, front and rear wings, halo.
@@ -638,7 +665,7 @@ func _vento() -> Node3D:
 	mb.box("carbon", Vector3(0.3, 0.07, 0.48), Vector3(0, 0.62, 0.55))  # spine scoop
 	for k in 4:  # quad exhaust cluster
 		var a := TAU * (float(k) + 0.5) / 4.0
-		mb.cyl("chrome", 0.04, 0.04, 0.08, Vector3(cos(a) * 0.07, 0.36 + sin(a) * 0.07, 1.16), Vector3(90, 0, 0), 10)
+		exhaust(mb, Vector3(cos(a) * 0.07, 0.36 + sin(a) * 0.07, 1.16), 0.04, 0.08)
 	mb.box("carbon", Vector3(0.7, 0.025, 0.14), Vector3(0, 0.54, 1.06), Vector3(-10, 0, 0))  # ducktail flap
 	for s in [-1.0, 1.0]:
 		projector(mb, Vector3(s * 0.34, 0.36, -1.09), 0.045)
@@ -647,6 +674,8 @@ func _vento() -> Node3D:
 		mirror(mb, "carbon", Vector3(s * 0.62, 0.52, -0.38), s)
 	mb.box("carbon", Vector3(1.0, 0.025, 0.14), Vector3(0, 0.18, -1.13))
 	cabin(mb, -0.45, 0.4, 0.52, 0.75, 0.26)
+	louvres(mb, 0.82, 0.98, 0.55, 0.532)
+	diffuser_fins(mb, 1.1, 0.22)
 	return finish(r[0], mb, 0.36, 1.3, WHEEL_R, 0.24, {"spokes": 6, "double": true})
 
 ## British supercar: teardrop glass canopy, deep side scoops, sharp lamp slashes, active wing.
@@ -676,6 +705,8 @@ func _albion() -> Node3D:
 	mb.box("carbon", Vector3(1.05, 0.025, 0.16), Vector3(0, 0.18, -1.15))
 	mb.box("carbon", Vector3(0.85, 0.07, 0.2), Vector3(0, 0.22, 1.1))
 	cabin(mb, -0.45, 0.5, 0.53, 0.76, 0.28)
+	louvres(mb, 0.88, 1.02, 0.518, 0.494, 0.2)
+	diffuser_fins(mb, 1.1, 0.2)
 	return finish(r[0], mb, 0.36, 1.3, WHEEL_R, 0.24, {"spokes": 10, "double": false, "color": Color(0.16, 0.16, 0.17), "metal": 0.9, "rough": 0.25})
 
 ## Meme car: a cartoon boxy white convertible with big round "eye" headlamps and a grin grille.

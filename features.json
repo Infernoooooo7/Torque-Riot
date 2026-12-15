@@ -1422,5 +1422,15 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-15: test_gun_feel 2/2; test_hotfix_fire 9/9 (the first version leaked a lambda capture of a freed car: moved to a Timer child of the car); full suite 480/480; LAN race PASS."
+ },
+ {
+  "id": "CAR-REAR",
+  "milestone": "POLISH",
+  "description": "Rear deck louvres, diffuser fins, exhaust bores (1.0.10)",
+  "acceptance": "The five supercars have carbon louvre slats over a dark vent on the rear deck and four carbon diffuser fins under the rear bumper; exhaust tips are chrome with a dark bore; carbon / trim surfaces only; 12k triangle budget holds",
+  "test": "tests/integration/test_car_rear_detail.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-15: test_car_rear_detail PASS (deck/fin vertex counts above the old 0-24 / 0-12); test_cars PASS; render screenshots/rear_detail_close.png; full suite 481/481."
  }
 ]

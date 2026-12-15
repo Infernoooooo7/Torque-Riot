@@ -795,3 +795,7 @@ OLDER ITEMS (done unless noted):
   car (a create_timer lambda capturing the car errored when the car was freed first).
 - Not done (deliberately): overtaking for Normal bots — 1.0.1 promised Normal stays unchanged.
 - Tests 480/480, LAN race PASS.
+## 1.0.10 — rear detail (2026-12-15)
+- build_cars.gd louvres(z0,z1,y0,y1) on the deck line (yt from the loft sections), diffuser_fins(z,y)
+  (4 carbon fins), exhaust(pos,r,len) chrome + trim bore. car_lineup.tscn --rear for back views.
+- Tests 481/481.
