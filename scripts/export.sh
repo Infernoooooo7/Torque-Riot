@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Usage: scripts/export.sh android-debug | android-release | linux-server
+# Usage: scripts/export.sh android-debug | android-release | android-cinematic | linux-server
+#   android-cinematic: the Forward+ "Cinematic" test build (0.14.4), own package, release-signed
 #   linux-server: headless dedicated-server build for LAN tests / a laptop host (not shipped)
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -12,8 +13,10 @@ case "$TARGET" in
     OUT="$ROOT/builds/android/torque_riot-debug.apk"
     rm -f "$OUT"
     timeout 900 "$GODOT" --headless --path "$ROOT" --export-debug "Android" "$OUT" >"$LOG" 2>&1 || { cat "$LOG"; exit 1; } ;;
-  android-release)
+  android-release|android-cinematic)
     OUT="$ROOT/builds/android/torque_riot-release.apk"
+    PRESET="Android"
+    if [ "$TARGET" = android-cinematic ]; then OUT="$ROOT/builds/android/torque_riot-cinematic.apk"; PRESET="Android Cinematic"; fi
     rm -f "$OUT"
     if [ -z "${GODOT_ANDROID_KEYSTORE_RELEASE_PATH:-}" ] && [ -f "$HOME/.android/torque_release.keystore" ]; then
       export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$HOME/.android/torque_release.keystore"
@@ -21,7 +24,7 @@ case "$TARGET" in
       export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$(cat "$HOME/.android/torque_release.pass")"
     fi
     : "${GODOT_ANDROID_KEYSTORE_RELEASE_PATH:?set release keystore env vars (see README) or run scripts/setup_android.sh}"
-    timeout 900 "$GODOT" --headless --path "$ROOT" --export-release "Android" "$OUT" >"$LOG" 2>&1 || { cat "$LOG"; exit 1; } ;;
+    timeout 900 "$GODOT" --headless --path "$ROOT" --export-release "$PRESET" "$OUT" >"$LOG" 2>&1 || { cat "$LOG"; exit 1; } ;;
   linux-server)
     OUT="$ROOT/builds/linux/torque_riot_server.x86_64"
     rm -f "$OUT"

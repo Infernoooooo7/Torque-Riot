@@ -1292,5 +1292,25 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-15: scripts/run_tests.sh 449/449 PASS (test_gun_realism 5/5, test_turret 8/8); LAN race PASS; harbor race HIGH ~203 draws / 279k prims (12 s run)."
+ },
+ {
+  "id": "REAL-05",
+  "milestone": "REALISM",
+  "description": "Cinematic Forward+ test build (realism stage 5)",
+  "acceptance": "'Android Cinematic' export preset (feature tag 'cinematic', own package, same signing, same files) switches the renderer to Forward+; CINEMATIC preset (SSR, SSAO, SSIL, volumetric fog from the map's fog, SDFGI) offered and used by default only there; the Mobile presets keep them off; no in-app updates in the cinematic build",
+  "test": "tests/integration/test_cinematic.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-15: scripts/run_tests.sh 453/453 PASS (test_cinematic 4/4); harbor race rendered on Forward+ with CINEMATIC (screenshots/cine_forward_cinematic.png) without errors; scripts/export.sh android-cinematic builds the signed APK."
+ },
+ {
+  "id": "REAL-05b",
+  "milestone": "REALISM",
+  "description": "Cinematic build frame rate on the phone",
+  "acceptance": "Owner runs Settings \u2192 Benchmark in the Cinematic app (CINEMATIC) and the normal app (ULTRA) on the OnePlus 15R and reports avg / 1% low; adoption per preset decided from those numbers",
+  "test": "MANUAL_TESTS.md",
+  "verify": "manual",
+  "passes": "needs_manual_check",
+  "evidence": ""
  }
 ]

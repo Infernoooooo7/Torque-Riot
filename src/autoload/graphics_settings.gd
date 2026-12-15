@@ -28,6 +28,7 @@ var _gpu_ms_sum: float = 0.0
 var _gpu_samples: int = 0
 
 func _ready() -> void:
+	preset_name = first_run_preset()  # a saved choice (load_settings) wins
 	load_settings()
 	apply()
 
@@ -66,6 +67,21 @@ func _process(delta: float) -> void:
 	if not is_equal_approx(next, adaptive_scale):
 		adaptive_scale = next
 		vp.scaling_3d_scale = adaptive_scale
+
+## Presets this build offers: the Forward+-only CINEMATIC preset only in the cinematic build (0.14.4).
+func available_presets(cinematic: bool = OS.has_feature("cinematic")) -> PackedStringArray:
+	var out := PackedStringArray()
+	for p in PRESETS.presets:
+		if cinematic or not p.forward_plus_only:
+			out.append(p.name)
+	return out
+
+## The preset a fresh install starts on: the cinematic build exists to show CINEMATIC.
+func first_run_preset(cinematic: bool = OS.has_feature("cinematic")) -> String:
+	for p in PRESETS.presets:
+		if cinematic and p.forward_plus_only:
+			return p.name
+	return PRESETS.default_preset
 
 ## The effective preset = base preset + custom overrides.
 func effective() -> GraphicsPreset:

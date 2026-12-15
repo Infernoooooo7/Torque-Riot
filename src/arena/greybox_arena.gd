@@ -39,6 +39,7 @@ var _fog_cards: Array[Node3D] = []
 var _floor_mat: ShaderMaterial
 var _grade_lut: ImageTexture3D
 const LENS_DIRT_STRENGTH := 0.55
+const VOLUMETRIC_FOG_MULT := 6.0  ## volumetric fog density per unit of the map's distance fog (cinematic)
 const DRY_WETNESS := 0.35  ## the yard is always damp at night
 var _base_fog: float = 0.0
 var _rain: CPUParticles3D
@@ -130,6 +131,15 @@ func _on_graphics(p: GraphicsPreset) -> void:
 		_env.adjustment_color_correction = null
 	_env.glow_map = LookDev.lens_dirt() if p.lens_dirt and p.glow else null
 	_env.glow_map_strength = LENS_DIRT_STRENGTH
+	# Cinematic build (0.14.4, Forward+): real reflections, contact shadows, bounce light, lit fog.
+	_env.ssr_enabled = p.ssr
+	_env.ssao_enabled = p.ssao
+	_env.ssil_enabled = p.ssil
+	_env.sdfgi_enabled = p.sdfgi
+	_env.volumetric_fog_enabled = p.volumetric_fog
+	if p.volumetric_fog:
+		_env.volumetric_fog_density = theme.fog_density * VOLUMETRIC_FOG_MULT
+		_env.volumetric_fog_albedo = theme.fog_color
 
 func _ready() -> void:
 	theme = load_theme(theme_id)

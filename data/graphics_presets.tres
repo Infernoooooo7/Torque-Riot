@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="GraphicsPresetSet" load_steps=7 format=3]
+[gd_resource type="Resource" script_class="GraphicsPresetSet" load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://src/gfx/graphics_preset.gd" id="1"]
 [ext_resource type="Script" path="res://src/gfx/graphics_preset_set.gd" id="2"]
@@ -117,7 +117,42 @@ adaptive_resolution = true
 adaptive_min_scale = 0.75
 fps_cap = 0
 
+[sub_resource type="Resource" id="CINEMATIC"]
+script = ExtResource("1")
+name = "CINEMATIC"
+render_scale = 1.0
+msaa = 4
+fxaa = false
+shadow_atlas = 4096
+shadow_distance = 80.0
+moon_shadows = true
+headlight_shadows = true
+rival_headlights = true
+blob_shadows = false
+floodlight_shadows = true
+glow = true
+light_cones = true
+fog_cards = true
+rain_amount = 1200
+particle_scale = 1.25
+prop_density = 1.0
+grading = true
+lens_dirt = true
+soft_shadows = 3
+reflection_probes = true
+camera_rain = true
+speed_lines = true
+adaptive_resolution = true
+adaptive_min_scale = 0.75
+fps_cap = 0
+forward_plus_only = true
+ssr = true
+ssao = true
+ssil = true
+volumetric_fog = true
+sdfgi = true
+
 [resource]
 script = ExtResource("2")
-presets = [SubResource("LOW"), SubResource("MEDIUM"), SubResource("HIGH"), SubResource("ULTRA")]
+presets = [SubResource("LOW"), SubResource("MEDIUM"), SubResource("HIGH"), SubResource("ULTRA"), SubResource("CINEMATIC")]
 default_preset = "MEDIUM"

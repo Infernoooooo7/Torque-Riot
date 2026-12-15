@@ -67,8 +67,9 @@ func show_tab(t: String, focus: bool = true) -> void:
 
 func _graphics() -> void:
 	var gs := GraphicsSettings
-	var preset := UiKit.options(PRESETS, PRESETS.find(gs.preset_name), func(i: int) -> void:
-		gs.set_preset(PRESETS[i])
+	var offered := gs.available_presets()  # CINEMATIC only in the cinematic build (0.14.4)
+	var preset := UiKit.options(offered, offered.find(gs.preset_name), func(i: int) -> void:
+		gs.set_preset(offered[i])
 		show_tab("Graphics", false))
 	preset.name = "Preset"
 	UiKit.row(content, "Quality preset%s" % (" (customised)" if not gs.overrides.is_empty() else ""), preset)

@@ -91,3 +91,8 @@ screenshot helps).
 3. Tap Update now. First time only: Android asks to allow installs from Torque Riot → allow → back.
 4. Tap Install in Android's prompt; then Open. Settings > Updates shows the new version; your profile
    and settings are still there. Pass = all of that, with no uninstall.
+
+## REAL-05b — Cinematic build frame rate (0.14.4)
+1. Install torque_riot-cinematic.apk (installs next to Torque Riot; app name "Torque Riot Cinematic").
+2. In each app: Settings → Benchmark (Cinematic app runs CINEMATIC; normal app: pick ULTRA first).
+3. Report avg fps and 1% low from both, and whether the phone got hot.

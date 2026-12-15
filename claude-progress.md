@@ -691,3 +691,14 @@ OLDER ITEMS (done unless noted):
 - Cost: harbor race HIGH ~203 draws / 279k prims. Tests 449/449, LAN race PASS.
 - 0.14.3 APK first came out at 442 MB (over the 400 MB file-send limit). fix_texture_imports.py now sets
   process/size_limit=1024 on scanned-model textures (2K sources kept): APK 210 MB, no visible change.
+
+## 0.14.4 — REALISM STAGE 5: CINEMATIC TEST BUILD (2026-12-15)
+- export preset "Android Cinematic" (preset.2): custom_features=cinematic, com.torqueriot.game.cinematic,
+  "Torque Riot Cinematic"; project.godot rendering_method.cinematic="forward_plus". scripts/export.sh
+  android-cinematic → builds/android/torque_riot-cinematic.apk (release key).
+- GraphicsPreset forward_plus_only/ssr/ssao/ssil/volumetric_fog/sdfgi; CINEMATIC = ULTRA + all five.
+  GraphicsSettings.available_presets()/first_run_preset(); Settings lists available ones only.
+- GreyboxArena applies the five env flags; volumetric fog density = theme fog × VOLUMETRIC_FOG_MULT.
+- Updater.updates_allowed(): false in the cinematic build (check() and launch check).
+- Forward+ CINEMATIC render on lavapipe: no errors; visible haze, contact AO, softer bounce (modest).
+- REAL-05b (manual): owner's phone benchmark of both apps. Tests 453/453.

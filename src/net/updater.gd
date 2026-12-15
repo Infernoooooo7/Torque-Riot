@@ -57,7 +57,11 @@ static func parse_release(data: Variant, asset_name: String, local: String) -> D
 	return {}
 
 static func should_check_on_launch(is_android: bool, pref_on: bool) -> bool:
-	return is_android and pref_on and not launch_checked
+	return is_android and pref_on and not launch_checked and updates_allowed()
+
+## The cinematic test build (0.14.4) is its own app: a downloaded update would install the normal one.
+static func updates_allowed(cinematic: bool = OS.has_feature("cinematic")) -> bool:
+	return not cinematic
 
 func _ready() -> void:
 	_check_http = HTTPRequest.new()
@@ -72,6 +76,9 @@ func _ready() -> void:
 	set_process(false)
 
 func check() -> void:
+	if not updates_allowed():
+		checked.emit({"error": "The Cinematic test build doesn't update itself: updates come with the normal app"})
+		return
 	if _check_http == null:
 		await ready
 	var err := _check_http.request(api_url, ["Accept: application/vnd.github+json", "User-Agent: " + CONFIG.user_agent])

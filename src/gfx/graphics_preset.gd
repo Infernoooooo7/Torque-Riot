@@ -27,4 +27,12 @@ extends Resource
 @export var speed_lines: bool = false
 @export var adaptive_resolution: bool = false  ## trade render scale for frame rate when the GPU nears budget
 @export var adaptive_min_scale: float = 0.7  ## never below this render scale
+@export_group("Forward+ only (0.14.4 Cinematic build)")
+@export var forward_plus_only: bool = false  ## offered only where the renderer is Forward+ (cinematic build)
+@export var ssr: bool = false  ## screen-space reflections
+@export var ssao: bool = false  ## screen-space ambient occlusion
+@export var ssil: bool = false  ## screen-space indirect light
+@export var volumetric_fog: bool = false
+@export var sdfgi: bool = false  ## real-time global illumination
+@export_group("")
 @export var fps_cap: int = 60  ## 0 = no engine cap: vsync / Android frame pacing match the display
