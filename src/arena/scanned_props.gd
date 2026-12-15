@@ -74,12 +74,13 @@ static func _contact_quad() -> PlaneMesh:
 	g.fill_from = Vector2(0.5, 0.5)
 	g.fill_to = Vector2(1.0, 0.5)
 	var grad := Gradient.new()
-	grad.set_color(0, Color(CONTACT_DARK, CONTACT_DARK, CONTACT_DARK))
+	grad.set_color(0, Color(CONTACT_DARK, CONTACT_DARK, CONTACT_DARK).linear_to_srgb())  # read as sRGB
 	grad.set_color(1, Color.WHITE)
 	g.gradient = grad
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.blend_mode = BaseMaterial3D.BLEND_MODE_MUL
+	m.albedo_color = BakedAO.mul_albedo()  # 1.0.11: Mobile renderer multiply fix (see BakedAO)
 	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	m.albedo_texture = g
 	_quad = PlaneMesh.new()

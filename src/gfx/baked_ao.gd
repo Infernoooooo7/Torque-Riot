@@ -12,11 +12,22 @@ const FACE_RISE := 0.8  ## share of the wall height over which the face brighten
 
 static var _mat: StandardMaterial3D
 
+## 1.0.11 fix: the Mobile renderer keeps colour at half scale in its 10-bit buffer and multiply
+## blending doesn't undo it, so a multiply by k came out as k / 2 (white darkened everything by half).
+## Multiply materials feed 2x on Mobile (1x on Forward+). albedo_color is sRGB: convert the gain.
+static func mul_gain() -> float:
+	return 2.0 if RenderingServer.get_current_rendering_method() == "mobile" else 1.0
+
+static func mul_albedo() -> Color:
+	var g := mul_gain()
+	return Color(g, g, g).linear_to_srgb()
+
 static func material() -> StandardMaterial3D:
 	if _mat == null:
 		_mat = StandardMaterial3D.new()
 		_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		_mat.blend_mode = BaseMaterial3D.BLEND_MODE_MUL
+		_mat.albedo_color = mul_albedo()
 		_mat.vertex_color_use_as_albedo = true
 		_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 		_mat.cull_mode = BaseMaterial3D.CULL_DISABLED

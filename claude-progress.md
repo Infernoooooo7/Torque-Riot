@@ -799,3 +799,13 @@ OLDER ITEMS (done unless noted):
 - build_cars.gd louvres(z0,z1,y0,y1) on the deck line (yt from the loft sections), diffuser_fins(z,y)
   (4 carbon fins), exhaust(pos,r,len) chrome + trim bore. car_lineup.tscn --rear for back views.
 - Tests 481/481.
+## 1.0.11 — brake marks + Mobile multiply fix (2026-12-15)
+- RaceTrack._build_rubber(): one multiplied ribbon mesh "BrakeMarks" (BakedAO.material()), MARK_SETS
+  streak pairs per bend tighter than MARK_BEND, laid MARK_FROM..MARK_TO m before it, clamped to the road.
+  The rubbered racing line was already in race_road.gdshader ("rubber"), so no groove mesh.
+- GOTCHA (Mobile renderer): BLEND_MODE_MUL came out at k/2, because colour is kept at half scale in the
+  10-bit buffer. Multiply materials now feed BakedAO.mul_gain() (2 on Mobile, 1 on Forward+); albedo_color
+  and gradient colours are sRGB (convert with linear_to_srgb). Measured: white → unchanged, 0.5 → 0.49.
+  This lightens the 1.0.1 AO strips and 0.14.0 prop contact shadows to their designed values.
+- test_track_rubber, test_mul_blend (fails with gain 1). Review scenes tools/models/track_check (--props),
+  tools/models/mul_check.

@@ -69,6 +69,7 @@ func _ready() -> void:
 func _build_layout(asphalt: Material, metal: Material, concrete: Material) -> void:
 	ArenaBuilder.floor_grid(self, tiles, tiles, tile_size, Vector3.ZERO, asphalt)
 	_build_road()
+	_build_rubber()
 	_build_kerbs()
 	for side: float in [-1.0, 1.0]:
 		_build_barrier(side, concrete)
@@ -85,6 +86,78 @@ func _build_layout(asphalt: Material, metal: Material, concrete: Material) -> vo
 		pad.position = path.pos_at(s)
 		pad.rotation.y = path.heading_at(s)
 		add_child(pad)
+
+## 1.0.11: a circuit that has been raced on: black brake streaks before every tight bend, one
+## multiplied ribbon mesh (BakedAO's material). (The rubbered-in racing line is the road shader's.)
+const MARKS_Y := 0.028
+const MARK_W := 0.2  ## m: one tyre's streak
+const MARK_DARK := 0.72  ## multiply at a streak's darkest: dark grey rubber, not paint
+const MARK_TRACK := 0.62  ## m either side of the line: a car's wheel track
+const MARK_SETS := 3  ## overlapping pairs per bend
+const MARK_FROM := 34.0  ## m before the bend the streaks can start
+const MARK_TO := 3.0  ## m before the bend they end
+const MARK_BEND := 20.0  ## m: bends tighter than this
+const MARK_GAP := 40.0  ## m between bends that get their own streaks
+
+## Track distances where a bend tighter than `radius` begins (at least MARK_GAP apart).
+func tight_bend_starts(radius: float) -> Array[float]:
+	var out: Array[float] = []
+	var n := path.count()
+	for i in n:
+		if path.radius_at(i) <= radius and path.radius_at(posmod(i - 1, n)) > radius:
+			if out.is_empty() or path.dists[i] - out[-1] >= MARK_GAP:
+				out.append(path.dists[i])
+	return out
+
+func _build_rubber() -> void:
+	var marks := SurfaceTool.new()
+	marks.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(track_def.resource_path)  # the same streaks every time on this circuit
+	var half := track_def.road_width * 0.5 - MARK_W
+	for s0 in tight_bend_starts(MARK_BEND):
+		for k in MARK_SETS:
+			var from := s0 - rng.randf_range(MARK_FROM * 0.6, MARK_FROM)
+			var to := s0 - rng.randf_range(MARK_TO, MARK_TO * 3.0)
+			var line := rng.randf_range(-1.2, 1.2)  # where this car was on the road
+			for side in [-1.0, 1.0]:
+				var x := clampf(line + side * MARK_TRACK, -half, half)
+				_streak(marks, from, to, x)
+	add_child(_ribbon_mesh("BrakeMarks", marks))
+
+## One tyre streak from track distance `from` to `to`, `x` m right of the centre line: dark in the
+## middle of its length, fading in and out.
+func _streak(st: SurfaceTool, from: float, to: float, x: float) -> void:
+	var steps := maxi(2, int((to - from) / track_def.sample_step))
+	for k in steps:
+		var a := lerpf(from, to, float(k) / steps)
+		var b := lerpf(from, to, float(k + 1) / steps)
+		var ka := sin(PI * float(k) / steps)
+		var kb := sin(PI * float(k + 1) / steps)
+		var ca := Color.WHITE.lerp(Color(MARK_DARK, MARK_DARK, MARK_DARK), ka)
+		var cb := Color.WHITE.lerp(Color(MARK_DARK, MARK_DARK, MARK_DARK), kb)
+		var ia := path.index_at(a)
+		var ib := path.index_at(b)
+		var pa := path.pos_at(a)
+		var pb := path.pos_at(b)
+		var ra := path.right_at(ia)
+		var rb := path.right_at(ib)
+		var up := Vector3.UP * MARKS_Y
+		var v := [pa + ra * (x - MARK_W * 0.5) + up, pa + ra * (x + MARK_W * 0.5) + up,
+			pb + rb * (x + MARK_W * 0.5) + up, pb + rb * (x - MARK_W * 0.5) + up]
+		var c := [ca, ca, cb, cb]
+		for idx in [0, 1, 2, 0, 2, 3]:
+			st.set_color(c[idx])
+			st.set_normal(Vector3.UP)
+			st.add_vertex(v[idx])
+
+func _ribbon_mesh(node_name: String, st: SurfaceTool) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = node_name
+	mi.mesh = st.commit()
+	mi.material_override = BakedAO.material()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
 
 ## Floor decorations (ice sheets, lava veins) keep off the road.
 func keeps_clear(p: Vector3, radius: float) -> bool:

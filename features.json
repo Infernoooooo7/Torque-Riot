@@ -1432,5 +1432,15 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-15: test_car_rear_detail PASS (deck/fin vertex counts above the old 0-24 / 0-12); test_cars PASS; render screenshots/rear_detail_close.png; full suite 481/481."
+ },
+ {
+  "id": "TRACK-RUBBER",
+  "milestone": "POLISH",
+  "description": "Brake streaks before tight bends; multiply-blend shading fixed on the Mobile renderer (1.0.11)",
+  "acceptance": "Every circuit has one multiplied BrakeMarks mesh (no shadows) with streaks on the road before each bend tighter than 20 m; every multiply material in a dressed circuit feeds 2x on the Mobile renderer so white leaves the floor unchanged",
+  "test": "tests/integration/test_track_rubber.gd + tests/integration/test_mul_blend.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-15: scripts/run_tests.sh test_track_rubber PASS (BrakeMarks on all 12 circuits, streaks before each bend <20 m); test_mul_blend PASS (FAILS with the gain set to 1); screenshots/brake_marks.png, props_contact_0.png; full suite 484/484; LAN race PASS."
  }
 ]
