@@ -17,6 +17,8 @@ var music_intensity: float = 0.0
 
 const SFX_POOL := 12
 const PITCH_JITTER := 0.08  ## ±8% random pitch per play
+const MUFFLE_HZ := 3500.0  ## low-pass corner reached at max distance (1.0.4)
+const MUFFLE_DB := -24.0
 var _pool3d: Array[AudioStreamPlayer3D] = []
 var _pool2d: Array[AudioStreamPlayer] = []
 var _next3d: int = 0
@@ -86,6 +88,8 @@ func _ready() -> void:
 		p3.bus = "SFX"
 		p3.unit_size = 8.0
 		p3.max_distance = 80.0
+		p3.attenuation_filter_cutoff_hz = MUFFLE_HZ  # 1.0.4: far sounds lose their highs (air absorbs them)
+		p3.attenuation_filter_db = MUFFLE_DB
 		add_child(p3)
 		_pool3d.append(p3)
 		var p2 := AudioStreamPlayer.new()

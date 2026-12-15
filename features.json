@@ -1362,5 +1362,15 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-15: test_garage_parts 5/5; full suite 465/465; LAN basic PASS; close-up render screenshots/garage_parts_car.png (gold rims, blue calipers)."
+ },
+ {
+  "id": "RACE-AUDIO",
+  "milestone": "POLISH",
+  "description": "Slipstream wind, distant shots, near-miss whiz (1.0.4)",
+  "acceptance": "Local driver in a race hears a wind layer that rises in a tow and fades out of it; a gun beyond 40 m from the listener plays only the distant-shot clip; a rival's round passing within 2.5 m of the local car whizzes (not when it hits); 3D sounds low-pass with distance",
+  "test": "tests/integration/test_race_audio.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-15: test_race_audio 3/3; clip levels checked (peak/RMS in line with the existing shots); full suite 468/468; LAN race PASS."
  }
 ]

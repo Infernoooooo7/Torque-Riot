@@ -469,6 +469,11 @@ func _spawn_local(kart_id: int, owner_peer: int, kart_name: String, pos: Vector3
 			engine.setup(kart)
 			if juice != null:
 				juice.camera = _camera
+		if mode is RaceMode:  # 1.0.4: wind in the slipstream
+			var wind := SlipstreamSound.new()
+			wind.name = "Slipstream"
+			add_child(wind)
+			wind.setup(self, kart_id)
 	kart_spawned.emit(kart_id)
 
 func _remove_kart(kart_id: int) -> void:

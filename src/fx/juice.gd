@@ -144,8 +144,10 @@ func _on_fired(kart_id: int, _weapon: StringName, rear: bool) -> void:
 	var dir := -k.forward_dir() if rear else k.forward_dir()
 	var look := GunLook.for_weapon(_weapon)
 	if look.id == _weapon:  # a gun: layered shot (body at the car + the echo off the surroundings)
-		Audio.play_at(look.sound_tail, k.get_kart_position(), look.tail_db)  # both start now; body last
-		Audio.play_at(look.sound_body, k.get_kart_position(), look.sound_db)
+		var layers := shot_layers(look, _listener_distance(k.get_kart_position()))
+		for clip: String in layers:  # tail first, body last (both start now)
+			var db := FAR_DB if clip == "shot_far" else (look.tail_db if clip == look.sound_tail else look.sound_db)
+			Audio.play_at(clip, k.get_kart_position(), db)
 		if kart_id == session.local_kart_id:
 			kick = 1.0  # a small camera kick per round of my own turret
 		if look.tracer_speed <= 0.0 and k.visual != null and k.visual.turret != null:
@@ -163,9 +165,40 @@ func _on_shot(kart_id: int, from: Vector3, to: Vector3, impact: int) -> void:
 		k.visual.turret.fire(to)
 		start = k.visual.turret.muzzle_position()
 		look = k.visual.turret.look
+	_maybe_whiz(kart_id, start, to, impact)
 	if impact == CombatSystem.SHOT_WALL:
 		_add_hole(to, start)  # the hole goes in at once (a round lands within a frame or two)
 	_tracer(start, to, look, func() -> void: _impact(to, impact))
+
+## 1.0.4: a gun far from the listener is heard as a distant shot (the crack lost with distance).
+const FAR_SHOT := 40.0  ## m
+const FAR_DB := -4.0
+const WHIZ_RANGE := 2.5  ## m: a round passing this close to you whizzes
+const WHIZ_DB := -3.0
+
+static func shot_layers(look: GunLook, distance: float) -> Array[String]:
+	if distance > FAR_SHOT:
+		return ["shot_far"] as Array[String]
+	return [look.sound_tail, look.sound_body] as Array[String]
+
+## Distance from the player's ears: the camera, else the local car, else right there.
+func _listener_distance(at: Vector3) -> float:
+	if camera != null and camera.is_inside_tree():
+		return camera.global_position.distance_to(at)
+	var me: Kart = session.karts.get(session.local_kart_id)
+	return me.get_kart_position().distance_to(at) if me != null else 0.0
+
+## A rival's round passing close to the local car whizzes by (not when it hits you).
+func _maybe_whiz(shooter: int, start: Vector3, to: Vector3, impact: int) -> void:
+	var me: Kart = session.karts.get(session.local_kart_id)
+	if me == null or shooter == session.local_kart_id:
+		return
+	var p := me.get_kart_position() + Vector3.UP * 0.6
+	if impact == CombatSystem.SHOT_KART and to.distance_to(p) < WHIZ_RANGE:
+		return  # it hit you: the hit sounds play instead
+	var c := CombatSystem._segment_closest_point(start, to, p)
+	if c.distance_to(p) < WHIZ_RANGE:
+		Audio.play_at("whiz", c, WHIZ_DB)
 
 ## What the round hit, shown when it gets there: sparks and a puff of this map's ground on walls (sand,
 ## snow, ash...), a bullet hole and now and then a ricochet; sparks, paint chips and a clang on cars.

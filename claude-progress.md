@@ -751,3 +751,10 @@ OLDER ITEMS (done unless noted):
   WheelFL got CarMaterials tread/disc and HullPlateR was never painted (scrap kart too). Fixed with
   KartVisual.surface_kind() (strip trailing digits). Regression test in test_garage_parts.
 - Tests 465/465, LAN basic PASS.
+## 1.0.4 — race audio (2026-12-15)
+- SlipstreamSound (src/audio/slipstream_sound.gd): local racer only, wind_tow loop, level 0..1 follows
+  RaceMode.draft_target, pitch up once drafting. Created in MatchSession for the local kart in races.
+- Juice.shot_layers(): beyond FAR_SHOT (40 m from camera / local car) only "shot_far"; _maybe_whiz():
+  rival round within WHIZ_RANGE (2.5 m) of the local car (not a hit) → "whiz" at the closest point.
+- Audio pool: attenuation filter 3500 Hz / -24 dB. New clips shot_far, whiz, wind_tow (levels checked).
+- Tests 468/468, LAN race PASS.

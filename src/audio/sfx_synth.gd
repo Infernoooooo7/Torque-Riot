@@ -5,7 +5,7 @@ extends RefCounted
 
 const RATE := 22050
 
-const NAMES: PackedStringArray = ["explosion", "hit", "fire", "pickup", "boost", "beep", "horn", "horn_tri", "horn_fog", "horn_squeak", "ui_error", "ui_back", "ui_tick", "ui_click", "ui_confirm", "reload", "turret_shot", "gun_pistol", "gun_rifle", "gun_shotgun", "gun_sniper", "gun_rocket", "shot_tail", "ricochet", "hit_metal"]  ## every clip _make builds
+const NAMES: PackedStringArray = ["explosion", "hit", "fire", "pickup", "boost", "beep", "horn", "horn_tri", "horn_fog", "horn_squeak", "ui_error", "ui_back", "ui_tick", "ui_click", "ui_confirm", "reload", "turret_shot", "gun_pistol", "gun_rifle", "gun_shotgun", "gun_sniper", "gun_rocket", "shot_tail", "ricochet", "hit_metal", "shot_far", "whiz", "wind_tow"]  ## every clip _make builds
 
 static var _cache: Dictionary = {}
 
@@ -111,6 +111,29 @@ static func _make(sfx_name: String) -> AudioStreamWAV:
 			return _render(0.4, func(t: float, rng: RandomNumberGenerator) -> float:
 				var clang := sin(TAU * 523.0 * t) * 0.4 + sin(TAU * 1371.0 * t) * 0.3 + sin(TAU * 2213.0 * t) * 0.2
 				return (clang + rng.randf_range(-1, 1) * exp(-t * 60.0)) * exp(-t * 11.0))
+		# 1.0.4 race audio
+		"shot_far":  # a shot from far away: the crack gone, a dull thud and the valley rolling it back
+			var lpf := [0.0]
+			return _render(1.1, func(t: float, rng: RandomNumberGenerator) -> float:
+				lpf[0] = lpf[0] * 0.96 + rng.randf_range(-1, 1) * 0.04
+				var thud := sin(TAU * (60.0 + 40.0 * exp(-t * 20.0)) * t) * exp(-t * 14.0)
+				var roll: float = float(lpf[0]) * 9.0 * exp(-t * 3.5) * (0.6 + 0.4 * sin(TAU * 3.0 * t))
+				return thud * 0.7 + roll)
+		"whiz":  # a round passing close: a short falling hiss
+			return _render(0.22, func(t: float, rng: RandomNumberGenerator) -> float:
+				var f := 3200.0 - 9000.0 * t
+				var env := sin(PI * clampf(t / 0.22, 0.0, 1.0)) * exp(-t * 6.0)
+				return (sin(TAU * maxf(f, 600.0) * t) * 0.35 + rng.randf_range(-1, 1) * 0.5) * env)
+		"wind_tow":  # air rushing past in a slipstream (looped)
+			var w := [0.0, 0.0]
+			var wind := _render(2.0, func(t: float, rng: RandomNumberGenerator) -> float:
+				w[0] = w[0] * 0.9 + rng.randf_range(-1, 1) * 0.1
+				w[1] = w[1] * 0.995 + w[0] * 0.005  # slow gusts
+				return w[0] * 2.4 * (0.75 + 0.25 * sin(TAU * 1.5 * t)) + w[1] * 3.0)
+			wind.loop_mode = AudioStreamWAV.LOOP_FORWARD
+			wind.loop_begin = 0
+			wind.loop_end = int(2.0 * RATE)
+			return wind
 		"reload":  # magazine out, magazine in: two metallic clacks
 			return _render(0.45, func(t: float, rng: RandomNumberGenerator) -> float:
 				var c1 := exp(-maxf(0.0, t - 0.02) * 90.0) * (1.0 if t >= 0.02 else 0.0)
