@@ -644,3 +644,15 @@ OLDER ITEMS (done unless noted):
 
 ## 0.13.2 — STATS & ACHIEVEMENTS (2026-12-15)
 - PlayerStats (Prefs profile.stats), data/achievements.tres (12), StatsTracker in the HUD (local events + callouts), Stats screen from Profile. Tests 434/434.
+
+## 0.14.0 — REALISM STAGE 1: SCANNED WORLD (2026-12-15)
+- Owner: next major update = push graphics/cars/maps/guns toward UE5 realism (size up to 3–4 GB).
+  Plan: docs/plans/realism_overhaul.md (stages 1–6; honest limits: no Lumen/Nanite; Mobile renderer default;
+  Forward+ "Cinematic" APK as a test later).
+- fetch_assets.py: Poly Haven models (glTF+bin+textures) + test. fix_texture_imports covers model textures.
+- tools/models/bake_props.gd: imported scan → merged → Godot LODs → level nearest the budget → compacted →
+  assets/models/<slug>/<slug>_prop.res (materials copied; textures external). glTF/bin excluded from APK.
+- data/props/prop_sets.tres + ScannedProps: per-theme + "_race" sets; circuits beside the road (clear checks),
+  yard ring outside the walls; MultiMesh per kind per map quarter; prop_density per preset; no shadows.
+- HDRIs 1k → 2k. Jacaranda dropped (decimation stripped its leaves).
+- Cost: harbor race HIGH 225 draws / 229k tris (was 173 / 73k); APK 86 → 397 MB. Tests 437/437, LAN PASS.

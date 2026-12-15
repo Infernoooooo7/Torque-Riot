@@ -18,6 +18,7 @@ extends Resource
 @export var fog_cards: bool = true
 @export var rain_amount: int = 600
 @export var particle_scale: float = 1.0  ## multiplies VFX particle counts
+@export var prop_density: float = 1.0  ## share of the scanned props placed (0.14.0; applies from the next match)
 @export var reflection_probes: bool = true
 @export var camera_rain: bool = false
 @export var speed_lines: bool = false

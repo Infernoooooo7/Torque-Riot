@@ -135,6 +135,8 @@ class Fetcher:
             self.fetch_polyhaven_hdri(item["slug"], res)
         elif source == "polyhaven" and kind == "material":
             self.fetch_polyhaven_texture(item["slug"], res)
+        elif source == "polyhaven" and kind == "model":
+            self.fetch_polyhaven_model(item["slug"], res)
         elif source == "ambientcg" and kind == "material":
             self.fetch_ambientcg_material(item["slug"], res)
         elif source == "googlefonts" and kind == "font":
@@ -207,6 +209,32 @@ class Fetcher:
             "license": "CC0-1.0",
             "date_fetched": self.today,
             "modifications": "maps renamed (Diffuse->albedo, nor_gl->normal, Rough->roughness, AO->ao)",
+        })
+
+    def fetch_polyhaven_model(self, slug: str, res: str) -> None:
+        """A photo-scanned CC0 model: the glTF, its .bin and its textures, paths kept as in the glTF."""
+        q = urllib.parse.quote(slug)
+        files = self.get_json(f"{POLYHAVEN_API}/files/{q}")
+        try:
+            g = files["gltf"][res]["gltf"]
+        except KeyError as exc:
+            raise FetchError(f"polyhaven {slug}: no {res} gltf") from exc
+        info = self.get_json(f"{POLYHAVEN_API}/info/{q}")
+        out_dir = self.root / "assets" / "models" / slug
+        self.download(g["url"], out_dir / f"{slug}_{res}.gltf", g.get("size"), g.get("md5"))
+        for rel, f in g.get("include", {}).items():
+            if ".." in Path(rel).parts or Path(rel).is_absolute():
+                raise FetchError(f"polyhaven {slug}: unsafe include path {rel}")
+            self.download(f["url"], out_dir / rel, f.get("size"), f.get("md5"))
+        self.upsert_entry({
+            "path": f"assets/models/{slug}/",
+            "name": info.get("name", slug),
+            "source": "Poly Haven",
+            "url": f"https://polyhaven.com/a/{slug}",
+            "author": ", ".join(info.get("authors", {}).keys()) or "Poly Haven",
+            "license": "CC0-1.0",
+            "date_fetched": self.today,
+            "modifications": "none (glTF as published)",
         })
 
     def fetch_ambientcg_material(self, slug: str, res: str) -> None:

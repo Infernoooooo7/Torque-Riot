@@ -20,7 +20,7 @@ extends Node3D
 
 const ASPHALT := "res://assets/textures/asphalt_track/asphalt_track_1k_"
 const METAL := "res://assets/textures/rusty_metal_02/rusty_metal_02_1k_"
-const HDRI := "res://assets/hdri/moonlit_golf_1k.hdr"
+const HDRI := "res://assets/hdri/moonlit_golf_2k.hdr"
 
 const BLACKOUT_DIM := 0.15
 ## Headless runs (dedicated host, LAN harness, tests) skip the purely visual harbor dressing; tests
@@ -173,6 +173,8 @@ func _ready() -> void:
 			l.position = _s(p)
 			add_child(l)
 			_floodlights.append(l)
+	if wants_dressing():  # realism stage 1: photo-scanned props (visual only)
+		ScannedProps.place(self)
 	GraphicsSettings.changed.connect(_on_graphics)
 	_on_graphics(GraphicsSettings.current)
 

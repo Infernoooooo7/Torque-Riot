@@ -224,6 +224,37 @@ class GoogleFontsTests(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
+    def test_polyhaven_model_gltf_bin_and_textures_downloaded_and_ledgered(self):
+        slug = "test_barrier"
+        files_url = f"https://api.polyhaven.com/files/{slug}"
+        info_url = f"https://api.polyhaven.com/info/{slug}"
+        base = f"https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/{slug}/"
+        gltf, binf, tex = b'{"asset": {}}', b"BIN", b"JPG"
+        routes = {
+            files_url: json.dumps({"gltf": {"2k": {"gltf": {
+                "url": base + f"{slug}_2k.gltf", "size": len(gltf), "md5": hashlib.md5(gltf).hexdigest(),
+                "include": {
+                    f"{slug}.bin": {"url": base + f"{slug}.bin", "size": len(binf), "md5": hashlib.md5(binf).hexdigest()},
+                    f"textures/{slug}_diff_2k.jpg": {"url": base + f"textures/{slug}_diff_2k.jpg", "size": len(tex),
+                                                     "md5": hashlib.md5(tex).hexdigest()},
+                }}}}}).encode(),
+            info_url: json.dumps({"name": "Test Barrier", "authors": {"Scan Person": "All"}}).encode(),
+            base + f"{slug}_2k.gltf": gltf,
+            base + f"{slug}.bin": binf,
+            base + f"textures/{slug}_diff_2k.jpg": tex,
+        }
+        f = fetch_assets.Fetcher(self.root, opener=FakeOpener(routes), today="2026-12-15")
+        f.fetch({"source": "polyhaven", "slug": slug, "kind": "model", "res": "2k"})
+        out = self.root / "assets" / "models" / slug
+        self.assertEqual((out / f"{slug}_2k.gltf").read_bytes(), gltf)
+        self.assertEqual((out / f"{slug}.bin").read_bytes(), binf)
+        self.assertEqual((out / "textures" / f"{slug}_diff_2k.jpg").read_bytes(), tex)
+        led = json.loads((self.root / "assets" / "licenses.json").read_text())
+        entries = led["entries"] if isinstance(led, dict) and "entries" in led else led
+        e = next(x for x in (entries if isinstance(entries, list) else entries.values()) if x["path"] == f"assets/models/{slug}/")
+        self.assertEqual(e["license"], "CC0-1.0")
+        self.assertEqual(e["author"], "Scan Person")
+
     def test_font_and_license_downloaded_and_ledgered(self):
         routes = {f"{GF}/TestSans-Regular.ttf": b"ttf-bytes", f"{GF}/OFL.txt": b"Copyright 2020 The Test Sans Authors\nOFL"}
         f = fetch_assets.Fetcher(self.root, opener=FakeOpener(routes), today="2026-12-13")

@@ -4,7 +4,7 @@
       "source": "polyhaven",
       "slug": "moonlit_golf",
       "kind": "hdri",
-      "res": "1k"
+      "res": "2k"
     },
     {
       "source": "polyhaven",
@@ -41,19 +41,19 @@
       "source": "polyhaven",
       "slug": "rainforest_trail",
       "kind": "hdri",
-      "res": "1k"
+      "res": "2k"
     },
     {
       "source": "polyhaven",
       "slug": "frozen_lake",
       "kind": "hdri",
-      "res": "1k"
+      "res": "2k"
     },
     {
       "source": "polyhaven",
       "slug": "goegap",
       "kind": "hdri",
-      "res": "1k"
+      "res": "2k"
     },
     {
       "source": "polyhaven",
@@ -101,7 +101,7 @@
       "source": "polyhaven",
       "slug": "modern_buildings_night",
       "kind": "hdri",
-      "res": "1k"
+      "res": "2k"
     },
     {
       "source": "polyhaven",
@@ -131,7 +131,7 @@
       "source": "polyhaven",
       "slug": "chinese_garden",
       "kind": "hdri",
-      "res": "1k"
+      "res": "2k"
     },
     {
       "source": "polyhaven",
@@ -149,13 +149,139 @@
       "source": "polyhaven",
       "slug": "industrial_sunset_puresky",
       "kind": "hdri",
-      "res": "1k"
+      "res": "2k"
     },
     {
       "source": "polyhaven",
       "slug": "brown_mud_rocks_01",
       "kind": "material",
       "res": "1k"
+    },
+    {
+      "source": "polyhaven",
+      "slug": "old_tyre",
+      "kind": "model",
+      "res": "2k"
+    },
+    {
+      "source": "polyhaven",
+      "slug": "barrel_03",
+      "kind": "model",
+      "res": "2k"
+    },
+    {
+      "source": "polyhaven",
+      "slug": "wooden_crate_02",
+      "kind": "model",
+      "res": "2k"
+    },
+    {
+      "source": "polyhaven",
+      "slug": "industrial_pastic_container",
+      "kind": "model",
+      "res": "2k"
+    },
+    {
+      "source": "polyhaven",
+      "slug": "concrete_road_barrier_02",
+      "kind": "model",
+      "res": "2k"
+    },
+    {
+      "source": "polyhaven",
+      "slug": "old_military_crate",
+      "kind": "model",
+      "res": "2k"
+    },
+    {
+      "source": "polyhaven",
+      "slug": "plastic_crate_01",
+      "kind": "model",
+      "res": "2k"
+    },
+    {
+      "source": "polyhaven",
+      "slug": "rock_moss_set_01",
+      "kind": "model",
+      "res": "2k"
+    },
+    {
+      "source": "polyhaven",
+      "slug": "dead_tree_trunk",
+      "kind": "model",
+      "res": "2k"
+    },
+    {
+      "source": "polyhaven",
+      "slug": "tree_stump_01",
+      "kind": "model",
+      "res": "2k"
+    },
+    {
+      "source": "polyhaven",
+      "slug": "quiver_tree_01",
+      "kind": "model",
+      "res": "2k"
+    },
+    {
+      "source": "polyhaven",
+      "slug": "namaqualand_rocks_01",
+      "kind": "model",
+      "res": "2k"
+    },
+    {
+      "source": "polyhaven",
+      "slug": "moon_rock_01",
+      "kind": "model",
+      "res": "2k"
+    },
+    {
+      "source": "polyhaven",
+      "slug": "moon_rock_03",
+      "kind": "model",
+      "res": "2k"
+    },
+    {
+      "source": "polyhaven",
+      "slug": "rock_face_01",
+      "kind": "model",
+      "res": "2k"
+    },
+    {
+      "source": "polyhaven",
+      "slug": "rusted_wheel_rim_01",
+      "kind": "model",
+      "res": "2k"
+    },
+    {
+      "source": "polyhaven",
+      "slug": "covered_car",
+      "kind": "model",
+      "res": "2k"
+    },
+    {
+      "source": "polyhaven",
+      "slug": "tool_cart",
+      "kind": "model",
+      "res": "2k"
+    },
+    {
+      "source": "polyhaven",
+      "slug": "painted_wooden_bench",
+      "kind": "model",
+      "res": "2k"
+    },
+    {
+      "source": "polyhaven",
+      "slug": "modular_street_seating",
+      "kind": "model",
+      "res": "2k"
+    },
+    {
+      "source": "polyhaven",
+      "slug": "street_lamp_02",
+      "kind": "model",
+      "res": "2k"
     }
   ]
 }

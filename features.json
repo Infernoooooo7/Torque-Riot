@@ -1252,5 +1252,15 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-15: scripts/run_tests.sh 434/434 PASS (test_stats 4/4)."
+ },
+ {
+  "id": "REAL-01",
+  "milestone": "REALISM",
+  "description": "Photo-scanned props (realism stage 1)",
+  "acceptance": "Poly Haven CC0 scans baked to phone-sized meshes (< 12k triangles, no glTF dependency in the APK), placed per map on circuits (off the road, clear of the grandstand) and outside the brawl yard, one draw per prop kind per map quarter, density per graphics preset; licences ledgered",
+  "test": "tests/integration/test_scanned_props.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-15: scripts/run_tests.sh 437/437 PASS (test_scanned_props 3/3); tools tests 13 OK; harbor race HIGH 225 draws / 229k tris, MEDIUM 153k; APK 397 MB."
  }
 ]
