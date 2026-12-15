@@ -725,3 +725,9 @@ OLDER ITEMS (done unless noted):
   tight-bend rule barely triggers on riot_ring); hard rear-defense fire (worse: 0/6).
 - Asked the owner: (a) make Easy weaker in combat (longer reaction, no/limited crate guns) so the
   difficulty shows in races, or (b) change the test's race to weapons off (his call: it changes a test).
+- RESOLVED (owner: "do what you think is the best" → option a): root cause = Easy's throttle_cap only
+  scaled acceleration (speed cap identical), so Easy matched Hard on straights. Now a top-speed cap too;
+  Easy reaction 1.2 s, crate_chance 0.25 (hash pick); Hard overtakes (RACE_PASS_*). Normal unchanged.
+  test_bot_racecraft 3/3; full suite 458/458; LAN race/cup PASS; LAN basic 3 of 4 runs PASS — the
+  failure is the known start-up dip in clientB snapshots/s (also visible at 1.0.0), not a regression.
+- 1.0.1 shipped (baked AO + bot racecraft).

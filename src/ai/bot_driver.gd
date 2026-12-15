@@ -31,6 +31,8 @@ var reach_scale: float = 1.0
 var throttle_cap: float = 1.0
 var reaction_ticks: int = 0  ## a shot must stay lined up this many ticks before the bot fires
 var corner_speed: float = RACE_CORNER_SPEED
+var crate_chance: float = 1.0  ## Easy bots chase only some crates (1.0.1)
+var overtakes: bool = false  ## Hard bots pass slower cars (1.0.1)
 var _aim_ticks: int = 0
 
 func apply_difficulty(d: BotDifficulty) -> void:
@@ -38,6 +40,8 @@ func apply_difficulty(d: BotDifficulty) -> void:
 	throttle_cap = d.throttle_cap
 	reaction_ticks = int(round(d.reaction_s * NetConstants.TICK_RATE))
 	corner_speed = d.corner_speed
+	crate_chance = d.crate_chance
+	overtakes = d.overtakes
 
 const HUNT_RANGE := 45.0
 const FIRE_ALIGN := 0.12  ## rad
@@ -107,6 +111,8 @@ func think(kart: Kart, tick: int) -> InputFrame:
 		f.throttle = 0.6
 	f.drift = absf(err) > 0.5 and absf(err) < 1.3 and kart.get_speed() > kart.tuning.drift_min_speed + 3.0
 	f.throttle = minf(f.throttle, throttle_cap)
+	if throttle_cap < 1.0 and kart.get_speed() > kart.tuning.max_speed * throttle_cap:
+		f.throttle = minf(f.throttle, 0.0)  # 1.0.1: the cap is a top speed too (throttle only scales accel)
 	if race_throttle >= 0.0 and not wall:
 		f.throttle = minf(f.throttle, race_throttle)
 		f.drift = f.drift or (race_throttle < 1.0 and kart.get_speed() > kart.tuning.drift_min_speed + 3.0)
@@ -300,6 +306,9 @@ const RACE_CRATE_AHEAD := 30.0  ## m: crates further than this are ignored
 const RACE_CRATE_CONE := 0.45  ## rad either side of straight ahead
 const RACE_HOLD_MAX := 5.0  ## s a race bot sits on a crate weapon before using it anyway
 const RACE_DUMP_AHEAD := 60.0  ## m: ...at the nearest rival ahead within this
+const RACE_PASS_AHEAD := 9.0  ## m: a car this close ahead on our line is passed (overtaking bots)
+const RACE_PASS_LANE := 1.6  ## m either side of our line that counts as "on our line"
+const RACE_PASS_SHIFT := 0.32  ## share of the road width the passing line moves across
 const RACE_PISTOL_REACH := 0.6  ## race bots use the pistol only inside this share of its range
 const RACE_PISTOL_ALIGN := 0.12  ## rad: and only on a clean line (crate weapons get the wide cone)
 var _race_hint: int = -1
@@ -322,6 +331,21 @@ func _combat_plan_race(kart: Kart, pos: Vector3, t: RaceTrack) -> Dictionary:
 		k += step * 2.0
 	if tight < RACE_TIGHT_RADIUS and speed > corner_speed:
 		plan["throttle"] = 0.2
+	if overtakes:  # pull out from behind a slower car: aim for the side with more room
+		var right := path.right_at(_race_hint)
+		var fwd0 := kart.forward_dir()
+		for id in combat.live_karts():
+			if id == kart_id:
+				continue
+			var rel := combat.kart(id).get_kart_position() - pos
+			var ahead := rel.dot(fwd0)
+			if ahead > 0.0 and ahead < RACE_PASS_AHEAD and absf(rel.dot(right)) < RACE_PASS_LANE:
+				var side := -signf(rel.dot(right)) if absf(rel.dot(right)) > 0.1 else 1.0
+				var lateral := (pos - path.positions[_race_hint]).dot(right) + side * t.track_def.road_width * RACE_PASS_SHIFT
+				lateral = clampf(lateral, -t.track_def.road_width * 0.4, t.track_def.road_width * 0.4)
+				var g: Vector3 = plan["goal"]
+				plan["goal"] = g + right * lateral
+				break
 	var h := combat.hull(kart_id)
 	var fwd := kart.forward_dir()
 	if h.weapon == &"":
@@ -330,6 +354,8 @@ func _combat_plan_race(kart: Kart, pos: Vector3, t: RaceTrack) -> Dictionary:
 			var c: Dictionary = combat.crates[cid]
 			var cp: Vector3 = c["pos"]
 			var d := pos.distance_to(cp)
+			if not _wants_crate(cid):
+				continue
 			if c["active"] and d < best_c and (cp - pos).dot(fwd) > 0.0 and absf(heading_error(kart, cp)) < RACE_CRATE_CONE:
 				best_c = d
 				plan["goal"] = cp
@@ -383,6 +409,10 @@ func _combat_plan_race(kart: Kart, pos: Vector3, t: RaceTrack) -> Dictionary:
 		plan["fire"] = true
 		plan["rear"] = REAR_USERS_V2.has(weapon) or UTILITY_V2.has(weapon)
 	return plan
+
+## Whether this bot goes for this crate: a fixed pick per (bot, crate), no RNG (races stay deterministic).
+func _wants_crate(cid: int) -> bool:
+	return crate_chance >= 1.0 or float(posmod(hash(Vector2i(kart_id, cid)), 1000)) < crate_chance * 1000.0
 
 ## Signed heading error to a point: positive = target is to the left (counter-clockwise).
 static func heading_error(kart: Kart, target: Vector3) -> float:

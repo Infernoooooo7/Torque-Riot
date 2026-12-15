@@ -8,5 +8,6 @@ id = "easy"
 display_name = "Easy"
 level = 1
 throttle_cap = 0.82
-reaction_s = 0.6
+reaction_s = 1.2
 corner_speed = 9.0
+crate_chance = 0.25

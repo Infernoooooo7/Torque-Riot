@@ -10,3 +10,4 @@ level = 2
 throttle_cap = 1.0
 reaction_s = 0.0
 corner_speed = 14.5
+overtakes = true

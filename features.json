@@ -1331,6 +1331,16 @@
   "test": "tests/integration/test_baked_ao.gd",
   "verify": "auto",
   "passes": true,
-  "evidence": "2026-12-15: test_baked_ao 2/2 PASS; frost_run render shows darkened barrier feet and road edge, no banding. Not yet released (1.0.1 held: see claude-progress, bot difficulty test)."
+  "evidence": "2026-12-15: test_baked_ao 2/2 PASS; frost_run render shows darkened barrier feet and road edge, no banding; released in 1.0.1."
+ },
+ {
+  "id": "BOT-RACE-01",
+  "milestone": "POLISH",
+  "description": "Bot difficulty shows in races (1.0.1)",
+  "acceptance": "Easy's throttle cap is also a top speed (no steady driving above its share without a boost); Easy reacts > 1 s and goes for about a quarter of crates (deterministic pick, no RNG); Hard overtakes slower cars; Normal unchanged; Hard beats Easy in a 1-lap race in the full suite",
+  "test": "tests/integration/test_bot_racecraft.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-15: test_bot_racecraft 3/3 (the top-speed test fails without the fix: 89/120 samples over cap); full suite 458/458 incl. test_bot_difficulty; probe across 6 physics states: Hard 1-2-3 every time (was 2-3/6 wins)."
  }
 ]
