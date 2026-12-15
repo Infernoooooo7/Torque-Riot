@@ -10,6 +10,9 @@ Status: see `claude-progress.md` and `features.json`.
    opened it from (Files, Chrome…). Installing a newer build over an older one keeps your settings
    as long as both were signed with the same key.
 3. Every phone in a match needs the same build (the lobby refuses different versions).
+4. Optional: `torque_riot-cinematic.apk` installs a second app, "Torque Riot Cinematic", next to the
+   normal one: the same game with desktop-class lighting (Forward+), for comparing on your phone
+   (Settings → Benchmark in both). It doesn't update itself.
 
 ## How to play
 - Title → **Tap to start** → main menu: **Practice** (you + 5 bots), **Multiplayer (LAN)**,

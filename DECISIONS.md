@@ -129,3 +129,17 @@ allows. Owner picked a Cup of circuits (each race on one themed track) and respa
 - The release key lives only in the build container; its fingerprint is pinned and the publish script
   refuses another key. The owner keeps a backup (docs/UPDATES.md). Obtainium is a documented
   alternative that reads the same releases.
+
+## 2026-12-15 — Realism overhaul → 1.0.0 (owner: "the official version", AAA bar where the phone allows)
+- Plan and honest ceiling in docs/plans/realism_overhaul.md: no Lumen/Nanite on phones; the reachable
+  bar is the top mobile tier. Each stage shipped as 0.14.x with a plain "how close to AAA" note.
+- Cars stay code-built (owner chose in-house models): lathed tyres/alloys/discs, cockpits, glass,
+  projector lamps, flake paint; 12k-triangle cap per car kept (test_cars) by trimming segments.
+- Guns: CC0 Poly Haven scans (pistol, rifle, ammo can) baked to phone size; per-gun presentation in
+  GunLook data. Tracers travel; impacts land on arrival (holes at once, so the old timing test holds).
+- Scanned-model textures import at 1K on the phone (2K sources kept): the APK must stay under the
+  400 MB the builds are delivered through (442 → 210 MB); no visible change at phone size.
+- Forward+ effects (SSR/SSAO/SSIL/volumetric fog/SDFGI) ship only in a separate "Cinematic" test app
+  (feature tag, own package) until the owner's phone benchmark shows they hold the frame rate.
+- Baked lighting (LightmapGI, stage 6) moved after 1.0: baking 13 venues on the container's software
+  renderer is slow and failure-prone, and the owner wanted 1.0 the same day.
