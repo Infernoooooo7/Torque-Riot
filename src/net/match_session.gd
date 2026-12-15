@@ -480,6 +480,10 @@ func _spawn_local(kart_id: int, owner_peer: int, kart_name: String, pos: Vector3
 		engine.name = "Engine"
 		kart.visual.add_child(engine)
 		engine.setup(kart, EngineSound.voice_for(kart.visual.car_index), kart_id == local_kart_id)
+		var tyres := TyreSound.new()  # 1.0.13
+		tyres.name = "Tyres"
+		kart.visual.add_child(tyres)
+		tyres.setup(kart, arena, kart_id == local_kart_id)
 	kart_spawned.emit(kart_id)
 
 func _remove_kart(kart_id: int) -> void:

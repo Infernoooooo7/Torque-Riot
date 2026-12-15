@@ -24,6 +24,7 @@ floor_tint = Color(1.15, 1.15, 1.2, 1)
 floor_roughness = 0.95
 grip_mult = 0.92
 shifts = Array[String](["fog", "rain", "crane", "blackout"])
+wet_weather = false
 weather_name = "METEOR SHOWER"
 fog_name = "NEBULA CLOUD"
 blackout_name = "ECLIPSE"

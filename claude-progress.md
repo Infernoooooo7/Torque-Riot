@@ -822,3 +822,10 @@ OLDER ITEMS (done unless noted):
 - Remote (snapshot) karts: load from acceleration; your own car on a client: its input.
 - Garage: tagline + engine name, "Hear engine", rev on pick (EngineSound.rev_clip).
 - I can't listen here: checked with an offline render → spectrogram (harmonics climb, drop on shifts).
+## 1.0.13 — tyre sounds (2026-12-15)
+- TyreSound (src/audio/tyre_sound.gd): squeal (slip > 2 m/s or drifting, + per tier), rumble (kerb share
+  of the two wheel tracks × pace; pitch = speed / 0.6 m ridges), crunch (run-off share), hiss (arena
+  wetness > 0.5 and MapTheme.wet_weather). Your car plays all four; others only the squeal.
+- RaceTrack.surface_at(p, i) + _kerbed(i) (the rule _build_kerbs uses). MapTheme.wet_weather false for
+  desert, galactic, underwater, volcano, winter.
+- Loops: band-passed noise run twice round the loop (seamless); built in Audio.warm_sfx.

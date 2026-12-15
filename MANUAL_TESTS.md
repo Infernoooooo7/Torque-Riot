@@ -103,3 +103,8 @@ Race on any circuit with bots: on the launch you hear 3-4 quick upshifts (revs c
 lift off at speed in the Albion or Fulmine and hear pops; in the Let's Go car hear the turbo whistle and
 the blow-off sigh on a lift. Let a bot pass you: its engine rises in pitch as it comes, drops as it goes.
 No clicks, warbling or stutter. Guns, crashes and the announcer are still clear over the engines.
+
+## tyres
+(1.0.13) Race any circuit: hold a drift and hear the tyres squeal (louder as it charges); clip the red
+and white kerbs in a bend and hear them rumble; run wide past the road edge and hear the crunch. Pick
+Harbor with Storm weather: the tyres hiss on the wet road; Desert with Storm (sandstorm): no hiss.

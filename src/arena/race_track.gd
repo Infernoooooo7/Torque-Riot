@@ -99,6 +99,26 @@ const MARK_TO := 3.0  ## m before the bend they end
 const MARK_BEND := 20.0  ## m: bends tighter than this
 const MARK_GAP := 40.0  ## m between bends that get their own streaks
 
+const SURFACE_ROAD := 0
+const SURFACE_KERB := 1
+const SURFACE_OFF := 2
+
+## What a wheel at `p` runs on (1.0.13 tyre sounds): the road, a kerb (in the bends that have them,
+## as _build_kerbs lays them) or the run-off past the road edge. `i` = the nearest centreline sample.
+func surface_at(p: Vector3, i: int) -> int:
+	var half_w := track_def.road_width * 0.5
+	var lat := absf(path.lateral(p, i))
+	if lat > half_w:
+		return SURFACE_OFF
+	if lat > half_w - track_def.kerb_width and (_kerbed(i) or _kerbed(i - 1)):
+		return SURFACE_KERB
+	return SURFACE_ROAD
+
+## Segment i..i+1 has kerbs (the rule _build_kerbs uses).
+func _kerbed(i: int) -> bool:
+	var n := path.count()
+	return path.radius_at(posmod(i, n)) <= track_def.kerb_radius or path.radius_at(posmod(i + 1, n)) <= track_def.kerb_radius
+
 ## Track distances where a bend tighter than `radius` begins (at least MARK_GAP apart).
 func tight_bend_starts(radius: float) -> Array[float]:
 	var out: Array[float] = []
@@ -352,7 +372,7 @@ func _build_kerbs() -> void:
 	var n := path.count()
 	var quads := 0
 	for i in n:
-		if path.radius_at(i) > track_def.kerb_radius and path.radius_at((i + 1) % n) > track_def.kerb_radius:
+		if not _kerbed(i):
 			continue
 		var c := KERB_RED if i % 2 == 0 else KERB_WHITE
 		for side: float in [-1.0, 1.0]:

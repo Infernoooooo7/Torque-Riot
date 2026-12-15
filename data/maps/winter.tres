@@ -23,6 +23,7 @@ floor_tint = Color(0.95, 0.97, 1, 1)
 floor_roughness = 0.75
 grip_mult = 0.8
 shifts = Array[String](["fog", "rain", "crane"])
+wet_weather = false
 weather_name = "BLIZZARD"
 weather_fog_mult = 3.0
 fog_name = "WHITEOUT"

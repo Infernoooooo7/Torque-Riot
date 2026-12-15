@@ -23,6 +23,7 @@ floor_uv_scale = 0.3
 floor_tint = Color(1, 0.96, 0.88, 1)
 floor_roughness = 0.85
 shifts = Array[String](["fog", "rain", "crane"])
+wet_weather = false
 weather_name = "BUBBLE LEAK"
 fog_name = "SILT CLOUD"
 drop_name = "SUNKEN CARGO"

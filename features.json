@@ -1462,5 +1462,15 @@
   "verify": "manual",
   "passes": "needs_manual_check",
   "evidence": ""
+ },
+ {
+  "id": "TYRES",
+  "milestone": "POLISH",
+  "description": "Tyre squeal, kerb rumble, run-off crunch and wet hiss (1.0.13)",
+  "acceptance": "RaceTrack.surface_at tells road, kerb (bends with kerbs only) and run-off apart; a car squeals in a drift but not on a straight run; wheels on a kerb rumble, mid-road doesn't; the run-off crunches; tyres hiss on a wet road only where the map's weather is rain; the four loops are seamless, unclipped and built in the menu warm-up",
+  "test": "tests/integration/test_tyre_sound.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-15: scripts/run_tests.sh test_tyre_sound -> 5/5 PASS (surfaces, drift squeal vs straight, kerb rumble / mid-road / run-off crunch, wet hiss harbor-storm yes, harbor-clear no, desert-sandstorm no, loops seamless + warmed); spectrogram of the 4 loops checked; full suite 500/500; LAN race PASS."
  }
 ]
