@@ -34,6 +34,7 @@ const TYRE_RADIUS := 20.0  ## m: tyre walls only in bends tighter than this (ker
 const TYRE_SIDES := 10  ## a tyre is a short 10-sided cylinder (~40 triangles; hundreds of them)
 const TYRE_STACK := 3
 const TYRE_RING := 0.22  ## m tyre height in the stack
+const TYRE_PATCH := 1.5  ## m contact-AO patch under a stack
 const BOARD_DISTANCES: Array[float] = [75.0, 50.0, 25.0]  ## the 3, 2 and 1 boards before a bend
 const BOARD_SETBACK := 0.9
 const BOARD_MIN_GAP := 90.0  ## m between bends that get their own boards
@@ -316,6 +317,7 @@ func _build_barrier(side: float, mat: Material) -> void:
 	body.collision_mask = 0
 	add_child(body)
 	var pts: Array[Vector3] = []
+	var inward: Array[Vector3] = []  # towards the road (1.0.1 baked AO strip)
 	var n := path.count()
 	for i in n:
 		var p := path.positions[i] + path.right_at(i) * off
@@ -324,6 +326,12 @@ func _build_barrier(side: float, mat: Material) -> void:
 			if step.dot(path.dirs[i]) <= 0.0:
 				continue  # folded inside a tight bend
 		pts.append(p)
+		inward.append(-path.right_at(i) * side)
+	var ao: Array = []
+	for i in pts.size():
+		var j := (i + 1) % pts.size()
+		ao.append([pts[i] + inward[i] * BARRIER_THICKNESS * 0.5, pts[j] + inward[j] * BARRIER_THICKNESS * 0.5, inward[i], inward[j]])
+	add_child(BakedAO.ground_strip("WallAO" + ("L" if side < 0.0 else "R"), ao))
 	var segs: Array[Vector3] = []
 	var acc := 0.0
 	segs.append(pts[0])
@@ -355,9 +363,9 @@ func _build_barrier(side: float, mat: Material) -> void:
 		st.append_from(bm, 0, Transform3D(basis, mid))
 	var mi := MeshInstance3D.new()
 	mi.name = "BarrierMesh"
-	mi.mesh = st.commit()
+	mi.mesh = BakedAO.shade_by_height(st.commit(), h)  # darker towards its foot (1.0.1)
 	if mat != null:
-		mi.material_override = mat
+		mi.material_override = BakedAO.with_vertex_ao(mat)
 	body.add_child(mi)
 
 ## Trackside blocks and corner poles, far enough from every part of the road that themes can turn
@@ -527,6 +535,7 @@ func _build_tyre_walls() -> void:
 	var off := track_def.road_width * 0.5 + track_def.runoff + BARRIER_THICKNESS + TYRE_SETBACK
 	var n := path.count()
 	var xforms: Array = []
+	var patches: Array = []  # contact AO under each stack (1.0.1)
 	for i in n:
 		if path.radius_at(i) > TYRE_RADIUS:
 			continue
@@ -538,6 +547,7 @@ func _build_tyre_walls() -> void:
 				continue
 			for k in TYRE_STACK:
 				xforms.append(Transform3D(Basis(Vector3.UP, float(k) * 0.7), base + Vector3.UP * (TYRE_RING * (k + 0.5))))
+			patches.append(Transform3D(Basis().scaled(Vector3(TYRE_PATCH, 1, TYRE_PATCH)), base + Vector3.UP * ScannedProps.CONTACT_Y))
 	if xforms.is_empty():
 		return
 	var tyre := CylinderMesh.new()
@@ -548,6 +558,7 @@ func _build_tyre_walls() -> void:
 	tyre.rings = 0
 	tyre.material = ThemeKit.flat(Color(0.08, 0.08, 0.09), 0.92)
 	ThemeKit.scatter(self, "TyreWalls", tyre, xforms)
+	ThemeKit.scatter(self, "TyreWallsAO", ScannedProps._contact_quad(), patches)
 
 ## 3-2-1 braking boards on the outside before each tight bend (one MultiMesh per number).
 func _build_brake_boards() -> void:

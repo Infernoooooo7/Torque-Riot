@@ -1322,5 +1322,15 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-15: run_tests 453/453 PASS; run_lan_test.sh --scenario all: 18/18 scenarios PASS; soak harbor/desert/race clean (no bot stuck/fallen/out of bounds); harbor race draws/prims LOW 208/103k, MEDIUM 268/199k, HIGH 231/284k, ULTRA 227/329k."
+ },
+ {
+  "id": "REAL-07",
+  "milestone": "REALISM",
+  "description": "Baked ambient occlusion (1.0.1, stand-in for lightmaps)",
+  "acceptance": "Circuit barriers and brawl-yard walls get multiplied ground strips dark at the wall foot fading out (vertex colours, unshaded, no shadows); barrier faces darken towards their foot (vertex colours shown by a copied material); contact patches under every tyre-wall stack",
+  "test": "tests/integration/test_baked_ao.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-15: test_baked_ao 2/2 PASS; frost_run render shows darkened barrier feet and road edge, no banding. Not yet released (1.0.1 held: see claude-progress, bot difficulty test)."
  }
 ]

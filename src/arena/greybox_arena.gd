@@ -219,6 +219,13 @@ func _build_layout(asphalt: Material, metal: Material, concrete: Material) -> vo
 	var size := tiles * tile_size
 	ArenaBuilder.floor_grid(self, tiles, tiles, tile_size, Vector3.ZERO, asphalt)
 	ArenaBuilder.walls(self, size, wall_height, Vector3.ZERO, concrete)
+	var h := size * 0.5  # baked AO along the inside of the yard walls (1.0.1)
+	var c := [Vector3(-h, 0, -h), Vector3(h, 0, -h), Vector3(h, 0, h), Vector3(-h, 0, h)]
+	var ins := [Vector3.BACK, Vector3.LEFT, Vector3.FORWARD, Vector3.RIGHT]
+	var segs: Array = []
+	for i in 4:
+		segs.append([c[i], c[(i + 1) % 4], ins[i], ins[i]])
+	add_child(BakedAO.ground_strip("YardWallAO", segs))
 	# Container stacks (6.1 x 2.6 x 2.44 m, standard 20 ft box) as cover in the middle ring.
 	for spec: Array in container_specs:
 		ArenaBuilder.box(self, Vector3(6.1, 2.6, 2.44),

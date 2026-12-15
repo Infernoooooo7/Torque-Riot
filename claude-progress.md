@@ -711,3 +711,17 @@ OLDER ITEMS (done unless noted):
   idle player slot); harbor race LOW 208/103k, MEDIUM 268/199k, HIGH 231/284k, ULTRA 227/329k.
 - Docs: release_notes/1.0.0.md, DECISIONS (overhaul → 1.0), README (Cinematic app).
 - After 1.0: stage 6 baked lighting (1.0.x); REAL-05b phone benchmark from the owner.
+
+## 1.0.1 IN PROGRESS — baked AO done, release HELD (2026-12-15 ~11:00Z)
+- Stage 6 check: LightmapGI has no bake() outside the editor in 4.7.2 (ClassDB: only bake_quality), and
+  venues are generated in code → real lightmaps need the laptop editor + venues saved as scenes.
+- Done instead: BakedAO (src/gfx/baked_ao.gd): ground strips at barrier/yard-wall feet (MUL, vertex
+  colours), barrier faces shaded by height, contact patches under tyre stacks. test_baked_ao 2/2.
+- BLOCKER (stopped per the two-failed-fixes rule): test_bot_difficulty::test_hard_bots_beat_easy_bots
+  fails in the full suite (hard 12 vs easy 9), passes alone. Not caused by AO: Jolt body ids depend on
+  what earlier tests created, and the 1-lap 6-bot race is chaotic. Probe (same race, 6 physics states):
+  hard wins only 2–3/6. Why: hard bots lead and get shot from behind by easy bots holding crate guns
+  (race 0: 3 of 5 smashes were easy→hard). Tried (reverted): hard corner_speed 13 (no effect: the
+  tight-bend rule barely triggers on riot_ring); hard rear-defense fire (worse: 0/6).
+- Asked the owner: (a) make Easy weaker in combat (longer reaction, no/limited crate guns) so the
+  difficulty shows in races, or (b) change the test's race to weapons off (his call: it changes a test).
