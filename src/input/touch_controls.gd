@@ -117,8 +117,10 @@ static func safe_rect(viewport_size: Vector2) -> Rect2:
 
 ## Screen DPI expressed in viewport units: with canvas_items stretch the HUD is drawn at the base
 ## resolution and scaled to the screen, so physical DPI must be scaled by viewport/screen size.
+static var dpi_override: float = 0.0  ## > 0: pretend the screen has this DPI (phone-layout screenshots)
+
 static func viewport_dpi(viewport_size: Vector2) -> float:
-	var dpi := float(DisplayServer.screen_get_dpi())
+	var dpi := dpi_override if dpi_override > 0.0 else float(DisplayServer.screen_get_dpi())
 	var win := Vector2(DisplayServer.window_get_size())
 	if win.x > 0.0 and viewport_size.x > 0.0:
 		dpi *= viewport_size.x / win.x

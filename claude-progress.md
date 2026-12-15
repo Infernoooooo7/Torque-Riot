@@ -758,3 +758,13 @@ OLDER ITEMS (done unless noted):
   rival round within WHIZ_RANGE (2.5 m) of the local car (not a hit) → "whiz" at the closest point.
 - Audio pool: attenuation filter 3500 Hz / -24 dB. New clips shot_far, whiz, wind_tow (levels checked).
 - Tests 468/468, LAN race PASS.
+## 1.0.5 — HUD fits every phone (2026-12-15)
+- Screenshots at desktop DPI hid the problem (touch buttons are dp-sized from screen DPI). Added
+  TouchControls.dpi_override + screenshot runner --dpi= / --ui-scale= to render phone layouts.
+- Found: BACK covered the race standings; weapon hint under DRIFT on small phones / UI scale 1.3;
+  left-handed mirror put BACK on the timer. Hud.text_layout(safe, touch_rects) now places text around
+  the real button rects (test_hud_layout: 8 device cases). RacePanel.layout(safe, shift).
+- ParticlePool: sparks are thin rods aligned to velocity, 5-10 cm, shrinking (were 6-14 cm blobs).
+- Known, pre-existing: test_hud_events::test_kill_feed_and_popup fails when run alone (First Blood
+  achievement popup replaces SMASHED on a fresh stats file); passes in the full suite. Not changed.
+- Tests 469/469.

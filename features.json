@@ -1372,5 +1372,15 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-15: test_race_audio 3/3; clip levels checked (peak/RMS in line with the existing shots); full suite 468/468; LAN race PASS."
+ },
+ {
+  "id": "HUD-FIT",
+  "milestone": "POLISH",
+  "description": "HUD text clear of touch buttons on every screen (1.0.5)",
+  "acceptance": "Hud.text_layout places the left column, standings, kill feed, weapon hint and captions inside the safe area and clear of every touch button for 20:9 and small phones, larger UI scale, bigger buttons, 4:3 tablets and the left-handed mirror; weapon hint keeps >= 300 px and wraps; sparks are short streaks that shrink away",
+  "test": "tests/unit/test_hud_layout.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-15: test_hud_layout (8 device cases) PASS; phone-DPI renders screenshots/hud_phone.png -> hud_phone_after.png, hud_phone_small.png -> hud_phone_small_after.png; full suite 469/469."
  }
 ]

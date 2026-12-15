@@ -22,13 +22,12 @@ func _ready() -> void:
 		p.initial_velocity_min = 3.0
 		p.initial_velocity_max = 9.0
 		p.gravity = Vector3(0, -14, 0)
-		p.scale_amount_min = 0.06
-		p.scale_amount_max = 0.14
-		var m := SphereMesh.new()  # tiny sparks: low-poly (default detail is ~4k tris per particle)
-		m.radius = 0.5
-		m.height = 1.0
-		m.radial_segments = 6
-		m.rings = 3
+		p.scale_amount_min = SCALE_MIN
+		p.scale_amount_max = SCALE_MAX
+		p.particle_flag_align_y = true  # 1.0.5: streaks along their flight, not round blobs
+		p.scale_amount_curve = _shrink()
+		var m := BoxMesh.new()  # a thin rod: 12 triangles, stretched along its velocity
+		m.size = Vector3(STREAK_W, 1.0, STREAK_W)
 		var mat := StandardMaterial3D.new()
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		mat.albedo_color = Color(1.0, 0.6, 0.2)
@@ -39,6 +38,19 @@ func _ready() -> void:
 		_pool.append(p)
 
 const BASE_AMOUNT := 24
+const SCALE_MIN := 0.05  ## m, streak length (1.0.5: was 0.06-0.14 m round blobs)
+const SCALE_MAX := 0.1
+const STREAK_W := 0.22  ## streak thickness as a share of its length
+
+## Sparks burn out: full size, then shrinking to nothing by the end of their short life.
+static var _curve: Curve
+static func _shrink() -> Curve:
+	if _curve == null:
+		_curve = Curve.new()
+		_curve.add_point(Vector2(0.0, 1.0))
+		_curve.add_point(Vector2(0.6, 0.8))
+		_curve.add_point(Vector2(1.0, 0.0))
+	return _curve
 
 func burst(at: Vector3, color: Color) -> void:
 	if _pool.is_empty():

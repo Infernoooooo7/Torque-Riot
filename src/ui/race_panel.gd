@@ -59,11 +59,12 @@ func _make(variation: String, node_name: String) -> Label:
 	add_child(l)
 	return l
 
-func layout(safe: Rect2) -> void:
+## `shift`: how far right the HUD's left column moved to clear a touch button (1.0.5).
+func layout(safe: Rect2, shift: float = 0.0) -> void:
 	var o := safe.position
 	var cx := safe.position.x + safe.size.x * 0.5
-	place_label.position = o + Vector2(230, 12)
-	lap_label.position = o + Vector2(230, 56)
+	place_label.position = o + Vector2(230 + shift, 12)
+	lap_label.position = o + Vector2(230 + shift, 56)
 	countdown_label.position = Vector2(cx - countdown_label.size.x * 0.5, o.y + safe.size.y * 0.3)
 	wrong_way_label.position = Vector2(cx - wrong_way_label.size.x * 0.5, o.y + safe.size.y * 0.5 - 40)
 

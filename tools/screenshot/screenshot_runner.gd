@@ -3,6 +3,8 @@ extends Node
 ## scripts/screenshot.sh provides Xvfb + software Vulkan). Args after --:
 ##   --scene=res://... --frames=180 --out=screenshots/name.png [--size=1280x720] [--every=N]
 ##   [scene args...]   --every: also save name_1.png, name_2.png ... every N frames (play-throughs)
+##   --ui-scale=1.4: the Settings UI scale (content scale factor) for small-screen HUD checks
+##   --dpi=267: touch controls laid out for a phone of that DPI (e.g. 6.7" 2400x1080 shot at 1600x720)
 
 func _ready() -> void:
 	var scene_path := "res://src/main/drive_test.tscn"
@@ -19,6 +21,10 @@ func _ready() -> void:
 			out = a.substr(6)
 		elif a.begins_with("--every="):
 			every = a.substr(8).to_int()
+		elif a.begins_with("--dpi="):  # lay touch controls out as on a phone of this DPI (in window pixels)
+			TouchControls.dpi_override = a.substr(6).to_float()
+		elif a.begins_with("--ui-scale="):
+			get_tree().root.content_scale_factor = a.substr(11).to_float()
 		elif a.begins_with("--size="):
 			var p := a.substr(7).split("x")
 			size = Vector2i(p[0].to_int(), p[1].to_int())

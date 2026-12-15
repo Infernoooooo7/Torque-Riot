@@ -75,6 +75,7 @@ func setup(p_session: MatchSession, with_touch: bool) -> void:
 	_weapon = _label(root, Vector2.ZERO, "HudWeapon", "Weapon")
 	_weapon.size = Vector2(660, 60)
 	_weapon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_weapon.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # 1.0.5: wraps when the buttons leave less room
 	health_bar = HudBar.new()
 	health_bar.name = "Plates"
 	health_bar.caption = "HULL"
@@ -206,28 +207,94 @@ func kill_feed_lines() -> PackedStringArray:
 
 ## Place the centred/right-aligned pieces for the current viewport size (works with any aspect).
 ## Everything sits inside the display safe area (notches, punch-hole cameras, rounded corners).
+## 1.0.5: where the HUD's text blocks go, kept clear of every touch button. Touch controls are sized
+## in dp (a quarter of a phone screen for FIRE), so fixed offsets put text under them. `touch` = the
+## touch layout rects (empty without touch controls). Returns Rect2s: "left" (timer, hull, ammo, race
+## place/lap, minimap), "scores", "feed", "weapon", "caption".
+const LEFT_BLOCK := Vector2(430, 318)
+const SCORES_BLOCK := Vector2(280, 124)
+const FEED_BLOCK := Vector2(440, 160)
+const WEAPON_BLOCK := Vector2(660, 80)
+const CAPTION_BLOCK := Vector2(700, 30)
+const EDGE := 24.0
+const CLEAR := 12.0  ## gap kept between text and a button
+const BOTTOM_BAND := 170.0  ## height of the strip the weapon hint and captions live in
+const MIN_FEED_W := 300.0
+
+static func text_layout(safe: Rect2, touch: Dictionary) -> Dictionary:
+	var o := safe.position
+	var buttons: Array[Rect2] = []
+	for b: String in TouchControls.BUTTONS:
+		if touch.has(b):
+			buttons.append(touch[b])
+	# Top-left column: past any button up there (the left-handed mirror puts BACK top-left).
+	var left := Rect2(o + Vector2(EDGE, 0), LEFT_BLOCK)
+	for r in buttons:
+		if r.intersects(left):
+			left.position.x = maxf(left.position.x, r.end.x + CLEAR)
+	# Standings, top right: left of any button they would sit under.
+	var scores := Rect2(Vector2(safe.end.x - EDGE - SCORES_BLOCK.x, o.y + 12), SCORES_BLOCK)
+	for i in buttons.size():
+		for r in buttons:
+			if r.intersects(scores):
+				scores.position.x = r.position.x - CLEAR - SCORES_BLOCK.x
+	# Bottom strip: between the buttons on either side of the centre.
+	var cx := safe.get_center().x
+	var bottom := safe.end.y
+	var band := Rect2(Vector2(o.x, bottom - BOTTOM_BAND), Vector2(safe.size.x, BOTTOM_BAND))
+	var lo := o.x + EDGE
+	var hi := safe.end.x - EDGE
+	for r in buttons:
+		if r.intersects(band):
+			if r.get_center().x >= cx:
+				hi = minf(hi, r.position.x - CLEAR)
+			else:
+				lo = maxf(lo, r.end.x + CLEAR)
+	var ww := minf(WEAPON_BLOCK.x, hi - lo)
+	var weapon := Rect2(Vector2(clampf(cx - ww * 0.5, lo, hi - ww), bottom - 110), Vector2(ww, WEAPON_BLOCK.y))
+	var cw := minf(CAPTION_BLOCK.x, hi - lo)
+	var caption := Rect2(Vector2(clampf(cx - cw * 0.5, lo, hi - cw), bottom - 150), Vector2(cw, CAPTION_BLOCK.y))
+	# Kill feed: in the gap between the left column and the standings, else under the top bar.
+	var fx0 := left.end.x + CLEAR
+	var fx1 := scores.position.x - CLEAR
+	var feed: Rect2
+	if fx1 - fx0 >= MIN_FEED_W:
+		var fw := minf(FEED_BLOCK.x, fx1 - fx0)
+		feed = Rect2(Vector2(clampf(cx - fw * 0.5, fx0, fx1 - fw), o.y + 12), Vector2(fw, FEED_BLOCK.y))
+	else:
+		var fw2 := minf(FEED_BLOCK.x, safe.size.x - 2.0 * EDGE)
+		feed = Rect2(Vector2(cx - fw2 * 0.5, left.end.y + CLEAR), Vector2(fw2, FEED_BLOCK.y))
+	return {"left": left, "scores": scores, "feed": feed, "weapon": weapon, "caption": caption}
+
 func _layout() -> void:
 	var vp := get_viewport().get_visible_rect().size
 	var safe := TouchControls.safe_rect(vp)
 	var o := safe.position
 	var cx := safe.position.x + safe.size.x * 0.5
-	var bottom := safe.end.y
-	_timer.position = o + Vector2(24, 12)
-	pause_button.position = o + Vector2(150, 12)  # beside the timer, clear of thumbs and the weapon hint
-	_speed.position = o + Vector2(24, 56)
-	health_bar.position = o + Vector2(24, 92)
-	shield_bar.position = o + Vector2(24, 92 + BAR_SIZE.y + 3)
-	ammo_label.position = o + Vector2(24 + BAR_SIZE.x + 12, 86)
-	minimap.position = o + Vector2(24, 136)
-	_scores.position = Vector2(safe.end.x - _scores.size.x - 96, o.y + 12)  # left of the top-right BACK button
-	_feed.position = Vector2(cx - _feed.size.x * 0.5, o.y + 12)
+	var lay := text_layout(safe, touch.rects if touch != null and touch.visible else {})
+	var lx: float = (lay["left"] as Rect2).position.x
+	_timer.position = Vector2(lx, o.y + 12)
+	pause_button.position = Vector2(lx + 126, o.y + 12)  # beside the timer, clear of thumbs and the weapon hint
+	_speed.position = Vector2(lx, o.y + 56)
+	health_bar.position = Vector2(lx, o.y + 92)
+	shield_bar.position = Vector2(lx, o.y + 92 + BAR_SIZE.y + 3)
+	ammo_label.position = Vector2(lx + BAR_SIZE.x + 12, o.y + 86)
+	minimap.position = Vector2(lx, o.y + 136)
+	_scores.position = (lay["scores"] as Rect2).position
+	_scores.size = SCORES_BLOCK
+	_feed.position = (lay["feed"] as Rect2).position
+	_feed.size = (lay["feed"] as Rect2).size
 	popup.position = Vector2(cx - popup.size.x * 0.5, o.y + safe.size.y * 0.28)
 	_status.position = Vector2(cx - _status.size.x * 0.5, o.y + safe.size.y * 0.5 + 40)
-	_weapon.position = Vector2(cx - _weapon.size.x * 0.5, bottom - 110)
+	var wr: Rect2 = lay["weapon"]
+	_weapon.size = Vector2(wr.size.x, 0.0)  # height follows the wrapped text
+	_weapon.position = Vector2(wr.position.x, wr.end.y - maxf(_weapon.get_combined_minimum_size().y, 60.0) - 20.0)
 	banner.position = Vector2(cx - banner.size.x * 0.5, o.y + 150)
-	caption.position = Vector2(cx - caption.size.x * 0.5, bottom - 150)
+	var cr: Rect2 = lay["caption"]
+	caption.position = cr.position
+	caption.size = cr.size
 	if race_panel != null:
-		race_panel.layout(safe)
+		race_panel.layout(safe, lx - o.x - EDGE)
 
 func _process(delta: float) -> void:
 	if session == null or session.mode == null:
