@@ -3,7 +3,7 @@ extends Node3D
 ## Benchmark (SPEC §8.5): fixed 60 s bot match with 8 karts, the camera riding an autodriven kart,
 ## at a chosen preset. Writes user://benchmarks/<preset>.json {avg_fps, low1_fps, frame_ms_p99,
 ## draw_calls_avg, device, preset, frames, duration_s} and shows the numbers on screen.
-## Args: --benchmark [--preset=MEDIUM] [--duration=60] [--map=id] [--mode=race] [--quit]
+## Args: --benchmark [--preset=MEDIUM] [--duration=60] [--map=id] [--mode=race] [--track=id] [--quit]
 
 signal finished(result: Dictionary)
 
@@ -42,7 +42,8 @@ func _ready() -> void:
 	_session = MatchSession.new()
 	add_child(_session)
 	_session.setup(true, {"mode": str(opts.get("mode", "scrap_brawl")), "bots": NetConstants.MAX_KARTS - 1, "seed": 4242,
-		"round_time": duration + 30.0, "shift_interval": 20.0, "map": map_id}, {1: {"name": "Benchmark"}})
+		"round_time": duration + 30.0, "shift_interval": 20.0, "map": map_id, "track": str(opts.get("track", RaceMode.DEFAULT_TRACK))},
+		{1: {"name": "Benchmark"}})
 	_session.create_presentation(false)
 	var driver := _session._make_bot(_session.local_kart_id, 3)
 	_session.input_source = func(tick: int) -> InputFrame: return driver.think(_session.karts[_session.local_kart_id], tick)

@@ -68,9 +68,9 @@ static func _crystals(body: StaticBody3D, rng: RandomNumberGenerator) -> void:
 	var rock := ThemeKit.pbr("moon_dusted_01", 0.8, Color(0.6, 0.6, 0.65), 0.95)
 	var cols: Array = [Color(0.45, 0.15, 0.95), Color(0.1, 0.7, 0.95), Color(0.85, 0.2, 0.8)]
 	var parts: Array = [[ThemeKit.box(Vector3(size.x, size.y * 0.45, size.z)), ThemeKit.xf(Vector3(0, -size.y * 0.275, 0)), rock]]
-	for k in 9:
-		var c: Color = cols[k % cols.size()]
-		var m := ThemeKit.flat(c, 0.1, 0.4, 0.45)
+	var mats: Array = cols.map(func(c: Color) -> Material: return ThemeKit.flat(c, 0.1, 0.4, 0.45))  # one per colour:
+	for k in 9:  # compose() makes a surface per material, so shared colours = 4 draws a cluster (was 10, 1.0.7)
+		var m: Material = mats[k % mats.size()]
 		var h := rng.randf_range(size.y * 0.6, size.y * 1.05)
 		var base := Vector3(rng.randf_range(-size.x, size.x) * 0.4, -size.y * 0.05, rng.randf_range(-size.z, size.z) * 0.3)
 		var tilt := Vector3(rng.randf_range(-22, 22), rng.randf() * 60.0, rng.randf_range(-22, 22))

@@ -143,3 +143,12 @@ allows. Owner picked a Cup of circuits (each race on one themed track) and respa
   (feature tag, own package) until the owner's phone benchmark shows they hold the frame rate.
 - Baked lighting (LightmapGI, stage 6) moved after 1.0: baking 13 venues on the container's software
   renderer is slow and failure-prone, and the owner wanted 1.0 the same day.
+
+## 2026-12-15 — Render budget per circuit (1.0.7)
+- Draw calls can't be counted headless, so tests use RenderBudget: a static, unculled estimate
+  (surfaces + multimesh surfaces + emitters, LOD0 triangles). Budgets on MEDIUM: venue ≤ 230 draws and
+  ≤ 280k triangles, a car with its turret and gun ≤ 32 draws, the turret ≤ 6. Real frame numbers come
+  from the benchmark (now with --track=) on lavapipe; FPS only from the phone.
+- Cars are about half the draw calls in a race; the merged turret mount (one shared mesh) saved 6 per car.
+- Floor stays in 7×7 chunks: the Mobile renderer's per-mesh light limit needs the split near lamps.
+- ThemeKit.compose makes one surface per material instance: create shared materials outside loops.

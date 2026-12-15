@@ -42,20 +42,15 @@ var _casings: CPUParticles3D
 
 func _ready() -> void:
 	name = "Turret"
-	var metal := StandardMaterial3D.new()
-	metal.albedo_color = GUNMETAL
-	metal.metallic = 0.85
-	metal.roughness = 0.35
-	_metal = metal
-	var base := MeshInstance3D.new()
-	base.mesh = _cyl(0.24, 0.27, 0.08, metal)
-	base.position.y = 0.04  # sits on the roof, flush with the housing
-	add_child(base)
+	_metal = metal_material()
 	_yaw = Node3D.new()
 	_yaw.name = "Yaw"
 	_yaw.position.y = 0.08
 	add_child(_yaw)
-	_build_mount(metal)
+	var mount := MeshInstance3D.new()  # base ring + mount: one shared mesh, two draws (1.0.7)
+	mount.name = "Mount"
+	mount.mesh = mount_mesh()
+	_yaw.add_child(mount)
 	var box := MeshInstance3D.new()  # ammo can on the side (CC0 scan, 0.14.3)
 	box.mesh = load(AMMO_BOX)
 	box.scale = Vector3.ONE * 1.1
@@ -121,28 +116,55 @@ func _no_shadows() -> void:
 		if n != _casings:
 			(n as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
-## 1.0: a proper weapon mount instead of a plain box: turntable, two cradle plates holding the gun on a
-## trunnion at the pitch pivot, a sloped front shield and an electronics box at the back.
-func _build_mount(metal: StandardMaterial3D) -> void:
-	var dark := StandardMaterial3D.new()
-	dark.albedo_color = MOUNT_DARK
-	dark.metallic = 0.6
-	dark.roughness = 0.5
-	var parts := [
-		[_cyl(0.2, 0.22, 0.05, dark), Vector3(0, 0.025, 0), Vector3.ZERO],  # turntable
-		[_box(Vector3(0.24, 0.07, 0.3), metal), Vector3(0, 0.085, 0.02), Vector3.ZERO],  # deck
-		[_box(Vector3(0.025, 0.17, 0.26), metal), Vector3(-0.115, 0.17, -0.04), Vector3.ZERO],  # cradle plates
-		[_box(Vector3(0.025, 0.17, 0.26), metal), Vector3(0.115, 0.17, -0.04), Vector3.ZERO],
-		[_cyl(0.035, 0.035, 0.26, dark), Vector3(0, 0.2, -0.1), Vector3(0, 0, 90)],  # trunnion (pitch axis)
-		[_box(Vector3(0.24, 0.12, 0.025), metal), Vector3(0, 0.12, -0.17), Vector3(-28, 0, 0)],  # front shield
-		[_box(Vector3(0.18, 0.09, 0.1), dark), Vector3(0, 0.165, 0.13), Vector3.ZERO],  # electronics box
+## 1.0: a proper weapon mount instead of a plain box: the roof ring, a turntable, two cradle plates
+## holding the gun on a trunnion at the pitch pivot, a sloped front shield and an electronics box.
+## 1.0.7: merged into ONE mesh shared by every turret (gunmetal + dark surfaces: 2 draws, was 8). It
+## turns with the yaw; the roof ring is round, so turning it changes nothing you can see.
+static var _mount_mesh: ArrayMesh
+static var _metal_mat: StandardMaterial3D
+static var _dark_mat: StandardMaterial3D
+
+static func metal_material() -> StandardMaterial3D:
+	if _metal_mat == null:
+		_metal_mat = StandardMaterial3D.new()
+		_metal_mat.resource_name = "gunmetal"
+		_metal_mat.albedo_color = GUNMETAL
+		_metal_mat.metallic = 0.85
+		_metal_mat.roughness = 0.35
+	return _metal_mat
+
+static func mount_mesh() -> ArrayMesh:
+	if _mount_mesh != null:
+		return _mount_mesh
+	if _dark_mat == null:
+		_dark_mat = StandardMaterial3D.new()
+		_dark_mat.resource_name = "mount_dark"
+		_dark_mat.albedo_color = MOUNT_DARK
+		_dark_mat.metallic = 0.6
+		_dark_mat.roughness = 0.5
+	var parts := [  # [mesh, position (yaw space), rotation (deg), dark?]
+		[_cyl(0.24, 0.27, 0.08, null), Vector3(0, -0.04, 0), Vector3.ZERO, false],  # roof ring
+		[_cyl(0.2, 0.22, 0.05, null), Vector3(0, 0.025, 0), Vector3.ZERO, true],  # turntable
+		[_box(Vector3(0.24, 0.07, 0.3), null), Vector3(0, 0.085, 0.02), Vector3.ZERO, false],  # deck
+		[_box(Vector3(0.025, 0.17, 0.26), null), Vector3(-0.115, 0.17, -0.04), Vector3.ZERO, false],  # cradle plates
+		[_box(Vector3(0.025, 0.17, 0.26), null), Vector3(0.115, 0.17, -0.04), Vector3.ZERO, false],
+		[_cyl(0.035, 0.035, 0.26, null), Vector3(0, 0.2, -0.1), Vector3(0, 0, 90), true],  # trunnion (pitch axis)
+		[_box(Vector3(0.24, 0.12, 0.025), null), Vector3(0, 0.12, -0.17), Vector3(-28, 0, 0), false],  # front shield
+		[_box(Vector3(0.18, 0.09, 0.1), null), Vector3(0, 0.165, 0.13), Vector3.ZERO, true],  # electronics box
 	]
+	var metal_st := SurfaceTool.new()
+	metal_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var dark_st := SurfaceTool.new()
+	dark_st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for p: Array in parts:
-		var mi := MeshInstance3D.new()
-		mi.mesh = p[0]
-		mi.position = p[1]
-		mi.rotation_degrees = p[2]
-		_yaw.add_child(mi)
+		var xf := Transform3D(Basis.from_euler((p[2] as Vector3) * PI / 180.0), p[1])
+		(dark_st if p[3] else metal_st).append_from(p[0], 0, xf)
+	_mount_mesh = ArrayMesh.new()
+	metal_st.commit(_mount_mesh)
+	_mount_mesh.surface_set_material(0, metal_material())
+	dark_st.commit(_mount_mesh)
+	_mount_mesh.surface_set_material(1, _dark_mat)
+	return _mount_mesh
 
 ## Mount the gun the car holds (weapon id; anything without a look shows the turret pistol).
 func set_gun(weapon: StringName) -> void:

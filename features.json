@@ -1392,5 +1392,15 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-15: test_race_weather 4/4; storm render screenshots/race_storm.png; menu screenshots/menu_weather.png (no scrollbar); full suite 473/473; LAN race PASS."
+ },
+ {
+  "id": "PERF-MEDIUM",
+  "milestone": "POLISH",
+  "description": "Render budget on MEDIUM for every circuit (1.0.7)",
+  "acceptance": "Static estimate (RenderBudget) on MEDIUM: every circuit venue <= 230 draws and <= 280k triangles, a car with turret and gun <= 32 draws, turret <= 6; turret mount one shared mesh, harbor skyline one mesh, aviation lights three groups; benchmark takes --track",
+  "test": "tests/integration/test_render_budget.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-15: test_render_budget 4/4; benchmark MEDIUM, 8 cars: 172-253 draws on all 12 circuits (riot_ring 251->215, frost_run 255->228), docs/perf/medium_circuits.md; full suite 477/477."
  }
 ]

@@ -239,30 +239,54 @@ static func _add_water_and_cranes(arena: GreyboxArena, half: float) -> void:
 		crane.rotation_degrees.y = 90.0
 		arena.add_child(crane)
 
+## A city skyline far across the water with blinking aviation lights. 1.0.7: the 22 buildings are
+## ONE merged mesh and the lights three MultiMesh groups blinking out of phase (was 44 draws, now 4).
+const SKYLINE_BUILDINGS := 22
+const AVIATION_GROUPS := 3
+
 static func _add_skyline(arena: GreyboxArena, half: float) -> void:
 	var dark := StandardMaterial3D.new()
 	dark.albedo_color = Color(0.04, 0.05, 0.07)
 	dark.roughness = 1.0
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7  # same skyline every time
-	for i in 22:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var groups: Array = []
+	for g in AVIATION_GROUPS:
+		groups.append([])
+	for i in SKYLINE_BUILDINGS:
 		var w := rng.randf_range(10, 28)
 		var h := rng.randf_range(18, 70)
 		var x := -230.0 + i * 21.0 + rng.randf_range(-4, 4)
-		var mi := MeshInstance3D.new()
 		var bm := BoxMesh.new()
 		bm.size = Vector3(w, h, 14)
-		bm.material = dark
-		mi.mesh = bm
-		mi.position = Vector3(x, h * 0.5 - 2.0, -half - 250.0)
-		arena.add_child(mi)
-		var blink := _aviation_light(Vector3(x, h - 1.5, -half - 243.0))
-		arena.add_child(blink)
-		_blink(blink, rng.randf())
+		st.append_from(bm, 0, Transform3D(Basis(), Vector3(x, h * 0.5 - 2.0, -half - 250.0)))
+		var phase := rng.randf()
+		(groups[mini(int(phase * AVIATION_GROUPS), AVIATION_GROUPS - 1)] as Array).append(Vector3(x, h - 1.5, -half - 243.0))
+	var sky := MeshInstance3D.new()
+	sky.name = "HarborSkyline"
+	sky.mesh = st.commit()
+	sky.material_override = dark
+	arena.add_child(sky)
+	for g in AVIATION_GROUPS:
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = "AviationLights%d" % g
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = aviation_mesh()
+		var pts: Array = groups[g]
+		mm.instance_count = pts.size()
+		for k in pts.size():
+			mm.set_instance_transform(k, Transform3D(Basis(), pts[k]))
+		mmi.multimesh = mm
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		arena.add_child(mmi)
+		_blink(mmi, float(g) / AVIATION_GROUPS)
 
 static var _aviation_mesh: SphereMesh
-static func _aviation_light(at: Vector3) -> MeshInstance3D:
-	# One shared low-poly mesh + material for every blinker (they are tiny and far away).
+## One shared low-poly mesh + material for every blinker (they are tiny and far away).
+static func aviation_mesh() -> SphereMesh:
 	if _aviation_mesh == null:
 		_aviation_mesh = SphereMesh.new()
 		_aviation_mesh.radius = 0.6
@@ -276,13 +300,16 @@ static func _aviation_light(at: Vector3) -> MeshInstance3D:
 		mat.emission = AVIATION_RED
 		mat.emission_energy_multiplier = 6.0
 		_aviation_mesh.material = mat
+	return _aviation_mesh
+
+static func _aviation_light(at: Vector3) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
-	mi.mesh = _aviation_mesh
+	mi.mesh = aviation_mesh()
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.position = at
 	return mi
 
-static func _blink(mi: MeshInstance3D, phase: float) -> void:
+static func _blink(mi: GeometryInstance3D, phase: float) -> void:
 	var tw := mi.create_tween().set_loops()
 	tw.tween_interval(phase * 1.5)
 	tw.tween_property(mi, "visible", false, 0.0)

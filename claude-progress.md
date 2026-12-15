@@ -775,3 +775,10 @@ OLDER ITEMS (done unless noted):
   storm = _apply("rain") all race (grip, wetness, particles, theme storm fog), fog = race_fog_mult 4.
 - Main menu: driver chip moved into the header (the 5th practice option made the menu scroll).
 - Tests 473/473, LAN race PASS.
+## 1.0.7 — Medium budget per circuit (2026-12-15)
+- RenderBudget (src/gfx/render_budget.gd) static estimate + test_render_budget (venue ≤230 draws /
+  ≤280k tris on MEDIUM, car ≤32, turret ≤6). Benchmark --track=. Table: docs/perf/medium_circuits.md.
+- Turret mount + roof ring: one shared ArrayMesh (2 surfaces); harbor skyline merged, aviation lights 3
+  MultiMesh blink groups; galactic crystals share 3 colour materials; scrapyard crushed trim shared.
+- Cars ≈ half the draws in a race (~26 + turret per car). Floor 7×7 chunks kept (light limit).
+- Tests 477/477. (1.0.8 fender work started in build_cars.gd + test_car_fenders.gd, not in this commit.)
