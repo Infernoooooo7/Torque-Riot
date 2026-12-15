@@ -4,11 +4,15 @@ extends Node3D
 
 func _ready() -> void:
 	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.12, 0.13, 0.15)
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.7, 0.72, 0.78)
-	env.ambient_light_energy = 1.4
+	# 0.14.2: lit by a real sky like the game's maps, so chrome, glass and paint have something to reflect
+	var pano := PanoramaSkyMaterial.new()
+	pano.panorama = load("res://assets/hdri/industrial_sunset_puresky_2k.hdr")
+	var sky := Sky.new()
+	sky.sky_material = pano
+	env.sky = sky
+	env.background_mode = Environment.BG_SKY
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	var we := WorldEnvironment.new()
 	we.environment = env
@@ -28,15 +32,26 @@ func _ready() -> void:
 	floor_mi.mesh = pm
 	add_child(floor_mi)
 	var roster := Prefs.GARAGE.CARS
+	var args := OS.get_cmdline_user_args()
+	var close := args.has("--close")
+	var only := 1
+	for a in args:
+		if a.begins_with("--car="):
+			only = int(a.trim_prefix("--car="))
 	for i in roster.count():
+		if close and i != only:
+			continue
 		var v := KartVisual.new()
 		add_child(v)
 		v.setup_preview()
 		v.apply_look({"car": i, "paint": i % 8}, 6)
-		v.position = Vector3((i % 4 - 1.5) * 2.7, 0, (i / 4) * 2.8 - 1.4)
+		v.position = Vector3.ZERO if close else Vector3((i % 4 - 1.5) * 2.7, 0, (i / 4) * 2.8 - 1.4)
 		v.rotation_degrees.y = 145.0  # three-quarter front view
 	var cam := Camera3D.new()
 	cam.fov = 40.0
 	add_child(cam)
-	cam.look_at_from_position(Vector3(0, 4.2, 7.0), Vector3(0, 0.2, 0))
+	if close:  # one car (--car=N), three-quarter front, near wheel height
+		cam.look_at_from_position(Vector3(-0.9, 0.85, 2.9), Vector3(0, 0.35, 0))
+	else:
+		cam.look_at_from_position(Vector3(0, 4.2, 7.0), Vector3(0, 0.2, 0))
 	cam.current = true

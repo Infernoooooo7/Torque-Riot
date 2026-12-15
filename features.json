@@ -1272,5 +1272,15 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-15: scripts/run_tests.sh 441/441 PASS (test_look_dev 4/4); harbor race HIGH 226 draws / 229k tris (unchanged cost)."
+ },
+ {
+  "id": "REAL-03",
+  "milestone": "REALISM",
+  "description": "Rebuilt cars (realism stage 3)",
+  "acceptance": "Every road car has lathed tyres with tread UVs (shared tread normal-map material), multi-spoke alloys, textured brake discs and calipers, tinted see-through glass over a modelled cockpit, projector headlamps; metallic flake per paint finish (none on Matte/Chrome, scrap kart keeps its own maps); under 12,000 triangles per car; same node names, hitbox and handling",
+  "test": "tests/integration/test_car_detail.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-15: scripts/run_tests.sh 444/444 PASS (test_car_detail 3/3, test_cars 7/7); LAN basic PASS; cars 8.8k-11.1k tris; harbor race HIGH ~208 draws / 258k prims (12 s run), MEDIUM 176k."
  }
 ]

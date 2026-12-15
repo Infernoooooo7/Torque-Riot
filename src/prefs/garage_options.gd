@@ -11,6 +11,7 @@ extends Resource
 @export var finish_metallic: Array[float] = []
 @export var finish_roughness: Array[float] = []
 @export var finish_clearcoat: Array[float] = []  ## 0 = no clear coat
+@export var finish_flake: Array[float] = []  ## metallic flake normal strength (0.14.2); 0 = none
 @export var horn_names: Array[String] = []
 @export var horn_sounds: Array[String] = []  ## SfxSynth clip names
 @export var max_name_length: int = 16
@@ -36,6 +37,9 @@ func apply_finish(m: StandardMaterial3D, i: int) -> void:
 	m.roughness = finish_roughness[f]
 	m.clearcoat_enabled = finish_clearcoat[f] > 0.0
 	m.clearcoat = finish_clearcoat[f]
+
+func flake(i: int) -> float:
+	return finish_flake[posmod(i, finish_flake.size())] if not finish_flake.is_empty() else 0.0
 
 ## Default look for bots (and karts spawned without one): varied paint, no decal.
 func bot_look(kart_id: int) -> Dictionary:

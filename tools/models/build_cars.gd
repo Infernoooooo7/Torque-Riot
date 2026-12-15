@@ -12,12 +12,24 @@ const BM := preload("res://tools/models/build_models.gd")
 const WHEEL_R := 0.25  ## a bit smaller than the kart's 0.28: tucked into the arches
 const WHEELS := [["WheelFL", -0.6, -0.72], ["WheelFR", 0.6, -0.72], ["WheelRL", -0.62, 0.74], ["WheelRR", 0.62, 0.74]]
 const PLATE_X := 0.64  ## armour panels sit on the body sides
-const RIM_SPOKES := 5
-
-func _spoke(wheel_r: float) -> BoxMesh:
-	var b := BoxMesh.new()
-	b.size = Vector3(0.025, wheel_r * 0.5, 0.055)
-	return b
+const LOFT_SUB := 3  ## 0.14.2: rings interpolated between each pair of loft sections (smooth silhouettes)
+const LOFT_RING := 28
+const WHEEL_SEGS := 36  ## around the tyre
+## Tyre cross-section, inner bead -> over the tread -> outer bead: (radius / R, x / width, texture v).
+## v matches tools/models/build_car_textures.gd (tread 0.36..0.64, grooves at 0.44 / 0.56).
+const TYRE_PROFILE := [
+	Vector3(0.70, -0.40, 0.0), Vector3(0.84, -0.49, 0.15), Vector3(0.94, -0.47, 0.27),
+	Vector3(0.985, -0.42, 0.33), Vector3(1.0, -0.36, 0.36), Vector3(1.0, -0.12, 0.44), Vector3(1.0, 0.0, 0.5),
+	Vector3(1.0, 0.12, 0.56), Vector3(1.0, 0.36, 0.64), Vector3(0.985, 0.42, 0.67), Vector3(0.94, 0.47, 0.73),
+	Vector3(0.84, 0.49, 0.85), Vector3(0.70, 0.40, 1.0)]
+## Alloy rim (outer face at +x): flange under the bead, lip, then the barrel seen from the hub side.
+const RIM_PROFILE := [
+	Vector3(0.69, 0.38, 0.0), Vector3(0.74, 0.46, 0.0), Vector3(0.72, 0.49, 0.0), Vector3(0.66, 0.48, 0.0),
+	Vector3(0.63, 0.44, 0.0), Vector3(0.62, 0.2, 0.0), Vector3(0.62, -0.38, 0.0)]
+const DISC_R := 0.56  ## brake disc radius / R (inside the barrel, behind the spokes)
+const DISC_X := 0.12  ## disc face, x / width
+const SPOKE_HUB_X := 0.32  ## concave alloy: the hub sits deeper than the lip
+const SPOKE_LIP_X := 0.45
 
 func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
@@ -92,11 +104,11 @@ func prism(mb: BM.MeshBuilder, key: String, profile: PackedVector2Array, w_front
 ## with shared vertices so the surface shades smooth (curved fenders, rounded roofs). Each section:
 ## {z, w: half width, yb: bottom, yt: top, tw: top width ratio, n: squareness (2 = oval, 6 = boxy),
 ## x: centre}. Ends are capped flat.
-func loft(mb: BM.MeshBuilder, key: String, sections: Array, ring_n: int = 22) -> void:
+func loft(mb: BM.MeshBuilder, key: String, sections: Array, ring_n: int = LOFT_RING) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var rings: Array = []
-	for sec: Dictionary in sections:
+	for sec: Dictionary in _subdivide(sections):
 		var ring: Array[Vector3] = []
 		for k in ring_n:
 			var a := TAU * float(k) / ring_n
@@ -150,6 +162,88 @@ func loft(mb: BM.MeshBuilder, key: String, sections: Array, ring_n: int = 22) ->
 		cap.generate_normals()
 		mb.add(key, cap.commit(), Transform3D())
 
+## 0.14.2: Catmull-Rom between the hand-placed sections, so bodies curve smoothly from nose to tail
+## instead of creasing at every section. z stays inside its span (no overshoot past the bumpers).
+func _subdivide(sections: Array) -> Array:
+	var keys := {"z": 0.0, "w": 0.5, "yb": 0.2, "yt": 0.4, "tw": 0.8, "n": 4.0, "x": 0.0}
+	var out: Array = []
+	var last := sections.size() - 1
+	for i in last:
+		var p0: Dictionary = sections[maxi(i - 1, 0)]
+		var p1: Dictionary = sections[i]
+		var p2: Dictionary = sections[i + 1]
+		var p3: Dictionary = sections[mini(i + 2, last)]
+		for step in LOFT_SUB:
+			var t := float(step) / LOFT_SUB
+			var sec := {}
+			for k: String in keys:
+				var d: float = keys[k]
+				var a := float(p0.get(k, d))
+				var b := float(p1.get(k, d))
+				var c := float(p2.get(k, d))
+				var e := float(p3.get(k, d))
+				sec[k] = 0.5 * ((2.0 * b) + (c - a) * t + (2.0 * a - 5.0 * b + 4.0 * c - e) * t * t
+					+ (3.0 * b - a - 3.0 * c + e) * t * t * t)
+			sec["z"] = clampf(float(sec["z"]), minf(float(p1["z"]), float(p2["z"])), maxf(float(p1["z"]), float(p2["z"])))
+			out.append(sec)
+	out.append(sections[last])
+	return out
+
+## Surface of revolution about the X axis (wheels). `profile` points are (r, x, v); normals point to
+## the left of the walk in the (r, x) plane (walking +x along a cylinder faces away from the axle).
+## UV: u = around (0..1, seam duplicated), v from the profile, or planar over `planar_r` (discs).
+func lathe(profile: Array, segs: int, planar_r: float = 0.0) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := profile.size()
+	for j in n:
+		var p: Vector3 = profile[j]
+		var prev: Vector3 = profile[maxi(j - 1, 0)]
+		var next: Vector3 = profile[mini(j + 1, n - 1)]
+		var dr := next.x - prev.x
+		var dx := next.y - prev.y
+		var n2 := Vector2(dx, -dr).normalized()  # (r, x) components
+		for k in segs + 1:
+			var a := TAU * float(k) / segs
+			var c := cos(a)
+			var sn := sin(a)
+			st.set_normal(Vector3(n2.y, n2.x * c, n2.x * sn).normalized())
+			if planar_r > 0.0:
+				st.set_uv(Vector2(0.5 + p.x * c / (2.0 * planar_r), 0.5 + p.x * sn / (2.0 * planar_r)))
+			else:
+				st.set_uv(Vector2(float(k) / segs, p.z))
+			st.add_vertex(Vector3(p.y, p.x * c, p.x * sn))
+	var row := segs + 1
+	for j in n - 1:
+		for k in segs:
+			var i0 := j * row + k
+			var i1 := i0 + 1
+			var i2 := i0 + row
+			var i3 := i2 + 1
+			for tri in [[i0, i2, i1], [i1, i2, i3]]:
+				st.add_index(tri[0])
+				st.add_index(tri[1])
+				st.add_index(tri[2])
+	var m := st.commit()
+	_orient_to_normals(m)
+	return m
+
+## Godot front faces wind clockwise: make every triangle face the way its vertex normals point.
+func _orient_to_normals(m: ArrayMesh) -> void:
+	var arr := m.surface_get_arrays(0)
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var nr: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var ind: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	for i in range(0, ind.size(), 3):
+		var face := (v[ind[i + 1]] - v[ind[i]]).cross(v[ind[i + 2]] - v[ind[i]])
+		if face.dot(nr[ind[i]] + nr[ind[i + 1]] + nr[ind[i + 2]]) > 0.0:
+			var t := ind[i + 1]
+			ind[i + 1] = ind[i + 2]
+			ind[i + 2] = t
+	arr[Mesh.ARRAY_INDEX] = ind
+	m.clear_surfaces()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+
 ## Flip the loft's triangles if they face inwards (ring direction depends on the section maths).
 func _fix_winding_outward(m: ArrayMesh) -> void:
 	var arr := m.surface_get_arrays(0)
@@ -186,17 +280,26 @@ func base(name: String, body: Color, extra: Dictionary = {}) -> Array:
 	mb.material("glass", BM.mat(Color(0.08, 0.11, 0.16), 0.85, 0.06))
 	mb.material("chrome", BM.mat(Color(0.75, 0.75, 0.78), 1.0, 0.15))
 	mb.material("caliper", BM.mat(Color(0.8, 0.08, 0.05), 0.3, 0.4))
+	mb.material("trim", BM.mat(Color(0.02, 0.02, 0.025), 0.3, 0.1))  # gloss-black lamp housings
+	mb.material("interior", BM.mat(Color(0.045, 0.04, 0.04), 0.0, 0.75))  # leather / alcantara
 	mb.material("headlight", BM.mat(Color(1, 0.97, 0.9), 0.0, 0.2, Color(1.0, 0.95, 0.85), 4.0))
 	mb.material("taillight", BM.mat(Color(0.6, 0.05, 0.02), 0.0, 0.3, Color(1.0, 0.1, 0.05), 2.0))
 	for k: String in extra:
 		mb.material(k, extra[k])
 	return [root, mb]
 
+## Rim look per car: spokes (double = paired), colour, metallic, roughness.
+const RIM_DEFAULT := {"spokes": 5, "double": true, "color": Color(0.62, 0.63, 0.66), "metal": 1.0, "rough": 0.22}
+
 func finish(root: Node3D, mb: BM.MeshBuilder, plate_y: float = 0.36, plate_len: float = 1.3,
-		wheel_r: float = WHEEL_R, wheel_w: float = 0.24) -> Node3D:
-	for spec: Array in WHEELS:  # brake calipers stay put while the wheel spins: part of the body
+		wheel_r: float = WHEEL_R, wheel_w: float = 0.24, rim: Dictionary = {}) -> Node3D:
+	for spec: Array in WHEELS:  # calipers grip the disc behind the axle; they stay put while the wheel spins
 		var out := signf(float(spec[1]))
-		mb.box("caliper", Vector3(0.05, 0.1, 0.12), Vector3(float(spec[1]) - out * wheel_w * 0.05, wheel_r + wheel_r * 0.32, float(spec[2]) - 0.06))
+		var ca := deg_to_rad(40.0)
+		var cr := wheel_r * DISC_R * 0.84
+		mb.box("caliper", Vector3(0.045, wheel_r * 0.2, wheel_r * 0.5),
+			Vector3(float(spec[1]) + out * wheel_w * DISC_X, wheel_r + cr * cos(ca), float(spec[2]) + cr * sin(ca)),
+			Vector3(-40.0, 0, 0))
 	root.add_child(mb.build("Body", false))  # keep the smooth loft normals
 	for side in [-1, 1]:  # side skirts double as the detachable armour plates
 		var pb := BM.MeshBuilder.new()
@@ -205,30 +308,107 @@ func finish(root: Node3D, mb: BM.MeshBuilder, plate_y: float = 0.36, plate_len: 
 		var plate := pb.build("HullPlate%s" % ("L" if side < 0 else "R"))
 		plate.position = Vector3(PLATE_X * side, plate_y, 0.0)
 		root.add_child(plate)
+	var look := RIM_DEFAULT.merged(rim, true)
 	for spec: Array in WHEELS:
-		var wb := BM.MeshBuilder.new()
-		wb.material("rubber", BM.mat(Color(0.035, 0.035, 0.04), 0.0, 0.85))
-		wb.material("rim", BM.mat(Color(0.62, 0.63, 0.66), 1.0, 0.22))
-		wb.material("disc", BM.mat(Color(0.35, 0.35, 0.37), 0.9, 0.45))
-		var out := signf(float(spec[1]))  # +1 = right side: the rim face points outwards
-		wb.cyl("rubber", wheel_r, wheel_r, wheel_w * 0.82, Vector3.ZERO, Vector3(0, 0, 90), 28)  # tread
-		wb.cyl("rubber", wheel_r * 0.93, wheel_r * 0.93, wheel_w, Vector3.ZERO, Vector3(0, 0, 90), 28)  # rounded shoulders
-		wb.cyl("disc", wheel_r * 0.5, wheel_r * 0.5, wheel_w * 0.3, Vector3(-out * wheel_w * 0.12, 0, 0), Vector3(0, 0, 90), 20)
-		wb.cyl("rim", wheel_r * 0.68, wheel_r * 0.68, 0.02, Vector3(out * wheel_w * 0.42, 0, 0), Vector3(0, 0, 90), 24)  # rim lip
-		for k in RIM_SPOKES:
-			var a := 360.0 * k / RIM_SPOKES
-			var b := Basis.from_euler(Vector3(deg_to_rad(a), 0, 0))
-			wb.add("rim", _spoke(wheel_r), Transform3D(b, Vector3(out * wheel_w * 0.46, 0, 0) + b * Vector3(0, wheel_r * 0.33, 0)))
-		wb.cyl("rim", wheel_r * 0.14, wheel_r * 0.14, 0.04, Vector3(out * wheel_w * 0.48, 0, 0), Vector3(0, 0, 90), 12)  # hub cap
-		var w := wb.build(spec[0])
+		var w := _wheel(spec[0], float(spec[1]) > 0.0, wheel_r, wheel_w, look)
 		w.position = Vector3(spec[1], wheel_r, spec[2])
 		root.add_child(w)
 	return root
 
+## 0.14.2 wheel: lathed tyre (tread UVs), concave multi-spoke alloy with lip and barrel, hub, lug nuts,
+## textured brake disc. Built for the right side; left wheels are the same turned 180° about Y.
+func _wheel(wname: String, right: bool, R: float, W: float, look: Dictionary) -> MeshInstance3D:
+	var wb := BM.MeshBuilder.new()
+	wb.material("rubber", BM.mat(Color(0.035, 0.035, 0.04), 0.0, 0.85))
+	wb.material("rim", BM.mat(look["color"], look["metal"], look["rough"]))
+	wb.material("disc", BM.mat(Color(0.35, 0.35, 0.37), 0.9, 0.45))
+	var flip := Transform3D() if right else Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)
+	var scaled := func(prof: Array) -> Array:
+		var o: Array = []
+		for p: Vector3 in prof:
+			o.append(Vector3(p.x * R, p.y * W, p.z))
+		return o
+	wb.add("rubber", lathe(scaled.call(TYRE_PROFILE), WHEEL_SEGS), flip)
+	wb.add("rim", lathe(scaled.call(RIM_PROFILE), WHEEL_SEGS), flip)
+	var dr := DISC_R * R
+	var dx := DISC_X * W
+	var t := 0.012
+	wb.add("disc", lathe([Vector3(dr, dx + t, 0), Vector3(R * 0.12, dx + t, 0)], WHEEL_SEGS, dr), flip)  # outer face
+	wb.add("disc", lathe([Vector3(R * 0.2, dx - t, 0), Vector3(dr, dx - t, 0)], WHEEL_SEGS, dr), flip)  # inner face
+	wb.add("disc", lathe([Vector3(dr, dx - t, 0), Vector3(dr, dx + t, 0)], WHEEL_SEGS, dr), flip)  # rim edge
+	var n: int = look["spokes"]
+	var r0 := R * 0.17
+	var r1 := R * 0.64
+	var x0 := SPOKE_HUB_X * W
+	var x1 := SPOKE_LIP_X * W
+	var tilt := atan2(x1 - x0, r1 - r0)
+	var length := Vector2(r1 - r0, x1 - x0).length() * 1.04
+	for k in n:
+		for pair in ([-1.0, 1.0] if look["double"] else [0.0]):
+			var a: float = TAU * k / n + float(pair) * deg_to_rad(5.5)
+			var spoke := BoxMesh.new()
+			spoke.size = Vector3(0.022, length, 0.03 if look["double"] else 0.045)
+			var local := Transform3D(Basis(Vector3.BACK, -tilt), Vector3((x0 + x1) * 0.5, (r0 + r1) * 0.5, 0.0))
+			wb.add("rim", spoke, flip * Transform3D(Basis(Vector3.RIGHT, a), Vector3.ZERO) * local)
+	var hub := CylinderMesh.new()
+	hub.top_radius = R * 0.2
+	hub.bottom_radius = R * 0.22
+	hub.height = 0.035
+	hub.radial_segments = 16
+	hub.rings = 1
+	wb.add("rim", hub, flip * Transform3D(Basis(Vector3.BACK, -PI * 0.5), Vector3(x0, 0, 0)))
+	for k in 5:  # lug nuts
+		var a := TAU * k / 5.0
+		var nut := CylinderMesh.new()
+		nut.top_radius = 0.009
+		nut.bottom_radius = 0.011
+		nut.height = 0.02
+		nut.radial_segments = 6
+		nut.rings = 1
+		wb.add("rim", nut, flip * Transform3D(Basis(Vector3.BACK, -PI * 0.5), Vector3(x0 + 0.02, cos(a) * R * 0.12, sin(a) * R * 0.12)))
+	return wb.build(wname, false)
+
+## 0.14.2 cockpit under the glass: trim floor, two bucket seats with headrests, dash, console, steering
+## wheel. `y` = where the glass meets the body, `top` = glass height over the seats.
+func cabin(mb: BM.MeshBuilder, z_front: float, z_rear: float, y: float, top: float, half_w: float = 0.3) -> void:
+	var h := maxf(top - y, 0.12)
+	var mid := (z_front + z_rear) * 0.5
+	mb.box("interior", Vector3(half_w * 2.0, 0.02, z_rear - z_front), Vector3(0, y + 0.004, mid))
+	var seat_z := lerpf(z_front, z_rear, 0.62)
+	for s in [-1.0, 1.0]:
+		var sx: float = s * half_w * 0.5
+		mb.box("interior", Vector3(half_w * 0.62, h * 0.14, 0.16), Vector3(sx, y + h * 0.08, seat_z - 0.04))  # cushion
+		mb.box("interior", Vector3(half_w * 0.62, h * 0.55, 0.05), Vector3(sx, y + h * 0.35, seat_z + 0.07), Vector3(-14, 0, 0))
+		mb.box("interior", Vector3(half_w * 0.36, h * 0.16, 0.05), Vector3(sx, y + h * 0.7, seat_z + 0.1), Vector3(-10, 0, 0))
+		for b in [-1.0, 1.0]:  # side bolsters
+			mb.box("interior", Vector3(0.025, h * 0.3, 0.12), Vector3(sx + b * half_w * 0.3, y + h * 0.22, seat_z + 0.02))
+	mb.box("interior", Vector3(half_w * 1.9, h * 0.22, 0.1), Vector3(0, y + h * 0.18, z_front + 0.07))  # dash
+	mb.box("interior", Vector3(half_w * 0.3, h * 0.15, (seat_z - z_front) * 0.8), Vector3(0, y + h * 0.1, (z_front + seat_z) * 0.5))
+	var ring := TorusMesh.new()
+	ring.inner_radius = 0.045
+	ring.outer_radius = 0.058
+	ring.rings = 20
+	ring.ring_segments = 6
+	mb.add("interior", ring, Transform3D(Basis(Vector3.RIGHT, deg_to_rad(65.0)), Vector3(-half_w * 0.5, y + h * 0.32, z_front + 0.17)))
+
+## Projector headlamp: gloss-black housing, chrome bowl, glowing lens.
+func projector(mb: BM.MeshBuilder, pos: Vector3, r: float, face_deg: Vector3 = Vector3.ZERO) -> void:
+	var b := Basis.from_euler(face_deg * PI / 180.0)
+	var fwd := b * Vector3(0, 0, -1)
+	var rot := face_deg + Vector3(90, 0, 0)
+	mb.cyl("trim", r * 1.25, r * 1.25, 0.02, pos, rot, 12)
+	mb.cyl("chrome", r * 1.05, r * 0.7, 0.025, pos + fwd * 0.012, rot, 12)
+	mb.cyl("headlight", r * 0.55, r * 0.55, 0.02, pos + fwd * 0.024, rot, 10)
+
 func lights(mb: BM.MeshBuilder, head_y: float, head_z: float, tail_y: float, tail_z: float, x: float = 0.36) -> void:
 	for s in [-1.0, 1.0]:
-		mb.box("headlight", Vector3(0.22, 0.05, 0.04), Vector3(s * x, head_y, head_z), Vector3(0, s * 12.0, 0))
+		mb.box("trim", Vector3(0.24, 0.07, 0.04), Vector3(s * x, head_y, head_z + 0.006), Vector3(0, s * 12.0, 0))
+		for k in 2:  # twin projectors
+			projector(mb, Vector3(s * (x - 0.05 + k * 0.1), head_y + 0.005, head_z - 0.012 - k * 0.012), 0.022, Vector3(0, s * 12.0, 0))
+		mb.box("headlight", Vector3(0.2, 0.008, 0.02), Vector3(s * x, head_y - 0.03, head_z - 0.02), Vector3(0, s * 12.0, 0))  # LED strip
 		mb.box("taillight", Vector3(0.24, 0.05, 0.03), Vector3(s * x, tail_y, tail_z))
+		mb.box("trim", Vector3(0.26, 0.065, 0.02), Vector3(s * x, tail_y, tail_z - 0.008))
+	mb.box("taillight", Vector3(x * 2.0 - 0.24, 0.012, 0.02), Vector3(0, tail_y + 0.012, tail_z))  # full-width light bar
 
 # ------------------------------------------------------------------ the roster
 
@@ -259,6 +439,7 @@ func _nordvind() -> Node3D:
 		mb.cyl("chrome", 0.035, 0.035, 0.08, Vector3(s * 0.22, 0.3, 1.19), Vector3(90, 0, 0), 10)
 	lights(mb, 0.36, -1.08, 0.44, 1.17)
 	mb.box("carbon", Vector3(0.9, 0.07, 0.2), Vector3(0, 0.22, 1.12))  # diffuser
+	cabin(mb, -0.42, 0.5, 0.51, 0.74, 0.28)
 	return finish(r[0], mb)
 
 ## French luxury hypercar: rounded, horseshoe grille, two-tone with a sweeping side curve, roof fin.
@@ -292,7 +473,11 @@ func _monarque() -> Node3D:
 	mb.cyl("carbon", 0.11, 0.11, 0.05, Vector3(0, 0.33, -1.16), Vector3(90, 0, 0), 20)
 	mb.box("taillight", Vector3(0.95, 0.035, 0.03), Vector3(0, 0.45, 1.16))  # light bar
 	mb.box("carbon", Vector3(0.85, 0.07, 0.2), Vector3(0, 0.22, 1.1))
-	return finish(r[0], mb)
+	for s in [-1.0, 1.0]:
+		mb.box("trim", Vector3(0.28, 0.08, 0.03), Vector3(s * 0.35, 0.42, -1.085))  # lamp housing behind the dots
+		mb.box("headlight", Vector3(0.24, 0.008, 0.02), Vector3(s * 0.35, 0.38, -1.1))  # LED brow
+	cabin(mb, -0.38, 0.55, 0.565, 0.78, 0.3)
+	return finish(r[0], mb, 0.36, 1.3, WHEEL_R, 0.24, {"spokes": 10, "double": false, "color": Color(0.78, 0.78, 0.8), "rough": 0.12})
 
 ## Italian wedge supercar: one sharp line from nose to roof, low wide haunches, hexagonal intakes,
 ## Y-shaped lamps. 0.11: lofted smooth body with a glass canopy, side intakes, splitter, diffuser.
@@ -329,7 +514,10 @@ func _fulmine() -> Node3D:
 	mb.box("carbon", Vector3(0.6, 0.06, 0.12), Vector3(0, 0.24, -1.17))  # lower grille
 	mb.box("carbon", Vector3(0.95, 0.025, 0.16), Vector3(0, 0.58, 1.05))  # rear lip wing
 	mb.box("carbon", Vector3(0.95, 0.08, 0.22), Vector3(0, 0.22, 1.1))  # diffuser
-	return finish(r[0], mb)
+	for s in [-1.0, 1.0]:
+		projector(mb, Vector3(s * 0.42, 0.33, -1.06), 0.022, Vector3(0, s * 18.0, 0))
+	cabin(mb, -0.35, 0.45, 0.52, 0.67, 0.27)
+	return finish(r[0], mb, 0.36, 1.3, WHEEL_R, 0.24, {"color": Color(0.12, 0.12, 0.13), "metal": 0.8, "rough": 0.3})
 
 ## Open-wheel formula racer: needle nose, sidepods, airbox, front and rear wings, halo.
 func _apex() -> Node3D:
@@ -354,10 +542,18 @@ func _apex() -> Node3D:
 	mb.box("carbon", Vector3(0.88, 0.03, 0.16), Vector3(0, 0.66, 1.05))
 	mb.cyl("chrome", 0.03, 0.03, 0.5, Vector3(0, 0.62, -0.08), Vector3(0, 0, 90), 8)  # halo bar
 	mb.cyl("chrome", 0.025, 0.025, 0.32, Vector3(0, 0.56, -0.26), Vector3(70, 0, 0), 8)
-	mb.box("glass", Vector3(0.3, 0.06, 0.34), Vector3(0, 0.45, -0.1))  # cockpit opening
+	mb.box("interior", Vector3(0.28, 0.05, 0.34), Vector3(0, 0.445, -0.1))  # cockpit opening
+	mb.box("interior", Vector3(0.2, 0.1, 0.05), Vector3(0, 0.5, 0.06), Vector3(-15, 0, 0))  # headrest
+	var ring := TorusMesh.new()
+	ring.inner_radius = 0.045
+	ring.outer_radius = 0.058
+	ring.rings = 20
+	ring.ring_segments = 6
+	mb.add("interior", ring, Transform3D(Basis(Vector3.RIGHT, deg_to_rad(70.0)), Vector3(0, 0.49, -0.22)))
+	mb.box("glass", Vector3(0.22, 0.06, 0.012), Vector3(0, 0.5, -0.3), Vector3(-30, 0, 0))  # aeroscreen
 	mb.box("taillight", Vector3(0.08, 0.06, 0.03), Vector3(0, 0.3, 1.0))  # rain light
 	mb.box("headlight", Vector3(0.06, 0.03, 0.03), Vector3(0, 0.27, -1.26))
-	return finish(r[0], mb, 0.3, 0.8, 0.29, 0.3)
+	return finish(r[0], mb, 0.3, 0.8, 0.29, 0.3, {"spokes": 8, "double": false, "color": Color(0.08, 0.08, 0.09), "metal": 0.6, "rough": 0.4})
 
 ## Sculpted Italian hypercar: teardrop canopy, flowing haunches, quad exhausts in a circle.
 func _vento() -> Node3D:
@@ -383,12 +579,13 @@ func _vento() -> Node3D:
 		mb.cyl("chrome", 0.04, 0.04, 0.08, Vector3(cos(a) * 0.07, 0.36 + sin(a) * 0.07, 1.16), Vector3(90, 0, 0), 10)
 	mb.box("carbon", Vector3(0.7, 0.025, 0.14), Vector3(0, 0.54, 1.06), Vector3(-10, 0, 0))  # ducktail flap
 	for s in [-1.0, 1.0]:
-		mb.cyl("headlight", 0.06, 0.06, 0.03, Vector3(s * 0.34, 0.36, -1.1), Vector3(90, 0, 0), 12)
-		mb.cyl("headlight", 0.045, 0.045, 0.03, Vector3(s * 0.45, 0.35, -1.06), Vector3(90, 0, 0), 12)
+		projector(mb, Vector3(s * 0.34, 0.36, -1.09), 0.045)
+		projector(mb, Vector3(s * 0.45, 0.35, -1.05), 0.034)
 		mb.cyl("taillight", 0.05, 0.05, 0.03, Vector3(s * 0.38, 0.44, 1.14), Vector3(90, 0, 0), 12)
 		mb.box("carbon", Vector3(0.11, 0.05, 0.08), Vector3(s * 0.62, 0.52, -0.38))  # mirror
 	mb.box("carbon", Vector3(1.0, 0.025, 0.14), Vector3(0, 0.18, -1.13))
-	return finish(r[0], mb)
+	cabin(mb, -0.45, 0.4, 0.52, 0.75, 0.26)
+	return finish(r[0], mb, 0.36, 1.3, WHEEL_R, 0.24, {"spokes": 6, "double": true})
 
 ## British supercar: teardrop glass canopy, deep side scoops, sharp lamp slashes, active wing.
 func _albion() -> Node3D:
@@ -409,13 +606,15 @@ func _albion() -> Node3D:
 		{"z": 0.85, "w": 0.2, "yb": 0.5, "yt": 0.55, "tw": 0.8, "n": 2.6}])
 	for s in [-1.0, 1.0]:
 		mb.box("carbon", Vector3(0.06, 0.22, 0.44), Vector3(s * 0.63, 0.38, 0.15), Vector3(0, s * 8.0, 0))  # deep scoop
-		mb.box("headlight", Vector3(0.26, 0.03, 0.04), Vector3(s * 0.36, 0.33, -1.1), Vector3(0, s * 15.0, s * 18.0))
+		mb.box("headlight", Vector3(0.26, 0.012, 0.04), Vector3(s * 0.36, 0.345, -1.1), Vector3(0, s * 15.0, s * 18.0))  # LED slash
+		projector(mb, Vector3(s * 0.38, 0.32, -1.09), 0.022, Vector3(0, s * 15.0, 0))
 		mb.box("taillight", Vector3(0.36, 0.03, 0.03), Vector3(s * 0.28, 0.46, 1.16), Vector3(0, 0, -s * 8.0))
 		mb.box("carbon", Vector3(0.12, 0.05, 0.08), Vector3(s * 0.68, 0.5, -0.36))
 	mb.box("carbon", Vector3(0.95, 0.03, 0.2), Vector3(0, 0.6, 1.06), Vector3(-14, 0, 0))  # active wing
 	mb.box("carbon", Vector3(1.05, 0.025, 0.16), Vector3(0, 0.18, -1.15))
 	mb.box("carbon", Vector3(0.85, 0.07, 0.2), Vector3(0, 0.22, 1.1))
-	return finish(r[0], mb)
+	cabin(mb, -0.45, 0.5, 0.53, 0.76, 0.28)
+	return finish(r[0], mb, 0.36, 1.3, WHEEL_R, 0.24, {"spokes": 10, "double": false, "color": Color(0.16, 0.16, 0.17), "metal": 0.9, "rough": 0.25})
 
 ## Meme car: a cartoon boxy white convertible with big round "eye" headlamps and a grin grille.
 func _letsgo() -> Node3D:
@@ -426,9 +625,7 @@ func _letsgo() -> Node3D:
 		{"z": -1.05, "w": 0.63, "yb": 0.2, "yt": 0.62, "tw": 0.94, "n": 6.0},
 		{"z": 1.05, "w": 0.63, "yb": 0.2, "yt": 0.62, "tw": 0.94, "n": 6.0},
 		{"z": 1.13, "w": 0.56, "yb": 0.24, "yt": 0.58, "tw": 0.92, "n": 6.0}])
-	mb.box("interior", Vector3(1.1, 0.06, 1.3), Vector3(0, 0.6, 0.2))  # open top: red seats
-	for z in [-0.05, 0.55]:
-		mb.box("interior", Vector3(0.8, 0.3, 0.12), Vector3(0, 0.76, z))
+	cabin(mb, -0.5, 0.85, 0.62, 0.98, 0.45)  # open top: red seats
 	mb.box("chrome", Vector3(1.16, 0.32, 0.03), Vector3(0, 0.8, -0.58), Vector3(-20, 0, 0))  # windscreen frame
 	mb.box("glass", Vector3(1.1, 0.28, 0.02), Vector3(0, 0.8, -0.57), Vector3(-20, 0, 0))
 	for s in [-1.0, 1.0]:  # big round cartoon eyes
@@ -438,4 +635,4 @@ func _letsgo() -> Node3D:
 	mb.box("chrome", Vector3(0.5, 0.05, 0.03), Vector3(0, 0.3, -1.14))  # grin
 	mb.box("chrome", Vector3(0.08, 0.05, 0.03), Vector3(-0.27, 0.33, -1.14), Vector3(0, 0, 30))
 	mb.box("chrome", Vector3(0.08, 0.05, 0.03), Vector3(0.27, 0.33, -1.14), Vector3(0, 0, -30))
-	return finish(r[0], mb, 0.42, 1.6)
+	return finish(r[0], mb, 0.42, 1.6, WHEEL_R, 0.24, {"spokes": 6, "double": false, "color": Color(0.85, 0.85, 0.88), "rough": 0.08})

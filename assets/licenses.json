@@ -579,6 +579,16 @@
       "license": "CC0-1.0",
       "date_fetched": "2026-12-13",
       "modifications": "maps renamed (Diffuse->albedo, nor_gl->normal, Rough->roughness, AO->ao)"
+    },
+    {
+      "path": "assets/textures/cars/",
+      "name": "Car detail maps (tyre tread, brake disc, paint flake)",
+      "source": "Torque Riot project",
+      "url": "tools/models/build_car_textures.gd",
+      "author": "Torque Riot (generated)",
+      "license": "original",
+      "date_fetched": "2026-12-15",
+      "modifications": "drawn procedurally by tools/models/build_car_textures.gd"
     }
   ]
 }

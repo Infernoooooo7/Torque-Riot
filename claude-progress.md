@@ -663,3 +663,16 @@ OLDER ITEMS (done unless noted):
   lens_dirt / soft_shadows (RenderingServer directional soft shadow quality); RaceTrack road probes every
   150 m; contact-shadow MultiMesh under scanned props. Cost unchanged (226 draws / 229k at HIGH).
 - MEDIUM > HIGH draw calls is by design: MEDIUM swaps real rival headlights for cheap fake cones.
+
+## 0.14.2 — REALISM STAGE 3: REBUILT CARS (2026-12-15)
+- tools/models/build_car_textures.gd → assets/textures/cars/ (tyre albedo+normal, disc albedo+normal,
+  flake normal; "original", ledgered as a folder). AO exclude pattern added for the folder (none exist).
+- build_cars.gd: loft sections joined by Catmull-Rom (LOFT_SUB 3, ring 28); lathe() for tyres (profile
+  with texture v), rims (lip + barrel), discs (planar UVs); concave double/single spokes per car; hub +
+  lug nuts; calipers behind the axle; cabin() cockpit; projector() lamps; trim/interior materials.
+- CarMaterials (src/kart/car_materials.gd): shared rubber/disc/glass overrides by surface name; flake via
+  GarageOptions.finish_flake (data/garage.tres) — scrap kart keeps its own maps.
+- Budget: existing test_cars cap 12k tris/car kept (first build was 15k; trimmed segments to fit).
+- car_lineup.tscn now lit by an HDRI sky (+ --close --car=N single-car close-up).
+- Cost: harbor race HIGH ~208 draws / 258k prims (12 s run; 0.14.1: 226 / 229k), MEDIUM 176k (153k).
+  Tests 444/444, LAN basic PASS.

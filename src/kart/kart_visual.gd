@@ -57,6 +57,8 @@ func apply_look(p_look: Dictionary, number: int) -> void:
 	set_body_color(Prefs.GARAGE.paint(int(look.get("paint", 0))))
 	if _body_mat != null:
 		Prefs.GARAGE.apply_finish(_body_mat, int(look.get("finish", 0)))
+		if Prefs.GARAGE.CARS.ids[car_index] != "scrap_kart":  # the kart keeps its rusty-panel maps
+			CarMaterials.set_flake(_body_mat, Prefs.GARAGE.flake(int(look.get("finish", 0))))
 	if decal != null:
 		decal.queue_free()
 		decal = null
@@ -281,6 +283,8 @@ func _load_body(car: int) -> void:
 				mi.set_surface_override_material(i, _body_mat)
 			elif n == "taillight":
 				mi.set_surface_override_material(i, _taillight_material())
+			elif CarMaterials.for_surface(n) != null:  # tyres, discs, glass (0.14.2)
+				mi.set_surface_override_material(i, CarMaterials.for_surface(n))
 		if mi.name.begins_with("HullPlate"):
 			_plates.append(mi)
 	# Wheels: pivot (steer) -> spinner (roll) -> mesh.

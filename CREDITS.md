@@ -60,3 +60,4 @@ Torque Riot uses the following assets. Generated from assets/licenses.json — d
 - **Rusty Metal 02** by Rob Tuytel — CC0-1.0 — Poly Haven (https://polyhaven.com/a/rusty_metal_02)
 - **Sandstone Cracks** by Rob Tuytel — CC0-1.0 — Poly Haven (https://polyhaven.com/a/sandstone_cracks)
 - **Snow 02** by Rob Tuytel — CC0-1.0 — Poly Haven (https://polyhaven.com/a/snow_02)
+- **Car detail maps (tyre tread, brake disc, paint flake)** by Torque Riot (generated) — original — Torque Riot project (tools/models/build_car_textures.gd)
