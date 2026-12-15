@@ -282,6 +282,24 @@
       "slug": "street_lamp_02",
       "kind": "model",
       "res": "2k"
+    },
+    {
+      "source": "polyhaven",
+      "slug": "service_pistol",
+      "kind": "model",
+      "res": "2k"
+    },
+    {
+      "source": "polyhaven",
+      "slug": "bolt_action_rifle_7_62",
+      "kind": "model",
+      "res": "2k"
+    },
+    {
+      "source": "polyhaven",
+      "slug": "ammo_box",
+      "kind": "model",
+      "res": "2k"
     }
   ]
 }

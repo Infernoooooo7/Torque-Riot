@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="GunLook" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/combat/gun_look.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"gun_rocket"
+model = ""
+parts = "launcher"
+model_scale = 1.0
+model_offset = Vector3(0.0, 0.2, 0.0)
+muzzle = Vector3(0.0, 0.2, -0.75)
+recoil_kick = 0.18
+recoil_return = 0.8
+recoil_climb = 0.06
+climb_max = 0.1
+climb_recover = 0.4
+flash_size = 1.0
+flash_energy = 5.0
+flash_range = 8.0
+flash_color = Color(1.0, 0.6, 0.25, 1.0)
+tracer_speed = 0.0
+tracer_length = 0.0
+tracer_width = 0.0
+sound_body = "gun_rocket"
+sound_tail = "shot_tail"
+sound_db = 1.0
+tail_db = -4.0

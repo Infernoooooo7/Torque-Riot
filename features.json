@@ -1282,5 +1282,15 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-15: scripts/run_tests.sh 444/444 PASS (test_car_detail 3/3, test_cars 7/7); LAN basic PASS; cars 8.8k-11.1k tris; harbor race HIGH ~208 draws / 258k prims (12 s run), MEDIUM 176k."
+ },
+ {
+  "id": "REAL-04",
+  "milestone": "REALISM",
+  "description": "Guns (realism stage 4)",
+  "acceptance": "Turret mounts the held gun (GunLook per weapon in data/guns/; scanned CC0 pistol and rifle under 5k triangles, built shotgun and launcher; non-gun items keep the turret pistol), per-gun recoil kick and muzzle climb that recovers, flash and light per gun, tracers that travel at the round's speed with the impact on arrival, wall impacts in the map's ground colour, car impacts with paint chips, layered sound (body + echo tail, ricochet, metal hit)",
+  "test": "tests/integration/test_gun_realism.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-15: scripts/run_tests.sh 449/449 PASS (test_gun_realism 5/5, test_turret 8/8); LAN race PASS; harbor race HIGH ~203 draws / 279k prims (12 s run)."
  }
 ]

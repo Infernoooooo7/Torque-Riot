@@ -10,6 +10,8 @@ signal caption(text: String)  ## announcer lines are text callouts (SPEC §9); H
 var _duck_tween: Tween
 var last_announcement: String = ""
 var last_sfx: String = ""
+var recent_sfx: Array[String] = []  ## last few clips played (layered-sound tests)
+const RECENT_KEEP := 12
 ## 0 = calm, 1 = final 30 s (SPEC §9: music intensifies). Drives the music layer.
 var music_intensity: float = 0.0
 
@@ -108,6 +110,9 @@ func play_at(sfx_name: String, at: Vector3, volume_db: float = 0.0) -> AudioStre
 	p.global_position = at
 	p.play()
 	last_sfx = sfx_name
+	recent_sfx.append(sfx_name)
+	if recent_sfx.size() > RECENT_KEEP:
+		recent_sfx.pop_front()
 	return p
 
 ## Non-positional one-shot (UI, announcer stingers).

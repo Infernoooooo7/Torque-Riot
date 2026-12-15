@@ -41,6 +41,10 @@ func setup(p_session: MatchSession, p_camera: KartCamera) -> void:
 			Audio.play_at("hit", p, CHIP_DB))
 	session.combat.explosion.connect(_on_explosion)
 	session.combat.weapon_fired.connect(_on_fired)
+	session.combat.weapon_changed.connect(func(kart_id: int, weapon: StringName) -> void:
+		var k: Kart = session.karts.get(kart_id)
+		if k != null and k.visual != null and k.visual.turret != null:
+			k.visual.turret.set_gun(weapon))  # the picked-up gun goes on the roof (0.14.3)
 	session.combat.crate_taken.connect(func(_c: int, kart_id: int, _w: StringName) -> void:
 		if kart_id == session.local_kart_id:
 			Audio.play_ui("pickup"))
@@ -138,10 +142,14 @@ func _on_fired(kart_id: int, _weapon: StringName, rear: bool) -> void:
 	if k == null:
 		return
 	var dir := -k.forward_dir() if rear else k.forward_dir()
-	if _weapon == CombatSystem.SIDEARM_ID:
-		Audio.play_at("turret_shot", k.get_kart_position())
+	var look := GunLook.for_weapon(_weapon)
+	if look.id == _weapon:  # a gun: layered shot (body at the car + the echo off the surroundings)
+		Audio.play_at(look.sound_tail, k.get_kart_position(), look.tail_db)  # both start now; body last
+		Audio.play_at(look.sound_body, k.get_kart_position(), look.sound_db)
 		if kart_id == session.local_kart_id:
 			kick = 1.0  # a small camera kick per round of my own turret
+		if look.tracer_speed <= 0.0 and k.visual != null and k.visual.turret != null:
+			k.visual.turret.fire(k.get_kart_position() + dir * 20.0)  # launcher: no shot line, still kicks
 	else:
 		Audio.play_at("fire", k.get_kart_position())
 	_flash(k.get_kart_position() + Vector3.UP * 0.7 + dir * 1.4, Color(1.0, 0.8, 0.45), 4.0, 6.0)
@@ -150,43 +158,78 @@ func _on_fired(kart_id: int, _weapon: StringName, rear: bool) -> void:
 func _on_shot(kart_id: int, from: Vector3, to: Vector3, impact: int) -> void:
 	var k: Kart = session.karts.get(kart_id)
 	var start := from
+	var look := GunLook.for_weapon(CombatSystem.SIDEARM_ID)
 	if k != null and k.visual != null and k.visual.turret != null:
 		k.visual.turret.fire(to)
 		start = k.visual.turret.muzzle_position()
-	_tracer(start, to)
+		look = k.visual.turret.look
+	if impact == CombatSystem.SHOT_WALL:
+		_add_hole(to, start)  # the hole goes in at once (a round lands within a frame or two)
+	_tracer(start, to, look, func() -> void: _impact(to, impact))
+
+## What the round hit, shown when it gets there: sparks and a puff of this map's ground on walls (sand,
+## snow, ash...), a bullet hole and now and then a ricochet; sparks, paint chips and a clang on cars.
+const CONCRETE_DUST := Color(0.55, 0.52, 0.48)  ## maps whose wheels kick nothing up (asphalt, decks)
+const SPARKS := Color(1.0, 0.75, 0.35)
+const CAR_SPARKS := Color(1.0, 0.9, 0.6)
+const RICOCHET_EVERY := 3  ## one wall hit in N whines (a full-auto burst would drown the mix)
+const IMPACT_DB := -6.0
+const CHIP_RANGE := 2.5  ## m: the car a kart hit landed on
+var rounds_landed: int = 0  ## rounds whose tracer reached its end this match (tests)
+var _wall_hits: int = 0
+
+func impact_dust_color() -> Color:
+	var arena := session.arena as GreyboxArena
+	if arena != null and arena.theme != null and arena.theme.kick_up != "":
+		return Color(arena.theme.kick_color, 1.0)
+	return CONCRETE_DUST
+
+func _impact(to: Vector3, impact: int) -> void:
+	rounds_landed += 1
 	match impact:
 		CombatSystem.SHOT_WALL:
-			pool.burst(to, Color(1.0, 0.75, 0.35))
-			pool.burst(to, Color(0.55, 0.52, 0.48))
-			_add_hole(to, start)
+			_wall_hits += 1
+			pool.burst(to, SPARKS)
+			pool.burst(to, impact_dust_color())
+			if _wall_hits % RICOCHET_EVERY == 0:
+				Audio.play_at("ricochet", to, IMPACT_DB)
 		CombatSystem.SHOT_KART:
-			pool.burst(to, Color(1.0, 0.9, 0.6))
+			pool.burst(to, CAR_SPARKS)
+			for kk: Kart in session.karts.values():
+				if kk.visual != null and kk.get_kart_position().distance_to(to) < CHIP_RANGE:
+					pool.burst(to, kk.visual.body_color())  # paint chips off the car that was hit
+					break
+			Audio.play_at("hit_metal", to, IMPACT_DB)
 
-## Straight bullet line (owner: bullets must fly straight): a bright streak from the muzzle to
-## where the shot hit (or its full range), fading fast. Drawn from the replicated "shot" event.
-const TRACER_TIME := 0.1  ## s
-const TRACER_WIDTH := 0.05
-func _tracer(from: Vector3, to: Vector3) -> void:
+## Straight bullet line (owner: bullets must fly straight). 0.14.3: a bright streak that travels from
+## the muzzle at the round's speed (GunLook) and calls `arrived` when it gets there.
+func _tracer(from: Vector3, to: Vector3, look: GunLook, arrived: Callable) -> void:
 	var length := from.distance_to(to)
-	if length < 0.1:
+	if length < 0.1 or look.tracer_speed <= 0.0:
+		arrived.call()
 		return
+	var streak := minf(look.tracer_length, length)
+	var dir := (to - from) / length
 	var mi := MeshInstance3D.new()
 	mi.name = "Tracer"
 	var box := BoxMesh.new()
-	box.size = Vector3(TRACER_WIDTH, TRACER_WIDTH, length)
+	box.size = Vector3(look.tracer_width, look.tracer_width, streak)
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	mat.albedo_color = Color(1.0, 0.85, 0.5, 0.9)
+	mat.albedo_color = look.tracer_color
 	box.material = mat
 	mi.mesh = box
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	session.add_child(mi)
-	mi.global_position = (from + to) * 0.5
-	mi.look_at(to, Vector3.UP if absf((to - from).normalized().y) < 0.99 else Vector3.RIGHT)
+	var a := from + dir * streak * 0.5
+	var b := to - dir * streak * 0.5
+	mi.global_position = a
+	mi.look_at(to, Vector3.UP if absf(dir.y) < 0.99 else Vector3.RIGHT)
 	var tw := mi.create_tween()
-	tw.tween_property(mat, "albedo_color:a", 0.0, TRACER_TIME)
+	tw.tween_property(mi, "global_position", b, length / look.tracer_speed)
+	tw.tween_callback(arrived)
 	tw.tween_callback(mi.queue_free)
 
 ## Brief light flash (explosions, muzzle flashes): lights the wet ground around it.

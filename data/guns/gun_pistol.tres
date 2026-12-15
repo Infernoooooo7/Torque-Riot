@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="GunLook" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/combat/gun_look.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"gun_pistol"
+model = "res://assets/models/service_pistol/service_pistol_prop.res"
+model_scale = 3.3
+model_offset = Vector3(0.0, 0.02, -0.04)
+muzzle = Vector3(0.0, 0.3, -0.62)
+recoil_kick = 0.14
+recoil_return = 1.5
+recoil_climb = 0.04
+climb_max = 0.14
+climb_recover = 0.8
+flash_size = 0.5
+flash_energy = 3.0
+flash_range = 5.5
+tracer_speed = 340.0
+tracer_length = 2.5
+tracer_width = 0.05
+sound_body = "gun_pistol"
+sound_tail = "shot_tail"
+sound_db = 0.0
+tail_db = -9.0

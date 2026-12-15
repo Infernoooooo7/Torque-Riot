@@ -4,20 +4,29 @@ extends Node3D
 ## Yaws toward where it last fired (or the local player's lock target), kicks back on each round with
 ## a muzzle flash and an ejected casing, and dips its barrel while reloading. Driven by Juice from the
 ## replicated fired/shot events, so every peer sees the same gun.
+## 0.14.3 (realism stage 4): it carries the gun the car holds (GunLook, data/guns/): scanned pistol and
+## rifle, a built shotgun and launcher, each with its own kick, muzzle climb, flash and light.
 
 const IMPACT_MISS := CombatSystem.SHOT_MISS
 const IMPACT_WALL := CombatSystem.SHOT_WALL
 const IMPACT_KART := CombatSystem.SHOT_KART
-const BARREL_LEN := 0.75  ## m
-const RECOIL_KICK := 0.14  ## m the barrel slides back per round
-const RECOIL_RETURN := 1.4  ## m/s it returns
 const FLASH_TIME := 0.05  ## s
+const PITCH_RATE := 18.0  ## how fast the barrel follows climb / reload dip (exp. smoothing per s)
+const CLIMB_HOLD := 0.15  ## s after the last round before the muzzle starts to settle
+const AMMO_BOX := "res://assets/models/ammo_box/ammo_box_prop.res"
+const WOOD := Color(0.32, 0.19, 0.1)
+const OLIVE := Color(0.22, 0.25, 0.16)
 const AIM_HOLD := 1.2  ## s the turret keeps pointing at its last shot before facing forward again
 const YAW_RATE := 9.0  ## how fast it swings (exp. smoothing per s)
 const RELOAD_PITCH := 0.45  ## rad the barrel dips while reloading
 const GUNMETAL := Color(0.16, 0.17, 0.19)
 
 var recoil: float = 0.0  ## current kick (m)
+var climb: float = 0.0  ## current muzzle climb (rad), from sustained fire
+var gun_id: StringName = &""
+var look: GunLook
+var _gun: Node3D
+var _metal: StandardMaterial3D
 var reloading: bool = false
 var last_target: Vector3 = Vector3.ZERO
 var aim_point: Variant = null  ## world point to track (local player's lock), or null
@@ -36,8 +45,10 @@ func _ready() -> void:
 	metal.albedo_color = GUNMETAL
 	metal.metallic = 0.85
 	metal.roughness = 0.35
+	_metal = metal
 	var base := MeshInstance3D.new()
 	base.mesh = _cyl(0.24, 0.27, 0.08, metal)
+	base.position.y = 0.04  # sits on the roof, flush with the housing
 	add_child(base)
 	_yaw = Node3D.new()
 	_yaw.name = "Yaw"
@@ -50,43 +61,29 @@ func _ready() -> void:
 	housing.mesh = hb
 	housing.position = Vector3(0, 0.1, 0.02)
 	_yaw.add_child(housing)
-	var box := MeshInstance3D.new()  # ammo box on the side
-	var ab := BoxMesh.new()
-	ab.size = Vector3(0.12, 0.14, 0.22)
-	var olive := StandardMaterial3D.new()
-	olive.albedo_color = Color(0.25, 0.28, 0.18)
-	olive.roughness = 0.7
-	ab.material = olive
-	box.mesh = ab
-	box.position = Vector3(0.22, 0.08, 0.05)
+	var box := MeshInstance3D.new()  # ammo can on the side (CC0 scan, 0.14.3)
+	box.mesh = load(AMMO_BOX)
+	box.scale = Vector3.ONE * 1.1
+	box.position = Vector3(0.23, 0.0, 0.05)
 	_yaw.add_child(box)
 	_pitch = Node3D.new()
 	_pitch.position = Vector3(0, 0.12, -0.1)
 	_yaw.add_child(_pitch)
 	_barrel = Node3D.new()
 	_pitch.add_child(_barrel)
-	var barrel := MeshInstance3D.new()
-	barrel.mesh = _cyl(0.035, 0.035, BARREL_LEN, metal)
-	barrel.rotation.x = PI * 0.5
-	barrel.position.z = -BARREL_LEN * 0.5
-	_barrel.add_child(barrel)
-	var brake := MeshInstance3D.new()
-	brake.mesh = _cyl(0.055, 0.055, 0.1, metal)
-	brake.rotation.x = PI * 0.5
-	brake.position.z = -BARREL_LEN
-	_barrel.add_child(brake)
 	_flash = MeshInstance3D.new()
 	var q := QuadMesh.new()
 	q.size = Vector2(0.45, 0.45)
 	var fm := StandardMaterial3D.new()
 	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	fm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA  # the star's alpha shapes the flash (else a square)
 	fm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	fm.albedo_color = Color(1.0, 0.75, 0.3)
 	fm.albedo_texture = _star()
 	q.material = fm
 	_flash.mesh = q
-	_flash.position.z = -BARREL_LEN - 0.15
+
 	_flash.visible = false
 	_flash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_barrel.add_child(_flash)
@@ -94,7 +91,6 @@ func _ready() -> void:
 	_light.light_color = Color(1.0, 0.7, 0.35)
 	_light.light_energy = 2.5
 	_light.omni_range = 5.0
-	_light.position = _flash.position
 	_light.visible = false
 	_barrel.add_child(_light)
 	_casings = CPUParticles3D.new()
@@ -122,17 +118,89 @@ func _ready() -> void:
 	_casings.mesh = cm
 	_casings.position = Vector3(0.16, 0.12, 0.0)
 	_yaw.add_child(_casings)
+	set_gun(CombatSystem.SIDEARM_ID)
+	_no_shadows()
+
+func _no_shadows() -> void:
 	for n in find_children("*", "GeometryInstance3D", true, false):
 		if n != _casings:
 			(n as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
+## Mount the gun the car holds (weapon id; anything without a look shows the turret pistol).
+func set_gun(weapon: StringName) -> void:
+	var l := GunLook.for_weapon(weapon)
+	if l == look and _gun != null:
+		return
+	look = l
+	gun_id = l.id
+	if _gun != null:
+		_gun.queue_free()
+	_gun = Node3D.new()
+	_gun.name = "Gun"
+	_barrel.add_child(_gun)
+	if l.model != "":
+		var mi := MeshInstance3D.new()
+		mi.mesh = load(l.model)
+		mi.scale = Vector3.ONE * l.model_scale
+		mi.rotation_degrees = l.model_rot_deg
+		mi.position = l.model_offset
+		_gun.add_child(mi)
+	_build_parts(l)
+	_flash.position = l.muzzle + Vector3(0, 0, -0.12 * l.flash_size)
+	(_flash.mesh as QuadMesh).size = Vector2.ONE * l.flash_size
+	_light.position = l.muzzle
+	_light.omni_range = l.flash_range
+	_light.light_color = l.flash_color
+	if is_inside_tree():
+		_no_shadows()
+
+## Parts built here: a box magazine under the rifle, a pump shotgun, a shoulder launcher.
+func _build_parts(l: GunLook) -> void:
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = WOOD
+	wood.roughness = 0.6
+	var olive := StandardMaterial3D.new()
+	olive.albedo_color = OLIVE
+	olive.roughness = 0.75
+	var y := l.model_offset.y
+	match l.parts:
+		"mag":
+			_part(_box(Vector3(0.05, 0.17, 0.08), _metal), Vector3(0, y - 0.1, -0.2), Vector3(-12, 0, 0))
+		"shotgun":
+			for s in [-1.0, 1.0]:
+				_part(_cyl(0.028, 0.028, 0.72, _metal), Vector3(s * 0.03, y, -0.38), Vector3(90, 0, 0))
+			_part(_box(Vector3(0.11, 0.1, 0.24), _metal), Vector3(0, y - 0.01, 0.06), Vector3.ZERO)
+			_part(_box(Vector3(0.09, 0.06, 0.22), wood), Vector3(0, y - 0.06, -0.3), Vector3.ZERO)  # pump
+			_part(_box(Vector3(0.08, 0.12, 0.3), wood), Vector3(0, y - 0.04, 0.32), Vector3(8, 0, 0))  # stock
+		"launcher":
+			_part(_cyl(0.065, 0.065, 0.95, olive), Vector3(0, y, -0.22), Vector3(90, 0, 0))
+			_part(_cyl(0.08, 0.07, 0.1, olive), Vector3(0, y, -0.68), Vector3(90, 0, 0))  # flared muzzle
+			_part(_cyl(0.055, 0.08, 0.12, _metal), Vector3(0, y, 0.3), Vector3(90, 0, 0))  # venturi
+			_part(_box(Vector3(0.04, 0.07, 0.1), _metal), Vector3(-0.08, y + 0.1, -0.15), Vector3.ZERO)  # sight
+			_part(_box(Vector3(0.05, 0.14, 0.06), _metal), Vector3(0, y - 0.14, -0.05), Vector3(-15, 0, 0))  # grip
+
+func _part(m: Mesh, pos: Vector3, rot_deg: Vector3) -> void:
+	var mi := MeshInstance3D.new()
+	mi.mesh = m
+	mi.position = pos
+	mi.rotation_degrees = rot_deg
+	_gun.add_child(mi)
+
+static func _box(size: Vector3, mat: Material) -> BoxMesh:
+	var b := BoxMesh.new()
+	b.size = size
+	b.material = mat
+	return b
+
 ## A round left the barrel toward `target` (world).
 func fire(target: Vector3) -> void:
-	recoil = RECOIL_KICK
+	recoil = look.recoil_kick
+	climb = minf(climb + look.recoil_climb, look.climb_max)
 	_flash_left = FLASH_TIME
 	_flash.visible = true
 	_flash.rotation.z = randf() * TAU
 	_light.visible = true
+	_light.light_energy = look.flash_energy * randf_range(0.8, 1.2)  # no two flashes alike
 	last_target = target
 	_since_shot = 0.0
 	_casings.restart()
@@ -145,12 +213,14 @@ func yaw_node() -> Node3D:
 
 ## World position of the muzzle (tracers start here).
 func muzzle_position() -> Vector3:
-	return _barrel.to_global(Vector3(0, 0, -BARREL_LEN))
+	return _barrel.to_global(look.muzzle)
 
 func _process(delta: float) -> void:
-	recoil = maxf(0.0, recoil - RECOIL_RETURN * delta)
+	recoil = maxf(0.0, recoil - look.recoil_return * delta)
 	_barrel.position.z = recoil
 	_since_shot += delta
+	if _since_shot > CLIMB_HOLD:
+		climb = maxf(0.0, climb - look.climb_recover * delta)
 	if _flash_left > 0.0:
 		_flash_left -= delta
 		if _flash_left <= 0.0:
@@ -167,7 +237,8 @@ func _process(delta: float) -> void:
 		if Vector2(local.x, local.z).length() > 0.5:
 			target_yaw = atan2(-local.x, -local.z)
 	_yaw.rotation.y = lerp_angle(_yaw.rotation.y, target_yaw, minf(1.0, YAW_RATE * delta))
-	_pitch.rotation.x = lerpf(_pitch.rotation.x, -RELOAD_PITCH if reloading else 0.0, minf(1.0, 8.0 * delta))
+	var want := -RELOAD_PITCH if reloading else climb  # dip to reload; otherwise ride the muzzle climb
+	_pitch.rotation.x = lerpf(_pitch.rotation.x, want, minf(1.0, PITCH_RATE * delta))
 
 static func _cyl(r_top: float, r_bot: float, h: float, mat: Material) -> CylinderMesh:
 	var c := CylinderMesh.new()
@@ -189,6 +260,6 @@ static func _star() -> Texture2D:
 				var core := maxf(0.0, 1.0 - p.length() * 2.2)
 				var rays := maxf(0.0, 1.0 - absf(p.x) * 10.0) * maxf(0.0, 1.0 - absf(p.y)) + maxf(0.0, 1.0 - absf(p.y) * 10.0) * maxf(0.0, 1.0 - absf(p.x))
 				var a := clampf(core + rays * 0.8, 0.0, 1.0)
-				img.set_pixel(x, y, Color(1, 1, 1, a))
+				img.set_pixel(x, y, Color(a, a, a, a))  # premultiplied: black adds nothing
 		_star_tex = ImageTexture.create_from_image(img)
 	return _star_tex

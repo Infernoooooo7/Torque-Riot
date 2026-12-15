@@ -5,7 +5,7 @@ extends RefCounted
 
 const RATE := 22050
 
-const NAMES: PackedStringArray = ["explosion", "hit", "fire", "pickup", "boost", "beep", "horn", "horn_tri", "horn_fog", "horn_squeak", "ui_error", "ui_back", "ui_tick", "ui_click", "ui_confirm", "reload", "turret_shot"]  ## every clip _make builds
+const NAMES: PackedStringArray = ["explosion", "hit", "fire", "pickup", "boost", "beep", "horn", "horn_tri", "horn_fog", "horn_squeak", "ui_error", "ui_back", "ui_tick", "ui_click", "ui_confirm", "reload", "turret_shot", "gun_pistol", "gun_rifle", "gun_shotgun", "gun_sniper", "gun_rocket", "shot_tail", "ricochet", "hit_metal"]  ## every clip _make builds
 
 static var _cache: Dictionary = {}
 
@@ -66,6 +66,51 @@ static func _make(sfx_name: String) -> AudioStreamWAV:
 				var ct := t - 0.06
 				var clack := (sin(TAU * 2600.0 * ct) * 0.4 + rng.randf_range(-0.3, 0.3)) * exp(-maxf(ct, 0.0) * 120.0) * (1.0 if ct > 0.0 else 0.0)
 				return crack * 0.9 + thump + clack * 0.35)
+		# 0.14.3 layered gun sounds: a body per gun at the shooter + "shot_tail" (the echo) + impact layers.
+		"gun_pistol":  # snappy crack over a mid thump, slide clack
+			return _render(0.26, func(t: float, rng: RandomNumberGenerator) -> float:
+				var crack := rng.randf_range(-1, 1) * exp(-t * 60.0)
+				var thump := sin(TAU * (110.0 + 220.0 * exp(-t * 45.0)) * t) * exp(-t * 18.0) * 0.8
+				var ct := t - 0.05
+				var clack := (sin(TAU * 3100.0 * ct) * 0.4 + rng.randf_range(-0.3, 0.3)) * exp(-maxf(ct, 0.0) * 140.0) * (1.0 if ct > 0.0 else 0.0)
+				return crack + thump + clack * 0.3)
+		"gun_rifle":  # supersonic snap, short and hard (full auto)
+			return _render(0.16, func(t: float, rng: RandomNumberGenerator) -> float:
+				var snap := rng.randf_range(-1, 1) * exp(-t * 110.0) * 1.2
+				var body := sin(TAU * (140.0 + 300.0 * exp(-t * 60.0)) * t) * exp(-t * 30.0) * 0.7
+				return snap + body)
+		"gun_shotgun":  # deep boom with a wide noise blast
+			return _render(0.5, func(t: float, rng: RandomNumberGenerator) -> float:
+				var blast := rng.randf_range(-1, 1) * exp(-t * 22.0)
+				var boom := sin(TAU * (55.0 + 120.0 * exp(-t * 25.0)) * t) * exp(-t * 7.0)
+				return blast * 0.9 + boom)
+		"gun_sniper":  # whip-crack, heavy boom, long body
+			return _render(0.7, func(t: float, rng: RandomNumberGenerator) -> float:
+				var whip := rng.randf_range(-1, 1) * exp(-t * 160.0) * 1.3
+				var boom := sin(TAU * (48.0 + 200.0 * exp(-t * 30.0)) * t) * exp(-t * 5.0)
+				var rumble := rng.randf_range(-1, 1) * exp(-t * 6.0) * 0.25
+				return whip + boom + rumble)
+		"gun_rocket":  # ignition pop, then the motor's roar rising away
+			return _render(0.8, func(t: float, rng: RandomNumberGenerator) -> float:
+				var pop := sin(TAU * 90.0 * t) * exp(-t * 25.0)
+				var roar := rng.randf_range(-1, 1) * minf(1.0, t * 12.0) * exp(-t * 2.5) * (0.6 + 0.4 * sin(TAU * 31.0 * t))
+				return pop * 0.8 + roar * 0.7)
+		"shot_tail":  # the shot coming back off walls and containers: dull low-passed slaps that die away
+			var lp := [0.0]
+			return _render(1.3, func(t: float, rng: RandomNumberGenerator) -> float:
+				lp[0] = lp[0] * 0.93 + rng.randf_range(-1, 1) * 0.07
+				var slaps := 0.0
+				for d: float in [0.09, 0.21, 0.38, 0.6]:
+					slaps += exp(-maxf(t - d, 0.0) * 18.0) * (1.0 if t >= d else 0.0) * (1.0 - d)
+				return lp[0] * 6.0 * (slaps * 0.6 + exp(-t * 3.0) * 0.4))
+		"ricochet":  # a round glancing off: falling whine
+			return _render(0.35, func(t: float, rng: RandomNumberGenerator) -> float:
+				var f := 2600.0 - 3000.0 * t
+				return (sin(TAU * f * t) * 0.5 + rng.randf_range(-0.2, 0.2)) * exp(-t * 9.0) * minf(1.0, t * 200.0))
+		"hit_metal":  # round into a car body: inharmonic clang
+			return _render(0.4, func(t: float, rng: RandomNumberGenerator) -> float:
+				var clang := sin(TAU * 523.0 * t) * 0.4 + sin(TAU * 1371.0 * t) * 0.3 + sin(TAU * 2213.0 * t) * 0.2
+				return (clang + rng.randf_range(-1, 1) * exp(-t * 60.0)) * exp(-t * 11.0))
 		"reload":  # magazine out, magazine in: two metallic clacks
 			return _render(0.45, func(t: float, rng: RandomNumberGenerator) -> float:
 				var c1 := exp(-maxf(0.0, t - 0.02) * 90.0) * (1.0 if t >= 0.02 else 0.0)

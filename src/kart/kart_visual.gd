@@ -142,6 +142,9 @@ static func _decal_texture(kind: int) -> ImageTexture:
 	_decal_cache[kind] = tex
 	return tex
 
+func body_color() -> Color:
+	return _body_mat.albedo_color if _body_mat != null else BODY_COLOR
+
 ## Team / paint colour for the body panels.
 func set_body_color(c: Color) -> void:
 	_body_mat.albedo_color = c

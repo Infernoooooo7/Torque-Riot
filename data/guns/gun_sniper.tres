@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="GunLook" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/combat/gun_look.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"gun_sniper"
+model = "res://assets/models/bolt_action_rifle_7_62/bolt_action_rifle_7_62_prop.res"
+model_scale = 1.0
+model_offset = Vector3(0.0, 0.15, -0.3)
+muzzle = Vector3(0.0, 0.16, -0.9)
+recoil_kick = 0.28
+recoil_return = 0.9
+recoil_climb = 0.1
+climb_max = 0.18
+climb_recover = 0.5
+flash_size = 0.9
+flash_energy = 5.0
+flash_range = 8.0
+tracer_speed = 850.0
+tracer_length = 8.0
+tracer_width = 0.06
+sound_body = "gun_sniper"
+sound_tail = "shot_tail"
+sound_db = 2.0
+tail_db = -3.0

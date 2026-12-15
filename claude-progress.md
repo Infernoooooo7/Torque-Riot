@@ -676,3 +676,16 @@ OLDER ITEMS (done unless noted):
 - car_lineup.tscn now lit by an HDRI sky (+ --close --car=N single-car close-up).
 - Cost: harbor race HIGH ~208 draws / 258k prims (12 s run; 0.14.1: 226 / 229k), MEDIUM 176k (153k).
   Tests 444/444, LAN basic PASS.
+
+## 0.14.3 — REALISM STAGE 4: GUNS (2026-12-15)
+- Owner (via the chat session): keep working through the remaining resets; 1.0 by tonight IST. Plan sent:
+  stage 4 → stage 5 (Cinematic Forward+ test APK) → 1.0.0; stage 6 (baked lighting) after 1.0.
+- Poly Haven CC0 scans: service_pistol (bake SKIP keeps one pistol, no magazines), bolt_action_rifle_7_62,
+  ammo_box → *_prop.res via bake_props (3.8k / 2.1k / 1.1k tris).
+- GunLook (src/combat/gun_look.gd, data/guns/<weapon>.tres): model/parts, recoil kick+climb, flash,
+  tracer speed/length, sound body+tail. Turret.set_gun on weapon_changed; climb settles after CLIMB_HOLD.
+- Juice: tracers travel (tween), impact on arrival (rounds_landed); holes placed at once (test_turret);
+  wall dust = theme.kick_color (else CONCRETE_DUST); car hits: paint chips + hit_metal; ricochet 1 in 3.
+- SfxSynth: gun_pistol/rifle/shotgun/sniper/rocket, shot_tail, ricochet, hit_metal. Audio.recent_sfx.
+- Fixed: muzzle flash quad drew as a square (ADD blend without alpha transparency).
+- Cost: harbor race HIGH ~203 draws / 279k prims. Tests 449/449, LAN race PASS.

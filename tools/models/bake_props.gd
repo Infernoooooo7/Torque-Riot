@@ -12,7 +12,12 @@ const BUDGET := {  ## slug -> target triangles (the scans' normal maps keep the 
 	"rock_moss_set_01": 5000, "dead_tree_trunk": 3500, "tree_stump_01": 2500, "quiver_tree_01": 7000,
 	"namaqualand_rocks_01": 4000, "moon_rock_01": 2000, "moon_rock_03": 1500, "rock_face_01": 5000,
 	"rusted_wheel_rim_01": 1500, "covered_car": 4000, "tool_cart": 3500, "painted_wooden_bench": 630,
-"modular_street_seating": 3500, "street_lamp_02": 3000}
+"modular_street_seating": 3500, "street_lamp_02": 3000,
+	"service_pistol": 2500, "bolt_action_rifle_7_62": 1500, "ammo_box": 800}  ## 0.14.3: turret guns
+
+## Parts of a scan to leave out (node name ends with / contains): the pistol scan holds a second
+## pistol, magazines and a loose round beside the one we mount.
+const SKIP := {"service_pistol": ["_b", "magazine", "bullet"]}
 
 func _init() -> void:
 	var only := ""
@@ -31,6 +36,11 @@ static func bake(slug: String, target: int) -> int:
 	# Merge every mesh into one surface per material, transforms baked in.
 	var by_mat := {}  # material -> SurfaceTool
 	for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
+		var skip := false
+		for part: String in SKIP.get(slug, []):
+			skip = skip or String(mi.name).ends_with(part) or (part.length() > 2 and String(mi.name).contains(part))
+		if skip:
+			continue
 		var xf := _global(mi, scene)
 		for s in mi.mesh.get_surface_count():
 			var mat: Material = mi.get_active_material(s)
