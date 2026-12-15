@@ -85,7 +85,9 @@ func _process(delta: float) -> void:
 	_lift = maxf(0.0, _lift - FALL * delta)
 	want = minf(1.0, want + _lift)
 	excitement = move_toward(excitement, want, (RISE if want > excitement else FALL) * delta)
-	_roar.volume_db = SILENT_DB if excitement < 0.01 else ROAR_DB + linear_to_db(excitement)
+	_roar.stream_paused = excitement < EngineSound.AUDIBLE  # 1.0.20
+	if not _roar.stream_paused:
+		_roar.volume_db = ROAR_DB + linear_to_db(excitement)
 	if _crowd_mat != null:
 		_crowd_mat.set_shader_parameter("bob_height", BOB_BASE * (1.0 + BOB_GAIN * excitement))
 		_crowd_mat.set_shader_parameter("bob_rate", RATE_BASE + RATE_GAIN * excitement)

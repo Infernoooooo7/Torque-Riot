@@ -868,3 +868,7 @@ OLDER ITEMS (done unless noted):
   hits, smashes, respawns, blasts. Crash: SfxSynth "crash" (-9..+3 dB), sparks, local shake + haptic 20-70 ms.
 - TyreSound "scrape" kind: RaceTrack.wall_gap < ball radius + 0.2 at > 3 m/s; Juice sparks at wall_point().
 - Test lesson: a 50-frame hard drift on a 14 m road hits the barrier (a real crash): use S-drifts.
+## 1.0.20 — lighter audio + kerb haptics (2026-12-16)
+- Measured the 1.0.12-1.0.19 per-frame cost: ~0.36 ms/frame desktop for 8 cars (docs/perf/presentation_cost.md).
+- Loops pause below gain 0.01 (EngineSound.AUDIBLE) instead of -80 dB: 13 of 33 running in an 8-car race.
+- TyreSound: opponents read surfaces every 4th frame. Juice: kerb ticks (8 ms / 0.12 s) when rumble > 0.3.

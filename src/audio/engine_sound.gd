@@ -25,6 +25,7 @@ const SHIFT_DIP_DB := -8.0
 const UNIT_SIZE := 6.0
 const MAX_DISTANCE := 70.0
 const SILENT_DB := -80.0
+const AUDIBLE := 0.01  ## 1.0.20: a loop below this gain is paused, not mixed at -80 dB
 const REMOTE_FULL_ACCEL := 6.0  ## m/s² that reads as full throttle on a car we only see in snapshots
 const CRUISE_LOAD := 0.6  ## holding top speed still needs throttle
 const TURBO_HZ := 2400.0
@@ -236,9 +237,9 @@ func _play_fx(clip: String, pitch: float) -> void:
 
 func _mix(silent: bool) -> void:
 	if silent:
-		_low.volume_db = SILENT_DB
-		_high.volume_db = SILENT_DB
-		_turbo.volume_db = SILENT_DB
+		_low.stream_paused = true  # 1.0.20: the mixer skips paused loops; -80 dB still costs
+		_high.stream_paused = true
+		_turbo.stream_paused = true
 		return
 	var low_rpm := loop_rpm(voice, 0)
 	var high_rpm := loop_rpm(voice, 1)
@@ -247,11 +248,16 @@ func _mix(silent: bool) -> void:
 		+ (SHIFT_DIP_DB if _cut > 0.0 else 0.0)
 	_low.pitch_scale = rpm / low_rpm
 	_high.pitch_scale = rpm / high_rpm
-	_low.volume_db = base + linear_to_db(maxf(cos(x * PI * 0.5), 0.001))  # equal-power cross-fade
-	_high.volume_db = base + linear_to_db(maxf(sin(x * PI * 0.5), 0.001))
+	var gl := cos(x * PI * 0.5)  # equal-power cross-fade
+	var gh := sin(x * PI * 0.5)
+	_low.volume_db = base + linear_to_db(maxf(gl, 0.001))
+	_high.volume_db = base + linear_to_db(maxf(gh, 0.001))
+	_low.stream_paused = gl < AUDIBLE
+	_high.stream_paused = gh < AUDIBLE
 	if voice.turbo > 0.0:
 		_turbo.pitch_scale = 0.5 + boost
 		_turbo.volume_db = TURBO_DB + linear_to_db(maxf(voice.turbo * boost, 0.001)) + (0.0 if local else OPPONENT_DB)
+		_turbo.stream_paused = voice.turbo * boost < AUDIBLE
 
 # ---------------------------------------------------------------- synthesis (once per voice)
 

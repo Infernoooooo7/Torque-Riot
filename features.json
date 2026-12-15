@@ -1532,5 +1532,15 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-16: test_crashes 4/4 PASS (barrier hit: crash + 'crash' sound + haptic; flat out / S-drifts / boosts / hard braking: 0 crashes; boost kick: 0; barrier scrape peak > 0.3); full suite 525/525; LAN race PASS."
+ },
+ {
+  "id": "AUDIO-BUDGET",
+  "milestone": "POLISH",
+  "description": "Silent loops pause, lighter tyre checks, kerb vibration ticks (1.0.20)",
+  "acceptance": "In an 8-car race at speed no more than 20 of the engine/tyre/crowd loops run (the rest pause while silent) and every engine still has a running layer; your car riding a kerb gives KERB_TICK_MS vibration ticks, mid-road none",
+  "test": "tests/integration/test_audio_budget.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-16: test_audio_budget 2/2 PASS (13 of 33 loops running in an 8-car race, was 33 of 33 before; kerb ticks on the kerb, none mid-road); engine/tyre/crowd/crash/light tests still PASS; full suite 527/527; LAN race PASS. Costs in docs/perf/presentation_cost.md."
  }
 ]

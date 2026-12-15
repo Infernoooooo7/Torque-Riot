@@ -375,13 +375,25 @@ func _crash(id: int, k: Kart, lost: Vector3) -> void:
 			haptic_calls.append(ms)
 			Input.vibrate_handheld(ms)
 
-## Your car grinding a barrier: sparks off the side that touches (the sound is the tyres' scrape).
+const KERB_TICK_MS := 8  ## 1.0.20: a light vibration tick per kerb stripe-run
+const KERB_TICK_EVERY := 0.12  ## s between ticks while your wheels ride a kerb
+const KERB_TICK_LEVEL := 0.3  ## tyre rumble level that counts as "on the kerb"
+var _kerb_tick: float = 0.0
+
+## Your car grinding a barrier: sparks off the side that touches (the sound is the tyres' scrape);
+## riding a kerb: light vibration ticks (1.0.20).
 func _update_scrape(delta: float) -> void:
 	var k: Kart = session.karts.get(session.local_kart_id)
 	if k == null:
 		return
 	var tyres := k.visual.find_child("Tyres", false, false) as TyreSound
-	if tyres == null or tyres.scrape < 0.2:
+	if tyres == null:
+		return
+	_kerb_tick -= delta
+	if tyres.rumble > KERB_TICK_LEVEL and _kerb_tick <= 0.0:
+		_kerb_tick = KERB_TICK_EVERY
+		_buzz(KERB_TICK_MS)
+	if tyres.scrape < 0.2:
 		return
 	_scrape_spark -= delta
 	if _scrape_spark <= 0.0:

@@ -35,6 +35,9 @@ var scrape: float = 0.0  ## 1.0.19: grinding a barrier
 var _wall_side: float = 0.0  ## which side touches (1 right, -1 left, 0 none)
 var _players: Dictionary = {}  ## kind -> AudioStreamPlayer3D
 var _hint: int = -1  ## nearest centreline sample, carried between frames (race tracks)
+var _share := Vector2.ZERO  ## last kerb / run-off reading
+var _surface_tick: int = 0
+const OPPONENT_SURFACE_EVERY := 4  ## frames between surface readings for other cars
 
 static var _loops: Dictionary = {}  ## kind -> AudioStreamWAV
 
@@ -57,6 +60,7 @@ func setup(p_kart: Kart, p_arena: GreyboxArena, p_local: bool) -> void:
 		p.volume_db = SILENT_DB
 		add_child(p)
 		p.play()
+		p.stream_paused = true  # starts silent
 		_players[kind] = p
 
 func _process(delta: float) -> void:
@@ -75,7 +79,11 @@ func _process(delta: float) -> void:
 			sq = maxf(sq, DRIFT_SQUEAL + DRIFT_TIER_SQUEAL * kart.drift_tier)
 		want["squeal"] = minf(1.0, sq) * clampf(speed / SQUEAL_SPEED, 0.0, 1.0)
 		var pace := clampf(speed / FULL_SPEED, 0.0, 1.0)
-		var share := _surfaces(fwd)
+		# 1.0.20: other cars only squeal audibly; their surfaces are read every few frames.
+		_surface_tick = (_surface_tick + 1) % OPPONENT_SURFACE_EVERY
+		if local or _surface_tick == 0:
+			_share = _surfaces(fwd)
+		var share := _share
 		want["rumble"] = share.x * pace
 		want["crunch"] = share.y * pace
 		if arena != null and arena.wetness > WET and arena.theme != null and arena.theme.wet_weather:
@@ -97,8 +105,10 @@ func _process(delta: float) -> void:
 	for kind: String in _players:
 		var p := _players[kind] as AudioStreamPlayer3D
 		var lv: float = levels[kind]
-		p.volume_db = SILENT_DB if lv < 0.01 else float(LEVEL_DB[kind]) + linear_to_db(lv) + (0.0 if local else EngineSound.OPPONENT_DB)
-		p.pitch_scale = pitch[kind]
+		p.stream_paused = lv < EngineSound.AUDIBLE  # 1.0.20: silent loops don't run
+		if not p.stream_paused:
+			p.volume_db = float(LEVEL_DB[kind]) + linear_to_db(lv) + (0.0 if local else EngineSound.OPPONENT_DB)
+			p.pitch_scale = pitch[kind]
 
 ## Share of the two wheel tracks on a kerb (x) and on the run-off (y). Only race circuits have either.
 func _surfaces(fwd: Vector3) -> Vector2:
