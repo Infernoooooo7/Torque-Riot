@@ -121,3 +121,32 @@ func test_engines_warm_up_in_the_menus() -> void:
 			assert_true(EngineSound._loops.has(EngineSound.loop_key(v, layer)), "%s built ahead of the race" % v.display_name)
 	for n in ["exhaust_pop", "blow_off"]:
 		assert_true(SfxSynth.NAMES.has(n) and SfxSynth._cache.has(n), n)
+
+## 1.0.27: the Bulldog's blown V8. A supercharger is driven off the crank by a belt, so its whine climbs
+## in step with the revs (a turbo's whistle follows the boost instead). Only voices with one whine.
+func test_supercharger_whine_follows_the_revs() -> void:
+	var v: EngineVoice = load("res://data/engines/v8_supercharged.tres")
+	assert_true(v != null, "the blown V8")
+	if v == null:
+		return
+	assert_gt(v.supercharger, 0.0, "it has a supercharger")
+	assert_eq(v.turbo, 0.0, "and no turbo")
+	assert_eq(EngineVoice.new().supercharger, 0.0, "no blower unless a voice has one")
+	assert_gt(EngineSound.blower_pitch(v.redline_rpm, v), EngineSound.blower_pitch(v.idle_rpm, v) * 4.0, "pitch climbs with the revs")
+	assert_near(EngineSound.blower_pitch(4000.0, v) / EngineSound.blower_pitch(2000.0, v), 2.0, 0.001, "in proportion: belt-driven")
+	var w := EngineSound.blower_loop()
+	assert_eq(w.loop_mode, AudioStreamWAV.LOOP_FORWARD)
+	var x := _samples(w)
+	assert_eq(w.loop_end, x.size(), "loops over the whole buffer")
+	var sq := 0.0
+	var step := 0.0
+	for i in x.size():
+		sq += x[i] * x[i]
+		if i > 0:
+			step = maxf(step, absf(x[i] - x[i - 1]))
+	assert_gt(sqrt(sq / x.size()), 0.1, "a proper whine")
+	assert_lt(absf(x[0] - x[x.size() - 1]), step + 0.001, "no click at the seam")
+	var found := false
+	for s: Callable in EngineSound.warm_steps():
+		found = found or s.get_method() == "blower_loop"
+	assert_true(found, "built in the menu warm-up, not mid-race")

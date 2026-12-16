@@ -2,7 +2,7 @@ extends Node3D
 ## Line-up of the 0.8 car roster (plus the scrap kart) under night lighting, for screenshot review.
 
 const CARS := ["scrap_kart", "cars/nordvind", "cars/monarque", "cars/fulmine", "cars/apex_f",
-	"cars/vento_arte", "cars/albion", "cars/lets_go"]
+	"cars/vento_arte", "cars/albion", "cars/lets_go", "cars/bulldog"]
 
 func _ready() -> void:
 	var env := Environment.new()

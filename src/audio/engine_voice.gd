@@ -16,5 +16,8 @@ extends Resource
 @export var body_q: float = 3.0  ## resonance sharpness: high = tonal wail, low = blat
 @export_range(0.0, 1.0) var rasp: float = 0.3  ## noise in each exhaust pulse
 @export_range(0.0, 1.0) var turbo: float = 0.0  ## whistle level under boost; 0 = naturally aspirated
+## 1.0.27: belt-driven blower whine level; 0 = none. It turns with the crank, so it is pitched with the
+## revs (a turbo's whistle follows the boost instead).
+@export_range(0.0, 1.0) var supercharger: float = 0.0
 @export_range(0.0, 1.0) var crackle: float = 0.0  ## pops on lift-off at high revs
 @export var volume_db: float = 0.0

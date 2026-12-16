@@ -17,6 +17,7 @@ Torque Riot uses the following assets. Generated from assets/licenses.json — d
 - **Bolt Action Rifle 7.62** by Mateusz Sadek — CC0-1.0 — Poly Haven (https://polyhaven.com/a/bolt_action_rifle_7_62)
 - **Albion (car)** by Torque Riot (generated) — original — Torque Riot project (tools/models/build_cars.gd)
 - **Apex F (car)** by Torque Riot (generated) — original — Torque Riot project (tools/models/build_cars.gd)
+- **Bulldog (car)** by Torque Riot (generated) — original — Torque Riot project (tools/models/build_cars.gd)
 - **Fulmine (car)** by Torque Riot (generated) — original — Torque Riot project (tools/models/build_cars.gd)
 - **Let's Go Convertible (car)** by Torque Riot (generated) — original — Torque Riot project (tools/models/build_cars.gd)
 - **Monarque (car)** by Torque Riot (generated) — original — Torque Riot project (tools/models/build_cars.gd)

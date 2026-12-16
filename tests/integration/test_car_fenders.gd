@@ -4,7 +4,7 @@ extends TestCase
 ## over each tyre with a dark liner underneath. The open-wheel Apex F and the boxy Let's Go stay as
 ## they are. Same node names, same triangle budget (test_cars), no extra draws (paint + trim surfaces).
 
-const FENDERED := ["nordvind", "monarque", "fulmine", "vento_arte", "albion"]
+const FENDERED := ["nordvind", "monarque", "fulmine", "vento_arte", "albion", "bulldog"]  ## 1.0.27: + the muscle coupe
 const WHEEL_R := 0.25
 const WHEELS := [["WheelFL", -0.6, -0.72], ["WheelFR", 0.6, -0.72], ["WheelRL", -0.62, 0.74], ["WheelRR", 0.62, 0.74]]
 const TYRE_HALF_W := 0.1  ## the part of the tread that must be covered from above

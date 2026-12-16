@@ -2,6 +2,14 @@ extends Node3D
 ## Review scene: every car in the roster side by side under studio light (scripts/screenshot.sh
 ## SCENE=res://tools/models/car_lineup.tscn). Not shipped.
 
+const GAP_X := 2.7
+const GAP_Z := 2.8
+const VIEW_DIR := Vector3(0, 4.0, 6.8)  ## from the middle of the grid towards the camera
+const LOOK_AT := Vector3(0, 0.2, 0)
+const FIT_STEP := 0.25  ## m
+const FIT_STEPS := 80
+const CAR_BOX := Vector3(0.8, 0.9, 1.25)  ## half width, height, half length (turret and wings included)
+
 func _ready() -> void:
 	var env := Environment.new()
 	# 0.14.2: lit by a real sky like the game's maps, so chrome, glass and paint have something to reflect
@@ -44,6 +52,9 @@ func _ready() -> void:
 			rim = int(a.trim_prefix("--rim="))
 		if a.begins_with("--caliper="):
 			caliper = int(a.trim_prefix("--caliper="))
+	var cols := ceili(sqrt(float(roster.count())))  # 1.0.27: a square-ish grid, so a ninth car fits
+	var rows := ceili(float(roster.count()) / cols)
+	var shown: Array[KartVisual] = []
 	for i in roster.count():
 		if close and i != only:
 			continue
@@ -51,15 +62,33 @@ func _ready() -> void:
 		add_child(v)
 		v.setup_preview()
 		v.apply_look({"car": i, "paint": i % 8, "rim": rim, "caliper": caliper}, 6)
-		v.position = Vector3.ZERO if close else Vector3((i % 4 - 1.5) * 2.7, 0, (i / 4) * 2.8 - 1.4)
+		v.position = Vector3.ZERO if close else Vector3((i % cols - (cols - 1) * 0.5) * GAP_X, 0, (i / cols - (rows - 1) * 0.5) * GAP_Z)
 		v.rotation_degrees.y = -35.0 if args.has("--rear") else 145.0  # three-quarter rear / front view
 		if args.has("--brake"):  # 1.0.18: brake lights on
 			v.set_braking(true)
+		shown.append(v)
 	var cam := Camera3D.new()
 	cam.fov = 40.0
+	cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF  # a still shot: frustum tests see the moves now
 	add_child(cam)
+	cam.current = true
 	if close:  # one car (--car=N), three-quarter front, near wheel height
 		cam.look_at_from_position(Vector3(-0.9, 0.85, 2.9), Vector3(0, 0.35, 0))
-	else:
-		cam.look_at_from_position(Vector3(0, 4.2, 7.0), Vector3(0, 0.2, 0))
-	cam.current = true
+		return
+	# Back the camera off along its view line until every car is in frame (any screen shape).
+	var dir := VIEW_DIR.normalized()
+	var dist := VIEW_DIR.length()
+	for _step in FIT_STEPS:
+		cam.look_at_from_position(LOOK_AT + dir * dist, LOOK_AT)
+		if _all_in_frame(cam, shown):
+			break
+		dist += FIT_STEP
+
+static func _all_in_frame(cam: Camera3D, cars: Array[KartVisual]) -> bool:
+	for v in cars:
+		for corner in 8:
+			var c := Vector3(CAR_BOX.x * (1.0 if corner & 1 else -1.0), CAR_BOX.y if corner & 2 else 0.0,
+				CAR_BOX.z * (1.0 if corner & 4 else -1.0))
+			if not cam.is_position_in_frustum(v.global_transform * c):
+				return false
+	return true

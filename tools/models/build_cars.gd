@@ -33,7 +33,7 @@ const SPOKE_LIP_X := 0.45
 
 func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
-	var cars := [_nordvind(), _monarque(), _fulmine(), _apex(), _vento(), _albion(), _letsgo()]
+	var cars := [_nordvind(), _monarque(), _fulmine(), _apex(), _vento(), _albion(), _letsgo(), _bulldog()]
 	for root: Node3D in cars:
 		var path := OUT + root.name.to_snake_case() + ".glb"
 		var doc := GLTFDocument.new()
@@ -729,3 +729,72 @@ func _letsgo() -> Node3D:
 	mb.box("chrome", Vector3(0.08, 0.05, 0.03), Vector3(-0.27, 0.33, -1.14), Vector3(0, 0, 30))
 	mb.box("chrome", Vector3(0.08, 0.05, 0.03), Vector3(0.27, 0.33, -1.14), Vector3(0, 0, -30))
 	return finish(r[0], mb, 0.42, 1.6, WHEEL_R, 0.24, {"spokes": 6, "double": false, "color": Color(0.85, 0.85, 0.88), "rough": 0.08}, false)
+
+const BULLDOG_GLASS_RING := 20  ## coarser rings on the greenhouse and roof: the 12k triangle budget
+const BULLDOG_ROOF_RING := 16
+
+## American-style muscle coupe (1.0.27): a long bonnet with a chrome supercharger blower poking through
+## it, fastback roof, wide rear haunches, quad round lamps in a full-width grille, chrome bumpers, a
+## ducktail and twin chrome pipes. Front-engined: the cabin sits well back. Our own design, no badges.
+func _bulldog() -> Node3D:
+	var r: Array = base("Bulldog", Color(0.08, 0.24, 0.14))
+	var mb: BM.MeshBuilder = r[1]
+	loft(mb, "paint", [  # squarer sections than the supercars: an upright nose and a cut-off tail
+		{"z": -1.17, "w": 0.6, "yb": 0.21, "yt": 0.45, "tw": 0.94, "n": 6.0},
+		{"z": -1.06, "w": 0.65, "yb": 0.18, "yt": 0.5, "tw": 0.9, "n": 5.5},
+		{"z": -0.72, "w": 0.67, "yb": 0.17, "yt": 0.51, "tw": 0.86, "n": 5.0},  # front arches
+		{"z": -0.25, "w": 0.65, "yb": 0.17, "yt": 0.52, "tw": 0.86, "n": 5.0},  # cowl
+		{"z": 0.2, "w": 0.63, "yb": 0.17, "yt": 0.53, "tw": 0.86, "n": 5.0},  # coke-bottle waist
+		{"z": 0.74, "w": 0.73, "yb": 0.18, "yt": 0.56, "tw": 0.76, "n": 4.5},  # wide rear haunches
+		{"z": 1.08, "w": 0.67, "yb": 0.2, "yt": 0.55, "tw": 0.88, "n": 5.5},
+		{"z": 1.17, "w": 0.61, "yb": 0.23, "yt": 0.51, "tw": 0.92, "n": 6.0}])
+	loft(mb, "glass", [  # fastback greenhouse: raked screen, upright side glass, a long sloping rear glass
+		{"z": -0.32, "w": 0.46, "yb": 0.5, "yt": 0.53, "tw": 0.9, "n": 4.5},
+		{"z": -0.04, "w": 0.48, "yb": 0.5, "yt": 0.78, "tw": 0.8, "n": 4.5},
+		{"z": 0.3, "w": 0.48, "yb": 0.51, "yt": 0.79, "tw": 0.78, "n": 4.5},
+		{"z": 0.68, "w": 0.46, "yb": 0.53, "yt": 0.66, "tw": 0.82, "n": 4.5},
+		{"z": 1.0, "w": 0.4, "yb": 0.54, "yt": 0.57, "tw": 0.9, "n": 4.5}], BULLDOG_GLASS_RING)
+	loft(mb, "paint", [  # a solid roof over the side windows, its ends tucked into the glass
+		{"z": -0.12, "w": 0.3, "yb": 0.735, "yt": 0.745, "tw": 0.9, "n": 5.0},
+		{"z": -0.05, "w": 0.395, "yb": 0.72, "yt": 0.787, "tw": 0.88, "n": 5.0},
+		{"z": 0.3, "w": 0.405, "yb": 0.73, "yt": 0.802, "tw": 0.88, "n": 5.0},
+		{"z": 0.6, "w": 0.39, "yb": 0.645, "yt": 0.712, "tw": 0.88, "n": 5.0},
+		{"z": 0.67, "w": 0.3, "yb": 0.645, "yt": 0.655, "tw": 0.9, "n": 5.0}], BULLDOG_ROOF_RING)
+	# The blower: a dark cut-out in the bonnet, a twin-lobe chrome case with fins, the belt-driven
+	# snout pulley at the front and an injector scoop on top (dark, so the hood view isn't a mirror).
+	mb.box("trim", Vector3(0.32, 0.02, 0.42), Vector3(0, 0.512, -0.64))
+	for s in [-1.0, 1.0]:
+		mb.cyl("chrome", 0.058, 0.058, 0.36, Vector3(s * 0.055, 0.565, -0.64), Vector3(90, 0, 0), 10)  # rotor lobes
+	mb.box("carbon", Vector3(0.22, 0.024, 0.36), Vector3(0, 0.618, -0.64))  # crinkle-black top plate
+	for k in 4:  # cooling fins round the case
+		mb.box("chrome", Vector3(0.25, 0.1, 0.012), Vector3(0, 0.565, -0.78 + k * 0.093))
+	mb.cyl("trim", 0.05, 0.05, 0.03, Vector3(0, 0.56, -0.84), Vector3(90, 0, 0), 12)  # drive pulley
+	mb.box("trim", Vector3(0.055, 0.06, 0.02), Vector3(0, 0.52, -0.84))  # belt down into the bay
+	mb.box("carbon", Vector3(0.18, 0.08, 0.15), Vector3(0, 0.668, -0.6))  # injector scoop
+	mb.box("chrome", Vector3(0.19, 0.09, 0.012), Vector3(0, 0.668, -0.672))  # its polished lip
+	mb.box("trim", Vector3(0.15, 0.055, 0.012), Vector3(0, 0.672, -0.677))  # and open mouth
+	# Front: full-width black grille with quad round lamps, chrome bumper bar, chin spoiler.
+	mb.box("trim", Vector3(1.02, 0.17, 0.03), Vector3(0, 0.355, -1.17))
+	for y in [0.445, 0.265]:
+		mb.box("chrome", Vector3(1.06, 0.015, 0.035), Vector3(0, y, -1.172))  # grille surround
+	mb.box("chrome", Vector3(0.3, 0.012, 0.01), Vector3(0, 0.355, -1.187))  # centre bar
+	for s in [-1.0, 1.0]:
+		for k in 2:
+			var p := Vector3(s * (0.3 + k * 0.13), 0.36, -1.19)
+			mb.cyl("chrome", 0.052, 0.052, 0.02, p, Vector3(90, 0, 0), 12)  # bezel
+			mb.cyl("headlight", 0.04, 0.04, 0.02, p + Vector3(0, 0, -0.006), Vector3(90, 0, 0), 10)
+	mb.box("chrome", Vector3(1.18, 0.05, 0.07), Vector3(0, 0.235, -1.19))  # bumper bar
+	mb.box("carbon", Vector3(1.0, 0.025, 0.12), Vector3(0, 0.18, -1.15))  # chin spoiler
+	# Rear: ducktail, a black tail panel with three-segment lamps each side, chrome bumper, twin pipes.
+	mb.box("paint", Vector3(0.9, 0.025, 0.12), Vector3(0, 0.56, 1.12), Vector3(-10, 0, 0))
+	mb.box("trim", Vector3(1.04, 0.12, 0.02), Vector3(0, 0.43, 1.175))
+	for s in [-1.0, 1.0]:
+		for k in 3:
+			mb.box("taillight", Vector3(0.12, 0.07, 0.02), Vector3(s * (0.17 + k * 0.135), 0.43, 1.183))
+		exhaust(mb, Vector3(s * 0.32, 0.23, 1.19), 0.042, 0.1)
+		mirror(mb, "chrome", Vector3(s * 0.64, 0.56, -0.22), s)
+		mb.box("trim", Vector3(0.05, 0.07, 0.26), Vector3(s * 0.645, 0.47, 0.33), Vector3(0, s * 4.0, 0))  # side scoop
+	mb.box("chrome", Vector3(1.14, 0.05, 0.06), Vector3(0, 0.3, 1.19))  # bumper bar
+	mb.box("carbon", Vector3(0.9, 0.08, 0.1), Vector3(0, 0.22, 1.14))  # valance
+	cabin(mb, -0.22, 0.6, 0.53, 0.78, 0.29)
+	return finish(r[0], mb, 0.36, 1.3, WHEEL_R, 0.24, {"spokes": 5, "double": false, "color": Color(0.85, 0.85, 0.88), "rough": 0.08})

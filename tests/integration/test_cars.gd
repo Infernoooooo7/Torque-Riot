@@ -25,7 +25,7 @@ func after_each() -> void:
 
 func test_roster_and_models() -> void:
 	var cars := Prefs.GARAGE.CARS
-	assert_eq(cars.count(), 8, "scrap kart + 6 road cars + meme car")
+	assert_eq(cars.count(), 9, "scrap kart + 6 road cars + meme car + the Bulldog (1.0.27)")
 	var lets_go := 0
 	for i in cars.count():
 		var scene: PackedScene = load(cars.models[i])
@@ -43,7 +43,8 @@ func test_roster_and_models() -> void:
 			lets_go += 1
 	assert_eq(lets_go, 1, "one meme car")
 	for n in cars.names:
-		for brand in ["Koenigsegg", "Bugatti", "Lamborghini", "Pagani", "McLaren", "Ferrari", "DaBaby"]:
+		for brand in ["Koenigsegg", "Bugatti", "Lamborghini", "Pagani", "McLaren", "Ferrari", "DaBaby",
+				"Ford", "Mustang", "Shelby", "Dodge", "Charger", "Challenger", "Chevrolet", "Camaro", "Hemi", "Pontiac"]:
 			assert_false(n.contains(brand), "no real brand or person in car names: " + n)
 
 func test_every_car_drives_exactly_the_same() -> void:
@@ -156,3 +157,108 @@ func test_reworked_cars_fit_the_phone_budget_and_contract() -> void:
 		for w in ["WheelFL", "WheelFR", "WheelRL", "WheelRR", "HullPlateL", "HullPlateR"]:
 			assert_true(root.find_child(w, true, false) != null, "%s keeps %s" % [roster.ids[i], w])
 		root.free()
+
+## 1.0.27: a ninth car, the Bulldog: an American-style muscle coupe with a chrome supercharger blower
+## through its long bonnet, a fastback roof and twin chrome pipes, a supercharged engine with a whine
+## and rivals who drive it. Looks only, like every car: same wheels and ball, inside the footprint of
+## the rest of the roster.
+func _verts(root: Node, surface: String) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var body := root.find_child("Body", true, false) as MeshInstance3D
+	for s in body.mesh.get_surface_count():
+		if KartVisual.surface_kind(body.mesh.surface_get_name(s)) == surface:
+			out.append_array(body.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX])
+	return out
+
+## The whole model's bounds, model space.
+func _bounds(root: Node3D) -> AABB:
+	var box := AABB()
+	var first := true
+	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		var xf := Transform3D()
+		var n: Node = mi
+		while n != root:
+			xf = (n as Node3D).transform * xf
+			n = n.get_parent()
+		var bb := xf * mi.get_aabb()
+		box = bb if first else box.merge(bb)
+		first = false
+	return box
+
+func test_bulldog_is_a_blown_muscle_coupe() -> void:
+	var cars := Prefs.GARAGE.CARS
+	var i := cars.index_of("bulldog")
+	assert_true(i >= 0, "the Bulldog is in the roster")
+	if i < 0:
+		return
+	assert_eq(cars.names[i], "Bulldog")
+	assert_false(cars.lets_go[i], "not a meme car")
+	assert_true(cars.exhaust_pairs[i], "twin pipes")
+	var root := (load(cars.models[i]) as PackedScene).instantiate() as Node3D
+	var blower := 0
+	for p in _verts(root, "chrome"):
+		if absf(p.x) < 0.15 and p.z > -0.85 and p.z < -0.35 and p.y > 0.58:
+			blower += 1
+	assert_gt(float(blower), 50.0, "a chrome blower stands up out of the bonnet (%d)" % blower)
+	var bonnet := 0.0
+	for p in _verts(root, "paint"):
+		if absf(p.x) < 0.15 and p.z > -0.85 and p.z < -0.35:
+			bonnet = maxf(bonnet, p.y)
+	assert_lt(bonnet, 0.56, "through a low bonnet, not under a bulge (%.2f)" % bonnet)
+	var tip: Vector3 = cars.exhausts[i]
+	for side in [-1.0, 1.0]:
+		var back := -INF
+		for p in _verts(root, "chrome"):
+			if p.z > 1.0 and absf(p.y - tip.y) < 0.06 and absf(p.x - side * tip.x) < 0.06:
+				back = maxf(back, p.z)
+		assert_near(back, tip.z, 0.03, "a chrome pipe at the measured tip (side %+.0f)" % side)
+	var rear_glass := 0
+	for p in _verts(root, "glass"):
+		rear_glass += 1 if p.z > 0.8 else 0
+	assert_gt(float(rear_glass), 20.0, "fastback: the glass runs down to the tail")
+	var own := _bounds(root)
+	var roster := AABB()
+	var first := true
+	for j in cars.count():
+		if j == i or cars.ids[j] == "scrap_kart":
+			continue
+		var other := (load(cars.models[j]) as PackedScene).instantiate() as Node3D
+		roster = _bounds(other) if first else roster.merge(_bounds(other))
+		first = false
+		other.free()
+	assert_true(roster.grow(0.02).encloses(own), "inside the roster's footprint (%s vs %s)" % [own, roster])
+	root.free()
+	var v := EngineSound.voice_for(i)
+	assert_gt(v.supercharger, 0.0, "a supercharged engine (%s)" % v.display_name)
+	assert_true(RivalRoster.get_roster().cars.has("bulldog"), "a rival drives one")
+
+func test_bulldog_in_the_garage_and_the_lineup() -> void:
+	var i := Prefs.GARAGE.CARS.index_of("bulldog")
+	var g: Screen = load("res://src/ui/garage.tscn").instantiate()
+	add_child(g)
+	await get_tree().process_frame
+	var o := g.find_child("Car", true, false) as OptionButton
+	assert_eq(o.item_count, Prefs.GARAGE.CARS.count(), "every car in the picker")
+	assert_true(i >= 0 and o.get_item_text(i) == "Bulldog", "the Bulldog in the car picker")
+	o.select(i)
+	o.item_selected.emit(i)
+	assert_eq((g.get("preview") as KartVisual).car_index, i, "turntable shows the Bulldog")
+	var tag := g.find_child("Tagline", true, false) as Label
+	assert_true(tag.text.contains(EngineSound.voice_for(i).display_name), tag.text)
+	g.queue_free()
+	await get_tree().process_frame
+	var lineup: Node3D = load("res://tools/models/car_lineup.tscn").instantiate()
+	add_child(lineup)
+	await get_tree().process_frame
+	var cam := get_viewport().get_camera_3d()
+	var shown := {}
+	for node in lineup.find_children("*", "KartVisual", true, false):
+		var v := node as KartVisual
+		var inside := true
+		for corner in 8:  # the car's box, front to back, wheels to roof
+			var c := Vector3(0.8 if corner & 1 else -0.8, 0.9 if corner & 2 else 0.0, 1.25 if corner & 4 else -1.25)
+			inside = inside and cam.is_position_in_frustum(v.global_transform * c)
+		if inside:
+			shown[v.car_index] = true
+	assert_eq(shown.size(), Prefs.GARAGE.CARS.count(), "the review line-up frames every car (%s)" % str(shown.keys()))
+	lineup.queue_free()

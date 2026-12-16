@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="EngineVoice" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/audio/engine_voice.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Blown big-block V8"
+cylinders = 8
+idle_rpm = 750.0
+redline_rpm = 6800.0
+gears = 4
+first_gear_top = 0.45
+uneven = 0.34
+rough = 0.42
+body_order = 1.1
+body_q = 2.2
+rasp = 0.5
+turbo = 0.0
+supercharger = 0.75
+crackle = 0.5
+volume_db = 1.0

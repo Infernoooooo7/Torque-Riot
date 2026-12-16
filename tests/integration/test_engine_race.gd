@@ -60,6 +60,41 @@ func test_revs_climb_through_the_gears_and_lifting_off_pops_and_sighs() -> void:
 	MatchSession.force_audio = false
 	s.queue_free()
 
+## 1.0.27: the Bulldog's supercharger whines over the engine, its pitch locked to the revs (belt-driven),
+## louder the harder and higher you rev it. Cars without one have no whine.
+func test_a_supercharger_whines_with_the_revs() -> void:
+	MatchSession.force_audio = true
+	var s := CombatHarness.session(self, {"mode": "race", "race_laps": 3})
+	var t := s.arena as RaceTrack
+	var h := t.path.heading_at(20.0)
+	var me := s.host_add_kart(1, "Me", t.path.pos_at(20.0), h)
+	CombatHarness.script_local_input(s)
+	var e := _engine(s, me)
+	var blower := e.get_node_or_null("Blower") as AudioStreamPlayer3D
+	assert_true(blower != null, "an engine has a blower channel")
+	if blower == null:
+		MatchSession.force_audio = false
+		s.queue_free()
+		return
+	e.set_voice(load("res://data/engines/v8_crossplane.tres"))
+	await _go(s)
+	s.host_set_frame(me, InputFrame.make(1.0))
+	await physics_frames(60)
+	assert_false(blower.playing and not blower.stream_paused, "no whine from a plain V8")
+	assert_eq(e.whine, 0.0)
+	e.set_voice(load("res://data/engines/v8_supercharged.tres"))
+	s.host_set_frame(me, InputFrame.make(0.0))
+	await physics_frames(30)
+	var coasting := e.whine
+	s.host_set_frame(me, InputFrame.make(1.0))
+	await physics_frames(60)
+	assert_true(blower.playing and not blower.stream_paused, "the blower whines under power")
+	assert_gt(e.whine, coasting, "louder on the throttle (%.2f vs %.2f coasting)" % [e.whine, coasting])
+	assert_near(blower.pitch_scale, EngineSound.blower_pitch(e.rpm, e.voice), 0.001, "its pitch is the revs'")
+	assert_gt(blower.pitch_scale, EngineSound.blower_pitch(e.voice.idle_rpm, e.voice) * 2.0, "well above its idle pitch")
+	MatchSession.force_audio = false
+	s.queue_free()
+
 func test_the_garage_lets_you_hear_each_engine() -> void:
 	var before := int(Prefs.get_value("profile", "car"))
 	var gs: Control = load("res://src/ui/garage.tscn").instantiate()

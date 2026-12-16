@@ -5,7 +5,8 @@ extends Node3D
 ## rev range and gearbox. Two seamless loops per voice are synthesised once (in the menu warm-up),
 ## one near idle and one high in the range; the revs pitch them and cross-fade between them, so no
 ## per-sample script runs in a race. Every car has one: opponents are positional and doppler-shifted
-## as they pass. Turbo whistle and blow-off, lift-off pops, a short dip on each upshift.
+## as they pass. Turbo whistle and blow-off, supercharger whine (1.0.27), lift-off pops, a short dip on
+## each upshift.
 
 const RATE := 22050
 const LOOP_SECONDS := 1.0  ## long enough that the pulse-to-pulse variation doesn't audibly repeat
@@ -38,6 +39,9 @@ const POP_REVS := 0.55  ## of the redline: high enough for pops
 const POP_WINDOW := 0.8  ## s after a lift-off that the exhaust may pop
 const POP_RATE := 12.0  ## pops/s at crackle 1
 const BLOWOFF_BOOST := 0.5
+const BLOWER_HZ := 1900.0  ## supercharger whine at the redline; belt-driven, so it scales with the revs
+const BLOWER_DB := -13.0  ## whine at the redline, full throttle and supercharger = 1
+const BLOWER_OFF_LOAD := 0.35  ## off the throttle the blower still spins, but moves no air: quieter
 const SHIFT_POP_CRACKLE := 0.4  ## voices this crackly also pop on an upshift
 
 signal popped  ## the exhaust banged (lift-off crackle or a crackly upshift): the car shows a flame (1.0.18)
@@ -52,10 +56,12 @@ var boost: float = 0.0
 var upshifts: int = 0
 var pops: int = 0
 var blowoffs: int = 0
+var whine: float = 0.0  ## supercharger whine level now (0..1; 0 without one)
 
 var _low: AudioStreamPlayer3D
 var _high: AudioStreamPlayer3D
 var _turbo: AudioStreamPlayer3D
+var _blower: AudioStreamPlayer3D
 var _fx: AudioStreamPlayer3D
 var _cut: float = 0.0
 var _lift: float = 0.0
@@ -83,6 +89,7 @@ func setup(p_kart: Kart, p_voice: EngineVoice, p_local: bool) -> void:
 	_low = _player("Low")
 	_high = _player("High")
 	_turbo = _player("Turbo")
+	_blower = _player("Blower")
 	_fx = _player("Fx")
 	_fx.max_polyphony = 3
 	set_voice(p_voice)
@@ -116,6 +123,12 @@ func set_voice(v: EngineVoice) -> void:
 		_turbo.stream = turbo_loop()
 		_turbo.volume_db = SILENT_DB
 		_turbo.play()
+	_blower.stop()
+	whine = 0.0
+	if v.supercharger > 0.0:
+		_blower.stream = blower_loop()
+		_blower.volume_db = SILENT_DB
+		_blower.play()
 
 func seed_rng(s: int) -> void:
 	_rng.seed = s
@@ -150,6 +163,10 @@ static func pitch_hz(speed: float, max_speed: float, v: EngineVoice = null) -> f
 	var voice_v := v if v != null else voice_for(0)
 	var ratio := absf(speed) / maxf(max_speed, 0.1)
 	return firing_hz(rpm_at(ratio, next_gear(ratio, 1, voice_v), voice_v), voice_v)
+
+## Playback pitch of the supercharger whine loop (recorded at the redline): it turns with the crank.
+static func blower_pitch(p_rpm: float, v: EngineVoice) -> float:
+	return p_rpm / v.redline_rpm
 
 ## The gear to be in at this speed, from the current one (shifts up near the redline, down only
 ## when the gear below has room, so a steady speed never hunts between two gears).
@@ -241,6 +258,7 @@ func _mix(silent: bool) -> void:
 		_low.stream_paused = true  # 1.0.20: the mixer skips paused loops; -80 dB still costs
 		_high.stream_paused = true
 		_turbo.stream_paused = true
+		_blower.stream_paused = true
 		return
 	var low_rpm := loop_rpm(voice, 0)
 	var high_rpm := loop_rpm(voice, 1)
@@ -259,6 +277,13 @@ func _mix(silent: bool) -> void:
 		_turbo.pitch_scale = 0.5 + boost
 		_turbo.volume_db = TURBO_DB + linear_to_db(maxf(voice.turbo * boost, 0.001)) + (0.0 if local else OPPONENT_DB)
 		_turbo.stream_paused = voice.turbo * boost < AUDIBLE
+	if voice.supercharger > 0.0:  # louder high in the revs and under load (it's compressing air then)
+		var revs := clampf(rpm / voice.redline_rpm, 0.0, 1.0)
+		whine = voice.supercharger * revs * revs * lerpf(BLOWER_OFF_LOAD, 1.0, load)
+		_blower.pitch_scale = blower_pitch(rpm, voice)
+		_blower.volume_db = BLOWER_DB + linear_to_db(maxf(whine, 0.001)) + (0.0 if local else OPPONENT_DB) \
+			+ (SHIFT_DIP_DB if _cut > 0.0 else 0.0)
+		_blower.stream_paused = whine < AUDIBLE
 
 # ---------------------------------------------------------------- synthesis (once per voice)
 
@@ -382,6 +407,39 @@ static func turbo_loop() -> AudioStreamWAV:
 	_loops["turbo"] = w
 	return w
 
+## Supercharger whine: the rotors' gear-like tone with its harmonics, a slow lobe beat and a little air
+## (seamless; pitched with the revs, recorded at the redline).
+static func blower_loop() -> AudioStreamWAV:
+	if _loops.has("blower"):
+		return _loops["blower"]
+	var n := int(LOOP_SECONDS * RATE)
+	var hz := roundf(BLOWER_HZ * n / RATE) * RATE / n  # whole cycles in the loop
+	var beat := roundf(BLOWER_HZ / 6.0 * n / RATE) * RATE / n  # lobes passing: a slow flutter
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	var st := [0.0, 0.0]
+	var noise := PackedFloat32Array()
+	noise.resize(n)
+	for i in n:
+		noise[i] = rng.randf_range(-1.0, 1.0)
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	for i in n * 2:
+		var air := _reson(st, noise[i % n], hz, 300.0) * 0.12
+		if i >= n:
+			var t := float(i - n) / RATE
+			var tone := sin(TAU * hz * t) * 0.5 + sin(TAU * hz * 2.0 * t + 0.4) * 0.22 + sin(TAU * hz * 3.0 * t + 1.1) * 0.1
+			var v := tone * (0.85 + 0.15 * sin(TAU * beat * t)) + air
+			data.encode_s16((i - n) * 2, int(clampf(v, -1.0, 1.0) * 30000.0))
+	var w := AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = RATE
+	w.data = data
+	w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	w.loop_end = n
+	_loops["blower"] = w
+	return w
+
 ## Two-pole resonator, state = [y1, y2] (as SfxSynth._reson, unit gain at the centre).
 static func _reson(st: Array, x: float, freq: float, bw: float) -> float:
 	var r := exp(-PI * bw / RATE)
@@ -441,4 +499,5 @@ static func warm_steps() -> Array[Callable]:
 		for layer in 2:
 			steps.append(loop_for.bind(v, layer))
 	steps.append(turbo_loop)
+	steps.append(blower_loop)
 	return steps
