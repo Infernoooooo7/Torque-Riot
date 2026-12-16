@@ -522,6 +522,14 @@ func _host_fire_check(id: int, f: InputFrame, tick: int) -> void:
 	behaviour.call("fire", self, id, weapon_def(weapon), f.rear_modifier, seed_value, tick)
 
 func _host_crates(delta: float) -> void:
+	# 1.0.27 perf: the karts that could take a crate (alive, empty-handed) once per tick, not per crate.
+	var takers: Array[int] = []
+	var at := PackedVector3Array()
+	for id in live_karts():
+		if hull(id).weapon == &"":
+			takers.append(id)
+			at.append(kart(id).get_kart_position())
+	var reach := mode.crate_pickup_radius * mode.crate_pickup_radius
 	for cid: int in crates:
 		var c: Dictionary = crates[cid]
 		if not c["active"]:
@@ -529,12 +537,13 @@ func _host_crates(delta: float) -> void:
 			if float(c["respawn"]) <= 0.0:
 				session.emit_event("crate_ready", [cid])
 			continue
-		for id in live_karts():
-			var h := hull(id)
-			if h.weapon != &"":
-				continue
-			if kart(id).get_kart_position().distance_to(c["pos"]) <= mode.crate_pickup_radius:
+		var pos: Vector3 = c["pos"]
+		for k in takers.size():
+			if at[k].distance_squared_to(pos) <= reach:
+				var id := takers[k]
 				session.emit_event("crate_taken", [cid, id, roll_weapon(rng, enabled_weapons)])
+				takers.remove_at(k)  # now holding a weapon: no second crate this tick
+				at.remove_at(k)
 				break
 
 func _host_projectiles(tick: int) -> void:
