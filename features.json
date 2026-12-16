@@ -1572,5 +1572,15 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-16: test_tyre_smoke 3/3 PASS (no smoke on a straight run, drift smoke stops with the drift and stops drawing once cleared, wheelspin smokes on the spot, desert cloud in the theme colour); render screenshots/tyre_smoke.png; full suite 538/538; LAN race PASS."
+ },
+ {
+  "id": "RACE-CALLOUTS",
+  "milestone": "POLISH",
+  "description": "Overtake and fastest-lap callouts in the feed (1.0.24)",
+  "acceptance": "A race_pos that moves you ahead of a car feeds 'You passed <name>', one that puts a car ahead of you feeds '<name> passed you', swaps between other cars feed nothing, nothing in the first 5 s after GO; a lap faster than the race's best so far (after the first one) feeds 'FASTEST LAP <name> <time>'",
+  "test": "tests/integration/test_race_callouts.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-16: test_race_callouts 2/2 PASS (failed before the change); full suite 540/540; LAN race PASS."
  }
 ]

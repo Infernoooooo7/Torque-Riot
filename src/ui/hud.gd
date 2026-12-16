@@ -174,8 +174,15 @@ func _kart_name(id: int) -> String:
 	return str(session.names.get(id, "?"))
 
 func _on_smash(victim: int, attacker: int) -> void:
-	var line := "%s smashed %s" % [_kart_name(attacker), _kart_name(victim)] if attacker >= 0 \
-		else "%s got wrecked" % _kart_name(victim)
+	feed("%s smashed %s" % [_kart_name(attacker), _kart_name(victim)] if attacker >= 0 \
+		else "%s got wrecked" % _kart_name(victim))
+	if attacker == session.local_kart_id and attacker != -1:
+		show_popup("SMASHED %s!" % _kart_name(victim).to_upper())
+	elif victim == session.local_kart_id:
+		show_popup("SMASHED BY %s" % _kart_name(attacker).to_upper() if attacker >= 0 else "WRECKED")
+
+## A line in the feed (smashes; 1.0.24 race callouts), oldest dropped past the mode's limit.
+func feed(line: String) -> void:
 	var l := Label.new()
 	l.text = line
 	l.theme_type_variation = "HudLabel"
@@ -186,10 +193,6 @@ func _on_smash(victim: int, attacker: int) -> void:
 		_feed.remove_child(old)
 		old.queue_free()
 		_feed_times.pop_front()
-	if attacker == session.local_kart_id and attacker != -1:
-		show_popup("SMASHED %s!" % _kart_name(victim).to_upper())
-	elif victim == session.local_kart_id:
-		show_popup("SMASHED BY %s" % _kart_name(attacker).to_upper() if attacker >= 0 else "WRECKED")
 
 ## `variation`: a theme label style (race gun pickups use their rarity's, e.g. "PopupGunEpic").
 func show_popup(text: String, variation: String = "PopupLabel") -> void:

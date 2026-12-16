@@ -893,3 +893,6 @@ OLDER ITEMS (done unless noted):
 - Careful: Juice already had SMOKE_COLOR (damage smoke). drive_test --drift for renders.
 - 1.0.22 lesson: never edit source while an export runs (the first 1.0.22 export overlapped an edit;
   re-exported from a clean stash).
+## 1.0.24 — race callouts (2026-12-16)
+- Hud.feed(line) (smashes use it too). RacePanel._callouts: race_pos diff vs the previous order for the
+  local car only (CALLOUT_AFTER 5 s after GO); race_lap: FASTEST LAP when beating the race's best so far.

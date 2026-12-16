@@ -172,8 +172,48 @@ func _track_id() -> String:
 	var race := session.mode as RaceMode
 	return str(race.track().track_def.id) if race != null and race.track() != null else ""
 
+const CALLOUT_AFTER := 5.0  ## s after GO before overtakes are called (the start is all shuffling)
+var _last_order: Array = []  ## 1.0.24: the order before the latest race_pos
+var _fastest: float = 0.0  ## the race's fastest lap so far (0 = none yet)
+
+func _hud() -> Hud:
+	return get_parent().get_parent() as Hud if get_parent() != null else null
+
+## 1.0.24: the feed calls your own overtakes ("You passed X" / "X passed you") and every new fastest
+## lap after the first one set.
+func _callouts(kind: String, a: Array) -> void:
+	var hud := _hud()
+	if hud == null:
+		return
+	var me := session.local_kart_id
+	if kind == "race_pos":
+		var was := _last_order.find(me)
+		var now := a.find(me)
+		var race := session.mode as RaceMode
+		var settled := race == null or not race.go or race.race_time >= CALLOUT_AFTER  # the start is a scrum
+		if was >= 0 and now >= 0 and settled:
+			for id: int in a:
+				if id == me or not _last_order.has(id):
+					continue
+				var before_ahead := _last_order.find(id) < was
+				var now_ahead := a.find(id) < now
+				if before_ahead and not now_ahead:
+					hud.feed("You passed %s" % session.names.get(id, "?"))
+				elif not before_ahead and now_ahead:
+					hud.feed("%s passed you" % session.names.get(id, "?"))
+		_last_order = a.duplicate()
+	elif kind == "race_lap":
+		var t := float(a[2])
+		if t <= 0.0:
+			return
+		if _fastest > 0.0 and t < _fastest:
+			hud.feed("FASTEST LAP %s %s" % [session.names.get(int(a[0]), "?"), _clock(t)])
+		if _fastest <= 0.0 or t < _fastest:
+			_fastest = t
+
 ## A lap of mine finished: a new personal best is saved and called out. My start (1.0.21) too.
 func _on_event(kind: String, a: Array) -> void:
+	_callouts(kind, a)
 	if (kind == "race_rocket" or kind == "race_wheelspin") and int(a[0]) == session.local_kart_id:
 		var hud0 := get_parent().get_parent() as Hud if get_parent() != null else null
 		if hud0 != null:
