@@ -29,6 +29,7 @@ extends Resource
 @export var adaptive_min_scale: float = 0.7  ## never below this render scale
 @export var anisotropy: int = -1  ## texture anisotropic filtering 2/4/8/16x (1.0.25); -1 = project default
 @export var lod_threshold: float = 1.0  ## mesh LOD switch distance factor; 0 = always full detail (1.0.25)
+@export var car_lod_distance: float = 35.0  ## m: rival cars further away draw as one merged mesh (CarLod, 1.0.27); 0 = never
 @export_group("Forward+ only (0.14.4 Cinematic build)")
 @export var forward_plus_only: bool = false  ## offered only where the renderer is Forward+ (cinematic build)
 @export var ssr: bool = false  ## screen-space reflections

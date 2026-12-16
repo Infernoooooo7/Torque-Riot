@@ -39,6 +39,8 @@ var _barrel: Node3D
 var _flash: MeshInstance3D
 var _light: OmniLight3D
 var _casings: CPUParticles3D
+var _mount: MeshInstance3D
+var _ammo: MeshInstance3D
 
 func _ready() -> void:
 	name = "Turret"
@@ -47,21 +49,23 @@ func _ready() -> void:
 	_yaw.name = "Yaw"
 	_yaw.position.y = 0.08
 	add_child(_yaw)
-	var mount := MeshInstance3D.new()  # base ring + mount: one shared mesh, two draws (1.0.7)
-	mount.name = "Mount"
-	mount.mesh = mount_mesh()
-	_yaw.add_child(mount)
-	var box := MeshInstance3D.new()  # ammo can on the side (CC0 scan, 0.14.3)
-	box.mesh = load(AMMO_BOX)
-	box.scale = Vector3.ONE * 1.1
-	box.position = Vector3(0.23, 0.0, 0.05)
-	_yaw.add_child(box)
+	_mount = MeshInstance3D.new()  # base ring + mount: one shared mesh, two draws (1.0.7)
+	_mount.name = "Mount"
+	_mount.mesh = mount_mesh()
+	_yaw.add_child(_mount)
+	_ammo = MeshInstance3D.new()  # ammo can on the side (CC0 scan, 0.14.3)
+	_ammo.name = "AmmoBox"
+	_ammo.mesh = load(AMMO_BOX)
+	_ammo.scale = Vector3.ONE * 1.1
+	_ammo.position = Vector3(0.23, 0.0, 0.05)
+	_yaw.add_child(_ammo)
 	_pitch = Node3D.new()
 	_pitch.position = Vector3(0, 0.12, -0.1)
 	_yaw.add_child(_pitch)
 	_barrel = Node3D.new()
 	_pitch.add_child(_barrel)
 	_flash = MeshInstance3D.new()
+	_flash.name = "Flash"
 	var q := QuadMesh.new()
 	q.size = Vector2(0.45, 0.45)
 	var fm := StandardMaterial3D.new()
@@ -110,6 +114,8 @@ func _ready() -> void:
 	_yaw.add_child(_casings)
 	set_gun(CombatSystem.SIDEARM_ID)
 	_no_shadows()
+	if _far_distance > 0.0:
+		set_far_lod(_far_distance)
 
 func _no_shadows() -> void:
 	for n in find_children("*", "GeometryInstance3D", true, false):
@@ -191,8 +197,79 @@ func set_gun(weapon: StringName) -> void:
 	_light.position = l.muzzle
 	_light.omni_range = l.flash_range
 	_light.light_color = l.flash_color
+	if _far != null:  # a new node, not a new mesh on the old one: its parts may not be in the renderer yet
+		var d := _far_distance
+		_far.queue_free()
+		_far = null
+		set_far_lod(d)
 	if is_inside_tree():
 		_no_shadows()
+
+# ---------------------------------------------------------------- 1.0.27: far level of detail
+
+var _far: MeshInstance3D
+var _far_distance: float = 0.0
+static var _far_meshes: Dictionary = {}  ## GunLook id -> ArrayMesh
+
+## The whole turret as one mesh far away (null until a car turns its far LOD on).
+func far_node() -> MeshInstance3D:
+	return _far
+
+## Past `distance` the turret is one mesh (mount, ammo can and gun at rest, one shared material: 1
+## draw, was ~5) that still turns with the yaw; the detailed parts hang off it like the car's do
+## (CarLod). 0 = always the detailed turret (your own car, the Garage, LOD off). The muzzle flash and
+## its light stay out of it: a shot is worth seeing from anywhere.
+func set_far_lod(distance: float) -> void:
+	_far_distance = distance
+	if _yaw == null:
+		return  # _ready applies it
+	if distance <= 0.0:
+		if _far != null:
+			_far.visible = false  # a hidden parent drops out: the detailed parts always show
+		return
+	if _far == null:
+		_far = MeshInstance3D.new()
+		_far.name = "Far"
+		_far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_far.visibility_range_begin_margin = CarLod.HYSTERESIS
+		_far.mesh = _far_mesh()
+		_yaw.add_child(_far)
+		_link_far()
+	_far.visible = true
+	_far.visibility_range_begin = distance
+
+func _link_far() -> void:
+	for n: Node3D in [_mount, _ammo, _gun, _casings]:
+		n.visibility_parent = n.get_path_to(_far)
+
+## Built once per gun look from this turret's parts at rest (no climb, no recoil). The scanned ammo
+## can becomes a box in its own colour (a few pixels far away, a thousand triangles up close).
+func _far_mesh() -> ArrayMesh:
+	if _far_meshes.has(look.id):
+		return _far_meshes[look.id]
+	var b := CarLod.Builder.new()
+	for s in _mount.mesh.get_surface_count():
+		b.add(_mount.mesh, s, _mount.transform, _mount.get_active_material(s))
+	_add_bounds(b, _ammo, _ammo.transform)
+	var rest := Transform3D(Basis.IDENTITY, _pitch.position)  # barrel at rest
+	for mi: MeshInstance3D in _gun.find_children("*", "MeshInstance3D", true, false):
+		var xf := rest * CarLod.relative_transform(mi, _barrel)
+		for s in mi.mesh.get_surface_count():  # the gun keeps its shape (a box reads as a shield)
+			b.add(mi.mesh, s, xf, mi.get_active_material(s))
+	var m := b.commit()
+	m.resource_name = "turret_far_%s" % look.id
+	_far_meshes[look.id] = m
+	return m
+
+static func _add_bounds(b: CarLod.Builder, mi: MeshInstance3D, xf: Transform3D) -> void:
+	for s in mi.mesh.get_surface_count():
+		var v: PackedVector3Array = mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
+		if v.is_empty():
+			continue
+		var box := AABB(v[0], Vector3.ZERO)
+		for p in v:
+			box = box.expand(p)
+		b.add_box(box, xf, mi.get_active_material(s))
 
 ## Parts built here: a box magazine under the rifle, a pump shotgun, a shoulder launcher.
 func _build_parts(l: GunLook) -> void:

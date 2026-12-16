@@ -78,6 +78,7 @@ func _explode_car(victim: int) -> void:
 	var charred := StandardMaterial3D.new()
 	charred.albedo_color = WRECK_TINT
 	charred.roughness = 0.95
+	var copies := {}  ## car mesh -> its charred copy
 	for node in k.visual.find_children("*", "MeshInstance3D", true, false):
 		var mi := node as MeshInstance3D
 		if not mi.is_visible_in_tree() and k.visual.visible:
@@ -87,6 +88,14 @@ func _explode_car(victim: int) -> void:
 		copy.material_override = charred
 		wreck.add_child(copy)
 		copy.global_transform = mi.global_transform
+		copies[mi] = copy
+	for mi: MeshInstance3D in copies:  # 1.0.27: a far car's wreck stays its far mesh (CarLod), a few draws
+		var copy: MeshInstance3D = copies[mi]
+		copy.visibility_range_begin = mi.visibility_range_begin
+		copy.visibility_range_begin_margin = mi.visibility_range_begin_margin
+		var parent := RenderBudget.visibility_parent_of(mi)
+		if parent != null and copies.has(parent):
+			copy.visibility_parent = copy.get_path_to(copies[parent])
 	if GreyboxArena.wants_dressing():
 		wreck.add_child(_wreck_fire(at))
 	session.get_tree().create_timer(def.respawn_time + WRECK_EXTRA_S).timeout.connect(wreck.queue_free)

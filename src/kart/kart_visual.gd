@@ -72,6 +72,8 @@ func apply_look(p_look: Dictionary, number: int) -> void:
 	decal.position = Prefs.GARAGE.CARS.hoods[car_index]
 	decal.rotation_degrees = Vector3(Prefs.GARAGE.CARS.hood_tilts[car_index], 0, 0)
 	_body.add_child(decal)
+	if _far != null:  # far away the decal goes with the rest of the detail
+		decal.visibility_parent = decal.get_path_to(_far)
 	if kind == 3:
 		var l := Label3D.new()
 		l.text = "%02d" % (number + 1)
@@ -115,13 +117,13 @@ static var _brake_mat: StandardMaterial3D
 ## 1.0.18: the tail lamps while braking: the same lamp, glowing much brighter (one shared material).
 static func brake_material() -> StandardMaterial3D:
 	if _brake_mat == null:
-		_brake_mat = _taillight_material().duplicate() as StandardMaterial3D
+		_brake_mat = taillight_material().duplicate() as StandardMaterial3D
 		_brake_mat.albedo_color = Color(0.9, 0.08, 0.05)
 		_brake_mat.emission_energy_multiplier = BRAKE_GLOW
 	return _brake_mat
 
 static var _tail_mat: StandardMaterial3D
-static func _taillight_material() -> StandardMaterial3D:
+static func taillight_material() -> StandardMaterial3D:
 	if _tail_mat == null:
 		_tail_mat = StandardMaterial3D.new()
 		_tail_mat.albedo_color = Color(0.5, 0.03, 0.02)
@@ -174,10 +176,12 @@ func _apply_parts() -> void:
 			continue
 		var m: Material = g.rim_material(int(look.get("rim", 0))) if p[2] == "rim" else g.caliper_material(int(look.get("caliper", 0)))
 		mi.set_surface_override_material(int(p[1]), m)
+	_far_params()
 
 ## Team / paint colour for the body panels.
 func set_body_color(c: Color) -> void:
 	_body_mat.albedo_color = c
+	_far_params()
 
 ## Jump straight to the kart (after a teleport) without interpolating across the map.
 func snap_to_kart() -> void:
@@ -249,7 +253,8 @@ func set_braking(on: bool) -> void:
 		return
 	braking = on
 	for t: Array in _tail_surfaces:
-		(t[0] as MeshInstance3D).set_surface_override_material(int(t[1]), brake_material() if on else _taillight_material())
+		(t[0] as MeshInstance3D).set_surface_override_material(int(t[1]), brake_material() if on else taillight_material())
+	_far_params()
 
 func taillight_materials() -> Array[Material]:
 	var out: Array[Material] = []
@@ -368,6 +373,7 @@ func _build_placeholder() -> void:
 	_backfire.initial_velocity_max = 6.0
 	_backfire.visible = false
 	_place_exhaust_fx()
+	_link_far()
 	GraphicsSettings.changed.connect(_on_graphics)
 	_on_graphics(GraphicsSettings.current)
 
@@ -401,7 +407,7 @@ func _load_body(car: int) -> void:
 			if n == "paint" or n == "plate":
 				mi.set_surface_override_material(i, _body_mat)
 			elif n == "taillight":
-				mi.set_surface_override_material(i, brake_material() if braking else _taillight_material())
+				mi.set_surface_override_material(i, brake_material() if braking else taillight_material())
 				_tail_surfaces.append([mi, i])
 			elif CarMaterials.for_surface(n) != null:  # tyres, discs, glass (0.14.2)
 				mi.set_surface_override_material(i, CarMaterials.for_surface(n))
@@ -433,6 +439,7 @@ func _load_body(car: int) -> void:
 	_headlight.light_energy = 3.5
 	_headlight.light_color = Color(1.0, 0.93, 0.8)
 	_body.add_child(_headlight)
+	_build_far()
 	if _ghost:
 		set_ghost_look(true)
 	_on_graphics(GraphicsSettings.current)
@@ -472,6 +479,78 @@ func _roof_height(tz: float, fallback: float) -> float:
 func _blackout() -> bool:
 	var arena := _kart.get_parent() as GreyboxArena if _kart != null else null
 	return arena != null and not arena.floodlights_on()
+
+# ---------------------------------------------------------------- 1.0.27: far level of detail (CarLod)
+
+var _far: MeshInstance3D  ## the whole car as one mesh far from the camera; null on the Garage turntable
+
+## The far mesh (null in the Garage preview). Its PAINT_SURFACE wears this car's paint material.
+func far_body() -> MeshInstance3D:
+	return _far
+
+## Rival cars only: the Garage turntable never switches, and your own car is hidden from the switch
+## (a far mesh with visible = false drops out of the renderer's visibility dependencies).
+func _build_far() -> void:
+	_far = null
+	if preview_only:
+		return
+	_far = MeshInstance3D.new()
+	_far.name = "FarBody"
+	_far.mesh = CarLod.body_mesh(car_index)
+	_far.set_surface_override_material(CarLod.PAINT_SURFACE, _body_mat)
+	_far.visibility_range_begin_margin = CarLod.HYSTERESIS
+	_body.add_child(_far)
+	_link_far()
+	_far_params()
+
+## Every detailed part (and the always-on exhaust smoke) shows only while the far mesh is hidden by
+## being closer than its range: Godot's HLOD visibility parent, no script per frame. The turret links
+## its own parts to its own far mesh; the headlight (a light) and the drift / boost / backfire effects
+## (cues worth seeing far away, and no draw while idle) stay as they are.
+func _link_far() -> void:
+	if _far == null:
+		return
+	for n in _body.find_children("*", "GeometryInstance3D", true, false):
+		var g := n as GeometryInstance3D
+		if g == _far or (turret != null and turret.is_ancestor_of(g)):
+			continue
+		g.visibility_parent = g.get_path_to(_far)
+	if _exhaust != null:
+		_exhaust.visibility_parent = _exhaust.get_path_to(_far)
+
+## Per-car looks of the shared far material (instance uniforms): plate paint, Garage rims and calipers,
+## tail-lamp glow, which hull plates are on.
+func _far_params() -> void:
+	if _far == null:
+		return
+	var g := Prefs.GARAGE
+	var rim := g.rim_material(int(look.get("rim", 0)))
+	var cal := g.caliper_material(int(look.get("caliper", 0)))
+	var plates := 0
+	for i in _plates.size():
+		if _plates[i].visible:
+			plates |= 1 << i
+	_far.set_instance_shader_parameter(&"paint", body_color())
+	_far.set_instance_shader_parameter(&"rim", Color(rim.albedo_color, 1.0) if rim != null else Color(0, 0, 0, 0))
+	_far.set_instance_shader_parameter(&"caliper", Color(cal.albedo_color, 1.0) if cal != null else Color(0, 0, 0, 0))
+	_far.set_instance_shader_parameter(&"tail_glow", (brake_material() if braking else taillight_material()).emission_energy_multiplier)
+	_far.set_instance_shader_parameter(&"plates", plates)
+
+func _apply_far_distance(p: GraphicsPreset) -> void:
+	var d := p.car_lod_distance if p != null else 0.0
+	var on := _far != null and d > 0.0 and not is_local
+	if _far != null:
+		_far.visible = on
+		_far.visibility_range_begin = d
+	if turret != null and is_instance_valid(turret):
+		turret.set_far_lod(d if on else 0.0)
+
+## What the paint's own texture does to its colour (the far hull plates wear the paint flat): the
+## scrap kart paints over rusty panels, road cars are clean.
+static func paint_tint(car: int) -> Color:
+	if Prefs.GARAGE.CARS.ids[posmod(car, Prefs.GARAGE.CARS.count())] == "scrap_kart":
+		return CarLod.texture_mean(load(PAINT_DETAIL + "albedo.jpg"))
+	return Color.WHITE
 
 ## Scrap kart: painted, slightly rusty panels (team/paint colour over the rusty-metal maps).
 func _kart_paint() -> StandardMaterial3D:
@@ -539,6 +618,7 @@ func _on_graphics(p: GraphicsPreset) -> void:
 		_headlight.visible = (is_local or p.rival_headlights or _blackout()) and not _ghost
 	if p != null and blob != null:
 		blob.visible = p.blob_shadows
+	_apply_far_distance(p)
 
 ## Show `count` armour plates; plates that come off fly away as cosmetic debris (client-side only).
 func set_plates(count: int, max_plates: int) -> void:
@@ -549,6 +629,7 @@ func set_plates(count: int, max_plates: int) -> void:
 		if plate.visible and not should_show:
 			_spawn_debris(plate)
 		plate.visible = should_show
+	_far_params()
 
 func _spawn_debris(plate: MeshInstance3D) -> void:
 	var rb := RigidBody3D.new()

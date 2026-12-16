@@ -29,6 +29,7 @@ reflection_probes = false
 camera_rain = false
 speed_lines = false
 fps_cap = 30
+car_lod_distance = 25.0
 
 [sub_resource type="Resource" id="MEDIUM"]
 script = ExtResource("1")
@@ -58,6 +59,7 @@ speed_lines = false
 adaptive_resolution = true
 adaptive_min_scale = 0.6
 fps_cap = 60
+car_lod_distance = 35.0
 
 [sub_resource type="Resource" id="HIGH"]
 script = ExtResource("1")
@@ -87,6 +89,7 @@ speed_lines = true
 adaptive_resolution = true
 adaptive_min_scale = 0.7
 fps_cap = 120
+car_lod_distance = 45.0
 
 [sub_resource type="Resource" id="ULTRA"]
 script = ExtResource("1")
@@ -116,6 +119,7 @@ speed_lines = true
 adaptive_resolution = true
 adaptive_min_scale = 0.75
 fps_cap = 0
+car_lod_distance = 60.0
 
 [sub_resource type="Resource" id="RTX"]
 script = ExtResource("1")
@@ -144,6 +148,7 @@ camera_rain = true
 speed_lines = true
 adaptive_resolution = false
 fps_cap = 0
+car_lod_distance = 100.0
 anisotropy = 16
 lod_threshold = 0.0
 
@@ -175,6 +180,7 @@ speed_lines = true
 adaptive_resolution = true
 adaptive_min_scale = 0.75
 fps_cap = 0
+car_lod_distance = 100.0
 forward_plus_only = true
 ssr = true
 ssao = true
