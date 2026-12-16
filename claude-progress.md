@@ -923,3 +923,6 @@ OLDER ITEMS (done unless noted):
 ## 1.0.28 — Bulldog (agent, merged) + crate perf (2026-12-16)
 - Ninth car (build_cars.gd _bulldog), EngineVoice.supercharger whine channel, rivals Big Earl / Blower Bess,
   car_lineup 3x3 grid. Crate host tick 0.107 -> 0.017 ms.
+
+## 1.0.29 (2026-12-16)
+Far-away rival cars drawn as one merged mesh (CarLod, HLOD via visibility_parent). Fix: a turret gun swap now unlinks parts before freeing the old far node and removes it from the tree at once (queue_free left the name "Far" taken, so paths broke). 569 tests pass; LAN race passes.

@@ -1632,5 +1632,15 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-16 scripts/run_tests.sh: 559 passed, 1 timing flake (test_host_quit, passes alone); bulldog tests pass; LAN race PASS 20/0"
+ },
+ {
+  "id": "CAR-FAR-LOD",
+  "milestone": "post-1.0",
+  "description": "Rival cars beyond the preset's car_lod_distance draw as one merged far mesh (HLOD).",
+  "acceptance": "Every car has a cached far mesh with at most 2 surfaces; a far car costs at most 3 draws; near view unchanged; near and far never overlap; paint/rims/plates/lamps carry over.",
+  "test": "tests/integration/test_car_lod.gd",
+  "passes": true,
+  "evidence": "2026-12-16 scripts/run_tests.sh: 569 passed, 0 failed (test_car_lod 9/9); LAN race PASS 20/0",
+  "verify": "auto"
  }
 ]

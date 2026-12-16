@@ -180,6 +180,7 @@ func set_gun(weapon: StringName) -> void:
 	look = l
 	gun_id = l.id
 	if _gun != null:
+		_gun.visibility_parent = NodePath()  # it lingers until freed: let go of the far mesh now
 		_gun.queue_free()
 	_gun = Node3D.new()
 	_gun.name = "Gun"
@@ -199,6 +200,9 @@ func set_gun(weapon: StringName) -> void:
 	_light.light_color = l.flash_color
 	if _far != null:  # a new node, not a new mesh on the old one: its parts may not be in the renderer yet
 		var d := _far_distance
+		for n: Node3D in [_mount, _ammo, _casings]:
+			n.visibility_parent = NodePath()  # unlink before the old far leaves (relinked below)
+		_yaw.remove_child(_far)  # out now, so the new one is "Far" again (queue_free leaves the name taken)
 		_far.queue_free()
 		_far = null
 		set_far_lod(d)
