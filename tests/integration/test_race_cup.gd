@@ -150,3 +150,63 @@ func test_reverse_tracks_run_the_other_way() -> void:
 			every_map[m] = true
 	for m: String in GreyboxArena.MAPS:
 		assert_true(every_map.has(m), "%s hosts a cup race" % m)
+
+## Thunder Cup: four new circuits — Dockside Hairpins (harbor), Jungle Switchback (jungle), Glacier
+## Sweep (winter), Crater Rim (volcano) — last in the menus, picked like any Cup in Practice Race.
+const THUNDER := "res://data/cups/thunder_cup.tres"
+const THUNDER_TRACKS := {"dock_hairpins": "Dockside Hairpins", "jungle_switchback": "Jungle Switchback",
+	"glacier_sweep": "Glacier Sweep", "crater_rim": "Crater Rim"}
+
+func test_thunder_cup_is_offered_and_its_circuits_load() -> void:
+	assert_true(ResourceLoader.exists(THUNDER), "data/cups/thunder_cup.tres")
+	if not ResourceLoader.exists(THUNDER):
+		return
+	var cup: CupDef = load(THUNDER)
+	assert_eq(str(cup.id), "thunder_cup")
+	assert_eq(cup.display_name, "Thunder Cup")
+	assert_eq(cup.tracks, ["dock_hairpins", "jungle_switchback", "glacier_sweep", "crater_rim"] as Array[String])
+	assert_eq(cup.maps, ["harbor", "jungle", "winter", "volcano"] as Array[String])
+	var ids: Array = RaceMode.cups().map(func(c: CupDef) -> String: return str(c.id))
+	assert_eq(str(ids.back()), "thunder_cup", "after the Star Cup in the menus: %s" % [ids])
+	for i in cup.race_count():
+		var file := "res://data/tracks/%s.tres" % cup.tracks[i]
+		assert_true(ResourceLoader.exists(file), file)
+		if not ResourceLoader.exists(file):
+			continue
+		var def: TrackDef = load(file)
+		assert_eq(str(def.id), cup.tracks[i])
+		assert_eq(def.display_name, str(THUNDER_TRACKS[cup.tracks[i]]))
+		assert_false(def.boost_at.is_empty(), "%s has boost pads" % def.id)
+		assert_false(def.crate_rows.is_empty(), "%s has crate rows" % def.id)
+		var t := RaceTrack.new()
+		t.track_def = def
+		t.theme_id = cup.maps[i]
+		add_child(t)
+		await get_tree().process_frame
+		assert_eq(t.theme.id, cup.maps[i], "%s venue" % def.id)
+		assert_eq(t.get_crate_points().size(), def.crate_rows.size() * def.crate_row_count, "%s crates" % def.id)
+		t.queue_free()
+		await get_tree().process_frame
+	var m: Control = load("res://src/ui/main_menu.tscn").instantiate()
+	add_child(m)
+	await get_tree().process_frame
+	var pick := m.find_child("PracticeCup", true, false) as OptionButton
+	var idx := -1
+	for i in pick.item_count:
+		if pick.get_item_text(i).contains("Thunder Cup"):
+			idx = i
+	assert_true(idx >= 0, "Thunder Cup in the practice cup picker")
+	pick.item_selected.emit(idx)
+	assert_eq(str(Prefs.get_value("profile", "practice_cup")), "thunder_cup")
+	m.queue_free()
+	Prefs.set_value("profile", "practice_mode", "race")
+	var d: Node = load("res://src/main/drive_test.tscn").instantiate()
+	add_child(d)
+	await physics_frames(2)
+	var s: MatchSession = d.get("session")
+	assert_eq(str(s.settings.get("cup", "")), "thunder_cup")
+	assert_eq(str((s.arena as RaceTrack).track_def.id), "dock_hairpins", "race 1: Dockside Hairpins")
+	assert_eq((s.arena as RaceTrack).theme.id, "harbor")
+	d.queue_free()
+	Prefs.set_value("profile", "practice_mode", "scrap_brawl")
+	Prefs.set_value("profile", "practice_cup", "riot_cup")

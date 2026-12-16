@@ -11,7 +11,8 @@ const CAR_DRAWS := 32  ## a car with its turret and gun
 const TURRET_DRAWS := 6
 const CIRCUITS := [["riot_ring", "harbor"], ["canopy_run", "jungle"], ["dune_sprint", "desert"], ["neon_hook", "neon"],
 	["frost_run", "winter"], ["ember_speedway", "volcano"], ["petal_esses", "sakura"], ["scrap_alley", "scrapyard"],
-	["orbit_ring", "galactic"], ["reef_run", "underwater"], ["riot_ring_reverse", "neon"], ["dune_sprint_reverse", "harbor"]]
+	["orbit_ring", "galactic"], ["reef_run", "underwater"], ["riot_ring_reverse", "neon"], ["dune_sprint_reverse", "harbor"],
+	["dock_hairpins", "harbor"], ["jungle_switchback", "jungle"], ["glacier_sweep", "winter"], ["crater_rim", "volcano"]]
 
 func _init() -> void:
 	timeout_s = 600.0

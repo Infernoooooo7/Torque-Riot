@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="TrackDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/arena/track_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"jungle_switchback"
+display_name = "Jungle Switchback"
+points = PackedVector2Array(-60, -76, 0, -80, 55, -74, 80, -52, 68, -28, 80, -4, 68, 20, 80, 44, 72, 70, 40, 82, 4, 76, -12, 50, 8, 26, -8, 2, -42, -2, -62, 22, -86, 10, -86, -34, -80, -64)
+boost_at = PackedFloat32Array(50, 330)
+crate_rows = PackedFloat32Array(100, 246, 468, 590)

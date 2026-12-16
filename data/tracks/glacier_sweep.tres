@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="TrackDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/arena/track_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"glacier_sweep"
+display_name = "Glacier Sweep"
+points = PackedVector2Array(-70, -62, -20, -82, 40, -80, 78, -58, 86, -16, 80, 16, 60, 34, 62, 58, 50, 82, 18, 82, -10, 64, -40, 82, -74, 70, -88, 30, -86, -20)
+boost_at = PackedFloat32Array(50, 505)
+crate_rows = PackedFloat32Array(115, 196, 336, 430)

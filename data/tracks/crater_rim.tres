@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="TrackDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/arena/track_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"crater_rim"
+display_name = "Crater Rim"
+points = PackedVector2Array(0, -82, 52, -76, 82, -44, 80, -6, 58, 10, 44, 30, 56, 56, 36, 82, -20, 86, -56, 66, -48, 36, -62, 12, -84, -14, -80, -54, -44, -80)
+boost_at = PackedFloat32Array(280, 515)
+crate_rows = PackedFloat32Array(75, 205, 320, 460)

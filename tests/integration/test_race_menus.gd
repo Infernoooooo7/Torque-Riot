@@ -82,3 +82,24 @@ func test_lobby_race_event_lists_every_cup() -> void:
 	ev.item_selected.emit(idx)
 	assert_eq(str(Net.settings["cup"]), "frontier_cup")
 	lobby.queue_free()
+
+func test_lobby_race_event_offers_the_thunder_cup() -> void:
+	assert_eq(Net.host(47837), OK)
+	var lobby: Control = load("res://src/ui/lobby.tscn").instantiate()
+	add_child(lobby)
+	await get_tree().process_frame
+	var ev := lobby.find_child("RaceEvent", true, false) as OptionButton
+	var idx := -1
+	for i in ev.item_count:
+		if ev.get_item_text(i) == "Thunder Cup (4 races)":
+			idx = i
+	assert_true(idx >= 0, "Thunder Cup offered")
+	for track: String in ["Dockside Hairpins", "Jungle Switchback", "Glacier Sweep", "Crater Rim"]:
+		var found := false
+		for i in ev.item_count:
+			found = found or ev.get_item_text(i) == "Single race: " + track
+		assert_true(found, "Single race: " + track)
+	ev.item_selected.emit(idx)
+	assert_eq(str(Net.settings["cup"]), "thunder_cup")
+	assert_eq(int(Net.settings["cup_round"]), 0)
+	lobby.queue_free()

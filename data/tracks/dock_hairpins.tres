@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="TrackDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/arena/track_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"dock_hairpins"
+display_name = "Dockside Hairpins"
+points = PackedVector2Array(-60, -72, 0, -74, 60, -72, 80, -58, 72, -40, 40, -36, -10, -36, -48, -30, -56, -10, -40, 4, 10, 6, 55, 8, 78, 22, 76, 46, 50, 58, 0, 60, -50, 62, -78, 50, -84, 10, -84, -40)
+boost_at = PackedFloat32Array(50, 550)
+crate_rows = PackedFloat32Array(100, 230, 380, 690)

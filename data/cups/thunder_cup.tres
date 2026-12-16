@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="CupDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/modes/cup_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"thunder_cup"
+display_name = "Thunder Cup"
+tracks = Array[String](["dock_hairpins", "jungle_switchback", "glacier_sweep", "crater_rim"])
+maps = Array[String](["harbor", "jungle", "winter", "volcano"])
+order = 4
