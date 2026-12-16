@@ -914,3 +914,9 @@ OLDER ITEMS (done unless noted):
 - Four circuits designed by the lead with a Python copy of TrackPath (scratchpad tracks/check.py: lap,
   tightest radius, section gap, bounds) and built by a worktree agent (data, cup, tests, render budget list).
 - First "swarm" result: agent work cherry-picked onto the session branch, then the full suite + LAN here.
+## 1.0.27 — aim assist (2026-12-16, worktree agent, merged by the lead)
+- CombatSystem: _assist_pick (score = off-angle / aim_assist_deg + dist weight; ties by id), track_assist
+  per human per host tick (switch margin 0.3, stick 28 deg / 0.6 s), walls break locks (raycast),
+  ASSIST_MAX_DEG 80 cap; assist_target read-only (HUD). BaseWeapon.intercept_time for rocket lead.
+  Clients track their own lock for the crosshair (MatchSession._client_tick).
+- aim_assist_deg stays 12: bots use it as their race firing tolerance.

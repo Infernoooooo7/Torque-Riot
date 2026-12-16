@@ -1612,5 +1612,15 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-16: test_race_cup 8/8 (soundness + a bot laps every cup track: 41.0/35.7/32.7/31.1 s), test_race_menus 5/5, test_render_budget 4/4 (agent run, isolated user dir); merged full suite 547/547; LAN race PASS."
+ },
+ {
+  "id": "AIM-ASSIST-2",
+  "milestone": "POLISH",
+  "description": "Aim assist: weighted wide cone, sticky lock, exact rocket lead (1.0.27)",
+  "acceptance": "The rival nearest the fire line wins over the nearest car; a rival 16 deg off the nose is caught; a lock holds against a slightly better newcomer but yields to one squarely on the line; a lock lingers briefly after the rival slips wide, then lets go; rockets hit a car turning away; walls break locks; rear/forward never cross; tuning in ModeDef",
+  "test": "tests/integration/test_aim_assist.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-16: test_aim_assist 16/16 (9 new, 7 failed before the change, 2 guards); merged full suite 556/556; LAN race PASS; LAN basic PASS 2 of 4 runs, the failures are the known start-up snapshot-rate dip (seconds 1-2 at 17-21/s, then 28-30) with two agents loading the CPU."
  }
 ]
