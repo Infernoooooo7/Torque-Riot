@@ -1602,5 +1602,15 @@
   "verify": "manual",
   "passes": "needs_manual_check",
   "evidence": ""
+ },
+ {
+  "id": "THUNDER-CUP",
+  "milestone": "POLISH",
+  "description": "Thunder Cup: four new circuits (1.0.26)",
+  "acceptance": "data/cups/thunder_cup.tres lists Dockside Hairpins, Jungle Switchback, Glacier Sweep, Crater Rim on harbor/jungle/winter/volcano; every new circuit passes the track soundness rules, a bot laps each, they fit the MEDIUM render budget; the cup is offered in Practice and the lobby",
+  "test": "tests/integration/test_race_cup.gd + tests/integration/test_race_menus.gd + tests/integration/test_render_budget.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-16: test_race_cup 8/8 (soundness + a bot laps every cup track: 41.0/35.7/32.7/31.1 s), test_race_menus 5/5, test_render_budget 4/4 (agent run, isolated user dir); merged full suite 547/547; LAN race PASS."
  }
 ]

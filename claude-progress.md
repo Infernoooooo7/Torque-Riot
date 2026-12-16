@@ -910,3 +910,7 @@ OLDER ITEMS (done unless noted):
 - Automatic releases: .github/workflows/release.yml pushed (needs secrets TORQUE_KEYSTORE_BASE64 /
   TORQUE_KEYSTORE_PASSWORD); keystore backup + steps sent to the owner. docs/UPDATES.md updated.
 - Agents (owner: "swarm it"): aim assist and Thunder Cup run in worktrees with XDG_DATA_HOME isolation.
+## 1.0.26 — Thunder Cup (2026-12-16)
+- Four circuits designed by the lead with a Python copy of TrackPath (scratchpad tracks/check.py: lap,
+  tightest radius, section gap, bounds) and built by a worktree agent (data, cup, tests, render budget list).
+- First "swarm" result: agent work cherry-picked onto the session branch, then the full suite + LAN here.
