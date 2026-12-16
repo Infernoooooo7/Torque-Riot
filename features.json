@@ -1582,5 +1582,25 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-16: test_race_callouts 2/2 PASS (failed before the change); full suite 540/540; LAN race PASS."
+ },
+ {
+  "id": "HIGH-REFRESH",
+  "milestone": "POLISH",
+  "description": "Real 120/144/165 fps on Android, FPS counter, RTX UNLOCKED preset (1.0.25)",
+  "acceptance": "Android frame pacing honours Engine.max_fps (swappy_mode 0); caps 30-165 and Max offered; DisplayRate.wanted_hz picks the panel mode for a cap; RTX UNLOCKED is offered on the phone build with every setting at or above ULTRA, 16x anisotropy and LOD threshold 0 applied to the viewport; an opt-in FPS + Hz counter",
+  "test": "tests/unit/test_high_refresh.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-16: test_high_refresh 5/5 PASS (failed before: no DisplayRate, no show_fps); test_graphics_settings 5/5, test_debug_overlay 2/2; full suite 545/545; LAN race PASS, LAN basic PASS (one earlier run hit the known start-up snapshot-rate flake)."
+ },
+ {
+  "id": "HIGH-REFRESH-PHONE",
+  "milestone": "POLISH",
+  "description": "The OnePlus 15R really runs above 60 fps (1.0.25)",
+  "acceptance": "With Frame rate cap 120 (or 165) and Show FPS counter on, a race on the OnePlus 15R shows about 120 (165) FPS and a 120 (165) Hz display",
+  "test": "MANUAL_TESTS.md#high-refresh",
+  "verify": "manual",
+  "passes": "needs_manual_check",
+  "evidence": ""
  }
 ]

@@ -28,6 +28,8 @@ var _gpu_ms_sum: float = 0.0
 var _gpu_samples: int = 0
 
 func _ready() -> void:
+	if get_viewport() != null:
+		_default_aniso = get_viewport().anisotropic_filtering_level  # what presets without a choice keep
 	preset_name = first_run_preset()  # a saved choice (load_settings) wins
 	load_settings()
 	apply()
@@ -121,13 +123,19 @@ func apply() -> void:
 		RenderingServer.viewport_set_measure_render_time(vp.get_viewport_rid(), current.adaptive_resolution)
 		vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][clampi([0, 2, 4].find(current.msaa), 0, 2)]
 		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if current.fxaa else Viewport.SCREEN_SPACE_AA_DISABLED
+		vp.anisotropic_filtering_level = ANISO.get(current.anisotropy, _default_aniso)  # 1.0.25
+		vp.mesh_lod_threshold = current.lod_threshold
 	RenderingServer.directional_shadow_atlas_set_size(current.shadow_atlas, true)
 	shadow_quality = [RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_LOW,
 		RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_HIGH][clampi(current.soft_shadows, 0, 3)]
 	RenderingServer.directional_soft_shadow_filter_set_quality(shadow_quality)
 	# Headless (tests, dedicated host) must not be throttled by a display frame cap.
 	Engine.max_fps = current.fps_cap if DisplayServer.get_name() != "headless" else 0
+	DisplayRate.request.call_deferred(current.fps_cap)  # 1.0.25: ask Android for the matching refresh rate
 	changed.emit(current)
+
+const ANISO := {2: Viewport.ANISOTROPY_2X, 4: Viewport.ANISOTROPY_4X, 8: Viewport.ANISOTROPY_8X, 16: Viewport.ANISOTROPY_16X}
+var _default_aniso: Viewport.AnisotropicFiltering = Viewport.ANISOTROPY_4X
 
 func save_settings() -> void:
 	var cfg := ConfigFile.new()

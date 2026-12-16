@@ -108,3 +108,9 @@ No clicks, warbling or stutter. Guns, crashes and the announcer are still clear 
 (1.0.13) Race any circuit: hold a drift and hear the tyres squeal (louder as it charges); clip the red
 and white kerbs in a bend and hear them rumble; run wide past the road edge and hear the crunch. Pick
 Harbor with Storm weather: the tyres hiss on the wet road; Desert with Storm (sandstorm): no hiss.
+
+## high-refresh
+(1.0.25) Settings > Graphics: Frame rate cap 120, Show FPS counter on. Start a race: the counter (top
+right) should read about 120 FPS and 120 Hz. Try 165 and RTX UNLOCKED. If it reads 60 Hz, check the
+phone's Display > Screen refresh rate (High) and Game Space frame-rate settings, then report the
+second line of the counter (what the game asked Android for).

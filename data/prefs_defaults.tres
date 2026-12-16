@@ -15,6 +15,7 @@ sections = {
 "palette": "okabe_ito",
 "rear_toggle": true,
 "reduced_motion": false,
+"show_fps": false,
 "shake": 1.0,
 "ui_scale": 1.0
 },

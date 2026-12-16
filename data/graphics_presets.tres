@@ -117,6 +117,36 @@ adaptive_resolution = true
 adaptive_min_scale = 0.75
 fps_cap = 0
 
+[sub_resource type="Resource" id="RTX"]
+script = ExtResource("1")
+name = "RTX UNLOCKED"
+render_scale = 1.0
+msaa = 4
+fxaa = false
+shadow_atlas = 8192
+shadow_distance = 120.0
+moon_shadows = true
+headlight_shadows = true
+rival_headlights = true
+blob_shadows = false
+floodlight_shadows = true
+glow = true
+light_cones = true
+fog_cards = true
+rain_amount = 1200
+particle_scale = 1.5
+prop_density = 1.0
+grading = true
+lens_dirt = true
+soft_shadows = 3
+reflection_probes = true
+camera_rain = true
+speed_lines = true
+adaptive_resolution = false
+fps_cap = 0
+anisotropy = 16
+lod_threshold = 0.0
+
 [sub_resource type="Resource" id="CINEMATIC"]
 script = ExtResource("1")
 name = "CINEMATIC"
@@ -154,5 +184,5 @@ sdfgi = true
 
 [resource]
 script = ExtResource("2")
-presets = [SubResource("LOW"), SubResource("MEDIUM"), SubResource("HIGH"), SubResource("ULTRA"), SubResource("CINEMATIC")]
+presets = [SubResource("LOW"), SubResource("MEDIUM"), SubResource("HIGH"), SubResource("ULTRA"), SubResource("RTX"), SubResource("CINEMATIC")]
 default_preset = "MEDIUM"

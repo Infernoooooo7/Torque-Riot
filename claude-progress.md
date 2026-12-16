@@ -896,3 +896,17 @@ OLDER ITEMS (done unless noted):
 ## 1.0.24 — race callouts (2026-12-16)
 - Hud.feed(line) (smashes use it too). RacePanel._callouts: race_pos diff vs the previous order for the
   local car only (CALLOUT_AFTER 5 s after GO); race_lap: FASTEST LAP when beating the race's best so far.
+## 1.0.25 — real high refresh, FPS counter, RTX UNLOCKED, optimisation (2026-12-16)
+- Cause of the 60 fps cap (best evidence without the phone): project setting
+  display/window/frame_pacing/android/swappy_mode defaulted to 2 (auto fps): Swappy picks its own rate and
+  downgrades to what it can sustain (60). Now 0 = pipeline forced on, honours Engine.max_fps.
+- DisplayRate (src/gfx/display_rate.gd): reads the panel's modes via AndroidRuntime/JNI and votes
+  Surface.setFrameRate(hz, DEFAULT, CHANGE_ALWAYS) on Godot's SurfaceView (found by walking the view tree),
+  on the UI thread. Unverified on a device: the FPS counter's 2nd line shows what happened.
+- FPS caps 30..165 + Max; Prefs access.show_fps; DebugOverlay "FpsCounter" on its own CanvasLayer.
+- RTX UNLOCKED preset (anisotropy 16, lod_threshold 0, 8192 shadows, 120 m) + GraphicsPreset fields.
+- TrackPath.closest walks downhill from the hint (fallback: window search): race tracking 0.109 -> 0.051
+  ms/frame, bots 0.205 -> 0.156, host tick 0.605 -> 0.492 (8 cars, desktop).
+- Automatic releases: .github/workflows/release.yml pushed (needs secrets TORQUE_KEYSTORE_BASE64 /
+  TORQUE_KEYSTORE_PASSWORD); keystore backup + steps sent to the owner. docs/UPDATES.md updated.
+- Agents (owner: "swarm it"): aim assist and Thunder Cup run in worktrees with XDG_DATA_HOME isolation.

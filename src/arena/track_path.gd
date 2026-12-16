@@ -5,6 +5,8 @@ extends RefCounted
 
 const SUBSTEPS := 40  ## spline evaluations per control segment before arc-length resampling
 const SEARCH_WINDOW := 60  ## samples either side of a hint that `closest` looks at
+const WALK_MAX := 40  ## samples the downhill walk may take from a hint (1.0.25)
+const WALK_TRUST := 1.5  ## road widths: a walk that ends nearer than this is the answer
 
 var def: TrackDef
 var length: float = 0.0
@@ -89,11 +91,30 @@ func lateral(p: Vector3, i: int) -> float:
 
 ## Nearest centreline sample to `p`. hint < 0: the whole loop; else only SEARCH_WINDOW samples either
 ## side of `hint`, so a kart is never matched to a different part of the track that passes nearby.
+## 1.0.25: from a hint it first walks downhill along the centreline (a car moves under one sample per
+## tick, so that's a step or two) and only falls back to the window search when the walk ends far off
+## the road (a respawn or a teleport).
 func closest(p: Vector3, hint: int = -1) -> int:
 	var q := Vector3(p.x, 0.0, p.z)
+	var n := positions.size()
+	if hint >= 0 and hint < n:
+		var i := hint
+		var d := positions[i].distance_squared_to(q)
+		for _step in WALK_MAX:
+			var fwd := positions[(i + 1) % n].distance_squared_to(q)
+			var back := positions[(i - 1 + n) % n].distance_squared_to(q)
+			if fwd < d and fwd <= back:
+				i = (i + 1) % n
+				d = fwd
+			elif back < d:
+				i = (i - 1 + n) % n
+				d = back
+			else:
+				break
+		if d <= WALK_TRUST * WALK_TRUST * def.road_width * def.road_width:
+			return i
 	var best := 0
 	var best_d := INF
-	var n := positions.size()
 	if hint < 0:
 		for i in n:
 			var d := positions[i].distance_squared_to(q)

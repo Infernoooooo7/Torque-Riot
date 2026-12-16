@@ -8,10 +8,18 @@
   Settings > Updates. If the tag is newer than `config/version`, it shows the version, the notes and the
   size; **Update now** downloads the APK into the app's own storage and opens Android's installer.
 
-## Publishing by hand (until a build machine may publish)
-The cloud build session is not allowed to create GitHub Releases (GitHub answers 403), so until that
-changes nothing is published and the in-app check finds no release (1.0.2+ says "No update has been
-published yet"; older builds showed "Update server said 404"). To publish a build yourself:
+## Automatic publishing (owner's choice, 2026-12-15)
+`.github/workflows/release.yml` runs on GitHub whenever a new version lands on the game branch
+(`project.godot` `config/version` changes) or by hand (Actions > Release > Run workflow): it builds the
+signed APK with Godot 4.7.2, checks it is signed with the pinned key, and publishes Release `v<version>`
+with `torque_riot.apk` and `docs/release_notes/<version>.md`. Versions already released are skipped.
+It needs two repository secrets (Settings > Secrets and variables > Actions):
+- `TORQUE_KEYSTORE_BASE64`: the release keystore as one line of base64 (`base64 -w0 torque_release.keystore`)
+- `TORQUE_KEYSTORE_PASSWORD`: its password (store and key share it; alias `torqueriot`)
+Until both exist the workflow stops with a message naming the missing secret, and nothing is published.
+The cloud build session itself still may not create releases (GitHub answers 403); GitHub Actions does.
+
+## Publishing by hand (fallback)
 1. Open https://github.com/infernoooooo7/torque-riot/releases/new (on a laptop is easiest).
 2. Tag: `v<version>` (e.g. `v1.0.2`), target the session branch; title `Torque Riot <version>`;
    paste `docs/release_notes/<version>.md` as the description.
@@ -30,8 +38,9 @@ From then on, every phone with an older build sees the update on launch and in S
 - Release builds are signed with `~/.android/torque_release.keystore` (password in
   `~/.android/torque_release.pass`, alias `torqueriot`) in the build container. Its SHA-256 is pinned
   in `scripts/release_key.sha256`; `publish_release.sh` refuses to publish anything else.
-- The key is NOT in the repo (it must stay private). If the build container is replaced, the key has
-  to be restored from the owner's backup, or every phone must uninstall and reinstall once.
+- The key is NOT in the repo (it must stay private). The owner has a backup (sent 2026-12-16) and the
+  same key lives in the repository secrets above. If the build container is replaced, restore it from
+  that backup, or every phone must uninstall and reinstall once.
 - Restore: put the keystore at `~/.android/torque_release.keystore` and its password in
   `~/.android/torque_release.pass` (or set `GODOT_ANDROID_KEYSTORE_RELEASE_PATH/USER/PASSWORD`).
 

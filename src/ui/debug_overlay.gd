@@ -1,6 +1,7 @@
 class_name DebugOverlay
 extends CanvasLayer
 ## F3 (keyboard) / three-finger tap (phone) toggles FPS, frame time, draw calls, preset (SPEC §8.4).
+## 1.0.25: Settings > Graphics > Show FPS counter keeps a small "FPS / display Hz" readout on screen.
 
 const SAMPLE_S := 0.5
 
@@ -13,6 +14,12 @@ var _worst_ms: float = 0.0
 var _n: int = 0
 var frame_avg_ms: float = 0.0  ## measured wall-clock frame interval over the last sample window
 var frame_worst_ms: float = 0.0
+var counter: Label  ## the always-on FPS counter (1.0.25)
+var _hz: float = 0.0
+var _hz_t: float = 0.0
+const COUNTER_EVERY := 0.5  ## s between counter updates
+const HZ_EVERY := 2.0  ## s between display refresh-rate readings (a Java call on Android)
+const COUNTER_MARGIN := Vector2(24, 150)  ## from the top-right corner, under the standings
 
 func _ready() -> void:
 	layer = 50
@@ -21,6 +28,17 @@ func _ready() -> void:
 	label.position = Vector2(12, 200)
 	label.theme_type_variation = "HudSmall"
 	add_child(label)
+	counter = Label.new()
+	counter.name = "FpsCounter"
+	counter.theme_type_variation = "HudSmall"
+	counter.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	counter.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	counter.visible = false
+	var own := CanvasLayer.new()  # its own layer: shown while the stats overlay is hidden
+	own.name = "FpsLayer"
+	own.layer = layer
+	own.add_child(counter)
+	add_child(own)
 	visible = false
 
 func toggle() -> void:
@@ -47,6 +65,7 @@ func stats_text() -> String:
 		int(prims / 1000.0), preset, RenderingServer.get_video_adapter_name()]
 
 func _process(delta: float) -> void:
+	_update_counter(delta)
 	if not visible:
 		_last_us = 0
 		return
@@ -66,3 +85,18 @@ func _process(delta: float) -> void:
 		_worst_ms = 0.0
 		_n = 0
 		label.text = stats_text()
+
+func _update_counter(delta: float) -> void:
+	var on := bool(Prefs.get_value("access", "show_fps"))
+	counter.visible = on
+	if not on:
+		return
+	_hz_t -= delta
+	if _hz_t <= 0.0:
+		_hz_t = HZ_EVERY
+		_hz = DisplayRate.current_hz()
+	var vp := get_viewport().get_visible_rect().size
+	counter.position = Vector2(vp.x - COUNTER_MARGIN.x - counter.size.x, COUNTER_MARGIN.y)
+	counter.text = "%d FPS · %d Hz" % [int(round(Performance.get_monitor(Performance.TIME_FPS))), int(round(_hz))]
+	if not DisplayRate.status.is_empty():
+		counter.text += "\n" + DisplayRate.status
