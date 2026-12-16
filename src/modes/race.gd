@@ -174,6 +174,10 @@ func speed_mult_for(kart_id: int) -> float:
 func input_locked(kart_id: int) -> bool:
 	return not go or race_time < float(_spin_until.get(kart_id, -1.0))
 
+## A too-early start still spinning its wheels (1.0.23 smoke reads it).
+func spinning(kart_id: int) -> bool:
+	return go and race_time < float(_spin_until.get(kart_id, -1.0))
+
 ## 1.0.22: a player who has finished cruises a victory lap on autopilot.
 func autopilot(kart_id: int) -> bool:
 	var st: Dictionary = _states.get(kart_id, {})

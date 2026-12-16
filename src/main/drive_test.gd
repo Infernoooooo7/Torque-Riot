@@ -89,3 +89,6 @@ func _ready() -> void:
 	if args.has("--autodrive"):
 		autodrive = session._make_bot(session.local_kart_id, 5)
 		session.input_source = func(tick: int) -> InputFrame: return autodrive.think(session.karts[session.local_kart_id], tick)
+	if args.has("--drift"):  # renders (1.0.23): flat out, then a held drift
+		session.input_source = func(tick: int) -> InputFrame:
+			return InputFrame.make(1.0, 1.0, true) if tick % 600 > 330 else InputFrame.make(1.0)

@@ -458,6 +458,7 @@ func _process(delta: float) -> void:
 	_update_scrape(delta)
 	_update_damage_smoke()
 	_update_kick_up()
+	_update_tyre_smoke(delta)
 	if camera == null:
 		return
 	if hitstop_left_ms > 0.0:
@@ -792,6 +793,77 @@ func _update_kick_up() -> void:
 		if not kind.is_empty():
 			p.color = SPRAY_COLOR if kind == "spray" else session.arena.theme.kick_color
 		p.emitting = not kind.is_empty()
+
+# ---------------------------------------------------------------- 1.0.23: tyre smoke
+
+const TYRE_SMOKE_COLOR := Color(0.86, 0.86, 0.88, 0.55)
+const SMOKE_SLIP := 4.0  ## m/s sideways: the tyres smoke
+const SMOKE_MIN_SPEED := 3.0  ## m/s: slower slides don't
+const SMOKE_PARTICLES := 26
+const SMOKE_LIFE := 1.3  ## s
+const SMOKE_HIDE_AFTER := 0.2  ## s after the last puff has faded: stop drawing the emitter
+const SMOKE_WHEELS := [Vector3(0.62, 0.12, 0.85), Vector3(-0.62, 0.12, 0.85)]  ## rear tyres
+var _smoke_idle: Dictionary = {}  ## kart_id -> s since the smoke stopped
+
+func smoke_wanted(id: int) -> bool:
+	var k := session.karts[id] as Kart
+	if k.disabled or k.ghost:
+		return false
+	if session.mode is RaceMode and (session.mode as RaceMode).spinning(id):
+		return true
+	var v := k.get_velocity()
+	v.y = 0.0
+	if v.length() < SMOKE_MIN_SPEED:
+		return false
+	var fwd := k.forward_dir()
+	return k.is_drifting() or (v - fwd * v.dot(fwd)).length() > SMOKE_SLIP
+
+func _update_tyre_smoke(delta: float) -> void:
+	if session == null or session.arena == null:
+		return
+	for id: int in session.karts:
+		var k := session.karts[id] as Node3D
+		var want := smoke_wanted(id)
+		var p := k.get_node_or_null("TyreSmoke") as CPUParticles3D
+		if p == null:
+			if not want:
+				continue
+			p = _make_tyre_smoke(k)
+		if want:
+			var ground: String = session.arena.theme.kick_up if session.arena.theme != null else ""
+			p.color = TYRE_SMOKE_COLOR if ground.is_empty() else session.arena.theme.kick_color
+			p.visible = true
+			_smoke_idle[id] = 0.0
+		else:
+			_smoke_idle[id] = float(_smoke_idle.get(id, 0.0)) + delta
+			if float(_smoke_idle[id]) > SMOKE_LIFE + SMOKE_HIDE_AFTER:
+				p.visible = false  # cleared: no draw call while idle
+		p.emitting = want
+
+func _make_tyre_smoke(k: Node3D) -> CPUParticles3D:
+	var p := _make_kick_up(k)  # same soft puff, own settings
+	p.name = "TyreSmoke"
+	p.amount = maxi(4, int(round(SMOKE_PARTICLES * particle_count_scale())))
+	p.lifetime = SMOKE_LIFE
+	p.position = Vector3.ZERO
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
+	p.emission_points = PackedVector3Array(SMOKE_WHEELS)
+	p.direction = Vector3(0, 0.5, 1)
+	p.spread = 40.0
+	p.initial_velocity_min = 0.6
+	p.initial_velocity_max = 1.6
+	p.gravity = Vector3(0, 0.6, 0)  # smoke drifts up
+	p.scale_amount_min = 1.0
+	p.scale_amount_max = 3.0
+	var grow := Curve.new()
+	grow.add_point(Vector2(0.0, 0.4))
+	grow.add_point(Vector2(1.0, 1.0))
+	p.scale_amount_curve = grow
+	var fade := Gradient.new()
+	fade.set_color(0, Color.WHITE)
+	fade.set_color(1, Color(1, 1, 1, 0))
+	p.color_ramp = fade
+	return p
 
 func _make_kick_up(k: Node3D) -> CPUParticles3D:
 	var p := CPUParticles3D.new()

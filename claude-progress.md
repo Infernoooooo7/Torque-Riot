@@ -886,3 +886,10 @@ OLDER ITEMS (done unless noted):
   clear of other road. KartCamera "tv" view: nearest camera with 12 m hysteresis (cuts, not pans),
   aims at the car, FOV zoom keeps ~3 m around it. Juice starts it on your own race_finish.
 - drive_test --tv for renders (screenshots/tv_camera.png).
+## 1.0.23 — tyre smoke (2026-12-16)
+- Juice._update_tyre_smoke: "TyreSmoke" CPUParticles3D per kart (lazy; POINTS emission at both rear
+  tyres), wanted when drifting, slip > 4 m/s at > 3 m/s, or RaceMode.spinning(id); hidden 0.2 s after
+  the last puff fades. Colour TYRE_SMOKE_COLOR, or theme.kick_color on dust/snow maps.
+- Careful: Juice already had SMOKE_COLOR (damage smoke). drive_test --drift for renders.
+- 1.0.22 lesson: never edit source while an export runs (the first 1.0.22 export overlapped an edit;
+  re-exported from a clean stash).

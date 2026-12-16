@@ -1562,5 +1562,15 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-16: test_victory_lap 3/3 PASS (car waits before the finish, drives on at > 5 m/s with no input after it and never fires; lens on a TV point looking at the car, cuts between points; nothing changes before your finish); render screenshots/tv_camera.png; full suite 535/535; LAN race PASS."
+ },
+ {
+  "id": "TYRE-SMOKE",
+  "milestone": "POLISH",
+  "description": "Tyre smoke on drifts, slides and wheelspin (1.0.23)",
+  "acceptance": "A straight run makes no tyre smoke; a drift on asphalt emits TYRE_SMOKE_COLOR smoke that stops with the drift and stops drawing once cleared; a wheelspin start smokes on the spot; on a dusty map the cloud uses the theme's kick colour",
+  "test": "tests/integration/test_tyre_smoke.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-16: test_tyre_smoke 3/3 PASS (no smoke on a straight run, drift smoke stops with the drift and stops drawing once cleared, wheelspin smokes on the spot, desert cloud in the theme colour); render screenshots/tyre_smoke.png; full suite 538/538; LAN race PASS."
  }
 ]
