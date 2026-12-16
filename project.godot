@@ -30,6 +30,11 @@ window/handheld/orientation=4
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 
+[input_devices]
+
+sensors/enable_accelerometer=true
+sensors/enable_gravity=true
+
 [physics]
 
 jolt_physics_3d/collisions/collision_margin_fraction=0.0

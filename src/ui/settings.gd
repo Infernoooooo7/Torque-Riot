@@ -127,6 +127,7 @@ func _controls() -> void:
 		Prefs.set_value("touch", "left_handed", on))
 	lh.name = "LeftHanded"
 	UiKit.row(content, "Left-handed (stick on the right)", lh)
+	_tilt_controls()
 	var views := UiKit.options(PackedStringArray(["Chase", "Far chase", "Hood"]),
 		KartCamera.VIEWS.find(str(Prefs.get_value("access", "camera_view"))), func(i: int) -> void:
 			Prefs.set_value("access", "camera_view", KartCamera.VIEWS[i]))
@@ -139,6 +140,35 @@ func _controls() -> void:
 	UiKit.label(content, "Keyboard / gamepad", "", "SectionLabel")
 	for action: String in Controls.ACTIONS:
 		UiKit.label(content, "%s — %s" % [action.replace("_", " ").capitalize(), _keys_for(action)], "", "DimLabel")
+
+## Steering Stick / Tilt (post-1.0): tilt sensitivity and Calibrate (current roll = straight).
+func _tilt_controls() -> void:
+	var t := TiltSteer.TUNING
+	var tilt_on := str(Prefs.get_value("access", "steering")) == "tilt"
+	var sens := UiKit.slider(t.sensitivity_min, t.sensitivity_max, t.sensitivity_step,
+		float(Prefs.get_value("access", "tilt_sensitivity")), func(v: float) -> void:
+			Prefs.set_value("access", "tilt_sensitivity", v))
+	sens.name = "TiltSensitivity"
+	var cal := Button.new()
+	cal.name = "TiltCalibrate"
+	cal.text = "Calibrate (hold the phone as you play, tap)"
+	cal.custom_minimum_size = UiKit.BUTTON_MIN
+	cal.pressed.connect(func() -> void:
+		Audio.play_ui("ui_confirm")
+		Prefs.set_value("access", "tilt_neutral", TiltSteer.new().current_roll_deg()))
+	var enable := func(on: bool) -> void:
+		sens.editable = on
+		cal.disabled = not on
+	var mode := UiKit.options(PackedStringArray(["Stick", "Tilt"]), 1 if tilt_on else 0, func(i: int) -> void:
+		Prefs.set_value("access", "steering", "tilt" if i == 1 else "stick")
+		enable.call(i == 1))
+	mode.name = "Steering"
+	UiKit.row(content, "Steering", mode)
+	UiKit.row(content, "Tilt sensitivity", sens)
+	UiKit.row(content, "Tilt centre", cal)
+	UiKit.label(content, "Tilt: turn the phone like a wheel to steer; the stick only drives and brakes.",
+		"TiltHint", "DimLabel")
+	enable.call(tilt_on)
 
 func _access() -> void:
 	var pal := UiKit.options(Prefs.PALETTES.display_names, Prefs.PALETTES.names.find(str(Prefs.get_value("access", "palette"))),

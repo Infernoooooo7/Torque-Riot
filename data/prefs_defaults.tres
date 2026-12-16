@@ -18,6 +18,9 @@ sections = {
 "reduced_motion": false,
 "show_fps": false,
 "shake": 1.0,
+"steering": "stick",
+"tilt_neutral": 0.0,
+"tilt_sensitivity": 1.0,
 "ui_scale": 1.0
 },
 "audio": {

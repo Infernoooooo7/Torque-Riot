@@ -18,3 +18,8 @@ func test_etc2_astc_import() -> void:
 func test_landscape_sensor_orientation() -> void:
 	assert_eq(ProjectSettings.get_setting("display/window/handheld/orientation"),
 		DisplayServer.SCREEN_SENSOR_LANDSCAPE)
+
+## TILT-STEERING: Android only delivers gravity/accelerometer readings when these are enabled.
+func test_tilt_sensors_enabled() -> void:
+	assert_true(ProjectSettings.get_setting("input_devices/sensors/enable_accelerometer"))
+	assert_true(ProjectSettings.get_setting("input_devices/sensors/enable_gravity"))

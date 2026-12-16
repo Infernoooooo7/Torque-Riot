@@ -23,6 +23,8 @@ const STEER_CURVE := 1.35  ## >1 = finer control near the centre
 const SAFE_AREA_POLL_S := 0.5  ## re-check the safe area (180° rotation moves the notch without a resize)
 const STICK_ZONE_WIDTH := 0.45  ## fraction of the safe area, left side
 const STICK_ZONE_TOP := 0.3  ## stick zone starts this far down the safe area
+const TILT_HINT := "Tilt to steer"  ## drawn in the stick zone when the phone steers
+const TILT_HINT_SIZE := 0.3  ## hint font size, fraction of the stick radius
 const LABELS := {"fire": "FIRE", "drift": "DRIFT", "rear": "REAR", "look_back": "BACK"}
 const COLOR_IDLE := Color(1, 1, 1, 0.22)
 const COLOR_ACTIVE := Color(1.0, 0.55, 0.15, 0.55)
@@ -36,6 +38,8 @@ const MAX_BUTTON_SCALE := 1.6
 static var test_safe_rect: Rect2 = Rect2()
 var ui_scale: float = 1.0
 var rear_toggle_mode: bool = true  ## false = Rear is held, not toggled
+## Settings > Controls > Steering: Tilt. The stick then only drives and brakes (its x is ignored).
+var tilt_steering: bool = false
 var rects: Dictionary = {}
 ## Player layout (Settings > Controls): {"left_handed": bool, "opacity": float,
 ## "buttons": {name: {"offset": Vector2 (fraction of the safe area), "scale": float}}}.
@@ -78,6 +82,7 @@ func load_prefs() -> void:
 		"opacity": float(Prefs.get_value("touch", "opacity")),
 		"buttons": (Prefs.get_value("touch", "buttons") as Dictionary).duplicate(true)}
 	rear_toggle_mode = bool(Prefs.get_value("access", "rear_toggle"))
+	tilt_steering = str(Prefs.get_value("access", "steering")) == "tilt"
 	relayout()
 
 func _process(delta: float) -> void:
@@ -314,13 +319,18 @@ func _update_stick(pos: Vector2) -> void:
 		_stick_vec = Vector2(scaled.x, -scaled.y)
 	queue_redraw()
 
+## Text shown in the stick zone ("" = none).
+func stick_hint() -> String:
+	return TILT_HINT if tilt_steering else ""
+
 func is_pressed(button: String) -> bool:
 	return _button_touch.values().has(button)
 
 ## Write touch state into a frame. The stick overrides keyboard/gamepad axes while it is held.
 func merge_into(f: InputFrame) -> void:
 	if _stick_index != -1 and _stick_vec != Vector2.ZERO:
-		f.steer = signf(_stick_vec.x) * pow(absf(_stick_vec.x), STEER_CURVE)
+		if not tilt_steering:
+			f.steer = signf(_stick_vec.x) * pow(absf(_stick_vec.x), STEER_CURVE)
 		f.throttle = 1.0 if _stick_vec.y >= STICK_BRAKE_Y else _stick_vec.y
 	var fire := is_pressed("fire") or _fire_tapped
 	_fire_tapped = false
@@ -365,6 +375,14 @@ func _draw() -> void:
 	if edit_mode:
 		var z: Rect2 = rects.get("stick_zone", Rect2())
 		draw_rect(z, Color(1, 1, 1, 0.08 * opacity))
+	var hint := stick_hint()
+	if not hint.is_empty() and _stick_index == -1 and rects.has("stick_zone"):
+		var font := get_theme_default_font()
+		var hz: Rect2 = rects["stick_zone"]
+		var hfs := int(maxf(8.0, float(rects.get("stick_radius", 64.0)) * TILT_HINT_SIZE))
+		var hw := font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, hfs).x
+		draw_string(font, hz.get_center() + Vector2(-hw * 0.5, hfs * 0.35), hint,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, hfs, Color(1, 1, 1, 0.5 * opacity))
 	if _stick_index != -1:
 		var radius: float = rects.get("stick_radius", 64.0)
 		draw_circle(_stick_center, radius, COLOR_IDLE)

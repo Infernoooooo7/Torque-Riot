@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TiltTuning" format=3]
+
+[ext_resource type="Script" path="res://src/input/tilt_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+dead_zone_deg = 3.0
+full_lock_deg = 25.0
+smoothing_s = 0.05
+min_gravity = 2.0
+flip_threshold = 0.25
+sensor_x_sign = -1.0
+sensitivity_min = 0.5
+sensitivity_max = 2.0
+sensitivity_step = 0.1

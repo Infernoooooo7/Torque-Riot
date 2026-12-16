@@ -964,3 +964,15 @@ Far-away rival cars drawn as one merged mesh (CarLod, HLOD via visibility_parent
   exclude filters, per-group size limits, compressed skies, shipped-import total. Details docs/APK_SIZE.md.
 - Lesson: Godot 4.7 stores APK assets uncompressed, so the APK grows by exactly the imported size; HDR
   textures with compress/mode=0 or 3 (Basis) stay RGBE9995, only mode=2 + hdr_compression=2 compresses.
+
+## Tilt steering (2026-12-16, worktree agent)
+- Settings > Controls: Steering Stick / Tilt (Prefs access.steering, default stick), Tilt sensitivity,
+  "Calibrate (hold the phone as you play, tap)" -> access.tilt_neutral. Tuning data/tilt_tuning.tres.
+- TiltSteer (src/input/tilt_steer.gd): pure roll/steer/smooth rules + per-tick sample; LocalInput
+  uses it while building the InputFrame (key/pad steer wins); TouchControls ignores stick x in tilt
+  mode and draws "Tilt to steer". Seam: TiltSteer.gravity_override.
+- project.godot now enables the accelerometer + gravity sensors (Godot 4.7 default off).
+- Lesson: on Android screen_get_orientation() is the requested orientation, and Godot only re-rotates
+  sensor axes on a configuration change (a 180° landscape flip raises none) -> the turned landscape
+  is detected from the gravity reading (screen-up axis pointing down).
+- Unverified on the phone: TILT-STEERING-PHONE (MANUAL_TESTS.md#tilt-steering).

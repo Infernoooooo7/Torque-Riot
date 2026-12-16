@@ -123,3 +123,15 @@ when very hot) and the kill feed says "Phone is hot — frame rate limited to �
 phone cool (menu, a few minutes): the counter returns to about 120 FPS with no heat note, at least 20 s
 after it cooled. Then turn Heat guard off and repeat: the cap never drops. Report the highest limit you
 saw, whether the phone still felt hot, and whether play felt smoother than a hot run with it off.
+
+## tilt-steering
+(TILT-STEERING-PHONE) Settings > Controls: Steering Tilt. Hold the phone as you play and tap
+"Calibrate (hold the phone as you play, tap)". Start a race: the stick zone reads "Tilt to steer".
+Hold the phone level (as calibrated): the kart goes straight. Turn it like a wheel, right edge down:
+the kart steers right; left edge down: left; small wobbles do nothing (dead zone). Touch the stick:
+it only drives (push anywhere) and brakes/reverses (pull back); pushing it sideways never steers. Turn
+the phone 180° so the screen flips and repeat: right edge down still steers right. Try Tilt
+sensitivity low and high: high needs less tilt for full lock. Set Steering back to Stick: tilting does
+nothing, the stick steers as before. Report: was the sign right in both orientations, how much tilt
+felt right (sensitivity), any jitter or lag. (If steering is mirrored, sensor_x_sign in
+data/tilt_tuning.tres flips it.)

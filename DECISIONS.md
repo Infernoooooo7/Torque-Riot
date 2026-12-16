@@ -239,3 +239,24 @@ allows. Owner picked a Cup of circuits (each race on one themed track) and respa
 - Normal and albedo maps keep 1K; LDR textures stay ETC2 (Godot's ASTC is 4x4 = 8 bpp, double ETC2 RGB).
 - Budget in data/apk_budget.tres (APK <= 165 MB, shipped imports <= 135 MB), enforced by
   test_apk_budget from the presets and .import files; tools/fix_texture_imports.py writes the limits.
+
+## 2026-12-16 — Tilt steering (Settings > Controls > Steering: Stick / Tilt)
+- Opt-in; Stick stays the default. Prefs access.steering ("stick"/"tilt"), access.tilt_sensitivity,
+  access.tilt_neutral (in "access" so "Reset touch layout" does not reset it). Tuning in
+  data/tilt_tuning.tres (dead zone 3°, full lock 25° at sensitivity 1, smoothing 0.05 s, slider 0.5-2).
+- TiltSteer (src/input/tilt_steer.gd) is sampled by LocalInput once per 60 Hz tick while it builds
+  the InputFrame: no protocol change, gameplay still reads only InputFrames. A held key / pad stick
+  wins over tilt; bots and remote players never touch it. With Tilt the touch stick only sets
+  throttle (auto-gas / pull back to brake), its x is ignored.
+- Roll = atan2(-x, |(y, z)|) of the gravity reading (Input.get_gravity(), accelerometer fallback):
+  the angle of the screen's x axis to the horizontal, so how far the phone is reclined does not
+  matter. Android reports the reaction to gravity, hence -x (sensor_x_sign in the tuning file).
+- Both landscapes: Godot's Android layer rotates sensor values into the screen's axes, but only on a
+  configuration change, which a 180° landscape flip does not raise; DisplayServer.screen_get_orientation()
+  returns the *requested* orientation (always SENSOR_LANDSCAPE here), so it cannot tell the two
+  apart. The turned frame is therefore detected from the reading itself (screen-up axis pointing
+  down, with hysteresis) and the roll negated; works whether or not Godot caught the flip.
+- Android only delivers sensor readings when enabled in project.godot (input_devices/sensors/
+  enable_accelerometer, enable_gravity; Godot 4.7 defaults both off). They stay registered while the
+  app runs (SENSOR_DELAY_GAME), a small battery cost even with Stick.
+- Test seam: TiltSteer.gravity_override (Callable) replaces the sensors.

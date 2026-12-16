@@ -1692,5 +1692,25 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-16 XDG_DATA_HOME=.xdg scripts/run_tests.sh: SUMMARY passed=611 failed=0 (test_apk_budget 5/5; before the import changes 4/5 failed: 39 maps over 512 px, 7 skies uncompressed, presets without screenshots/benchmarks, shipped imports 189.9 MB > 135). scripts/export.sh android-release: 220.3 MB -> 155.8 MB (budget 165). Desert A/B render screenshots/apk_size_before.png / apk_size_after.png: mean pixel diff 0.08/255. docs/APK_SIZE.md"
+ },
+ {
+  "id": "TILT-STEERING",
+  "milestone": "post-1.0",
+  "description": "Optional tilt steering (Settings > Controls > Steering: Stick / Tilt, default Stick): the phone's roll in landscape (gravity sensor, accelerometer fallback) relative to a calibrated neutral steers; dead zone, full-lock angle, smoothing and sensitivity range in data/tilt_tuning.tres. The touch stick then only drives and brakes and shows 'Tilt to steer'; buttons, keyboard, gamepad, bots and the network protocol are unchanged (only InputFrames).",
+  "acceptance": "Pure rules: roll from a gravity reading is independent of how far the phone is reclined; inside the dead zone = 0, full lock at full_lock_deg / sensitivity, clamped to -1..1, linear between; calibration offset subtracts the stored neutral; a 180\u00b0-turned landscape (sensor frame turned) still steers right when the right edge goes down; smoothing gives the same value for one 1/30 s step as two 1/60 s steps. Integration with an injected gravity source: with Tilt, rolling right makes the local kart's InputFrame steer > 0.5 and the kart turn clockwise while the stick is held hard left; level = straight; stick pulled back still brakes; a held key still wins. With Stick (default) a tilted phone never steers and the stick steers as before. Settings > Controls: Steering option saves access.steering, Tilt sensitivity saves access.tilt_sensitivity, Calibrate stores the current roll as access.tilt_neutral; one-line hint. Android sensors enabled in project.godot (accelerometer, gravity).",
+  "test": "tests/unit/test_tilt_steer.gd, tests/integration/test_tilt_steering.gd, tests/unit/test_project_settings.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-16 XDG_DATA_HOME=.xdg scripts/run_tests.sh: SUMMARY passed=626 failed=0 (baseline before the change 611/0; test_tilt_steer 9/9, test_tilt_steering 5/5, test_project_settings 6/6; before the code both tilt files failed to load: TiltSteer undeclared, and test_tilt_sensors_enabled failed). Settings > Controls render: screenshots/tilt_settings.png"
+ },
+ {
+  "id": "TILT-STEERING-PHONE",
+  "milestone": "post-1.0",
+  "description": "Tilt steering on the phone: turning the phone like a wheel steers the kart in both landscape orientations, calibration and sensitivity feel right.",
+  "acceptance": "Settings > Controls: Steering Tilt, Calibrate while holding the phone as you play. In a race: level = straight, right edge down = right, left edge down = left; still correct after turning the phone 180\u00b0 (screen flips); the stick only drives/brakes and shows 'Tilt to steer'; sensitivity changes how far to tilt; Steering Stick restores the old controls.",
+  "test": "MANUAL_TESTS.md#tilt-steering",
+  "verify": "manual",
+  "passes": "needs_manual_check",
+  "evidence": ""
  }
 ]
