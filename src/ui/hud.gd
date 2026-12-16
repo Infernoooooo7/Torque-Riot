@@ -26,6 +26,7 @@ var popup_left: float = 0.0
 var results: Control
 var pause_menu: Control
 var pause_button: Button
+var photo: PhotoMode  ## open photo mode (offline only), else null
 
 var _timer: Label
 var _scores: Label
@@ -422,18 +423,40 @@ func open_how_to_play() -> void:
 
 ## Pause overlay (Esc / Start / the II button). Practice pauses; LAN keeps running.
 func open_pause() -> void:
-	if pause_menu != null and is_instance_valid(pause_menu) or results != null:
+	if pause_menu != null and is_instance_valid(pause_menu) or results != null or photo != null:
 		return
 	var p: Screen = load(PAUSE_SCENE).instantiate()
 	p.set("lan", Net.state != Net.State.OFFLINE)
 	p.connect("leave_requested", func() -> void: leave_requested.emit())
+	p.connect("photo_requested", open_photo_mode)
 	pause_menu = p
 	add_child(p)
 
-## Android back gesture during a match opens Pause (menus handle their own Back).
+## Photo mode (Pause > Photo): only in an offline match (practice, time trial, races vs bots) with
+## a car to look at; a LAN match never pauses for one player.
+func can_open_photo(net_state: int = Net.state) -> bool:
+	return net_state == Net.State.OFFLINE and results == null and photo == null \
+		and session != null and session.karts.has(session.local_kart_id)
+
+func open_photo_mode() -> void:
+	if not can_open_photo():
+		return
+	var pm := PhotoMode.new()
+	pm.setup(session, session.karts[session.local_kart_id])
+	pm.exited.connect(func() -> void:
+		photo = null
+		visible = true)
+	photo = pm
+	visible = false  # HUD and touch controls out of the shot
+	session.add_child(pm)
+
+## Android back gesture during a match opens Pause (menus handle their own Back); in photo mode it
+## leaves photo mode.
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_GO_BACK_REQUEST and session != null and Screen.top() == null:
-		open_pause.call_deferred()  # the notification is still propagating through the tree
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and session != null and photo != null:
+		photo.exit.call_deferred()  # the notification is still propagating through the tree
+	elif what == NOTIFICATION_WM_GO_BACK_REQUEST and session != null and Screen.top() == null:
+		open_pause.call_deferred()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause") and (pause_menu == null or not is_instance_valid(pause_menu)):

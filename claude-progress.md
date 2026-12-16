@@ -926,3 +926,12 @@ OLDER ITEMS (done unless noted):
 
 ## 1.0.29 (2026-12-16)
 Far-away rival cars drawn as one merged mesh (CarLod, HLOD via visibility_parent). Fix: a turret gun swap now unlinks parts before freeing the old far node and removes it from the tree at once (queue_free left the name "Far" taken, so paths broke). 569 tests pass; LAN race passes.
+
+## Photo mode (2026-12-16, worktree agent)
+- PhotoMode (src/ui/photo_mode.gd, CanvasLayer 20, PROCESS_MODE_ALWAYS): Pause > Photo (offline only;
+  PauseMenu.photo_requested -> Hud.open_photo_mode, the menu hands the pause over). Own orbit Camera3D
+  under the session; HUD layer hidden; Exit restores the previous current camera, HUD, unpauses.
+- Lesson: Mobile renderer DoF + MSAA blurs the whole frame; photo mode holds MSAA off (FXAA on) while
+  DoF is on. Headless can't read the viewport back (frame_post_draw never fires): capture saves a blank
+  frame there; `scripts/screenshot.sh photo_mode` renders the real thing.
+- drive_test --photo [--photo-dof] for renders.

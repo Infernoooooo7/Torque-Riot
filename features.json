@@ -1642,5 +1642,15 @@
   "passes": true,
   "evidence": "2026-12-16 scripts/run_tests.sh: 569 passed, 0 failed (test_car_lod 9/9); LAN race PASS 20/0",
   "verify": "auto"
+ },
+ {
+  "id": "PHOTO-MODE",
+  "milestone": "post-1.0",
+  "description": "Photo mode from the Pause menu (offline only): frozen match, free orbit camera, exposure, depth of field, PNG capture.",
+  "acceptance": "Pause > Photo (absent in LAN) pauses the match (car does not move under throttle), hides HUD and touch controls, shows the overlay; drag orbits, pinch/wheel zooms with clamped distance and pitch, never below the ground; Exposure slider and DoF toggle drive the camera attributes; Capture writes user://photos/torque_riot_<timestamp>.png without the overlay and toasts the path; Exit restores HUD and chase camera and the car drives again.",
+  "test": "tests/integration/test_photo_mode.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-16 XDG_DATA_HOME=.xdg scripts/run_tests.sh: SUMMARY passed=579 failed=0 (test_photo_mode 10/10); scripts/screenshot.sh photo_mode -> screenshots/photo_mode.png + a real captured PNG in user://photos (car sharp, background blurred, no overlay)"
  }
 ]

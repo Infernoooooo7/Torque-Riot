@@ -1,12 +1,16 @@
 extends Node3D
 ## Practice: an offline Scrap Brawl (or Race, profile "practice_mode" / --mode=race) against bots, using the same MatchSession as LAN games (no
 ## network peers). Args: --autodrive (a bot drives the player kart, for screenshots/benchmarks),
-## --touch (force touch controls on desktop), --bots=N, --mode=race, --track=<id> (one race, no Cup).
+## --touch (force touch controls on desktop), --bots=N, --mode=race, --track=<id> (one race, no Cup),
+## --photo (Pause > Photo after a short drive, then a capture: screenshots/photo_mode.png;
+## --photo-dof turns depth of field on).
 
 const MENU := "res://src/ui/main_menu.tscn"
 const DEFAULT_BOTS := 5
 const TIME_TRIAL_LAPS := 5
 const HOWTO_RUNS := 2
+const PHOTO_AFTER_S := 2.0  ## --photo renders: seconds of driving before Pause > Photo
+const PHOTO_ORBIT_PX := Vector2(-260, 60)  ## --photo renders: a three-quarter front view
 
 var session: MatchSession
 var autodrive: BotDriver
@@ -92,3 +96,14 @@ func _ready() -> void:
 	if args.has("--drift"):  # renders (1.0.23): flat out, then a held drift
 		session.input_source = func(tick: int) -> InputFrame:
 			return InputFrame.make(1.0, 1.0, true) if tick % 600 > 330 else InputFrame.make(1.0)
+	if args.has("--photo"):  # renders (photo mode): Pause > Photo after a short drive, orbit, capture
+		get_tree().create_timer(PHOTO_AFTER_S).timeout.connect(func() -> void:
+			hud.open_pause()
+			(hud.pause_menu as Screen).call("open_photo")
+			if hud.photo != null:
+				hud.photo.orbit(PHOTO_ORBIT_PX)
+				(hud.photo.find_child("PhotoDof", true, false) as BaseButton).button_pressed = args.has("--photo-dof")
+				print("PHOTO distance %.2f fov %.1f" % [hud.photo.distance, hud.photo.camera.fov])
+				hud.photo.captured.connect(func(p: String) -> void:
+					print("PHOTO saved %s" % ProjectSettings.globalize_path(p)))
+				hud.photo.capture())

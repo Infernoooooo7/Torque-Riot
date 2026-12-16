@@ -163,3 +163,28 @@ allows. Owner picked a Cup of circuits (each race on one themed track) and respa
 - Rockets lead by the exact intercept time from the muzzle (the old one-step lead missed cars turning
   away by ~4°). Hitscan still aims from the kart, matching each gun's own cone check.
 - aim_assist_deg stays 12° (bots' race fire tolerance reads it); the new numbers live in ModeDef.
+
+## 2026-12-16 — Photo mode (post-1.0)
+- Offline only: Pause > Photo exists in Practice, Time Trial and races/cups vs bots, never in a LAN
+  match (host or client). The host simulation can't wait for one player, and freezing only the local
+  view of a live match would leave the player's car driving blind. Hud.can_open_photo() refuses
+  photo mode whenever Net.state isn't OFFLINE.
+- Photo mode keeps the Pause menu's get_tree().paused; Exit always resumes (it is only reachable from
+  that menu, opened from a running match). The chase camera is never touched: a separate orbit
+  Camera3D (55° lens) becomes current and the old one is made current again on Exit.
+- Orbit: pitch 4°..80° above the horizon, distance 2.5..14 m; walls pull the lens in and a ground
+  ray keeps it 0.4 m above the floor under it.
+- Depth of field: CameraAttributesPractical near+far blur around the orbit distance. It works on the
+  Mobile renderer, but with MSAA on (every preset from MEDIUM up) the Mobile DoF pass blurs the
+  whole frame (checked on lavapipe with a bare scene: MSAA 2x = all blurred, MSAA off = correct).
+  So while DoF is on, photo mode turns MSAA off and FXAA on, and restores the player's settings
+  when DoF goes off or on Exit. Exposure = exposure_multiplier, slider in stops (-2..+2 EV).
+- Capture: the viewport after the overlay is hidden for one drawn frame, saved as
+  user://photos/torque_riot_<yyyymmdd_hhmmss_ms>.png. Headless runs have no renderer to read back,
+  so there the save path writes a blank frame (tests); real pixels are checked by
+  scripts/screenshot.sh photo_mode.
+- Public Pictures folder (Android): no new permission. Android 11+ lets an app create its own files
+  in shared Pictures/ through the file path without any storage permission, so the capture is also
+  written to Pictures/TorqueRiot/ when that write succeeds; on Android 7–10 it needs
+  WRITE_EXTERNAL_STORAGE, the write fails, and the photo stays only in user:// (the toast shows
+  where it went). Not yet verified on the owner's phone.

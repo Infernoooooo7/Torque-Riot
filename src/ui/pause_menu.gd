@@ -1,11 +1,14 @@
 extends Screen
-## Pause (in a match): Resume, Settings, Leave. Practice really pauses; a LAN match keeps running.
+## Pause (in a match): Resume, Photo (offline only), Settings, Leave. Practice really pauses; a LAN
+## match keeps running.
 
 signal leave_requested
+signal photo_requested  ## Photo mode takes over the pause (offline only)
 
 const SETTINGS := "res://src/ui/settings.tscn"
 
 var lan: bool = false
+var _handed_off: bool = false  ## photo mode holds the pause now: leaving doesn't resume
 
 func _init() -> void:
 	title_text = "Paused"
@@ -16,6 +19,8 @@ func build() -> void:
 	if lan:
 		UiKit.label(body, "LAN match — the race keeps going while this menu is open.", "LanNote", "DimLabel")
 	UiKit.button(body, "Resume", go_back, "Resume", "PrimaryButton")
+	if not lan:  # never in a LAN match: the host simulation can't wait for one player
+		UiKit.button(body, "Photo", open_photo, "Photo")
 	UiKit.button(body, "Settings", open_settings, "Settings")
 	UiKit.button(body, "How to play", func() -> void:
 		var h: Screen = load("res://src/ui/how_to_play.tscn").instantiate()
@@ -26,6 +31,12 @@ func build() -> void:
 		leave_requested.emit(), "Leave")
 	if not lan:
 		get_tree().paused = true
+
+func open_photo() -> void:
+	_handed_off = true
+	photo_requested.emit()
+	closed.emit()
+	queue_free()
 
 func open_settings() -> void:
 	var s: Screen = load(SETTINGS).instantiate()
@@ -40,7 +51,7 @@ func go_back() -> void:
 	super.go_back()
 
 func _unpause() -> void:
-	if not lan and is_inside_tree():
+	if not lan and not _handed_off and is_inside_tree():
 		get_tree().paused = false
 
 func _exit_tree() -> void:
