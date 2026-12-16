@@ -1622,5 +1622,15 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-16: test_aim_assist 16/16 (9 new, 7 failed before the change, 2 guards); merged full suite 556/556; LAN race PASS; LAN basic PASS 2 of 4 runs, the failures are the known start-up snapshot-rate dip (seconds 1-2 at 17-21/s, then 28-30) with two agents loading the CPU."
+ },
+ {
+  "id": "BULLDOG",
+  "milestone": "POLISH",
+  "description": "Ninth car: Bulldog muscle coupe with supercharger whine (1.0.28)",
+  "acceptance": "Roster has the Bulldog with model, engine (v8_supercharged), exhaust tips, rivals; under the triangle budget; whine pitch follows rpm; shown in Garage and lineup",
+  "test": "tests/integration/test_cars.gd + tests/unit/test_engine_sound.gd + tests/integration/test_engine_race.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-16 scripts/run_tests.sh: 559 passed, 1 timing flake (test_host_quit, passes alone); bulldog tests pass; LAN race PASS 20/0"
  }
 ]

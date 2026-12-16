@@ -920,3 +920,6 @@ OLDER ITEMS (done unless noted):
   ASSIST_MAX_DEG 80 cap; assist_target read-only (HUD). BaseWeapon.intercept_time for rocket lead.
   Clients track their own lock for the crosshair (MatchSession._client_tick).
 - aim_assist_deg stays 12: bots use it as their race firing tolerance.
+## 1.0.28 — Bulldog (agent, merged) + crate perf (2026-12-16)
+- Ninth car (build_cars.gd _bulldog), EngineVoice.supercharger whine channel, rivals Big Earl / Blower Bess,
+  car_lineup 3x3 grid. Crate host tick 0.107 -> 0.017 ms.
