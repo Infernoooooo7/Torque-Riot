@@ -71,14 +71,18 @@ func _ready() -> void:
 		if not RaceMode.practice_next.is_empty():
 			settings = RaceMode.practice_next.duplicate(true)
 			RaceMode.practice_next = {}
-	session.setup(true, settings, {1: {"name": Net.local_name, "look": Prefs.look()}})
+	var look := Prefs.look()
+	if not DailyChallenge.pending.is_empty():  # Daily Challenge: its race, in its car (this race only)
+		settings = DailyChallenge.race_settings(DailyChallenge.pending)
+		DailyChallenge.pending = {}
+		look["car"] = int(settings["daily_car"])
+	session.setup(true, settings, {1: {"name": Net.local_name, "look": look}})
+	DailyChallenge.watch(session)
 	var hud := session.create_presentation(args.has("--touch") or TouchControls.wanted())
-	hud.rematch_requested.connect(func() -> void:
-		if session.mode is RaceMode:
-			RaceMode.practice_next = RaceMode.after_race(session.settings, session.mode.standings())
-		get_tree().reload_current_scene())
+	hud.rematch_requested.connect(_rematch)
 	hud.menu_requested.connect(func() -> void:
 		RaceMode.practice_next = {}
+		DailyChallenge.pending = {}
 		UiKit.go(self, MENU))
 	hud.leave_requested.connect(func() -> void:
 		RaceMode.practice_next = {}
@@ -107,3 +111,13 @@ func _ready() -> void:
 				hud.photo.captured.connect(func(p: String) -> void:
 					print("PHOTO saved %s" % ProjectSettings.globalize_path(p)))
 				hud.photo.capture())
+
+## Results > Rematch: the next Cup race, the same Daily Challenge again, or the same match.
+func _rematch() -> void:
+	var date := str(session.settings.get("daily_date", ""))
+	if not date.is_empty():
+		DailyChallenge.pending = DailyChallenge.pick(date)
+	elif session.mode is RaceMode:
+		RaceMode.practice_next = RaceMode.after_race(session.settings, session.mode.standings())
+	if get_tree().current_scene == self:
+		get_tree().reload_current_scene()

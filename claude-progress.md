@@ -946,3 +946,13 @@ Far-away rival cars drawn as one merged mesh (CarLod, HLOD via visibility_parent
 - Prefs access.heat_guard (default on) + Settings switch; DebugOverlay.counter_text adds the heat note;
   Hud feeds "Phone is hot — frame rate limited to N" once per match.
 - Unverified on the phone: HEAT-GUARD-PHONE (MANUAL_TESTS.md#heat-guard).
+
+## Daily Challenge (2026-12-16, worktree agent)
+- DailyChallenge (src/modes/daily_challenge.gd): pick(date) pure (FNV-1a of the date -> PCG draws),
+  gold_time, race_settings, record/best_on/streak_on pure with injected dates; save_finish/load_state
+  on Prefs profile "daily"; watch(session) saves the local race_finish. Rules: data/daily_challenge.tres.
+- Card: src/ui/daily_challenge.tscn (main menu "DailyChallenge"); Start sets DailyChallenge.pending and
+  opens Practice; drive_test swaps in the challenge settings + car (look only). Results screen shows
+  "Daily best" + gold verdict (Hud passes daily_lines). Quit moved into the picker grid (menu fit).
+- Tests: tests/unit/test_daily_challenge.gd, tests/integration/test_daily_challenge_flow.gd
+  (DailyChallenge.today_override pins the date; a 1-lap Dune Sprint run by a Hard BotDriver).

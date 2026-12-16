@@ -209,3 +209,22 @@ allows. Owner picked a Cup of circuits (each race on one themed track) and respa
 - Switch: Prefs access.heat_guard (default on), Settings > Graphics "Heat guard". Off = chosen cap.
 - Feedback: FPS counter "… · heat: limited to N" while limiting; one kill-feed line per match
   ("Phone is hot — frame rate limited to N") via Hud.feed, also when a match starts already hot.
+
+## 2026-12-16 — Daily Challenge (post-1.0, offline)
+- Seed: the local calendar date "YYYY-MM-DD" (Time.get_date_string_from_system(false)), hashed with
+  32-bit FNV-1a (+ data/daily_challenge.tres seed_salt) into a RandomNumberGenerator; integer draws
+  only (randi_range), in a fixed order: circuit, car, weather, bot difficulty, laps. Same date = same
+  challenge on every device; no network, no server clock. Local date on purpose: a "day" is the
+  player's day, so two phones in different time zones may be on different days for a few hours.
+- Pool: every Cup circuit once (16), raced on the venue its Cup uses; cars from the whole roster;
+  weathers / difficulties / lap range (2..4) / rival count (5) from DailyRules.
+- Gold = laps x circuit centreline length / gold_speed + gold_start_s (18.5 m/s, 2 s): about a Hard
+  bot's pace (a Hard bot ran 1 lap of Dune Sprint from the grid in 34.6 s; gold for that is 36.7 s).
+- Saved in Prefs profile "daily" (user://settings.cfg, beside the stats): {"best": {date: s},
+  "streak", "last"}; last 31 days of bests kept. Streak: finishing the day after "last" adds one, the
+  same day changes nothing, a gap restarts at 1; the card shows 0 once a whole day was missed. A clock
+  set backwards never moves the streak. Only a finish counts (DNF records nothing).
+- The challenge car is passed in this race's look only; the saved garage car is never written.
+  Rematch reruns the same date's challenge (even after midnight); Menu forgets it.
+- Main menu: Daily Challenge sits in the action grid; Quit moved to the free cell beside the last
+  picker so the menu still fits a 720p-high screen without scrolling.

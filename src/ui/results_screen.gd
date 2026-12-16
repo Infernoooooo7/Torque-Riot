@@ -18,6 +18,7 @@ var lan: bool = false  ## LAN match: the host can take everyone back to the lobb
 var cup_title: String = ""  ## Cup race: "Riot Cup — race 2 of 4"
 var cup_rows: Array = []  ## Cup totals after this race: [[name, points], ...]
 var cup_final: bool = false  ## the last race of the Cup
+var daily_lines: PackedStringArray = []  ## Daily Challenge: ["Daily best: …", gold verdict]
 var race_rows: Array = []  ## Race: [[place, name, time/gap/DNF, best lap, points], ...] (RaceMode.race_rows)
 
 func _init() -> void:
@@ -65,6 +66,9 @@ func build() -> void:
 			for v: Variant in row:
 				UiKit.label(grid, str(v))
 		body.add_child(grid)
+	if not daily_lines.is_empty():
+		UiKit.label(body, "Daily Challenge", "DailyTitle", "SectionLabel")
+		UiKit.label(body, "\n".join(daily_lines), "DailyResult")
 	if not cup_rows.is_empty():
 		UiKit.label(body, ("%s — FINAL" % cup_title.get_slice(" — ", 0)) if cup_final else cup_title, "CupTitle", "SectionLabel")
 		var lines: PackedStringArray = []

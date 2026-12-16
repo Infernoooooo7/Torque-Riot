@@ -44,6 +44,7 @@ sections = {
 "race_weather": "changing",
 "caliper": 0,
 "stats": {},
+"daily": {},
 "practice_track": "riot_ring",
 "decal": 0,
 "howto_seen": 0,

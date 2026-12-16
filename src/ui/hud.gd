@@ -413,6 +413,8 @@ func _on_round_end(standings: Array, awards: Dictionary) -> void:
 		r.set("cup_title", RaceMode.cup_title(session.settings))
 		r.set("cup_rows", RaceMode.cup_rows(session.settings, standings))
 		r.set("cup_final", RaceMode.is_last_cup_race(session.settings))
+	if session.settings.has("daily_date"):  # Daily Challenge: the day's best and the gold verdict
+		r.set("daily_lines", DailyChallenge.result_lines(session.settings))
 	r.set("lan", Net.state != Net.State.OFFLINE)
 	r.connect("rematch_requested", func() -> void: rematch_requested.emit())
 	r.connect("menu_requested", func() -> void: menu_requested.emit())

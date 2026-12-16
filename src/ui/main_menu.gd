@@ -1,5 +1,5 @@
 extends Screen
-## Main menu: Practice, Race, Time Trial, Multiplayer (LAN), Garage, Settings, Credits, Quit.
+## Main menu: Practice, Race, Time Trial, Daily Challenge, Multiplayer (LAN), Garage, Settings, Credits, Quit.
 
 const PRACTICE := "res://src/main/drive_test.tscn"
 const MULTIPLAYER := "res://src/ui/host_join.tscn"
@@ -63,11 +63,11 @@ func build() -> void:
 	UiKit.button(actions, "Time Trial", func() -> void:
 		Prefs.set_value("profile", "practice_mode", "time_trial")
 		UiKit.go(self, PRACTICE), "TimeTrial")
+	UiKit.button(actions, "Daily Challenge", func() -> void: UiKit.go(self, DailyChallenge.CARD_SCENE), "DailyChallenge")
 	UiKit.button(actions, "Multiplayer (LAN)", func() -> void: UiKit.go(self, MULTIPLAYER), "Multiplayer")
 	UiKit.button(actions, "Garage", func() -> void: UiKit.go(self, GARAGE), "Garage")
 	UiKit.button(actions, "Settings", func() -> void: UiKit.go(self, SETTINGS), "Settings")
 	UiKit.button(actions, "Credits", func() -> void: UiKit.go(self, CREDITS), "Credits")
-	UiKit.button(actions, "Quit", func() -> void: get_tree().quit(), "Quit")
 	var options := GridContainer.new()
 	options.name = "PracticeOptions"
 	options.columns = MENU_COLUMNS
@@ -108,6 +108,8 @@ func build() -> void:
 		func(i: int) -> void: Prefs.set_value("profile", "practice_track", track_ids[i]))
 	tt.name = "PracticeTrack"
 	options.add_child(tt)
+	# Quit takes the free cell beside the last picker (Daily Challenge, post-1.0, took its row).
+	UiKit.button(options, "Quit", func() -> void: get_tree().quit(), "Quit")
 	for grid: GridContainer in [actions, options]:
 		grid.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN  # left side; the car shows on the right
 		for c in grid.get_children():

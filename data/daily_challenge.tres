@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="DailyRules" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/modes/daily_rules.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+seed_salt = 7919
+lap_min = 2
+lap_max = 4
+weathers = Array[String](["changing", "clear", "storm", "fog"])
+bot_difficulties = Array[String](["easy", "normal", "hard"])
+bots = 5
+gold_speed = 18.5
+gold_start_s = 2.0

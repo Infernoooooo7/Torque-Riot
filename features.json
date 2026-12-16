@@ -1672,5 +1672,15 @@
   "verify": "manual",
   "passes": "needs_manual_check",
   "evidence": ""
+ },
+ {
+  "id": "DAILY-CHALLENGE",
+  "milestone": "post-1.0",
+  "description": "Daily Challenge (offline): one race a day vs bots picked from the local calendar date alone (YYYY-MM-DD seed, no network): a Cup circuit on its venue, a roster car, weather, bot difficulty, lap count and a gold target; best time of the day and a streak of days are kept on the device.",
+  "acceptance": "DailyChallenge.pick(date) is deterministic (same date = same challenge), stays inside data/daily_challenge.tres (laps 2..4, its weathers and difficulties, every cup circuit, every roster car) and varies across dates (every circuit and car within a year); gold = laps x circuit length / gold_speed + gold_start_s. Streak with injected dates: same day twice = unchanged, next day +1, after a gap 1. Main menu 'Daily Challenge' opens a card (track, car, venue, weather, bots, laps, gold, best today, streak, Start, Back to the menu). Start runs one race (no cup) with the challenge's circuit, venue, laps, weather, difficulty and car; the saved garage car is unchanged. The local player's finish is saved as the day's best (Prefs profile 'daily') and the results show 'Daily best' and the gold verdict. Rematch reruns the same challenge.",
+  "test": "tests/unit/test_daily_challenge.gd, tests/integration/test_daily_challenge_flow.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-16 XDG_DATA_HOME=.xdg scripts/run_tests.sh: SUMMARY passed=606 failed=0 (test_daily_challenge 8/8, test_daily_challenge_flow 5/5; both failed to load before the code: DailyChallenge undeclared). Card render: screenshots/daily_challenge.png"
  }
 ]
