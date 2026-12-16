@@ -254,16 +254,129 @@ func pistol_chip(victim: int, attacker: int, tick: int, amount: int = 1) -> void
 		return
 	session.emit_event("chip", [victim, attacker, count, tick])
 
-## Aim assist (lobby option): the rival a shot from `kart_id` bends toward, or -1. Nearest visible
-## rival inside the mode's assist cone and range. The HUD crosshair locks onto the same kart.
+# ======================================================================= aim assist
+
+## Aim assist (lobby option "aim_assist"; people only, bots aim for themselves). Retuned for thumbs
+## on a phone (owner, 2026-12-16; numbers in ModeDef):
+## - Wide but weighted: rivals out to aim_assist_wide_deg off the fire line can be locked, and the
+##   one nearest your crosshair line wins (score: angle in aim_assist_deg units, plus up to
+##   aim_assist_dist_weight for distance), not simply the nearest car.
+## - Sticky: track_assist() keeps each player's lock once per tick. Another rival takes it only by
+##   scoring aim_assist_switch_margin better; a lock whose rival slips out of the wide cone lingers
+##   out to aim_assist_stick_deg for aim_assist_stick_time, then lets go.
+## - Fair: a wall between you breaks a lock at once; forward fire never locks anything beside or
+##   behind you (rear fire looks only behind); only the host's lock moves a shot (deterministic, no
+##   RNG). A client tracks its own lock the same way, for its crosshair only.
+## Projectiles lead their rival by the real flight time (BaseWeapon.aim / intercept_time).
+const ASSIST_MAX_DEG := 80.0  ## hard cap on every assist cone and lead, whatever the data says
+const ASSIST_EPSILON := 0.001
+
+class AssistLock:
+	var target: int = -1
+	var rear: bool = false  ## the fire direction this lock belongs to (a lock never carries over)
+	var hold_until: int = 0  ## tick a lock whose rival left the wide cone may linger until
+
+var _assist_locks: Dictionary = {}  ## kart id -> AssistLock
+
+## The rival a shot from `kart_id` (forward, or behind with `rear`) bends toward right now, or -1.
+## Read-only: the held lock while it still holds, else the plain best pick. The HUD crosshair and the
+## roof turret show the same kart.
 func assist_target(kart_id: int, rear: bool = false) -> int:
-	if not mode.aim_assist or not session.karts.has(kart_id):
+	if not _assist_on(kart_id):
 		return -1
-	if int(session.owners.get(kart_id, MatchSession.BOT_OWNER)) == MatchSession.BOT_OWNER:
-		return -1  # people get the help; bots already aim for themselves
+	var lock: AssistLock = _assist_locks.get(kart_id)
+	if lock != null and lock.rear == rear and lock.target != -1 and _assist_holds(kart_id, lock.target, rear):
+		return lock.target
+	return _assist_pick(kart_id, rear)
+
+## Once per tick per person (host: every kart, before fire checks; a client: its own kart, for the
+## crosshair): keep, switch or drop that kart's lock.
+func track_assist(kart_id: int, rear: bool, tick: int) -> void:
+	if not _assist_on(kart_id):
+		_assist_locks.erase(kart_id)
+		return
+	var lock: AssistLock = _assist_locks.get(kart_id)
+	if lock == null or lock.rear != rear:
+		lock = AssistLock.new()
+		lock.rear = rear
+		_assist_locks[kart_id] = lock
+	var hold_ticks := roundi(mode.aim_assist_stick_time * NetConstants.TICK_RATE)
+	var held_score := INF
+	if lock.target != -1:
+		var off := _assist_off_deg(kart_id, lock.target, rear)
+		if off <= _assist_wide_deg():
+			lock.hold_until = tick + hold_ticks
+		if tick <= lock.hold_until and _assist_holds(kart_id, lock.target, rear):
+			held_score = _assist_score(kart_id, lock.target, off)
+		else:
+			lock.target = -1
+	var best := _assist_pick(kart_id, rear)
+	if best == -1 or best == lock.target:
+		return
+	var best_score := _assist_score(kart_id, best, _assist_off_deg(kart_id, best, rear))
+	if lock.target == -1 or best_score + mode.aim_assist_switch_margin < held_score:
+		lock.target = best
+		lock.hold_until = tick + hold_ticks
+
+func _assist_on(kart_id: int) -> bool:
+	if not mode.aim_assist or not session.karts.has(kart_id):
+		return false
+	var h := hull(kart_id)
+	if h == null or h.smashed:
+		return false
+	return int(session.owners.get(kart_id, MatchSession.BOT_OWNER)) != MatchSession.BOT_OWNER
+
+func _assist_wide_deg() -> float:
+	return clampf(mode.aim_assist_wide_deg, 0.0, ASSIST_MAX_DEG)
+
+func _assist_stick_deg() -> float:
+	return clampf(mode.aim_assist_stick_deg, _assist_wide_deg(), ASSIST_MAX_DEG)
+
+## Degrees between the fire line and a rival that could be locked (alive, fair game, in range), or INF.
+func _assist_off_deg(kart_id: int, target: int, rear: bool) -> float:
+	if target == kart_id or not session.karts.has(target) or not session.mode.allows_damage(kart_id, target):
+		return INF
+	var h := hull(target)
+	if h == null or h.smashed:
+		return INF
 	var k := kart(kart_id)
-	var dir := -k.forward_dir() if rear else k.forward_dir()
-	return BaseWeapon.cone_target(self, kart_id, dir, mode.aim_assist_range, mode.aim_assist_deg)
+	var to := kart(target).get_kart_position() - k.get_kart_position()
+	var flat := Vector3(to.x, 0.0, to.z)
+	if to.length() > mode.aim_assist_range or flat.length() < ASSIST_EPSILON:
+		return INF
+	return rad_to_deg(flat.angle_to(-k.forward_dir() if rear else k.forward_dir()))
+
+## Lower is better: the angle off your line (in core-cone widths) counts most, distance a little.
+func _assist_score(kart_id: int, target: int, off_deg: float) -> float:
+	var d := kart(target).get_kart_position().distance_to(kart(kart_id).get_kart_position())
+	return off_deg / maxf(mode.aim_assist_deg, ASSIST_EPSILON) \
+		+ mode.aim_assist_dist_weight * d / maxf(mode.aim_assist_range, ASSIST_EPSILON)
+
+## Nothing solid between the two karts (muzzle height to muzzle height).
+func _assist_clear(kart_id: int, target: int) -> bool:
+	var up := Vector3.UP * BaseWeapon.MUZZLE_HEIGHT
+	var q := PhysicsRayQueryParameters3D.create(kart(kart_id).get_kart_position() + up,
+		kart(target).get_kart_position() + up, WORLD_MASK)
+	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+
+## A held lock still holds: its rival is in range, within the stick cone, and in clear view.
+func _assist_holds(kart_id: int, target: int, rear: bool) -> bool:
+	return _assist_off_deg(kart_id, target, rear) <= _assist_stick_deg() and _assist_clear(kart_id, target)
+
+## Best rival in the wide cone in clear view (lowest score; ties by kart id), or -1. Raycasts only as
+## far down the ranking as it has to.
+func _assist_pick(kart_id: int, rear: bool) -> int:
+	var ranked: Array = []  ## [score, kart id]
+	for id in live_karts():
+		var off := _assist_off_deg(kart_id, id, rear)
+		if off <= _assist_wide_deg():
+			ranked.append([_assist_score(kart_id, id, off), id])
+	ranked.sort_custom(func(x: Array, y: Array) -> bool:
+		return float(x[0]) < float(y[0]) or (float(x[0]) == float(y[0]) and int(x[1]) < int(y[1])))
+	for r: Array in ranked:
+		if _assist_clear(kart_id, int(r[1])):
+			return int(r[1])
+	return -1
 
 static func weapon_def(id: StringName) -> WeaponDef:
 	if id == SIDEARM_ID:
@@ -301,6 +414,7 @@ func unregister_kart(kart_id: int) -> void:
 	_auto_armed.erase(kart_id)
 	_bloom.erase(kart_id)
 	_bloom_tick.erase(kart_id)
+	_assist_locks.erase(kart_id)
 
 func add_crate_points(points: PackedVector3Array) -> void:
 	if enabled_weapons.is_empty():
@@ -345,6 +459,8 @@ func host_tick(frames: Dictionary, tick: int, delta: float) -> void:
 	_host_surfaces(tick)
 	_host_magnets(tick)
 	_host_tick_charge(tick)
+	for id: int in frames:
+		track_assist(id, (frames[id] as InputFrame).rear_modifier, tick)
 	for id: int in frames:
 		_host_fire_check(id, frames[id] as InputFrame, tick)
 	_host_crates(delta)

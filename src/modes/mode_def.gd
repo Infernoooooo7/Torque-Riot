@@ -27,8 +27,13 @@ extends Resource
 @export var crates: bool = true  ## false: no Scrap Crates (Upgrade Ladder, Tick Tock)
 @export var wreck_echo: bool = true  ## smashed karts drive on as Wreck Echo ghosts (lobby option "wreck_echo")
 @export var aim_assist: bool = true  ## mode allows aim assist (lobby option "aim_assist")
-@export var aim_assist_deg: float = 12.0  ## half-angle of the cone shots bend inside
+@export var aim_assist_deg: float = 12.0  ## core cone half-angle: the unit of the lock score's angle term (bots' race tolerance too)
 @export var aim_assist_range: float = 45.0  ## m
+@export var aim_assist_wide_deg: float = 20.0  ## 2026-12-16: rivals out to here can be locked (phone thumbs steer loosely), weighted by angle
+@export var aim_assist_dist_weight: float = 0.35  ## lock score added at full range (angle counts more: the car on your line wins, not the nearest)
+@export var aim_assist_switch_margin: float = 0.3  ## another rival must score this much better to take a held lock (no flicking)
+@export var aim_assist_stick_deg: float = 28.0  ## a held lock survives out to here...
+@export var aim_assist_stick_time: float = 0.6  ## ...for this many s after its rival leaves the wide cone
 @export var sidearm_hits_per_plate: int = 0  ## 0 = the pistol's own count; Race raises it
 @export var sidearm: bool = true  ## mode allows the Scrap Pistol (lobby option "sidearm"; off in Tick Tock)
 @export var bolt_count: int = 12  ## Bolt Rush: bolts on the ground at once

@@ -152,3 +152,14 @@ allows. Owner picked a Cup of circuits (each race on one themed track) and respa
 - Cars are about half the draw calls in a race; the merged turret mount (one shared mesh) saved 6 per car.
 - Floor stays in 7×7 chunks: the Mobile renderer's per-mesh light limit needs the split near lamps.
 - ThemeKit.compose makes one surface per material instance: create shared materials outside loops.
+
+## 2026-12-16 — Aim assist for phone thumbs
+- Lock = lowest score inside a wider cone (20°): angle off your line in 12° units plus a little for
+  distance, so the car on your crosshair line beats a nearer car off to the side.
+- Sticky, host-side, once per tick (CombatSystem.track_assist, before fire checks): a rival must score
+  0.3 better to take a held lock; a lock whose rival slips out of the cone lingers to 28° for 0.6 s.
+  Clients track their own lock the same way only for the crosshair; the host's lock alone moves shots.
+- Walls break a lock at once; cones and lead are capped below 90° so forward fire never helps behind.
+- Rockets lead by the exact intercept time from the muzzle (the old one-step lead missed cars turning
+  away by ~4°). Hitscan still aims from the kart, matching each gun's own cone check.
+- aim_assist_deg stays 12° (bots' race fire tolerance reads it); the new numbers live in ModeDef.

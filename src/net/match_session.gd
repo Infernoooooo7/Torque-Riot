@@ -452,6 +452,8 @@ func _client_tick() -> void:
 		if not st.is_empty():
 			(karts[kart_id] as Kart).apply_remote_state(st["position"], st["velocity"], st["rotation"], st["flags"])
 	combat.update_visuals(display_host_tick())
+	if karts.has(local_kart_id):  # the crosshair's lock sticks like the host's (display only)
+		combat.track_assist(local_kart_id, (karts[local_kart_id] as Kart).get_input().rear_modifier, tick)
 
 # ---------------------------------------------------------------- shared
 
