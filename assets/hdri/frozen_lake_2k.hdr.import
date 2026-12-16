@@ -3,24 +3,26 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cg758k12dsg5t"
-path="res://.godot/imported/frozen_lake_2k.hdr-e9cbab0b32dde085abf01a293076fc3f.ctex"
+path.bptc="res://.godot/imported/frozen_lake_2k.hdr-e9cbab0b32dde085abf01a293076fc3f.bptc.ctex"
+path.astc="res://.godot/imported/frozen_lake_2k.hdr-e9cbab0b32dde085abf01a293076fc3f.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/hdri/frozen_lake_2k.hdr"
-dest_files=["res://.godot/imported/frozen_lake_2k.hdr-e9cbab0b32dde085abf01a293076fc3f.ctex"]
+dest_files=["res://.godot/imported/frozen_lake_2k.hdr-e9cbab0b32dde085abf01a293076fc3f.bptc.ctex", "res://.godot/imported/frozen_lake_2k.hdr-e9cbab0b32dde085abf01a293076fc3f.astc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
-compress/hdr_compression=1
+compress/hdr_compression=2
 compress/normal_map=0
 compress/channel_pack=0
 mipmaps/generate=false

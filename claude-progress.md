@@ -956,3 +956,11 @@ Far-away rival cars drawn as one merged mesh (CarLod, HLOD via visibility_parent
   "Daily best" + gold verdict (Hud passes daily_lines). Quit moved into the picker grid (menu fit).
 - Tests: tests/unit/test_daily_challenge.gd, tests/integration/test_daily_challenge_flow.gd
   (DailyChallenge.today_override pins the date; a 1-lap Dune Sprint run by a Hard BotDriver).
+
+## APK size (2026-12-16, worktree agent)
+- Release APK 220.3 -> 155.8 MB: skies ASTC HDR (-44 MB), props' ARM maps and terrain roughness at 512 px
+  (-20.4 MB). Nothing unused was being exported (checked: deps of every _prop.res/glb/tres + code paths).
+- ApkBudget (src/gfx/apk_budget.gd, data/apk_budget.tres) + tests/unit/test_apk_budget.gd: presets'
+  exclude filters, per-group size limits, compressed skies, shipped-import total. Details docs/APK_SIZE.md.
+- Lesson: Godot 4.7 stores APK assets uncompressed, so the APK grows by exactly the imported size; HDR
+  textures with compress/mode=0 or 3 (Basis) stay RGBE9995, only mode=2 + hdr_compression=2 compresses.

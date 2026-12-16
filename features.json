@@ -1682,5 +1682,15 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-16 XDG_DATA_HOME=.xdg scripts/run_tests.sh: SUMMARY passed=606 failed=0 (test_daily_challenge 8/8, test_daily_challenge_flow 5/5; both failed to load before the code: DailyChallenge undeclared). Card render: screenshots/daily_challenge.png"
+ },
+ {
+  "id": "APK-SIZE",
+  "milestone": "post-1.0",
+  "description": "Android release APK kept small without visible quality loss on a phone: nothing dev-only or unused is exported, sky panoramas ship GPU-compressed (ASTC HDR) at full 2K width, low-frequency maps (props' AO/roughness/metal, terrain roughness) import at 512 px, hero maps keep 1K; size budget recorded in data/apk_budget.tres.",
+  "acceptance": "Both Android presets exclude tests/, tools/, docs/, screenshots/, benchmarks/ and the scans' glTF sources; runtime code never references those folders; every texture covered by an ApkBudget size rule imports at or under its limit (>= 100 checked); every sky .hdr imports with compress/mode=2, hdr_compression=2, no size limit and >= 2048 px wide; the imported assets the Android build ships total <= max_imported_mb. Release APK <= max_apk_mb (measured with scripts/export.sh android-release; docs/APK_SIZE.md).",
+  "test": "tests/unit/test_apk_budget.gd; scripts/export.sh android-release",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-16 XDG_DATA_HOME=.xdg scripts/run_tests.sh: SUMMARY passed=611 failed=0 (test_apk_budget 5/5; before the import changes 4/5 failed: 39 maps over 512 px, 7 skies uncompressed, presets without screenshots/benchmarks, shipped imports 189.9 MB > 135). scripts/export.sh android-release: 220.3 MB -> 155.8 MB (budget 165). Desert A/B render screenshots/apk_size_before.png / apk_size_after.png: mean pixel diff 0.08/255. docs/APK_SIZE.md"
  }
 ]

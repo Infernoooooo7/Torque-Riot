@@ -3,24 +3,26 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://drsaghb37f7wg"
-path="res://.godot/imported/modern_buildings_night_2k.hdr-058421658e82d590d432a0fff00dd21b.ctex"
+path.bptc="res://.godot/imported/modern_buildings_night_2k.hdr-058421658e82d590d432a0fff00dd21b.bptc.ctex"
+path.astc="res://.godot/imported/modern_buildings_night_2k.hdr-058421658e82d590d432a0fff00dd21b.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/hdri/modern_buildings_night_2k.hdr"
-dest_files=["res://.godot/imported/modern_buildings_night_2k.hdr-058421658e82d590d432a0fff00dd21b.ctex"]
+dest_files=["res://.godot/imported/modern_buildings_night_2k.hdr-058421658e82d590d432a0fff00dd21b.bptc.ctex", "res://.godot/imported/modern_buildings_night_2k.hdr-058421658e82d590d432a0fff00dd21b.astc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
-compress/hdr_compression=1
+compress/hdr_compression=2
 compress/normal_map=0
 compress/channel_pack=0
 mipmaps/generate=false

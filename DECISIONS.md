@@ -228,3 +228,14 @@ allows. Owner picked a Cup of circuits (each race on one themed track) and respa
   Rematch reruns the same date's challenge (even after midnight); Menu forgets it.
 - Main menu: Daily Challenge sits in the action grid; Quit moved to the free cell beside the last
   picker so the menu still fits a 720p-high screen without scrolling.
+
+## 2026-12-16 — APK size pass (220 -> 156 MB, docs/APK_SIZE.md)
+- Sky panoramas stay 2048x1024 but import VRAM-compressed with HDR compression: ASTC 4x4 HDR on Android
+  (BC6H on desktop), 2.1 MB instead of 8.4 MB of RGBE9995 each. GPUs without ASTC HDR get Godot's
+  load-time decode to RGBA half (renders the same; 16 MB of VRAM for the one sky in use).
+- Low-frequency maps at 512 px: scanned props' AO/roughness/metal (`_arm_`/`_rough_`) and the themed
+  venues' terrain roughness. Hero exceptions keep 1K: the guns and ammo box (on the car, next to the
+  camera), the harbor asphalt (wet floor) and rusty_metal_02 (car paint detail).
+- Normal and albedo maps keep 1K; LDR textures stay ETC2 (Godot's ASTC is 4x4 = 8 bpp, double ETC2 RGB).
+- Budget in data/apk_budget.tres (APK <= 165 MB, shipped imports <= 135 MB), enforced by
+  test_apk_budget from the presets and .import files; tools/fix_texture_imports.py writes the limits.

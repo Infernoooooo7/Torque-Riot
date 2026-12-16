@@ -1,26 +1,57 @@
 #!/usr/bin/env python3
-"""Set mobile-correct import settings on every texture under assets/textures and assets/models/*/textures
-(scanned models' maps, 0.14.0) (run after fetching new
-assets, then `$GODOT --headless --path . --import`): GPU-compressed (ETC2/ASTC), mipmaps on, normal
-maps flagged. Textures loaded from code are never auto-detected as 3D by Godot, so this is explicit."""
+"""Set mobile-correct import settings on every texture under assets/textures, assets/models/*/textures
+(scanned models' maps, 0.14.0) and assets/hdri (run after fetching new assets, then
+`$GODOT --headless --path . --import`): GPU-compressed (ETC2/ASTC), mipmaps on, normal maps flagged.
+Textures loaded from code are never auto-detected as 3D by Godot, so this is explicit.
+
+Size limits (APK size pass, docs/APK_SIZE.md): the values below must match data/apk_budget.tres;
+tests/unit/test_apk_budget.gd checks the imported textures against that file."""
+import fnmatch
 import pathlib
 import re
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 MODEL_TEX_LIMIT = 1024  # px, longest side of scanned-model textures on the phone
+ORM_TEX_LIMIT = 512  # px: AO/roughness/metal maps of props and terrain roughness (low-frequency data)
+# Hero maps kept at their full limit: guns and the ammo box sit on the car next to the camera; the
+# harbor's wet asphalt and the car paint detail (rusty_metal_02) read roughness up close.
+FULL_SIZE = ["assets/models/service_pistol/*", "assets/models/bolt_action_rifle_7_62/*",
+             "assets/models/ammo_box/*", "assets/textures/asphalt_track/*", "assets/textures/rusty_metal_02/*"]
+
+
+def _limit(rel: str) -> int:
+    """Longest-side limit for a texture (path relative to the project), 0 = none."""
+    is_model = rel.startswith("assets/models/")
+    if any(fnmatch.fnmatch(rel, g) for g in FULL_SIZE):
+        return MODEL_TEX_LIMIT if is_model else 0
+    if is_model:
+        return ORM_TEX_LIMIT if ("_arm_" in rel or "_rough_" in rel) else MODEL_TEX_LIMIT
+    return ORM_TEX_LIMIT if rel.endswith("_roughness.jpg") else 0
+
+
+def _set(s: str, key: str, value: str) -> str:
+    return re.sub(r"^%s=.*$" % re.escape(key), f"{key}={value}", s, flags=re.M)
+
+
 changed = 0
 imports = sorted((ROOT / "assets" / "textures").glob("*/*.import")) + \
     sorted((ROOT / "assets" / "models").glob("*/textures/*.import"))
 for imp in imports:
     s = imp.read_text()
-    new = re.sub(r"^compress/mode=\d+", "compress/mode=2", s, flags=re.M)
-    new = re.sub(r"^mipmaps/generate=\w+", "mipmaps/generate=true", new, flags=re.M)
-    if imp.parent.name == "textures" and imp.parent.parent.parent.name == "models":
-        # scanned models' maps: 2K source kept, imported at 1K for the phone (0.14.3: props and guns are
-        # small on screen; keeps the APK under the 400 MB the build is delivered through)
-        new = re.sub(r"^process/size_limit=\d+", f"process/size_limit={MODEL_TEX_LIMIT}", new, flags=re.M)
+    rel = imp.relative_to(ROOT).as_posix()[:-len(".import")]
+    new = _set(s, "compress/mode", "2")
+    new = _set(new, "mipmaps/generate", "true")
+    new = _set(new, "process/size_limit", str(_limit(rel)))
     if "_normal." in imp.name or "_nor_gl_" in imp.name:
-        new = re.sub(r"^compress/normal_map=\d+", "compress/normal_map=1", new, flags=re.M)
+        new = _set(new, "compress/normal_map", "1")
+    if new != s:
+        imp.write_text(new)
+        changed += 1
+# Sky panoramas (2K equirect HDR): VRAM-compressed with HDR compression = ASTC 4x4 HDR on the phone
+# (BC6H on desktop), 1 byte/px instead of 4 (RGBE9995). Full size and no mipmaps, as before.
+for imp in sorted((ROOT / "assets" / "hdri").glob("*.hdr.import")):
+    s = imp.read_text()
+    new = _set(_set(s, "compress/mode", "2"), "compress/hdr_compression", "2")
     if new != s:
         imp.write_text(new)
         changed += 1

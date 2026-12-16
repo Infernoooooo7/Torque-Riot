@@ -3,24 +3,26 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c233v0j10qly3"
-path="res://.godot/imported/industrial_sunset_puresky_2k.hdr-d3ffa1b9e2139c85fa240593acb033f9.ctex"
+path.bptc="res://.godot/imported/industrial_sunset_puresky_2k.hdr-d3ffa1b9e2139c85fa240593acb033f9.bptc.ctex"
+path.astc="res://.godot/imported/industrial_sunset_puresky_2k.hdr-d3ffa1b9e2139c85fa240593acb033f9.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/hdri/industrial_sunset_puresky_2k.hdr"
-dest_files=["res://.godot/imported/industrial_sunset_puresky_2k.hdr-d3ffa1b9e2139c85fa240593acb033f9.ctex"]
+dest_files=["res://.godot/imported/industrial_sunset_puresky_2k.hdr-d3ffa1b9e2139c85fa240593acb033f9.bptc.ctex", "res://.godot/imported/industrial_sunset_puresky_2k.hdr-d3ffa1b9e2139c85fa240593acb033f9.astc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
-compress/hdr_compression=1
+compress/hdr_compression=2
 compress/normal_map=0
 compress/channel_pack=0
 mipmaps/generate=false
