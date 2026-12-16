@@ -13,6 +13,7 @@ const RESULTS_SCENE := "res://src/ui/results_screen.tscn"
 const PAUSE_SCENE := "res://src/ui/pause_menu.tscn"
 
 const POPUP_SECONDS := 1.4
+const HEAT_NOTICE := "Phone is hot — frame rate limited to %d"  ## heat guard, once per match
 
 ## Race gun rarity -> theme label style (tools/ui/build_theme.gd builds them from Rarity.COLORS).
 const GUN_POPUP_STYLE := {"common": "PopupGunCommon", "rare": "PopupGunRare", "epic": "PopupGunEpic",
@@ -52,6 +53,7 @@ var race_panel: RacePanel  ## race mode only
 var _banner_kind: String = ""
 var _banner_left: float = 0.0
 var _caption_left: float = 0.0
+var _heat_noticed: bool = false
 
 func setup(p_session: MatchSession, with_touch: bool) -> void:
 	session = p_session
@@ -150,6 +152,9 @@ func setup(p_session: MatchSession, with_touch: bool) -> void:
 			if not callout.is_empty():  # say what the crate item just did (owner: "items have no effect")
 				show_popup(callout))
 	session.mode.round_ended.connect(_on_round_end)
+	GraphicsSettings.frame_cap_changed.connect(_on_frame_cap_changed)
+	if GraphicsSettings.heat_limit() > 0:  # already hot when the match starts
+		_on_frame_cap_changed(GraphicsSettings.effective_fps_cap(), GraphicsSettings.heat_limit())
 	var stats := StatsTracker.new()  # the local player's stats and achievements (0.13.2)
 	add_child(stats)
 	stats.setup(session, self)
@@ -181,6 +186,13 @@ func _on_smash(victim: int, attacker: int) -> void:
 		show_popup("SMASHED %s!" % _kart_name(victim).to_upper())
 	elif victim == session.local_kart_id:
 		show_popup("SMASHED BY %s" % _kart_name(attacker).to_upper() if attacker >= 0 else "WRECKED")
+
+## Heat guard: tell the player once per match that heat lowered the frame rate cap.
+func _on_frame_cap_changed(_cap: int, heat_cap: int) -> void:
+	if heat_cap <= 0 or _heat_noticed:
+		return
+	_heat_noticed = true
+	feed(HEAT_NOTICE % heat_cap)
 
 ## A line in the feed (smashes; 1.0.24 race callouts), oldest dropped past the mode's limit.
 func feed(line: String) -> void:

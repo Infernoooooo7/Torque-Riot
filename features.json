@@ -1652,5 +1652,25 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-16 XDG_DATA_HOME=.xdg scripts/run_tests.sh: SUMMARY passed=579 failed=0 (test_photo_mode 10/10); scripts/screenshot.sh photo_mode -> screenshots/photo_mode.png + a real captured PNG in user://photos (car sharp, background blurred, no overlay)"
+ },
+ {
+  "id": "HEAT-GUARD",
+  "milestone": "post-1.0",
+  "description": "Heat guard: a thermal-aware frame cap. On Android (API 29+) the game reads PowerManager.getCurrentThermalStatus() every few seconds and lowers the frame rate cap in use while the phone is hot, without changing the player's saved choice.",
+  "acceptance": "Pure rule: NONE/LIGHT = chosen cap; MODERATE = at most 90 (nearest panel rate <= 90, never below 60); SEVERE or hotter = 60 and adaptive resolution may use its floor; a lower chosen cap is kept. Hysteresis: hotter applies at the next reading, cooler only after it has lasted the cool-down (data/thermal_rules.tres). GraphicsSettings applies the effective cap (Engine.max_fps, DisplayRate.request) and the saved fps_cap is unchanged. Settings > Graphics has a Heat guard switch (default on) with a hint; off = the chosen cap always. The FPS counter appends 'heat: limited to N' while limiting. The HUD feed says 'Phone is hot — frame rate limited to N' once per match. Desktop/headless (status -1) = no-op.",
+  "test": "tests/unit/test_thermal_guard.gd, tests/integration/test_heat_guard.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-16 XDG_DATA_HOME=.xdg scripts/run_tests.sh: SUMMARY passed=593 failed=0 (test_thermal_guard 7/7, test_heat_guard 7/7; both failed to load before the code: ThermalGuard undeclared)"
+ },
+ {
+  "id": "HEAT-GUARD-PHONE",
+  "milestone": "post-1.0",
+  "description": "Heat guard on the phone: a long session at 120 fps steps the cap down when the phone heats up and back up after it cools.",
+  "acceptance": "Play 10+ minutes at Frame rate cap 120 with Show FPS counter on: if the phone gets hot the counter shows 'heat: limited to 90' or '60' and the HUD feed says so once; after cooling the counter returns to about 120 FPS; with Heat guard off the cap never drops.",
+  "test": "MANUAL_TESTS.md#heat-guard",
+  "verify": "manual",
+  "passes": "needs_manual_check",
+  "evidence": ""
  }
 ]

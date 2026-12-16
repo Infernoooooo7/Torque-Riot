@@ -188,3 +188,24 @@ allows. Owner picked a Cup of circuits (each race on one themed track) and respa
   written to Pictures/TorqueRiot/ when that write succeeds; on Android 7–10 it needs
   WRITE_EXTERNAL_STORAGE, the write fails, and the photo stays only in user:// (the toast shows
   where it went). Not yet verified on the owner's phone.
+
+## 2026-12-16 — Heat guard: thermal-aware frame cap (post-1.0)
+- Source: PowerManager.getCurrentThermalStatus() (API 29+) through AndroidRuntime/JNI, read every
+  3 s (data/thermal_rules.tres poll_s) from GraphicsSettings._process, never per frame. Any missing
+  piece (not Android, no activity, API < 29: no such Java method) reads -1 = UNAVAILABLE = no-op.
+  getThermalHeadroom (API 30) is not used: the status levels are enough for a cap and are what the
+  OEM's own throttling follows; headroom forecasts vary a lot between vendors.
+- Rule (ThermalGuard.effective_cap, pure): NONE/LIGHT = the player's cap; MODERATE = at most 90, or
+  the fastest panel mode in 60..90 (a 60/120 panel gets 60; unknown panel 90); SEVERE and hotter =
+  60. A lower chosen cap (30, 60) is always kept; Max (0) counts as above every limit.
+- SEVERE also turns adaptive resolution on (down to the preset's adaptive_min_scale) even on presets
+  without it; once the guard lets go, the preset's render scale comes back.
+- Hysteresis: a hotter reading applies at once; a cooler one only after readings have stayed below
+  the applied level for cooldown_s (20 s), counted from the first cooler reading; a hotter reading
+  in between restarts it. Then it steps to the current reading (SEVERE -> MODERATE -> NONE can take
+  two cool-downs).
+- The player's choice is never written: GraphicsSettings.current.fps_cap / overrides stay as chosen;
+  only Engine.max_fps and DisplayRate.request get the effective cap (refresh_frame_cap).
+- Switch: Prefs access.heat_guard (default on), Settings > Graphics "Heat guard". Off = chosen cap.
+- Feedback: FPS counter "… · heat: limited to N" while limiting; one kill-feed line per match
+  ("Phone is hot — frame rate limited to N") via Hud.feed, also when a match starts already hot.

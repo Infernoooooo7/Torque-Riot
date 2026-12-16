@@ -76,6 +76,8 @@ func _apply(section: String, key: String) -> void:
 		"access":
 			if key == "ui_scale" and is_inside_tree():
 				get_tree().root.content_scale_factor = float(get_value(section, key))
+			elif key == "heat_guard":
+				GraphicsSettings.refresh_frame_cap()  # off = the chosen cap at once
 		"profile":
 			if key == "name":
 				Net.local_name = driver_name()

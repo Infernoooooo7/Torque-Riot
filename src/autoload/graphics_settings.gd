@@ -4,6 +4,8 @@ extends Node
 ## `changed` and read `current` for what they control.
 
 signal changed(preset: GraphicsPreset)
+## Heat guard: the frame cap in use changed. `heat_cap` > 0 = heat is limiting the cap to that.
+signal frame_cap_changed(cap: int, heat_cap: int)
 
 const SAVE_PATH := "user://settings.cfg"
 const SECTION := "graphics"
@@ -27,6 +29,10 @@ var _adapt_clock: float = 0.0
 var _gpu_ms_sum: float = 0.0
 var _gpu_samples: int = 0
 
+## Heat guard (HEAT-GUARD): Android's thermal status lowers the cap in use (never the saved choice).
+var thermal: ThermalGuard = ThermalGuard.new()
+var _applied_cap: int = -1  ## the effective cap last applied (-1 = none yet)
+
 func _ready() -> void:
 	if get_viewport() != null:
 		_default_aniso = get_viewport().anisotropic_filtering_level  # what presets without a choice keep
@@ -45,13 +51,15 @@ static func next_render_scale(scale: float, gpu_ms: float, budget_ms: float, min
 
 ## Target frame rate: the cap, or the display's refresh rate when uncapped.
 func target_fps() -> float:
-	if current != null and current.fps_cap > 0:
-		return float(current.fps_cap)
+	var cap := effective_fps_cap()
+	if cap > 0:
+		return float(cap)
 	var hz := DisplayServer.screen_get_refresh_rate()
 	return hz if hz > 1.0 else FALLBACK_HZ
 
 func _process(delta: float) -> void:
-	if current == null or not current.adaptive_resolution or DisplayServer.get_name() == "headless":
+	thermal_tick(delta)
+	if current == null or not adaptive_active() or DisplayServer.get_name() == "headless":
 		return
 	var vp := get_viewport()
 	_gpu_ms_sum += RenderingServer.viewport_get_measured_render_time_gpu(vp.get_viewport_rid())
@@ -120,7 +128,6 @@ func apply() -> void:
 		_adapt_clock = 0.0  # fresh measurements for the new settings
 		_gpu_ms_sum = 0.0
 		_gpu_samples = 0
-		RenderingServer.viewport_set_measure_render_time(vp.get_viewport_rid(), current.adaptive_resolution)
 		vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][clampi([0, 2, 4].find(current.msaa), 0, 2)]
 		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if current.fxaa else Viewport.SCREEN_SPACE_AA_DISABLED
 		vp.anisotropic_filtering_level = ANISO.get(current.anisotropy, _default_aniso)  # 1.0.25
@@ -129,10 +136,57 @@ func apply() -> void:
 	shadow_quality = [RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_LOW,
 		RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_HIGH][clampi(current.soft_shadows, 0, 3)]
 	RenderingServer.directional_soft_shadow_filter_set_quality(shadow_quality)
-	# Headless (tests, dedicated host) must not be throttled by a display frame cap.
-	Engine.max_fps = current.fps_cap if DisplayServer.get_name() != "headless" else 0
-	DisplayRate.request.call_deferred(current.fps_cap)  # 1.0.25: ask Android for the matching refresh rate
+	_applied_cap = -1
+	refresh_frame_cap()
 	changed.emit(current)
+
+# ---------------------------------------------------------------- heat guard
+
+func heat_guard_on() -> bool:
+	return bool(Prefs.get_value("access", "heat_guard"))
+
+## The cap in use: the player's choice, lowered by the heat guard while the phone is hot.
+func effective_fps_cap() -> int:
+	var chosen := current.fps_cap if current != null else 0
+	if thermal == null or thermal.applied < thermal.rules.moderate_status or not heat_guard_on():
+		return chosen
+	return ThermalGuard.effective_cap(chosen, DisplayRate.supported, thermal.applied, thermal.rules)
+
+## The cap heat is limiting the game to, or 0 when the heat guard isn't limiting.
+func heat_limit() -> int:
+	var chosen := current.fps_cap if current != null else 0
+	var cap := effective_fps_cap()
+	return cap if cap != chosen else 0
+
+## Adaptive resolution runs when the preset asks for it, or while the phone is SEVERE or hotter.
+func adaptive_active() -> bool:
+	if current == null:
+		return false
+	return current.adaptive_resolution or (heat_limit() > 0 and ThermalGuard.is_severe(thermal.applied, thermal.rules))
+
+## Advance the heat guard; re-applies the cap when its status changes (tests tick by hand).
+func thermal_tick(delta: float) -> void:
+	if thermal != null and thermal.tick(delta):
+		refresh_frame_cap()
+
+## Apply the effective cap (Engine.max_fps, display refresh rate) without touching the saved choice.
+func refresh_frame_cap() -> void:
+	if current == null:
+		return
+	var cap := effective_fps_cap()
+	var vp := get_viewport()
+	if vp != null:
+		RenderingServer.viewport_set_measure_render_time(vp.get_viewport_rid(), adaptive_active())
+		if not adaptive_active() and not is_equal_approx(adaptive_scale, current.render_scale):
+			adaptive_scale = current.render_scale  # cooled down: the preset's scale again
+			vp.scaling_3d_scale = adaptive_scale
+	if cap == _applied_cap:
+		return
+	_applied_cap = cap
+	# Headless (tests, dedicated host) must not be throttled by a display frame cap.
+	Engine.max_fps = cap if DisplayServer.get_name() != "headless" else 0
+	DisplayRate.request.call_deferred(cap)  # 1.0.25: ask Android for the matching refresh rate
+	frame_cap_changed.emit(cap, heat_limit())
 
 const ANISO := {2: Viewport.ANISOTROPY_2X, 4: Viewport.ANISOTROPY_4X, 8: Viewport.ANISOTROPY_8X, 16: Viewport.ANISOTROPY_16X}
 var _default_aniso: Viewport.AnisotropicFiltering = Viewport.ANISOTROPY_4X

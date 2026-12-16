@@ -12,6 +12,7 @@ sections = {
 "drift_toggle": false,
 "flash": 1.0,
 "haptics": 1.0,
+"heat_guard": true,
 "palette": "okabe_ito",
 "rear_toggle": true,
 "reduced_motion": false,

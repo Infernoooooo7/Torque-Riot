@@ -935,3 +935,14 @@ Far-away rival cars drawn as one merged mesh (CarLod, HLOD via visibility_parent
   DoF is on. Headless can't read the viewport back (frame_post_draw never fires): capture saves a blank
   frame there; `scripts/screenshot.sh photo_mode` renders the real thing.
 - drive_test --photo [--photo-dof] for renders.
+
+## Heat guard (2026-12-16, worktree agent)
+- ThermalGuard (src/gfx/thermal_guard.gd): polls PowerManager.getCurrentThermalStatus every poll_s,
+  hysteresis (hotter at once, cooler after cooldown_s), pure effective_cap rule; tuning in
+  data/thermal_rules.tres (ThermalRules). -1 off Android = no-op.
+- GraphicsSettings: thermal (injectable provider), thermal_tick(delta), effective_fps_cap(),
+  heat_limit(), adaptive_active(), refresh_frame_cap() (Engine.max_fps + DisplayRate.request with the
+  effective cap; saved choice untouched), signal frame_cap_changed(cap, heat_cap).
+- Prefs access.heat_guard (default on) + Settings switch; DebugOverlay.counter_text adds the heat note;
+  Hud feeds "Phone is hot — frame rate limited to N" once per match.
+- Unverified on the phone: HEAT-GUARD-PHONE (MANUAL_TESTS.md#heat-guard).

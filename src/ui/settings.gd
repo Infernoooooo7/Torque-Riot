@@ -85,6 +85,12 @@ func _graphics() -> void:
 	var fps := UiKit.options(caps, FPS_CAPS.find(cur.fps_cap), func(i: int) -> void: gs.set_override("fps_cap", FPS_CAPS[i]))
 	fps.name = "FpsCap"
 	UiKit.row(content, "Frame rate cap", fps)
+	var heat := UiKit.check(bool(Prefs.get_value("access", "heat_guard")), func(on: bool) -> void:
+		Prefs.set_value("access", "heat_guard", on))
+	heat.name = "HeatGuard"
+	UiKit.row(content, "Heat guard", heat)
+	UiKit.label(content, "When the phone gets hot, lower the frame rate (90, then 60) until it cools down.",
+		"HeatGuardHint", "DimLabel")
 	var show := UiKit.check(bool(Prefs.get_value("access", "show_fps")), func(on: bool) -> void:
 		Prefs.set_value("access", "show_fps", on))
 	show.name = "ShowFps"

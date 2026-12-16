@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ThermalRules" format=3]
+
+[ext_resource type="Script" path="res://src/gfx/thermal_rules.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+moderate_status = 2
+severe_status = 3
+moderate_cap = 90
+floor_cap = 60
+severe_cap = 60
+cooldown_s = 20.0
+poll_s = 3.0

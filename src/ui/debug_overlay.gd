@@ -86,6 +86,13 @@ func _process(delta: float) -> void:
 		_n = 0
 		label.text = stats_text()
 
+## The counter's first line; `heat_cap` > 0 = the heat guard is limiting the cap to that.
+static func counter_text(fps: int, hz: int, heat_cap: int) -> String:
+	var t := "%d FPS · %d Hz" % [fps, hz]
+	if heat_cap > 0:
+		t += " · heat: limited to %d" % heat_cap
+	return t
+
 func _update_counter(delta: float) -> void:
 	var on := bool(Prefs.get_value("access", "show_fps"))
 	counter.visible = on
@@ -97,6 +104,7 @@ func _update_counter(delta: float) -> void:
 		_hz = DisplayRate.current_hz()
 	var vp := get_viewport().get_visible_rect().size
 	counter.position = Vector2(vp.x - COUNTER_MARGIN.x - counter.size.x, COUNTER_MARGIN.y)
-	counter.text = "%d FPS · %d Hz" % [int(round(Performance.get_monitor(Performance.TIME_FPS))), int(round(_hz))]
+	counter.text = counter_text(int(round(Performance.get_monitor(Performance.TIME_FPS))), int(round(_hz)),
+		GraphicsSettings.heat_limit())
 	if not DisplayRate.status.is_empty():
 		counter.text += "\n" + DisplayRate.status

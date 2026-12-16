@@ -114,3 +114,12 @@ Harbor with Storm weather: the tyres hiss on the wet road; Desert with Storm (sa
 right) should read about 120 FPS and 120 Hz. Try 165 and RTX UNLOCKED. If it reads 60 Hz, check the
 phone's Display > Screen refresh rate (High) and Game Space frame-rate settings, then report the
 second line of the counter (what the game asked Android for).
+
+## heat-guard
+(HEAT-GUARD-PHONE) Settings > Graphics: Frame rate cap 120, Show FPS counter on, Heat guard on (the
+default). Play races or battles for 10+ minutes without a break, ideally charging or in a warm room.
+Watch the counter (top right): when the phone gets hot it should read "heat: limited to 90" (or "60"
+when very hot) and the kill feed says "Phone is hot — frame rate limited to …" once that match. Let the
+phone cool (menu, a few minutes): the counter returns to about 120 FPS with no heat note, at least 20 s
+after it cooled. Then turn Heat guard off and repeat: the cap never drops. Report the highest limit you
+saw, whether the phone still felt hot, and whether play felt smoother than a hot run with it off.
