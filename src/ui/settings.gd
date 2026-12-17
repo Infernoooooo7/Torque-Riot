@@ -10,6 +10,7 @@ const PRESETS: PackedStringArray = ["LOW", "MEDIUM", "HIGH", "ULTRA"]
 const FPS_CAPS: Array[int] = [30, 60, 90, 120, 144, 165, 0]  ## 0 = the display's top refresh rate (1.0.25: 144/165)
 const BENCHMARK := "res://src/main/benchmark.tscn"
 const LAYOUT_EDITOR := "res://src/ui/touch_layout_editor.tscn"
+const REPORT_BOX_MIN := Vector2(0, 360)  ## Show phone report: room for every line (scrolls beyond)
 ## Advanced graphics toggles: preset field -> label.
 const ADVANCED := {
 	"moon_shadows": "Moon shadows", "headlight_shadows": "Own headlight shadows",
@@ -107,6 +108,31 @@ func _graphics() -> void:
 	if not overlay:
 		var bench := UiKit.button(content, "Run benchmark (60 s, this preset)", func() -> void: UiKit.go(self, BENCHMARK), "Benchmark")
 		bench.custom_minimum_size.x = 420
+	_phone_report()
+
+## PHONE-REPORT (post-1.0): copy a short diagnostics text for the developer (clipboard only,
+## nothing is sent), and Show it in a read-only box so it can be screenshotted too.
+func _phone_report() -> void:
+	UiKit.label(content, "Phone report", "", "SectionLabel")
+	var status := UiKit.label(content, "Device, GPU, frame rate and settings as text — no name, nothing sent.",
+		"ReportStatus", "DimLabel")
+	var box := TextEdit.new()
+	box.name = "ReportText"
+	box.editable = false
+	box.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	box.custom_minimum_size = REPORT_BOX_MIN
+	box.visible = false
+	var copy := UiKit.button(content, "Copy phone report", func() -> void:
+		box.text = PhoneReport.copy_to_clipboard()
+		status.text = PhoneReport.COPIED_TEXT, "CopyReport", "PrimaryButton")
+	copy.custom_minimum_size.x = 420
+	var show := UiKit.check(false, func(on: bool) -> void:
+		if on:
+			box.text = PhoneReport.build(PhoneReport.collect())
+		box.visible = on)
+	show.name = "ShowReport"
+	UiKit.row(content, "Show the report", show)
+	content.add_child(box)
 
 func _audio() -> void:
 	for bus: String in BUS_LABELS:

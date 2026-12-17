@@ -133,3 +133,25 @@ func test_reset_layout_restores_defaults() -> void:
 	(s.find_child("ResetLayout", true, false) as Button).pressed.emit()
 	assert_eq((Prefs.get_value("touch", "buttons") as Dictionary).size(), 0, "layout cleared")
 	s.queue_free()
+
+## PHONE-REPORT: Graphics > Copy phone report puts the report on the clipboard (headless has no
+## clipboard, so PhoneReport.last_copied is checked), confirms, and Show displays it read-only.
+func test_copy_phone_report_and_show_it() -> void:
+	Prefs.set_value("profile", "name", "ZebraPilot77")
+	PhoneReport.last_copied = ""
+	var s := await _settings("Graphics")
+	var copy := s.find_child("CopyReport", true, false) as Button
+	assert_true(copy != null, "Copy phone report button")
+	copy.pressed.emit()
+	assert_true(PhoneReport.last_copied.begins_with(PhoneReport.TITLE), PhoneReport.last_copied)
+	assert_false(PhoneReport.last_copied.contains("ZebraPilot77"), "no player name")
+	var status := s.find_child("ReportStatus", true, false) as Label
+	assert_eq(status.text, PhoneReport.COPIED_TEXT)
+	var box := s.find_child("ReportText", true, false) as TextEdit
+	assert_false(box.visible, "report hidden until Show")
+	(s.find_child("ShowReport", true, false) as CheckButton).button_pressed = true
+	assert_true(box.visible, "Show displays the report")
+	assert_false(box.editable, "read-only")
+	assert_true(box.text.begins_with(PhoneReport.TITLE), box.text)
+	assert_true(load("res://ui/theme.tres").has_stylebox("read_only", "TextEdit"), "styled by the theme")
+	s.queue_free()

@@ -113,7 +113,7 @@ Harbor with Storm weather: the tyres hiss on the wet road; Desert with Storm (sa
 (1.0.25) Settings > Graphics: Frame rate cap 120, Show FPS counter on. Start a race: the counter (top
 right) should read about 120 FPS and 120 Hz. Try 165 and RTX UNLOCKED. If it reads 60 Hz, check the
 phone's Display > Screen refresh rate (High) and Game Space frame-rate settings, then report the
-second line of the counter (what the game asked Android for).
+second line of the counter (what the game asked Android for). Then tap Settings > Copy phone report and paste it.
 
 ## heat-guard
 (HEAT-GUARD-PHONE) Settings > Graphics: Frame rate cap 120, Show FPS counter on, Heat guard on (the
@@ -122,7 +122,7 @@ Watch the counter (top right): when the phone gets hot it should read "heat: lim
 when very hot) and the kill feed says "Phone is hot — frame rate limited to …" once that match. Let the
 phone cool (menu, a few minutes): the counter returns to about 120 FPS with no heat note, at least 20 s
 after it cooled. Then turn Heat guard off and repeat: the cap never drops. Report the highest limit you
-saw, whether the phone still felt hot, and whether play felt smoother than a hot run with it off.
+saw, whether the phone still felt hot, and whether play felt smoother than a hot run with it off. Then tap Settings > Copy phone report and paste it.
 
 ## tilt-steering
 (TILT-STEERING-PHONE) Settings > Controls: Steering Tilt. Hold the phone as you play and tap
@@ -134,4 +134,12 @@ the phone 180° so the screen flips and repeat: right edge down still steers rig
 sensitivity low and high: high needs less tilt for full lock. Set Steering back to Stick: tilting does
 nothing, the stick steers as before. Report: was the sign right in both orientations, how much tilt
 felt right (sensitivity), any jitter or lag. (If steering is mirrored, sensor_x_sign in
-data/tilt_tuning.tres flips it.)
+data/tilt_tuning.tres flips it.) Then tap Settings > Copy phone report and paste it.
+
+## phone-report
+(PHONE-REPORT, any phone check: frame-rate unlock, heat guard, skies, photo gallery, tilt) After the
+check, tap Settings > Graphics > Copy phone report: it says "Copied — paste it to the developer";
+paste it into the message with your results. Nothing is sent by the game. "Show the report" shows
+the same text in a box (screenshot it if pasting is awkward). Skies: the Textures line should read
+"skies N/N loaded" (every sky loads). Photo gallery: after a Photo capture the Photos line counts it and says whether
+it also reached the phone's Pictures folder.

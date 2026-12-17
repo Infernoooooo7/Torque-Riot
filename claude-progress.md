@@ -976,3 +976,11 @@ Far-away rival cars drawn as one merged mesh (CarLod, HLOD via visibility_parent
   sensor axes on a configuration change (a 180° landscape flip raises none) -> the turned landscape
   is detected from the gravity reading (screen-up axis pointing down).
 - Unverified on the phone: TILT-STEERING-PHONE (MANUAL_TESTS.md#tilt-steering).
+
+## Copy phone report (2026-12-17, worktree agent)
+- PhoneReport (src/ui/phone_report.gd): build(snapshot) pure, collect() live, copy_to_clipboard()
+  (last_copied for headless tests). Settings > Graphics bottom: "Copy phone report" (+ "Copied — paste
+  it to the developer"), "Show the report" toggles a read-only TextEdit (new TextEdit styles in the theme).
+- PhotoMode.last_saved_path / last_public_path (static) feed the Photos line.
+- Tests: tests/unit/test_phone_report.gd, test_settings.gd::test_copy_phone_report_and_show_it,
+  test_photo_mode capture asserts. MANUAL_TESTS.md: phone checks end with "Copy phone report".

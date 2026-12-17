@@ -220,6 +220,8 @@ func test_capture_writes_png_without_overlay() -> void:
 	assert_true(photo.overlay.visible, "overlay back after the shot")
 	var toast := photo.find_child("PhotoToast", true, false) as Label
 	assert_true(toast.visible and toast.text.contains(path.get_file()), "toast names the file")
+	assert_eq(PhotoMode.last_saved_path, path, "phone report: last capture recorded")
+	assert_eq(PhotoMode.last_public_path, "", "phone report: no Pictures copy off Android")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 func test_exit_restores_hud_camera_and_driving() -> void:

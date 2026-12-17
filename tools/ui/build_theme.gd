@@ -160,6 +160,17 @@ func _inputs(t: Theme) -> void:
 	t.set_color("caret_color", "LineEdit", ACCENT)
 	t.set_color("selection_color", "LineEdit", Color(ACCENT, 0.4))
 	t.set_color("font_placeholder_color", "LineEdit", TEXT_DIM)
+	# Multi-line text boxes (Settings > Show phone report): the LineEdit plate, read-only too.
+	t.set_stylebox("normal", "TextEdit", plate(PANEL, LINE, BORDER, 14, 12))
+	t.set_stylebox("read_only", "TextEdit", plate(PANEL, LINE, BORDER, 14, 12))
+	t.set_stylebox("focus", "TextEdit", focus_ring())
+	t.set_color("font_color", "TextEdit", TEXT)
+	t.set_color("font_readonly_color", "TextEdit", TEXT)
+	t.set_color("caret_color", "TextEdit", ACCENT)
+	t.set_color("selection_color", "TextEdit", Color(ACCENT, 0.4))
+	t.set_color("background_color", "TextEdit", Color(0, 0, 0, 0))
+	t.set_font("font", "TextEdit", num)
+	t.set_font_size("font_size", "TextEdit", 18)
 	# Sliders: a track with an accent fill, chunky grab area for thumbs.
 	var track := StyleBoxFlat.new()
 	track.bg_color = Color(1, 1, 1, 0.14)

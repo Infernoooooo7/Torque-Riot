@@ -1657,7 +1657,7 @@
   "id": "HEAT-GUARD",
   "milestone": "post-1.0",
   "description": "Heat guard: a thermal-aware frame cap. On Android (API 29+) the game reads PowerManager.getCurrentThermalStatus() every few seconds and lowers the frame rate cap in use while the phone is hot, without changing the player's saved choice.",
-  "acceptance": "Pure rule: NONE/LIGHT = chosen cap; MODERATE = at most 90 (nearest panel rate <= 90, never below 60); SEVERE or hotter = 60 and adaptive resolution may use its floor; a lower chosen cap is kept. Hysteresis: hotter applies at the next reading, cooler only after it has lasted the cool-down (data/thermal_rules.tres). GraphicsSettings applies the effective cap (Engine.max_fps, DisplayRate.request) and the saved fps_cap is unchanged. Settings > Graphics has a Heat guard switch (default on) with a hint; off = the chosen cap always. The FPS counter appends 'heat: limited to N' while limiting. The HUD feed says 'Phone is hot — frame rate limited to N' once per match. Desktop/headless (status -1) = no-op.",
+  "acceptance": "Pure rule: NONE/LIGHT = chosen cap; MODERATE = at most 90 (nearest panel rate <= 90, never below 60); SEVERE or hotter = 60 and adaptive resolution may use its floor; a lower chosen cap is kept. Hysteresis: hotter applies at the next reading, cooler only after it has lasted the cool-down (data/thermal_rules.tres). GraphicsSettings applies the effective cap (Engine.max_fps, DisplayRate.request) and the saved fps_cap is unchanged. Settings > Graphics has a Heat guard switch (default on) with a hint; off = the chosen cap always. The FPS counter appends 'heat: limited to N' while limiting. The HUD feed says 'Phone is hot \u2014 frame rate limited to N' once per match. Desktop/headless (status -1) = no-op.",
   "test": "tests/unit/test_thermal_guard.gd, tests/integration/test_heat_guard.gd",
   "verify": "auto",
   "passes": true,
@@ -1712,5 +1712,15 @@
   "verify": "manual",
   "passes": "needs_manual_check",
   "evidence": ""
+ },
+ {
+  "id": "PHONE-REPORT",
+  "milestone": "post-1.0",
+  "description": "Settings > Graphics > Copy phone report: owner diagnostics, offline (nothing is sent). A short plain-text report (game + Godot version; device model, OS, CPU cores; GPU name/vendor/API/renderer; screen size, refresh rate, panel rates, DisplayRate current Hz and status; frame-rate cap chosen/in use, Engine.max_fps, measured FPS, heat guard and raw/applied thermal status; preset, render scale, adaptive scale; ETC2/ASTC/ASTC HDR support and sky panoramas loaded; steering mode, tilt sensitivity/neutral and gravity with tilt on; photo count and whether the last capture reached Pictures) goes to the clipboard with 'Copied \u2014 paste it to the developer', and 'Show the report' displays it in a read-only, theme-styled text box. No player name, IPs or file paths.",
+  "acceptance": "PhoneReport.build from a fixed snapshot has every line (Game, Device, GPU, Screen, Frame rate, Heat guard, Graphics, Textures, Steering, Photos) with the snapshot's values; missing values read n/a and thermal -1 reads UNAVAILABLE (-1); PhoneReport.collect returns every key headless without errors and every sky loads; gravity only with Tilt; the report never contains the player's name or user:// / res:// / user-data paths. Settings > Graphics: Copy phone report puts the report on the clipboard (PhoneReport.last_copied headless) and shows the confirmation; Show reveals a read-only TextEdit styled by ui/theme.tres. PhotoMode records the last capture (and its Pictures copy).",
+  "test": "tests/unit/test_phone_report.gd, tests/integration/test_settings.gd, tests/integration/test_photo_mode.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-17 XDG_DATA_HOME=.xdg scripts/run_tests.sh: SUMMARY passed=634 failed=0 (baseline before the change 626/0; test_phone_report 7/7, test_settings 6/6, test_photo_mode 10/10; before the code test_phone_report failed to load: PhoneReport undeclared; test_non_finite_numbers_read_na failed first on Xvfb's NaN refresh rate). Xvfb + lavapipe run prints the full report (GPU llvmpipe, skies 7/7 loaded)."
  }
 ]

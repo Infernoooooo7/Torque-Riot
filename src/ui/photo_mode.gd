@@ -41,6 +41,11 @@ const TOAST_S := 3.0
 const BUTTON_SIZE := Vector2(176, 64)  ## ≥ 48 dp touch targets, narrow enough for one row
 const MARGIN := 20.0  ## HUD margin inside the safe area (UI_STYLE)
 
+## Last capture this run (Settings > Copy phone report): the user:// file, and its copy in the
+## shared Pictures folder ("" = none, e.g. Android 10 and older or off Android).
+static var last_saved_path: String = ""
+static var last_public_path: String = ""
+
 var target: Kart
 var camera: Camera3D
 var overlay: Control  ## the control panel (hidden during a capture and by Hide)
@@ -336,6 +341,8 @@ func capture() -> void:
 		return
 	var shown := path
 	var public := _copy_to_pictures(img, path.get_file())
+	last_saved_path = path
+	last_public_path = public
 	if not public.is_empty():
 		shown = public
 	toast("Saved " + shown)

@@ -260,3 +260,16 @@ allows. Owner picked a Cup of circuits (each race on one themed track) and respa
   enable_accelerometer, enable_gravity; Godot 4.7 defaults both off). They stay registered while the
   app runs (SENSOR_DELAY_GAME), a small battery cost even with Stick.
 - Test seam: TiltSteer.gravity_override (Callable) replaces the sensors.
+
+## 2026-12-17 — Copy phone report (Settings > Graphics)
+- Owner diagnostics for phone checks: PhoneReport (src/ui/phone_report.gd) builds a ~11-line plain-text
+  report from a snapshot dictionary (pure, tested) and collect() fills it from the live game. Copy
+  puts it on the clipboard only (DisplayServer.clipboard_set); nothing is sent anywhere. Show reveals
+  the same text in a read-only TextEdit (styled in ui/theme.tres via tools/ui/build_theme.gd).
+- Privacy: the device model is the only device-identifying value; no player name, IPs or file paths
+  (the Photos line says only "N saved" and whether the last capture reached Pictures).
+- Texture support uses RenderingServer.has_os_feature("etc2" / "astc" / "astc_hdr"), the names Godot
+  4.7's renderers answer; skies = each res://assets/hdri/*.hdr loads as a Texture2D (on GPUs without
+  ASTC HDR Godot decodes at load, so "loaded" with ASTC HDR "no" is the expected fallback).
+- Headless has no clipboard: PhoneReport.last_copied holds the last copied text for tests.
+  PhotoMode.last_saved_path / last_public_path record the last capture of this run.
