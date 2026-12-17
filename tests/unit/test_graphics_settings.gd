@@ -58,8 +58,8 @@ func test_changed_signal() -> void:
 func test_high_refresh_presets() -> void:
 	assert_eq(GraphicsSettings.PRESETS.find("HIGH").fps_cap, 120, "HIGH = 120 fps")
 	assert_eq(GraphicsSettings.PRESETS.find("ULTRA").fps_cap, 0, "ULTRA = match the display")
-	assert_true(ProjectSettings.get_setting("display/window/frame_pacing/android/enable_frame_pacing", false),
-		"Android frame pacing on (it picks the panel's refresh rate)")
+	assert_false(ProjectSettings.get_setting("display/window/frame_pacing/android/enable_frame_pacing", true),
+		"Android frame pacing off (1.0.36: it held the panel at 60 Hz; DisplayRate asks instead)")
 	var s: Node = load("res://src/ui/settings.tscn").instantiate()
 	add_child(s)
 	await get_tree().process_frame

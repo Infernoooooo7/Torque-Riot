@@ -2,8 +2,9 @@ class_name DisplayRate
 extends RefCounted
 ## 1.0.25: ask Android for the display refresh rate the frame-rate cap needs. Many phones keep a game's
 ## window at 60 Hz unless the app asks for more, whatever the panel can do (the OnePlus 15R panel runs up
-## to 165 Hz). With frame pacing honouring Engine.max_fps (project setting swappy_mode = 0) the game
-## also votes for the matching refresh rate on its own surface (Surface.setFrameRate, Android 11+).
+## to 165 Hz). The game votes for the matching refresh rate on its own surface (Surface.setFrameRate,
+## Android 11+, and View.setRequestedFrameRate, Android 15+). 1.0.36: Android frame pacing (Swappy) is
+## off: on the owner's OnePlus it voted its own 60 Hz over this one and halved to 30 fps.
 ## Every Java call is guarded: on a phone without the API it does nothing.
 
 const FRAME_RATE_COMPATIBILITY_DEFAULT := 0  ## android.view.Surface
@@ -13,6 +14,9 @@ const SEARCH_DEPTH := 8  ## view-tree levels searched for the game's SurfaceView
 static var supported := PackedFloat32Array()  ## the panel's refresh rates (Hz), once read
 static var requested_hz: float = 0.0  ## what the game last asked for (0 = nothing)
 static var status: String = ""  ## for the FPS counter: what happened on this phone
+static var request_calls: int = 0  ## how many times the game asked (tests: resume asks again)
+const CHECK_AFTER_S := 1.5  ## seconds after asking before reading back what the display did
+const SETTLE_HZ := 1.0  ## Hz slack when comparing the display's rate with the request
 
 ## The panel mode to ask for: the slowest refresh rate at or above the cap, the fastest for no cap
 ## (0), and the fastest the panel has when it can't reach the cap. 0 = unknown panel: ask nothing.
@@ -47,8 +51,16 @@ static func current_hz() -> float:
 	var display: Object = wm.call("getDefaultDisplay") if wm != null else null
 	return float(display.call("getRefreshRate")) if display != null else 0.0
 
+## What the counter should add once the display has had time to switch: nothing when it got what was
+## asked (or nothing was asked), else a line saying the phone kept its rate and where to allow more.
+static func verdict(asked_hz: float, now_hz: float) -> String:
+	if asked_hz <= 0.0 or now_hz <= 0.0 or now_hz >= asked_hz - SETTLE_HZ:
+		return ""
+	return "phone kept %d Hz: set Settings > Display > Screen refresh rate to High, and allow high frame rates for this game in the Games app" % roundi(now_hz)
+
 ## Ask for the refresh rate `cap` needs (no-op off Android). Runs the view work on Android's UI thread.
 static func request(cap: int) -> void:
+	request_calls += 1
 	var rt := _runtime()
 	if rt == null:
 		return
@@ -90,6 +102,8 @@ static func request(cap: int) -> void:
 			status = "asked %d Hz: no surface" % int(hz)
 			return
 		surface.call("setFrameRate", hz, FRAME_RATE_COMPATIBILITY_DEFAULT, CHANGE_FRAME_RATE_ALWAYS)
+		if sv.call("has_java_method", "setRequestedFrameRate"):  # Android 15+: the view's own vote
+			sv.call("setRequestedFrameRate", hz)
 		status = "asked %d Hz" % int(hz)
 	var runnable: Variant = null
 	if rt.has_method("createRunnableFromGodotCallable"):

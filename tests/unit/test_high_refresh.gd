@@ -18,10 +18,24 @@ func after_each() -> void:
 	DirAccess.remove_absolute(TMP)
 	Prefs.set_value("access", "show_fps", false)
 
-func test_frame_pacing_honours_the_cap() -> void:
-	assert_true(ProjectSettings.get_setting("display/window/frame_pacing/android/enable_frame_pacing", false), "frame pacing on")
-	assert_eq(int(ProjectSettings.get_setting("display/window/frame_pacing/android/swappy_mode", -1)), 0,
-		"Swappy 'pipeline forced on': honours Engine.max_fps instead of picking its own (often 60)")
+func test_frame_pacing_leaves_the_refresh_rate_to_the_game() -> void:
+	# 1.0.36, owner's phone report (OnePlus 15R, 1.0.35): with Swappy on (mode 0) the panel stayed at
+	# 60 Hz although the game asked 165, and the game measured 31 fps (Swappy halving to 30). Swappy
+	# votes its own surface frame rate over the game's: off, so DisplayRate's request is the only vote.
+	assert_false(ProjectSettings.get_setting("display/window/frame_pacing/android/enable_frame_pacing", true),
+		"Android frame pacing (Swappy) off: it held the panel at 60 Hz and halved to 30 fps")
+
+func test_refresh_verdict_for_the_counter() -> void:
+	assert_eq(DisplayRate.verdict(165.0, 165.0), "", "got what was asked: nothing to say")
+	assert_eq(DisplayRate.verdict(0.0, 60.0), "", "nothing asked")
+	assert_true(DisplayRate.verdict(165.0, 60.0).contains("kept 60 Hz"), "phone ignored the request: say so")
+	assert_true(DisplayRate.verdict(165.0, 60.0).contains("Screen refresh rate"), "and where the player can allow it")
+
+func test_refresh_is_asked_again_when_the_game_resumes() -> void:
+	var before := DisplayRate.request_calls
+	GraphicsSettings.notification(Node.NOTIFICATION_APPLICATION_RESUMED)
+	await get_tree().process_frame
+	assert_gt(DisplayRate.request_calls, before, "back from the background: ask for the refresh rate again")
 
 func test_high_refresh_choices() -> void:
 	var caps: Array = (load("res://src/ui/settings.gd") as GDScript).get_script_constant_map()["FPS_CAPS"]

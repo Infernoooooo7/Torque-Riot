@@ -273,3 +273,13 @@ allows. Owner picked a Cup of circuits (each race on one themed track) and respa
   ASTC HDR Godot decodes at load, so "loaded" with ASTC HDR "no" is the expected fallback).
 - Headless has no clipboard: PhoneReport.last_copied holds the last copied text for tests.
   PhotoMode.last_saved_path / last_public_path record the last capture of this run.
+
+## 2026-12-17 — Android frame pacing off (1.0.36, from the owner's phone report)
+- OnePlus 15R report on 1.0.35: panel rates 120/60/90/144/165, game asked 165 Hz, display stayed at
+  60 Hz, measured 31 fps on LOW. Swappy (frame pacing, mode 0 since 1.0.25) votes its own surface
+  frame rate and steps to a 2-vsync interval when frames miss: the 60 Hz lock and the 30 fps halving.
+- Frame pacing is now off; Vulkan FIFO still syncs to the display. DisplayRate's vote is the only one,
+  plus View.setRequestedFrameRate on Android 15+, re-asked on resume/focus. 1.5 s after asking, the
+  counter says when the phone kept a lower rate and points to the phone's own refresh settings
+  (ColorOS: Display > Screen refresh rate, and the Games app can cap games).
+- Replaces the 1.0.25 test expectation "Swappy mode 0"; owner told in the 1.0.36 summary.

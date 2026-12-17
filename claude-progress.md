@@ -984,3 +984,6 @@ Far-away rival cars drawn as one merged mesh (CarLod, HLOD via visibility_parent
 - PhotoMode.last_saved_path / last_public_path (static) feed the Photos line.
 - Tests: tests/unit/test_phone_report.gd, test_settings.gd::test_copy_phone_report_and_show_it,
   test_photo_mode capture asserts. MANUAL_TESTS.md: phone checks end with "Copy phone report".
+
+## 1.0.36 (2026-12-17)
+Owner phone report (OnePlus 15R): 60 Hz lock + 31 fps. Swappy frame pacing off; DisplayRate is the only refresh vote (+ View.setRequestedFrameRate), re-asked on resume; counter says when the phone keeps a lower rate. Heat guard reads real thermal status (NONE). ASTC HDR supported, skies 7/7. 636 tests pass, LAN race + basic pass.

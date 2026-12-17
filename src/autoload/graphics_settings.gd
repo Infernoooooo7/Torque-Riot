@@ -185,8 +185,23 @@ func refresh_frame_cap() -> void:
 	_applied_cap = cap
 	# Headless (tests, dedicated host) must not be throttled by a display frame cap.
 	Engine.max_fps = cap if DisplayServer.get_name() != "headless" else 0
-	DisplayRate.request.call_deferred(cap)  # 1.0.25: ask Android for the matching refresh rate
+	_ask_refresh(cap)
 	frame_cap_changed.emit(cap, heat_limit())
+
+## 1.0.25: ask Android for the refresh rate the cap needs; 1.0.36: then read back what the display did
+## (the counter says when the phone kept a lower rate), and ask again whenever the game comes back.
+func _ask_refresh(cap: int) -> void:
+	DisplayRate.request.call_deferred(cap)
+	if is_inside_tree() and OS.get_name() == "Android":
+		get_tree().create_timer(DisplayRate.CHECK_AFTER_S).timeout.connect(func() -> void:
+			var note := DisplayRate.verdict(DisplayRate.requested_hz, DisplayRate.current_hz())
+			if not note.is_empty():
+				DisplayRate.status = note)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_RESUMED or what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		if current != null:
+			_ask_refresh(effective_fps_cap())
 
 const ANISO := {2: Viewport.ANISOTROPY_2X, 4: Viewport.ANISOTROPY_4X, 8: Viewport.ANISOTROPY_8X, 16: Viewport.ANISOTROPY_16X}
 var _default_aniso: Viewport.AnisotropicFiltering = Viewport.ANISOTROPY_4X
