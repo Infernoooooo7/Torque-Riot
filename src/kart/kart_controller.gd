@@ -134,6 +134,14 @@ func to_state(id: int, last_seq: int) -> Snapshot.KartState:
 	k.last_input_seq = last_seq
 	return k
 
+## Up axis of the body on screen (REDLINE cars pitch with crests and jumps).
+func visual_up() -> Vector3:
+	return ground_normal if grounded else UP
+
+## Clients: snapshot fields a car type reads for itself (RedlineCar: the nitro tank).
+func apply_snapshot_extra(_state: Snapshot.KartState) -> void:
+	pass
+
 func get_heading() -> float:
 	return heading
 
