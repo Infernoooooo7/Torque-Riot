@@ -17,3 +17,6 @@ __pycache__/
 .DS_Store
 Thumbs.db
 .claude/worktrees/
+
+# Paid agent skills (Agensi): kept out of the public repo
+skills/
