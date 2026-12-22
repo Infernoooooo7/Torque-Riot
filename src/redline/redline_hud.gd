@@ -277,7 +277,7 @@ func _show_speed() -> void:
 	_write(speed_label, str(model.kmh))
 	_write(gear_label, RedlineHudModel.gear_text(model.gear if model.go else 0))
 	RedlineGauge.show_value(rev_gauge, model.rpm, 1.0 if model.rpm > RedlineGauge.REV["mark"] else 0.0)
-	var hot := 1.0 if model.nitro_active else (0.25 if model.nitro >= 0.995 else 0.0)
+	var hot := (1.6 if model.drive.surging else 1.0) if model.nitro_active else (0.25 if model.nitro >= 0.995 else 0.0)
 	if touch != null:
 		RedlineGauge.show_value((touch as RedlineTouch).ring, model.nitro, hot)
 	if nitro_bar.visible:

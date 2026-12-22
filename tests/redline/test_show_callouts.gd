@@ -56,6 +56,7 @@ func test_the_watcher_measures_a_drift_and_a_jump() -> void:
 	w.setup(s, _tuning)
 	w.set_physics_process(false)
 	var k := s.karts[0] as RedlineCar
+	w._bind(k)
 	k.ball.linear_velocity = k.forward_dir() * 40.0
 	k.drift_dir = 1
 	for i in 60:

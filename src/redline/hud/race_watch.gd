@@ -41,6 +41,8 @@ func _bind(k: Kart) -> void:
 		car.connect(&"near_miss", _on_near_miss)
 	if car.has_signal(&"nitro_gained"):
 		car.connect(&"nitro_gained", _on_nitro_gained)
+	if car.has_signal(&"nitro_surged"):
+		car.connect(&"nitro_surged", func() -> void: callouts.land(&"surge"))
 	if car.has_signal(&"car_hit"):
 		car.connect(&"car_hit", _on_car_hit)
 
@@ -57,7 +59,8 @@ func _physics_process(delta: float) -> void:
 	var r := race()
 	if r == null or not r.go or k.disabled or bool(r.state(session.local_kart_id).get("finished", false)):
 		return
-	observe(k, k.is_grounded() or k.remote, r.draft_target(session.local_kart_id) != -1, delta)
+	var rc := k as RedlineCar
+	observe(k, k.is_grounded(), rc != null and rc.drafting, delta)
 
 ## One tick of the car's driving.
 func observe(k: Kart, on_ground: bool, in_draft: bool, delta: float) -> void:

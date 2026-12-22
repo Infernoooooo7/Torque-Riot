@@ -78,7 +78,8 @@ func update(session: MatchSession, delta: float) -> void:
 		count = n if n <= 3 else 0
 	_neighbours(race, me)
 	var k: Kart = session.karts.get(me)
-	drafting = k != null and go and race.draft_target(me) != -1
+	var rc := k as RedlineCar
+	drafting = rc != null and go and rc.drafting
 	_respawn(session, k, me)
 	_read_car(k, delta)
 	_wrong(race, k, delta)

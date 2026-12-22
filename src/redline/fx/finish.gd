@@ -1,0 +1,106 @@
+class_name RedlineFinish
+extends Node3D
+## The player crosses the line: a beat of slow motion (offline only: a LAN race never bends time), a
+## camera swinging round the car, then the trackside TV cameras; confetti and fireworks for a podium.
+## Local presentation only.
+
+const RAMP := 3.0  ## /s, real time, back to full speed
+const MIN_CLEAR := 0.6
+const PODIUM := 3
+const FOV := 48.0
+const ARC_FROM := 0.55  ## rad off the tail where the swing starts
+
+var session: MatchSession
+var fx: RedlineFx
+var orbiting: bool = false
+var slow: bool = false
+var cam: Camera3D
+var _left: float = 0.0
+var _slow_left: float = 0.0
+var _angle: float = 0.0
+
+func setup(p_session: MatchSession, p_fx: RedlineFx) -> void:
+	name = "Finish"
+	session = p_session
+	fx = p_fx
+	session.event_applied.connect(_on_event)
+
+func _on_event(kind: String, a: Array) -> void:
+	if kind != "race_finish":
+		return
+	if int(a[1]) == 1 and fx.track() != null:
+		fx.track().celebrate()
+	if int(a[0]) == session.local_kart_id:
+		start(int(a[1]))
+
+func start(place: int) -> void:
+	var me := fx.my_car()
+	if me == null:
+		return
+	if place <= PODIUM:
+		fx.confetti_burst(me.last_xform.origin + me.car.forward_dir() * 14.0 + Vector3.UP * 3.0)
+	if fx.budget.slowmo and Net.state == Net.State.OFFLINE:
+		slow = true
+		_slow_left = fx.TUNING.slowmo_s
+		Engine.time_scale = fx.TUNING.slowmo_scale
+	if fx.camera == null:
+		return
+	if cam == null:
+		cam = Camera3D.new()
+		cam.fov = FOV
+		cam.top_level = true
+		cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		add_child(cam)
+	orbiting = true
+	_left = fx.TUNING.orbit_s
+	_angle = ARC_FROM
+	_place(me)
+	cam.current = true
+
+func _process(delta: float) -> void:
+	var real := delta / maxf(Engine.time_scale, 0.01)
+	if slow:
+		_slow_left -= real
+		if _slow_left <= 0.0:
+			Engine.time_scale = move_toward(Engine.time_scale, 1.0, RAMP * real)
+			slow = Engine.time_scale < 1.0
+	if not orbiting:
+		return
+	var me := fx.my_car()
+	if me == null:
+		_to_tv()
+		return
+	_angle += fx.TUNING.orbit_speed * real
+	_place(me)
+	_left -= real
+	if _left <= 0.0:
+		_to_tv()
+
+func _place(me: RedlineCarFx) -> void:
+	var x := me.car.visual.get_global_transform_interpolated()
+	var at := x.origin + Vector3.UP * 0.6
+	var dir := Vector3(sin(me.car.heading + _angle), 0.0, cos(me.car.heading + _angle))
+	var want := at + dir * fx.TUNING.orbit_radius + Vector3.UP * fx.TUNING.orbit_height
+	var q := PhysicsRayQueryParameters3D.create(at, want, KartCamera.WORLD_MASK)  # stay on this side of the wall
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if not hit.is_empty():
+		want = at + (hit["position"] - at) * 0.9
+		if want.distance_to(at) < MIN_CLEAR:
+			return
+	cam.look_at_from_position(want, at, Vector3.UP)
+
+func tv_points() -> PackedVector3Array:
+	var t := fx.track()
+	if t == null:
+		return PackedVector3Array()
+	return t.call(&"tv_points") if t.has_method(&"tv_points") else t.tv_camera_points()
+
+func _to_tv() -> void:
+	orbiting = false
+	if fx.camera != null:
+		fx.camera.start_tv(tv_points())
+		fx.camera.lens().current = true
+
+func _exit_tree() -> void:
+	if slow:
+		Engine.time_scale = 1.0  # never leave the game in slow motion

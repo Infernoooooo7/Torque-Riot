@@ -12,9 +12,8 @@ extends Resource
 @export var blur_max: float = 0.055  ## radial blur reach at the screen edge, share of the screen (HIGH and up)
 @export var feel_rise: float = 3.0  ## /s
 @export var feel_fall: float = 2.2
-@export var kick_shake: float = 0.09  ## m the camera jolts as nitro lights
-@export var kick_decay: float = 7.0  ## /s
-@export var rumble_shake: float = 0.012  ## m of constant tremble at full speed feel
+@export var hit_shake: float = 0.11  ## m the lens jolts in the hardest hit (speed and nitro shake: RedlineCamera)
+@export var hit_shake_decay: float = 7.0  ## /s
 
 @export_group("Particles (at particle scale 1)")
 @export var puffs: int = 420  ## smoke, spray, dust (one draw call)

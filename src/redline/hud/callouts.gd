@@ -13,7 +13,7 @@ class Entry:
 	var live: bool = false  ## still happening (a drift under way)
 	var pops: int = 0  ## bumped whenever it counts up (the view pops it)
 
-const LABELS := {&"near_miss": "NEAR MISS", &"drift": "DRIFT", &"air": "AIR", &"draft": "SLIPSTREAM", &"pass": "CLEAN PASS"}
+const LABELS := {&"near_miss": "NEAR MISS", &"drift": "DRIFT", &"air": "AIR", &"draft": "SLIPSTREAM", &"pass": "CLEAN PASS", &"surge": "NITRO SURGE"}
 const UNITS := {&"drift": "%d m", &"air": "%.1f s", &"draft": "%.1f s"}
 
 var entries: Array[Entry] = []  ## newest first

@@ -23,6 +23,8 @@ var braking: float = 0.0
 var slip: float = 0.0  ## rad, how far the car points away from its travel (unsigned)
 var nitro: float = 0.0
 var nitro_active: bool = false
+var surging: bool = false
+var wheelspin: float = 0.0
 var drifting: bool = false
 var grounded: bool = true
 var _reports: bool = false  ## the car has real revs
@@ -50,6 +52,8 @@ func update(delta: float) -> void:
 	drifting = car.is_drifting()
 	nitro = rc.nitro if rc != null else 0.0
 	nitro_active = (rc != null and rc.nitro_active) or (car.remote and car.is_boosting())
+	surging = rc != null and rc.surging
+	wheelspin = rc.wheelspin if rc != null else 0.0
 	var side := Vector2(v.x, v.z)
 	slip = 0.0
 	if side.length_squared() > 4.0:

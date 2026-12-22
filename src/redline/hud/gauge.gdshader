@@ -3,7 +3,7 @@ render_mode unshaded;
 // REDLINE's arc gauges (rev counter, nitro tank): one quad, no redraw; the HUD only sets uniforms.
 
 uniform float fill : hint_range(0.0, 1.0) = 0.0;
-uniform float hot : hint_range(0.0, 1.0) = 0.0; // active nitro / limiter: brighter, flickering
+uniform float hot : hint_range(0.0, 2.0) = 0.0; // active nitro / limiter: brighter, flickering
 uniform float mark : hint_range(0.0, 1.0) = 1.0; // from here on the scale is the warning colour
 uniform float start_angle = 2.4;
 uniform float sweep = 4.6;
@@ -38,6 +38,6 @@ void fragment() {
 	vec3 rgb = mix(off.rgb, lit.rgb * flick + tip * 0.5, on);
 	float alpha = band * gap * mix(off.a, lit.a, on);
 	// a soft glow just outside the band while hot
-	float halo = hot * on * inside * smoothstep(width * 1.6, width * 0.5, abs(r - radius)) * 0.35;
+	float halo = hot * on * inside * smoothstep(width * 1.25, width * 0.5, abs(r - radius)) * 0.3;
 	COLOR = vec4(rgb, max(alpha, halo) * COLOR.a);
 }
