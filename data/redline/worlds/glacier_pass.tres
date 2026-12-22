@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="RedlineWorldLook" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/redline/world/world_look.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "glacier_pass"
+display_name = "Glacier Pass"
+tagline = "Thin air and a long way down"
+sky_mode = "hdri"
+hdri = "res://assets/hdri/kloofendal_48d_partly_cloudy_puresky_2k.hdr"
+sky_energy = 1.35
+sky_turn = -0.294
+sky_tint = Color(0.8, 0.93, 1.1, 1)
+sun_bloom = Color(0.6, 0.55, 0.45, 1)
+haze = 0.55
+ambient_energy = 1.0
+exposure = 1.0
+sun_color = Color(1, 0.95, 0.86, 1)
+sun_energy = 2.7
+sun_rotation_deg = Vector3(-34, 40, 0)
+fog_color = Color(0.72, 0.83, 0.96, 1)
+fog_density = 0.00085
+fog_sky_affect = 0.0
+grade_shadows = Color(0.9, 0.98, 1.1, 1)
+grade_highlights = Color(1.03, 1, 0.97, 1)
+grade_contrast = 1.06
+grade_saturation = 1.14
+lamp_color = Color(1, 0.82, 0.55, 1)
+wet_weather = false
+weather_name = "BLIZZARD"
+weather_fog_mult = 5.0
+kick_up = "snow"
+kick_color = Color(0.93, 0.96, 1, 0.6)
+road_gain = 3.1
+road_tint = Color(0.95, 0.98, 1.02, 1)
+road_snow = 0.75
+kerb_a = Color(0.78, 0.05, 0.04, 1)
+sky_low = Color(0.6, 0.72, 0.85, 1)
