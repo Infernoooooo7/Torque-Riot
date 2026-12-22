@@ -118,7 +118,7 @@ jobs:
         if: steps.s.outputs.go == 'true'
         run: |
           signer="$(ls "$ANDROID_SDK_ROOT"/build-tools/*/apksigner | sort -V | tail -1)"
-          cert="$("$signer" verify --print-certs builds/android/torque_riot-release.apk | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
+          cert="$("$signer" verify --print-certs builds/android/torque_riot-release.apk | sed -n 's/^.*certificate SHA-256 digest: //p' | sort -u)"
           pinned="$(tr -d ' \n' < scripts/release_key.sha256)"
           [ "$cert" = "$pinned" ] || { echo "::error::APK signed by $cert, expected $pinned: wrong keystore secret"; exit 1; }
 

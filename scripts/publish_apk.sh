@@ -12,7 +12,7 @@ V="$(sed -n 's/^config\/version="\(.*\)"/\1/p' "$ROOT/project.godot")"
 [ -f "$APK" ] || { echo "export first: scripts/export.sh android-release"; exit 1; }
 [ -f "$ROOT/docs/release_notes/$V.md" ] || { echo "write docs/release_notes/$V.md first"; exit 1; }
 SDK="${ANDROID_SDK_ROOT:-$HOME/android-sdk}"; SIGNER="$(ls "$SDK"/build-tools/*/apksigner | sort -V | tail -1)"
-CERT="$("$SIGNER" verify --print-certs "$APK" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
+CERT="$("$SIGNER" verify --print-certs "$APK" | sed -n 's/^.*certificate SHA-256 digest: //p' | sort -u)"
 [ "$CERT" = "$(tr -d ' \n' < "$ROOT/scripts/release_key.sha256")" ] || { echo "REFUSING: signed by $CERT, not the pinned key"; exit 1; }
 SRC="$(git -C "$ROOT" rev-parse HEAD)"; HERE="$(git -C "$ROOT" branch --show-current)"
 git -C "$ROOT" fetch -q origin "$HERE"

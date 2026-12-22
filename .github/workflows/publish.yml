@@ -52,7 +52,7 @@ jobs:
           cat files/apk.part-* > torque_riot.apk
           echo "$SHA  torque_riot.apk" | sha256sum -c -
           tools="$(ls -d "$ANDROID_SDK_ROOT"/build-tools/*/ | sort -V | tail -1)"
-          cert="$("$tools/apksigner" verify --print-certs torque_riot.apk | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
+          cert="$("$tools/apksigner" verify --print-certs torque_riot.apk | sed -n 's/^.*certificate SHA-256 digest: //p' | sort -u)"
           [ "$cert" = "$(tr -d ' \n' < src/scripts/release_key.sha256)" ] || { echo "::error::signed by $cert, not the pinned key"; exit 1; }
           got="$("$tools/aapt2" dump badging torque_riot.apk | sed -n "s/^package:.* versionName='\([^']*\)'.*/\1/p")"
           [ "$got" = "$V" ] || { echo "::error::the APK says version '$got', release.json says '$V'"; exit 1; }

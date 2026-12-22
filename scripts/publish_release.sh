@@ -14,7 +14,7 @@ APK="$ROOT/builds/android/torque_riot-release.apk"
 [ -n "$VERSION" ] || { echo "no config/version in project.godot"; exit 1; }
 [ -f "$NOTES" ] || { echo "write $NOTES first (what's new, shown in the game)"; exit 1; }
 "$ROOT/scripts/export.sh" android-release
-CERT="$(apksigner verify --print-certs "$APK" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
+CERT="$(apksigner verify --print-certs "$APK" | sed -n 's/^.*certificate SHA-256 digest: //p' | sort -u)"
 PINNED="$(tr -d ' \n' < "$ROOT/scripts/release_key.sha256")"
 if [ "$CERT" != "$PINNED" ]; then
   echo "REFUSING: APK signed by $CERT, expected $PINNED. A new key would not install over the app on"
