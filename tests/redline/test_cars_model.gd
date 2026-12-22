@@ -171,3 +171,23 @@ func test_in_a_race_the_car_has_no_kart_parts_and_its_wheels_turn() -> void:
 		spun = spun or not v.wheel_basis(2).is_equal_approx(before)
 	assert_true(spun, "the wheels roll when driving off")
 	s.queue_free()
+
+func test_your_car_stays_in_full_detail_and_rivals_switch_by_distance() -> void:
+	var s := MatchSession.new()
+	add_child(s)
+	s.setup(true, {"mode": Redline.MODE, "track": "proving_ground", "bots": 1, "seed": 7, "map": "harbor", "race_laps": 1}, {1: {"name": "Tester"}})
+	await physics_frames(2)
+	var preset := GraphicsSettings.current
+	for id: int in s.karts:
+		var v := (s.karts[id] as RedlineCar).visual as RedlineCarVisual
+		if v.is_local:
+			assert_eq(v.lod_body(0).visibility_range_end, 0.0, "my car: full detail at any distance")
+			assert_false(v.lod_body(1).visible or v.lod_body(2).visible, "my car: no coarse body on top")
+			continue
+		assert_eq(v.lod_body(1).visible, preset.car_lod_distance > 0.0, "rivals have the coarser bodies")
+		if preset.car_lod_distance > 0.0:
+			assert_gt(v.lod_body(0).visibility_range_end, 5.0, "full detail only close by")
+			assert_near(v.lod_body(1).visibility_range_begin, v.lod_body(0).visibility_range_end, 0.01, "no gap to the next level")
+			assert_near(v.lod_body(2).visibility_range_begin, v.lod_body(1).visibility_range_end, 0.01, "nor to the last")
+			assert_eq(v.lod_body(2).visibility_range_end, 0.0, "the last one never disappears")
+	s.queue_free()

@@ -59,7 +59,7 @@ void fragment() {
 	METALLIC = metal;
 	ROUGHNESS = rough;
 	CLEARCOAT = coat * ao;
-	CLEARCOAT_ROUGHNESS = 0.08;
+	CLEARCOAT_ROUGHNESS = 0.2;
 	SPECULAR = 0.4 * ao;
 	AO = ao * ao;
 	AO_LIGHT_AFFECT = 0.5;

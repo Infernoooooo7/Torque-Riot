@@ -43,6 +43,7 @@ void fragment() {
 	float ao = COLOR.r;
 	ALBEDO = base * pigment * mix(0.6, 1.0, ao);
 	RADIANCE = road_in_mirror(NORMAL, VIEW, INV_VIEW_MATRIX, 0.02);
+	EMISSION = skyline_in_mirror(NORMAL, VIEW, INV_VIEW_MATRIX, 0.10) * ao;
 	METALLIC = metal;
 	ROUGHNESS = gloss_rough;
 	SPECULAR = lacquer * mix(0.4, 1.0, ao);

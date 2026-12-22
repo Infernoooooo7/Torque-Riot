@@ -51,7 +51,7 @@ static func shared(kind: String) -> Material:
 		"paint2":
 			m = _flat(Color(0.05, 0.05, 0.055), 0.0, 0.2, 0.6)
 		"carbon":
-			m = _pattern(1, Color(0.17, 0.17, 0.18), Color(0.05, 0.05, 0.053), 0.022, 0.0, 0.42, 0.6)
+			m = _pattern(1, Color(0.17, 0.17, 0.18), Color(0.05, 0.05, 0.053), 0.022, 0.0, 0.42, 0.2)
 		"grille":
 			m = _pattern(0, Color(0.16, 0.16, 0.165), Color(0.015, 0.015, 0.015), 0.024, 0.0, 0.5, 0.0)
 		"disc":

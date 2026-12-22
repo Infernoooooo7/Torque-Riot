@@ -14,6 +14,7 @@ void fragment() {
 	ALBEDO = tint * a;
 	ALPHA = a;
 	RADIANCE = road_in_mirror(NORMAL, VIEW, INV_VIEW_MATRIX, 0.02);
+	EMISSION = skyline_in_mirror(NORMAL, VIEW, INV_VIEW_MATRIX, 0.07);
 	METALLIC = 0.0;
 	SPECULAR = 0.7;
 	ROUGHNESS = rough;
