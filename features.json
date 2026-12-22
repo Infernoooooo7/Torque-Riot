@@ -1941,7 +1941,7 @@
   "test": "tests/redline/test_show_hud.gd",
   "verify": "auto",
   "passes": true,
-  "evidence": "2026-12-22 tests/run_tests.tscn -- --filter=test_show_hud: 9 passed, 0 failed; renders looked at: screenshots/redline/show_*.png"
+  "evidence": "2026-12-22 tests/run_tests.tscn -- --filter=test_show_hud: 12 passed, 0 failed; renders looked at: screenshots/redline/show_*.png"
  },
  {
   "id": "REDLINE-SHOW-CALLOUTS",
@@ -1956,12 +1956,12 @@
  {
   "id": "REDLINE-SHOW-FX",
   "milestone": "2.0",
-  "description": "Speed effects: edge streaks and (HIGH) radial blur, wind lines, nitro flames with light on the road and heat shimmer, tail-light trails, tyre smoke, skid marks, sparks, spray, dust, landing puffs, hot discs, confetti, haptics; budget per preset.",
+  "description": "Speed effects: edge streaks and (HIGH) radial blur, wind lines, nitro flames with light on the road and heat shimmer, tail-light trails, tyre smoke, skid marks, sparks, spray, dust, landing puffs, hot discs, confetti, own headlight pool and street light at night, haptics; budget per preset.",
   "acceptance": "LOW has no overlay, trails or screen reads, MEDIUM reads nothing back, HIGH has everything; Reduced motion switches off streaks, blur, wind, shake and slow motion; particle rings never grow and stop drawing when empty; vibration follows its setting (0 = none).",
   "test": "tests/redline/test_show_fx.gd",
   "verify": "auto",
   "passes": true,
-  "evidence": "2026-12-22 tests/run_tests.tscn -- --filter=test_show_fx: 10 passed, 0 failed"
+  "evidence": "2026-12-22 tests/run_tests.tscn -- --filter=test_show_fx: 11 passed, 0 failed"
  },
  {
   "id": "REDLINE-SHOW-SOUND",
@@ -1991,7 +1991,7 @@
   "test": "tests/redline/test_show_cost.gd",
   "verify": "auto",
   "passes": true,
-  "evidence": "2026-12-22 tests/run_tests.tscn -- --filter=test_show_cost: 1 passed, 0 failed; 0.5-0.8 ms per frame on the 4-core container"
+  "evidence": "2026-12-22 tests/run_tests.tscn -- --filter=test_show_cost: 1 passed, 0 failed; 0.4-0.8 ms per frame on the 4-core container; whole frame on Neon Bay (MEDIUM, 6 cars, renders) 166 draw calls, 77 of them the HUD"
  },
  {
   "id": "REDLINE-SHOW-FEEL",

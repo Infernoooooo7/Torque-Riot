@@ -39,5 +39,9 @@ void fragment() {
 	float alpha = band * gap * mix(off.a, lit.a, on);
 	// a soft glow just outside the band while hot
 	float halo = hot * on * inside * smoothstep(width * 1.25, width * 0.5, abs(r - radius)) * 0.3;
-	COLOR = vec4(rgb, max(alpha, halo) * COLOR.a);
+	// a dark plate behind the whole band: the scale also reads against a sunlit road
+	float plate = smoothstep(width * 0.5 + 0.016 + px, width * 0.5 + 0.016, abs(r - radius)) * inside * back_color.a;
+	float top = max(alpha, halo);
+	float a_out = top + plate * (1.0 - top);
+	COLOR = vec4(mix(back_color.rgb, rgb, top / max(a_out, 0.001)), a_out * COLOR.a);
 }
