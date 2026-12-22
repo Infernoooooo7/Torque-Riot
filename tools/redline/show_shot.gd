@@ -1,0 +1,139 @@
+extends Node
+## Renders of REDLINE's show in one run (the first frames of a software renderer take minutes, so every
+## picture comes from the same process): the fly-by, nitro, a drift, the barrier, a wet road, the finish,
+## its card. Usage: scripts/screenshot.sh with SCENE=res://tools/redline/show_shot.tscn and
+##   --count: draw calls of each piece after every picture
+##   --shots=intro,nitro,drift,scrape,wet,finish,card (any part, in this order)  --dir=screenshots/redline
+##   "nitro@1900" first puts the car on the road 1900 m round the lap (circuits: --track=neon_bay)
+## plus drive_test.gd's own arguments. It drives through InputFrames like any driver; only the tank is
+## topped up, the weather switched and the finish announced.
+
+const STEER_GAIN := 3.0
+const AHEAD_S := 0.55
+const RUN_UP_SCALE := 0.1  ## 3D scale between pictures
+const SPOT_TICKS := 270
+const SPOT_SPEED := 62.0  ## m/s a car starts at on a spot
+const FULL_FRAMES := 14  ## drawn at full size before a picture
+## name -> ticks this part lasts; its picture is its last frame
+const PARTS := {"intro": 110, "nitro": 430, "drift": 330, "scrape": 200, "wet": 330, "finish": 70, "card": 170}
+
+var session: MatchSession
+var shots: PackedStringArray = PackedStringArray(PARTS.keys())
+var dir: String = "screenshots/redline"
+var part: int = -1
+var left: int = 0
+var tick_no: int = 0
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--shots="):
+			shots = a.substr(8).split(",")
+		elif a.begins_with("--dir="):
+			dir = a.substr(6)
+	Prefs.set_value("profile", "howto_seen", 99, false)
+	Redline.pending = {"redline_intro": shots.has("intro"), "race_laps": 2, "weather": "clear", "player_look": {"car": "falcata_v10"}}
+	var scene := (load("res://src/main/drive_test.tscn") as PackedScene).instantiate()
+	scene.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(scene)
+	session = scene.get("session")
+	session.input_source = _drive
+	if not shots.has("intro"):
+		(session.mode as RaceMode).countdown_left = 0.5
+	_next()
+
+func _kind() -> String:
+	return shots[mini(part, shots.size() - 1)].get_slice("@", 0)
+
+func _next() -> void:
+	part += 1
+	if part >= shots.size():
+		get_tree().quit()
+		return
+	left = PARTS[_kind()]
+	if shots[part].contains("@"):
+		left = SPOT_TICKS
+		var path := (session.arena as RaceTrack).path
+		var s := shots[part].get_slice("@", 1).to_float()
+		(session.karts[session.local_kart_id] as RedlineCar).respawn_at(path.pos_at(s), path.heading_at(s))
+		(session.karts[session.local_kart_id] as RedlineCar)._sent = path.dir_at(s) * SPOT_SPEED
+	if _kind() == "nitro" and session.redline_fx.intro.running:
+		session.redline_fx.intro.skip()
+		(session.mode as RaceMode).countdown_left = 0.5
+	session.shifts._apply("rain", _kind() == "wet", [])
+	if _kind() == "finish":
+		session.emit_event("race_lap", [session.local_kart_id, 1, 71.42])
+		session.emit_event("race_finish", [session.local_kart_id, 1, 143.18])
+
+func _process(_delta: float) -> void:
+	get_viewport().scaling_3d_scale = GraphicsSettings.current.render_scale if left < FULL_FRAMES else RUN_UP_SCALE
+
+func _physics_process(_delta: float) -> void:
+	left -= 1
+	if left != 0:
+		return
+	await RenderingServer.frame_post_draw
+	var path := ProjectSettings.globalize_path("res://%s/show_%s.png" % [dir, shots[part].replace("@", "_")])
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	get_viewport().get_texture().get_image().save_png(path)
+	print("SCREENSHOT %s  draws %d  tris %dk" % [shots[part], Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+		int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0)])
+	if OS.get_cmdline_user_args().has("--count"):
+		await _count()
+	_next()
+
+## What each piece of the show costs in draw calls: hide it, look at the difference.
+func _count() -> void:
+	var h := session.hud as RedlineHud
+	var fx := session.redline_fx
+	var parts := {"HUD": h, "minimap": h.minimap, "touch": h.touch, "rev gauge": h.rev_gauge, "labels": h._drive, "overlay": fx.overlay,
+		"skids": fx.skids, "wind": fx.wind, "puffs": fx.puffs, "own car fx": fx.my_car(), "own car": fx.my_car().car.visual, "arena": session.arena}
+	get_tree().paused = true
+	for n: String in parts:
+		var node: Node = parts[n]
+		if node == null:
+			continue
+		var full := await _draws()
+		node.set("visible", false)
+		print("COUNT %s: %d draws of %d" % [n, full - await _draws(), full])
+		node.set("visible", true)
+	get_tree().paused = false
+
+func _draws() -> int:
+	for k in 3:
+		await RenderingServer.frame_post_draw
+	return int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+
+func _drive(_tick: int) -> InputFrame:
+	tick_no += 1
+	var now := _kind()
+	var car := session.karts[session.local_kart_id] as RedlineCar
+	var track := session.arena as RaceTrack
+	var i := track.path.closest(car.get_kart_position())
+	var lane := track.track_def.road_width * 0.5 + 0.4 if now == "scrape" else 0.0
+	var s := track.path.dist_of(i) + 12.0 + car.get_speed() * AHEAD_S
+	var j := track.path.index_at(s)
+	var rt := track as RedlineTrack
+	if now != "scrape" and rt.is_3d():
+		lane = rt.line_offset(j)
+	var to := track.path.pos_at(s) + track.path.right_at(j) * lane - car.get_kart_position()
+	var err := wrapf(car.heading - atan2(-to.x, -to.z), -PI, PI)
+	var f := InputFrame.make(1.0, clampf(err * STEER_GAIN, -1.0, 1.0))
+	if rt.is_3d():
+		var v := car.get_speed()
+		for k in 6:  # brake for the bend that needs it
+			var m := (k + 1) * 15.0
+			var most := rt.line_speed(track.path.index_at(track.path.dist_of(i) + m), car.stats.grip)
+			if v * v - most * most > 2.0 * 9.0 * m:
+				f.throttle = -1.0
+	if now == "drift":
+		f.throttle = 1.0 if car.get_speed() < 48.0 else -0.2
+		f.drift = left < 200 and car.get_speed() > 25.0
+		if f.drift and not car.is_drifting():
+			f.steer = 1.0 if err > 0.0 else -1.0
+	if now == "wet" and car.get_speed() > 58.0:
+		f.throttle = 0.2  # slow enough to hold the road, or there is only gravel to see
+	if now == "nitro" and f.throttle > 0.0:
+		car.nitro = maxf(car.nitro, 0.7)
+		f.fire = true
+	return f

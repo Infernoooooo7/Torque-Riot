@@ -10,6 +10,7 @@ const TIPS: PackedStringArray = [
 	"Two armour plates: the second hit smashes you. Smash others to score; the leader wears the Crown (+2).",
 ]
 
+var tips: PackedStringArray = TIPS  ## REDLINE brings its own (2.0)
 var pauses: bool = true
 
 func _init() -> void:
@@ -20,8 +21,8 @@ func _init() -> void:
 func build() -> void:
 	if back_button != null:
 		back_button.visible = false
-	for i in TIPS.size():
-		UiKit.label(body, TIPS[i], "Tip%d" % i)
+	for i in tips.size():
+		UiKit.label(body, tips[i], "Tip%d" % i)
 	var go := UiKit.button(body, "Let's go", close, "Go", "PrimaryButton")
 	go.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	if pauses:

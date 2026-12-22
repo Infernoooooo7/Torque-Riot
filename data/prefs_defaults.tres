@@ -6,6 +6,7 @@
 script = ExtResource("1")
 sections = {
 "access": {
+"auto_throttle": true,
 "camera_view": "chase",
 "captions": true,
 "crosshair": true,
@@ -57,6 +58,7 @@ sections = {
 },
 "touch": {
 "buttons": {},
+"buttons_redline": {},
 "left_handed": false,
 "opacity": 0.8
 }

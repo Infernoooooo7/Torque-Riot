@@ -161,6 +161,23 @@ can pick. In each:
 Report: which car, too nervous or too lazy steering, drift too easy or too hard to hold, nitro too weak
 or too strong, camera too near, far, low or shaky, any moment you felt sick or lost the road. (Values:
 data/redline/handling.tres.) Then tap Settings > Copy phone report and paste it.
+
+## redline-show
+(REDLINE-SHOW-FEEL) Start a REDLINE race with the sound on, then once more with headphones:
+1. The fly-by shows the grid with names; a tap skips it. On the last light hold NITRO: "PERFECT START".
+2. The car accelerates by itself. Steer, NITRO, DRIFT and BRAKE without looking at your thumbs. Let NITRO
+   go with half a tank or more: the button says SURGE; press again at once.
+3. At full speed: can you read place, speed and nitro at a glance? Are the streaks at the edges exciting
+   or in the way?
+4. Listen: the engine follows the revs and shifts, wind and tyres fit, passing cars whoosh, tunnels echo.
+   The music gets fuller when someone is close, on nitro and on the last lap. (It was made and measured
+   by a program; you are the first to hear it.)
+5. Any stutter in the first race, when the sounds are being made? Is the second race different?
+6. Cross the line: slow motion, the camera round the car, the card, then the rewards.
+7. Settings: LOW, MEDIUM and HIGH; Reduced motion; Vibration 0; accelerate automatically off; the
+   layout editor with "Buttons for: REDLINE"; left-handed.
+Report: what you couldn't read, which sound is too loud, too quiet or ugly, and the phone report.
+
 ## redline-owner
 (REDLINE-ADMIN-PHONE) Main menu > REDLINE > Owner. Type the owner key (dashes and capitals don't matter), a login
 name and a password of at least 8 characters, twice; tap Save and sign in. Pass if: the field you type in is never

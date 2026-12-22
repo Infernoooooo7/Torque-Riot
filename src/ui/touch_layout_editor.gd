@@ -13,14 +13,16 @@ func _init() -> void:
 	title_text = "Touch layout"
 	back_target = SETTINGS
 
+var redline: bool = false  ## editing REDLINE's buttons (2.0) instead of kart battle's
+
 func build() -> void:
-	touch = TouchControls.new()
+	touch = RedlineTouch.new() if redline else TouchControls.new()
 	touch.name = "Preview"
 	touch.use_prefs = false
 	touch.edit_mode = true
 	touch.custom = {"left_handed": bool(Prefs.get_value("touch", "left_handed")),
 		"opacity": maxf(0.6, float(Prefs.get_value("touch", "opacity"))),
-		"buttons": (Prefs.get_value("touch", "buttons") as Dictionary).duplicate(true)}
+		"buttons": (Prefs.get_value("touch", touch.layout_key()) as Dictionary).duplicate(true)}
 	add_child(touch)
 	move_child(touch, 1)  # above the backdrop, below the panel
 	touch.button_selected.connect(_on_selected)
@@ -39,19 +41,33 @@ func build() -> void:
 	size_slider.name = "Size"
 	size_slider.editable = false
 	UiKit.row(v, "Size", size_slider)
+	var set_pick := UiKit.options(PackedStringArray(["Kart battle", "REDLINE"]), 1 if redline else 0, _show_set)
+	set_pick.name = "ButtonSet"
+	UiKit.row(v, "Buttons for", set_pick)
 	var row := UiKit.hbox(v)
 	var save := UiKit.button(row, "Save", save_layout, "Save", "PrimaryButton")
 	save.custom_minimum_size.x = 200
 	var reset := UiKit.button(row, "Reset", reset_layout, "Reset")
 	reset.custom_minimum_size.x = 200
 
+## Switch between the two modes' buttons (unsaved changes of the other set are dropped).
+func _show_set(i: int) -> void:
+	redline = i == 1
+	touch.queue_free()
+	remove_child(touch)
+	for c in body.get_children():
+		body.remove_child(c)
+		c.queue_free()
+	build()
+	refocus()
+
 func _on_selected(b: String) -> void:
-	selected_label.text = "Selected: %s" % TouchControls.LABELS[b]
+	selected_label.text = "Selected: %s" % touch.button_label(b)
 	size_slider.editable = true
 	size_slider.set_value_no_signal(touch.button_scale(b))
 
 func save_layout() -> void:
-	Prefs.set_value("touch", "buttons", (touch.custom.get("buttons", {}) as Dictionary).duplicate(true))
+	Prefs.set_value("touch", touch.layout_key(), (touch.custom.get("buttons", {}) as Dictionary).duplicate(true))
 	go_back()
 
 func reset_layout() -> void:

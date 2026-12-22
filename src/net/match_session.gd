@@ -527,30 +527,33 @@ func _spawn_local(kart_id: int, owner_peer: int, kart_name: String, pos: Vector3
 			_camera = RedlineCamera.new() if redline() else KartCamera.new()
 			add_child(_camera)
 			_camera.follow(kart)
-			var fx := CameraFx.new()
-			fx.name = "CameraFx"
-			_camera.lens().add_child(fx)
-			fx.setup(kart, arena)
+			if not redline():  # RedlineFx has its own wind, rain and speed effects
+				var fx := CameraFx.new()
+				fx.name = "CameraFx"
+				_camera.lens().add_child(fx)
+				fx.setup(kart, arena)
 			_camera.lens().doppler_tracking = Camera3D.DOPPLER_TRACKING_PHYSICS_STEP  # 1.0.12: engines passing by (both move on physics ticks)
 			if juice != null:
 				juice.camera = _camera
 			if redline_fx != null:
 				redline_fx.camera = _camera
-		if mode is RaceMode:  # 1.0.4: wind in the slipstream
+		if mode is RaceMode and not redline():  # 1.0.4: wind in the slipstream
 			var wind := SlipstreamSound.new()
 			wind.name = "Slipstream"
 			add_child(wind)
 			wind.setup(self, kart_id)
 	if force_audio or DisplayServer.get_name() != "headless":  # 1.0.12: every car's own engine
-		var engine := EngineSound.new()
+		var engine := RedlineEngineSound.new() if redline() else EngineSound.new()
 		engine.name = "Engine"
 		kart.visual.add_child(engine)
-		engine.setup(kart, EngineSound.voice_for(kart.visual.car_index), kart_id == local_kart_id)
-		engine.popped.connect(kart.visual.backfire)  # 1.0.18: flame at the tips
-		var tyres := TyreSound.new()  # 1.0.13
-		tyres.name = "Tyres"
-		kart.visual.add_child(tyres)
-		tyres.setup(kart, arena, kart_id == local_kart_id)
+		var voice := RedlineDriveState.engine_voice(kart) if redline() else EngineSound.voice_for(kart.visual.car_index)
+		engine.setup(kart, voice, kart_id == local_kart_id)
+		if not redline():  # RedlineFx lights its own backfires and RedlineSound has the tyres
+			engine.popped.connect(kart.visual.backfire)  # 1.0.18: flame at the tips
+			var tyres := TyreSound.new()  # 1.0.13
+			tyres.name = "Tyres"
+			kart.visual.add_child(tyres)
+			tyres.setup(kart, arena, kart_id == local_kart_id)
 	kart_spawned.emit(kart_id)
 
 func _remove_kart(kart_id: int) -> void:

@@ -80,10 +80,24 @@ func _ready() -> void:
 func load_prefs() -> void:
 	custom = {"left_handed": bool(Prefs.get_value("touch", "left_handed")),
 		"opacity": float(Prefs.get_value("touch", "opacity")),
-		"buttons": (Prefs.get_value("touch", "buttons") as Dictionary).duplicate(true)}
+		"buttons": (Prefs.get_value("touch", layout_key()) as Dictionary).duplicate(true)}
 	rear_toggle_mode = bool(Prefs.get_value("access", "rear_toggle"))
 	tilt_steering = str(Prefs.get_value("access", "steering")) == "tilt"
 	relayout()
+
+# 2.0: what another control set (RedlineTouch) changes; everything else is shared.
+func button_names() -> PackedStringArray:
+	return BUTTONS
+
+func button_label(b: String) -> String:
+	return LABELS[b]
+
+## The Prefs "touch" key this control set's button layout is saved under.
+func layout_key() -> String:
+	return "buttons"
+
+func default_layout(safe: Rect2, dpi: float, scale: float) -> Dictionary:
+	return _default_layout(safe, dpi, scale)
 
 func _process(delta: float) -> void:
 	_safe_poll -= delta
@@ -100,7 +114,9 @@ static func wanted() -> bool:
 func relayout() -> void:
 	var vp := get_viewport_rect().size if is_inside_tree() else size
 	_last_safe = DisplayServer.get_display_safe_area()
-	rects = compute_layout(vp, safe_rect(vp), viewport_dpi(vp), ui_scale, custom)
+	var safe := safe_rect(vp)
+	var dpi := viewport_dpi(vp)
+	rects = customise(default_layout(safe, dpi, ui_scale), button_names(), safe, dpi, custom)
 	layout_changed.emit()
 	queue_redraw()
 
@@ -140,10 +156,13 @@ static func dp_to_px(dp: float, dpi: float, scale: float) -> float:
 ## mirror (stick on the right, buttons on the left).
 static func compute_layout(viewport_size: Vector2, safe: Rect2, dpi: float, scale: float,
 		p_custom: Dictionary = {}) -> Dictionary:
-	var out := _default_layout(safe, dpi, scale)
+	return customise(_default_layout(safe, dpi, scale), BUTTONS, safe, dpi, p_custom)
+
+## The player's offsets, sizes and mirror applied to a default layout (`out`) with these buttons.
+static func customise(out: Dictionary, names: PackedStringArray, safe: Rect2, dpi: float, p_custom: Dictionary) -> Dictionary:
 	var min_px := dp_to_px(MIN_TARGET_DP, dpi, 1.0)
 	var buttons: Dictionary = p_custom.get("buttons", {})
-	for b: String in BUTTONS:
+	for b: String in names:
 		var r: Rect2 = out[b]
 		var c: Dictionary = buttons.get(b, {})
 		var k := clampf(float(c.get("scale", 1.0)), MIN_BUTTON_SCALE, MAX_BUTTON_SCALE)
@@ -222,7 +241,7 @@ func _edit_touch(index: int, pos: Vector2, pressed: bool) -> bool:
 			_drag_index = -1
 			return true
 		return false
-	for b: String in BUTTONS:
+	for b: String in button_names():
 		var r: Rect2 = rects.get(b, Rect2())
 		if r.has_point(pos):
 			_drag_index = index
@@ -241,7 +260,7 @@ func _edit_drag(pos: Vector2) -> void:
 	var want := pos - _drag_grab  # desired centre, in screen space
 	if bool(custom.get("left_handed", false)):
 		want.x = safe.position.x + safe.end.x - want.x
-	var base: Rect2 = _default_layout(safe, viewport_dpi(vp), ui_scale)[selected]
+	var base: Rect2 = default_layout(safe, viewport_dpi(vp), ui_scale)[selected]
 	var c: Dictionary = (custom.get("buttons", {}) as Dictionary).get(selected, {}).duplicate()
 	c["offset"] = (want - base.get_center()) / safe.size
 	_set_button_custom(selected, c)
@@ -283,7 +302,7 @@ func _touch(index: int, pos: Vector2, pressed: bool) -> bool:
 	var grace := dp_to_px(HIT_GRACE_DP, viewport_dpi(get_viewport_rect().size), 1.0) if is_inside_tree() else 0.0
 	var best := ""
 	var best_d := INF
-	for b: String in BUTTONS:
+	for b: String in button_names():
 		var r: Rect2 = rects.get(b, Rect2())
 		if r.size == Vector2.ZERO or not r.grow(grace).has_point(pos):
 			continue
@@ -348,7 +367,7 @@ func merge_into(f: InputFrame) -> void:
 
 func _draw() -> void:
 	var opacity := clampf(float(custom.get("opacity", 1.0)), 0.2, 1.0)
-	for b: String in BUTTONS:
+	for b: String in button_names():
 		if not rects.has(b):
 			continue
 		var r: Rect2 = rects[b]
@@ -361,7 +380,7 @@ func _draw() -> void:
 		draw_circle(r.get_center(), r.size.x * 0.5, col)
 		draw_arc(r.get_center(), r.size.x * 0.5, 0.0, TAU, 48, Color(1, 1, 1, 0.5 * opacity), 2.0)
 		var font := get_theme_default_font()
-		var label: String = LABELS[b]
+		var label: String = button_label(b)
 		var fs := int(maxf(8.0, r.size.x * 0.22))
 		var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var y_off := fs * 0.35 if not (b == "fire" and not fire_label.is_empty()) else 0.0
