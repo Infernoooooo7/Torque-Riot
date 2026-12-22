@@ -74,7 +74,8 @@ func test_lobby_and_practice_pick_the_difficulty() -> void:
 	var m: Control = load("res://src/ui/main_menu.tscn").instantiate()
 	add_child(m)
 	await get_tree().process_frame
-	var popt := m.find_child("PracticeBots", true, false) as OptionButton
+	(m.find_child("Battle", true, false) as Button).pressed.emit()
+	var popt := m.find_child("PracticeBots", true, false) as Picker
 	assert_true(popt != null, "menu: practice bot difficulty")
 	popt.item_selected.emit(0)
 	assert_eq(str(Prefs.get_value("profile", "bot_difficulty")), "easy")

@@ -33,23 +33,34 @@ func _press(id: String) -> void:
 func _texts() -> String:
 	return RedlineCareerHarness.texts(hub)
 
-func test_the_main_menu_opens_the_hub_and_still_fits() -> void:
-	var m: Screen = load("res://src/ui/main_menu.tscn").instantiate()
-	add_child(m)
+func test_the_launch_screen_opens_the_hub_and_riots_home_fits() -> void:
+	var l: Screen = load("res://src/ui/launch.tscn").instantiate()
+	add_child(l)
 	await get_tree().process_frame
-	await get_tree().process_frame
-	var b := m.find_child("Redline", true, false) as Button
-	assert_true(b != null and b.is_visible_in_tree(), "a REDLINE button")
-	assert_true(m.get_viewport_rect().encloses(b.get_global_rect()), "on the screen: %s" % b.get_global_rect())
-	for id: String in ["Practice", "PracticeRace", "TimeTrial", "DailyChallenge", "Multiplayer", "Garage", "Settings", "Credits", "Quit", "PracticeMap", "PracticeBots", "PracticeCup", "PracticeWeather", "PracticeTrack"]:
-		var other := m.find_child(id, true, false) as Control
-		assert_true(other != null, id + " is still there")
-		assert_false(b.get_global_rect().intersects(other.get_global_rect()), "REDLINE does not cover " + id)
-	var scroll := m.find_child("Scroll", true, false) as ScrollContainer
-	assert_true(m.body.size.y <= scroll.size.y + 1.0, "no scrolling: %.0f in %.0f" % [m.body.size.y, scroll.size.y])
-	b.pressed.emit()
+	(l.find_child("Redline", true, false) as Button).pressed.emit()
 	assert_eq(UiKit.last_navigation, RedlineHub.SCENE)
-	m.queue_free()
+	l.queue_free()
+	for size: Vector2i in SIZES:  # 2.0.1: each tile's own options, nothing stacked or cut off
+		var vp := SubViewport.new()
+		vp.size = size
+		add_child(vp)
+		var m: Screen = load("res://src/ui/main_menu.tscn").instantiate()
+		vp.add_child(m)
+		for tile: Array in [["Battle", ["PracticeMap", "PracticeBots", "Start"]], ["Race", ["PracticeCup", "PracticeWeather", "PracticeBots", "Start"]],
+				["TimeTrial", ["PracticeMap", "PracticeTrack", "Start"]], ["DailyChallenge", ["Start"]], ["Multiplayer", ["HostGame", "JoinGame"]]]:
+			(m.find_child(tile[0], true, false) as Button).pressed.emit()
+			await get_tree().process_frame
+			await get_tree().process_frame
+			var options := m.find_child("Options", true, false) as Control
+			assert_true((m.get("stage") as Control).get_global_rect().grow(1.5).encloses(options.get_global_rect()), "%s %s: options %s" % [tile[0], size, options.get_global_rect()])
+			for id: String in tile[1] + ["Garage", "Settings", "ProfileChip", "Back"]:
+				var c := m.find_child(id, true, false) as Control
+				assert_true(c != null and c.is_visible_in_tree(), "%s has %s" % [tile[0], id])
+				assert_true(Rect2(Vector2.ZERO, size).encloses(c.get_global_rect()), "%s %s on the screen" % [id, size])
+			for c: Control in UiKit.focusables(m):
+				assert_true(c.size.y >= MIN_TOUCH - 0.5 and c.size.x >= MIN_TOUCH - 0.5, "%s %s is thumb-sized" % [c.name, c.size])
+		vp.queue_free()
+		await get_tree().process_frame
 
 func test_every_page_fits_with_thumb_sized_controls() -> void:
 	RedlineCareerHarness.give(1000)
@@ -196,8 +207,12 @@ func test_back_shoulders_and_drag() -> void:
 	m.relative = Vector2(80, 0)
 	hub._gui_input(m)
 	assert_ne(hub.showroom.yaw, yaw, "dragging turns the car")
+	UiKit.last_navigation = ""
 	hub.back_button.pressed.emit()
-	assert_eq(UiKit.last_navigation, Screen.MENU)
+	assert_eq(hub.tab_id, RedlineHub.HOME, "Back on a page goes to REDLINE's home")
+	assert_eq(UiKit.last_navigation, "")
+	hub.back_button.pressed.emit()
+	assert_eq(UiKit.last_navigation, Screen.LAUNCH, "and from there to the choice of game")
 
 func test_focus_is_chained_on_every_page() -> void:
 	await _open()
@@ -207,3 +222,23 @@ func test_focus_is_chained_on_every_page() -> void:
 		for c: Control in UiKit.focusables(hub):
 			for side: NodePath in [c.focus_neighbor_top, c.focus_neighbor_bottom]:
 				assert_true(c.get_node_or_null(side) is Control, "%s: %s" % [t[0], c.name])
+
+func test_home_leads_everywhere() -> void:
+	await _open(RedlineHub.HOME)
+	assert_true(RedlineCareerHarness.button(hub, "Race").text == "Race", "one button to the next race")
+	for go: Array in [["Go_Career", "career"], ["Go_QuickRace", "quick"], ["Go_Garage", "garage"], ["OwnerPage", "owner"]]:
+		await _press(go[0])
+		assert_eq(hub.tab_id, go[1])
+		assert_eq(hub.bar.visible, go[1] == "garage", "only the garage has a row of pages")
+		hub.back_button.pressed.emit()
+	await _press("Go_Garage")
+	await _press("Tab_paint")
+	assert_eq(hub.tab_id, "paint")
+	hub.back_button.pressed.emit()
+	await _press("Go_Wifi")
+	assert_true(UiKit.last_navigation.contains("host_join"))
+	assert_eq(Net.next_mode, Redline.MODE, "the lobby opens with REDLINE chosen")
+	Net.next_mode = ""
+	await _press("Race")
+	assert_eq(UiKit.last_navigation, RedlineHub.RACE)
+	Redline.pending = {}

@@ -102,6 +102,8 @@ func _buttons(t: Theme) -> void:
 		t.set_color("font_pressed_color", type, TEXT)
 		t.set_color("font_hover_pressed_color", type, TEXT)
 		t.set_color("font_focus_color", type, TEXT)
+	for st: Array in [["checked", "on"], ["checked_disabled", "on"], ["unchecked", "off"], ["unchecked_disabled", "off"]]:
+		t.set_icon(st[0], "CheckButton", load("res://assets/ui/switch_%s.svg" % st[1]))
 	# Popup list of an OptionButton.
 	t.set_stylebox("panel", "PopupMenu", plate(PANEL, ACCENT, BORDER, 8, 8))
 	t.set_stylebox("hover", "PopupMenu", plate(PANEL_HI, ACCENT, 0, 8, 6))
@@ -229,6 +231,7 @@ func _variations(t: Theme) -> void:
 		_label_variation(t, "PopupGun" + rarity.capitalize(), display, 54, rc, 8)
 		_label_variation(t, "HudGun" + rarity.capitalize(), num, 22, rc, 6)
 	_race_variations(t)
+	_game_menus(t)
 	# Primary action: accent plate, dark text.
 	t.set_type_variation("PrimaryButton", "Button")
 	t.set_stylebox("normal", "PrimaryButton", plate(ACCENT, ACCENT))
@@ -272,6 +275,74 @@ func _race_variations(t: Theme) -> void:
 		_label_variation(t, v[0], slant, v[1], v[2], v[3])
 		if int(v[3]) > 0:
 			t.set_color("font_outline_color", v[0], ink)
+
+## The game menus (2.0.1): big pictures, dark glass and one bright button per screen. Orange is RIOT's
+## colour, red is REDLINE's.
+func _game_menus(t: Theme) -> void:
+	for v: Array in [["LaunchNameLabel", display, 112, TEXT, 0], ["LaunchTextLabel", ui, 26, TEXT, 0], ["LaunchBrandLabel", display, 30, TEXT, 8],
+			["LaunchSmallLabel", ui, 18, TEXT, 6], ["MenuTitleLabel", display, 38, TEXT, 0], ["MenuTileLabel", num, 27, TEXT, 6],
+			["MenuTileSmallLabel", ui, 18, TEXT, 5], ["MenuTextLabel", ui, 20, TEXT, 0], ["MenuDimLabel", ui, 18, TEXT_DIM, 0],
+			["MenuValueLabel", num, 22, TEXT, 0], ["MenuKickerLabel", num, 20, ACCENT, 0], ["MenuGroupLabel", num, 24, ACCENT, 0]]:
+		_label_variation(t, v[0], v[1], v[2], v[3], v[4])
+		if int(v[4]) > 0:
+			t.set_color("font_outline_color", v[0], Color(INK, 0.7))
+	for p: Array in [["MenuGlassPanel", 18, 14], ["MenuChipPanel", 14, 6], ["MenuGroupPanel", 24, 18]]:
+		t.set_type_variation(p[0], "PanelContainer")
+		t.set_stylebox("panel", p[0], plate(Color("10141ddc") if p[0] == "MenuGroupPanel" else RL_GLASS, Color(1, 1, 1, 0.1), 1, p[1], p[2]))
+	# Picture tiles draw their own picture; these are only the frames over it.
+	for b: Array in [["MenuTileButton", ACCENT], ["RlTileButton", RL_RED]]:
+		t.set_type_variation(b[0], "Button")
+		for st: Array in [["normal", Color(1, 1, 1, 0.22), 1], ["hover", Color(1, 1, 1, 0.7), 2], ["pressed", b[1], 4], ["hover_pressed", b[1], 4],
+				["disabled", Color(1, 1, 1, 0.1), 1], ["focus", b[1], 4]]:
+			var s := plate(Color(0, 0, 0, 0), st[1], st[2], 14, 10)
+			s.draw_center = false
+			t.set_stylebox(st[0], b[0], s)
+	t.set_type_variation("LaunchColumn", "VBoxContainer")
+	t.set_constant("separation", "LaunchColumn", -26)  # the stencil face has tall empty line boxes
+	t.set_type_variation("MenuButton2", "Button")
+	for st: Array in [["normal", Color("141924e6"), Color(1, 1, 1, 0.14)], ["hover", Color("202637f2"), Color(1, 1, 1, 0.4)], ["pressed", ACCENT, ACCENT],
+			["hover_pressed", ACCENT, ACCENT], ["disabled", Color("14192480"), Color(1, 1, 1, 0.06)]]:
+		t.set_stylebox(st[0], "MenuButton2", plate(st[1], st[2], 1, 14, 6))
+	t.set_font("font", "MenuButton2", num)
+	t.set_font_size("font_size", "MenuButton2", 22)
+	t.set_type_variation("MenuPagesRow", "HBoxContainer")
+	t.set_constant("separation", "MenuPagesRow", 20)
+	t.set_type_variation("MenuColumnsRow", "HBoxContainer")
+	t.set_constant("separation", "MenuColumnsRow", 14)
+	t.set_type_variation("MenuGrid", "GridContainer")
+	t.set_constant("h_separation", "MenuGrid", 32)
+	t.set_constant("v_separation", "MenuGrid", 4)
+	t.set_type_variation("MenuCardGrid", "GridContainer")
+	t.set_constant("h_separation", "MenuCardGrid", 14)
+	t.set_constant("v_separation", "MenuCardGrid", 14)
+	t.set_type_variation("MenuProgress", "ProgressBar")
+	for st: Array in [["background", Color(1, 1, 1, 0.1)], ["fill", ACCENT]]:
+		var bar := StyleBoxFlat.new()
+		bar.bg_color = st[1]
+		t.set_stylebox(st[0], "MenuProgress", bar)
+	t.set_type_variation("MenuRailButton", "MenuButton2")
+	for st: Array in [["normal", Color(1, 1, 1, 0.03), Color(1, 1, 1, 0.0)], ["hover", Color(1, 1, 1, 0.08), Color(1, 1, 1, 0.2)],
+			["pressed", Color("2a1c10"), ACCENT], ["hover_pressed", Color("2a1c10"), ACCENT]]:
+		var box := plate(st[1], st[2], 0, 18, 8)
+		box.border_width_left = 5  # the chosen page wears an orange edge
+		t.set_stylebox(st[0], "MenuRailButton", box)
+	for c: String in ["font_pressed_color", "font_hover_pressed_color"]:
+		t.set_color(c, "MenuRailButton", TEXT)
+	t.set_color("font_color", "MenuRailButton", TEXT_DIM)
+	t.set_font("font", "MenuRailButton", num)
+	t.set_font_size("font_size", "MenuRailButton", 23)
+	t.set_type_variation("MenuArrowButton", "Button")
+	for st: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		var box := t.get_stylebox(st, "MenuButton2").duplicate() as StyleBoxFlat
+		box.content_margin_left = 0
+		box.content_margin_right = 0
+		box.content_margin_top = 0
+		box.content_margin_bottom = 8
+		t.set_stylebox(st, "MenuArrowButton", box)
+	t.set_font("font", "MenuArrowButton", num)
+	t.set_font_size("font_size", "MenuArrowButton", 38)
+	t.set_type_variation("MenuPlayButton", "PrimaryButton")
+	t.set_font_size("font_size", "MenuPlayButton", 30)
 
 const RL_RED := Color("e11d2e")  ## fills; white text on it reads at 4.9:1
 const RL_RED_TEXT := Color("ff5a67")

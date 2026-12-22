@@ -4,41 +4,45 @@ extends Screen
 
 const LOBBY := "res://src/ui/lobby.tscn"
 
+const FIELD := Vector2(200, 60)
+
 var host_list: VBoxContainer
 var ip_field: LineEdit
 var status: Label
 
 func _init() -> void:
-	title_text = "Multiplayer"
+	title_text = "Wi-Fi"
 	back_target = MENU
 
 func build() -> void:
-	var v := body
-	UiKit.label(v, "Everyone on the same Wi-Fi or phone hotspot. The phone sharing the hotspot usually hosts.",
-		"Hint", "DimLabel")
+	var cols := UiKit.columns(body)
+	var mine := UiKit.group(cols, "Host", "HostCard")
+	UiKit.note(mine, "Start a game here and let the others join you. The phone that shares its hotspot usually hosts.", "Hint")
 	var name_field := LineEdit.new()
 	name_field.name = "NameField"
 	name_field.placeholder_text = "Your driver name"
 	name_field.text = Net.local_name
 	name_field.max_length = Prefs.GARAGE.max_name_length
-	name_field.custom_minimum_size = UiKit.BUTTON_MIN
+	name_field.custom_minimum_size = FIELD
 	name_field.text_changed.connect(func(t: String) -> void: Prefs.set_value("profile", "name", t.strip_edges()))
-	v.add_child(name_field)
-	var host_btn := UiKit.button(v, "Host a game", _on_host, "HostButton", "PrimaryButton")
-	UiKit.label(v, "Games on this network", "", "SectionLabel")
-	host_list = UiKit.vbox(v, 8)
+	mine.add_child(name_field)
+	UiKit.button(mine, "Host a game", _on_host, "HostButton", "MenuPlayButton").custom_minimum_size.x = 0
+	var join := UiKit.group(cols, "Join", "JoinCard")
+	UiKit.note(join, "Games on this Wi-Fi or hotspot appear here by themselves.")
+	host_list = UiKit.vbox(join, 8)
 	host_list.name = "HostList"
 	var row := HBoxContainer.new()
-	v.add_child(row)
+	join.add_child(row)
 	ip_field = LineEdit.new()
 	ip_field.name = "IpField"
-	ip_field.placeholder_text = "Host IP, e.g. 192.168.1.20"
-	ip_field.custom_minimum_size = Vector2(UiKit.BUTTON_MIN.x, UiKit.BUTTON_MIN.y)
+	ip_field.placeholder_text = "Or type the host's IP"
+	ip_field.custom_minimum_size = FIELD
+	ip_field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ip_field.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER_DECIMAL
 	row.add_child(ip_field)
-	var join_btn := UiKit.button(row, "Join by IP", func() -> void: _join(ip_field.text), "JoinByIp")
-	join_btn.custom_minimum_size.x = 200
-	status = UiKit.label(v, "", "Status")
+	var join_btn := UiKit.button(row, "Join", func() -> void: _join(ip_field.text), "JoinByIp", "MenuButton2")
+	join_btn.custom_minimum_size = Vector2(130, FIELD.y)
+	status = UiKit.note(join, "", "Status")
 	Discovery.hosts_changed.connect(_refresh_hosts)
 	if Discovery.start_listening() != OK:
 		status.text = "Can't listen for games on this device right now (port busy). Join by IP still works."
@@ -56,14 +60,14 @@ func _refresh_hosts() -> void:
 	for c in host_list.get_children():
 		c.queue_free()
 	if Discovery.hosts.is_empty():
-		UiKit.label(host_list, "Looking for games… (none yet)", "", "DimLabel")
+		UiKit.note(host_list, "Looking for games…")
 		_refocus_soon()
 		return
 	for key: String in Discovery.hosts:
 		var h: Dictionary = Discovery.hosts[key]
 		var ping := "%d ms" % h["ping_ms"] if int(h["ping_ms"]) >= 0 else "…"
 		var text := "%s   %d/%d players   %s" % [h["host_name"], h["players"], h["max_players"], ping]
-		UiKit.button(host_list, text, func() -> void: _join(h["ip"], int(h["port"])))
+		UiKit.button(host_list, text, func() -> void: _join(h["ip"], int(h["port"])), "", "PrimaryButton").custom_minimum_size.x = 0
 	_refocus_soon()
 
 ## Host rows come and go: re-chain focus without stealing it from what the player is on.

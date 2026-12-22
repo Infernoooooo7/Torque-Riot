@@ -7,6 +7,8 @@ signal photo_requested  ## Photo mode takes over the pause (offline only)
 
 const SETTINGS := "res://src/ui/settings.tscn"
 
+const BUTTON := Vector2(400, 66)
+
 var lan: bool = false
 var how_tips: PackedStringArray = []  ## the mode's own How to play lines (REDLINE); empty = kart battle's
 var _handed_off: bool = false  ## photo mode holds the pause now: leaving doesn't resume
@@ -19,7 +21,7 @@ func _init() -> void:
 func build() -> void:
 	if lan:
 		UiKit.label(body, "LAN match — the race keeps going while this menu is open.", "LanNote", "DimLabel")
-	UiKit.button(body, "Resume", go_back, "Resume", "PrimaryButton")
+	UiKit.button(body, "Resume", go_back, "Resume", "MenuPlayButton")
 	if not lan:  # never in a LAN match: the host simulation can't wait for one player
 		UiKit.button(body, "Photo", open_photo, "Photo")
 	UiKit.button(body, "Settings", open_settings, "Settings")
@@ -32,6 +34,12 @@ func build() -> void:
 	UiKit.button(body, "Leave match", func() -> void:
 		_unpause()
 		leave_requested.emit(), "Leave")
+	for b: Control in body.get_children():
+		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		if b is Button:
+			b.custom_minimum_size = BUTTON
+			if b.theme_type_variation.is_empty():
+				b.theme_type_variation = "MenuButton2"
 	if not lan:
 		get_tree().paused = true
 

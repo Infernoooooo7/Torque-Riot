@@ -1,13 +1,18 @@
 class_name RedlineHub
 extends Screen
-## REDLINE's home: a live 3D showroom filling the screen with the career, Quick Race, garage,
-## upgrades, paint and the owner's page over it. Back returns to the main menu; the shoulder buttons
-## change page and dragging the free space turns the car.
+## REDLINE: a live 3D showroom filling the screen, with one page at a time over it. The home page (2.0.1)
+## shows your car, your next race and four places to go; Back on a page returns home, and from home to
+## the choice of game. The garage's three pages share a row of buttons. The shoulder buttons walk
+## through the pages and dragging the free space turns the car.
 
 const SCENE := "res://src/redline/ui/hub.tscn"
 const RACE := "res://src/main/drive_test.tscn"
-const TABS: Array = [["career", "Career"], ["quick", "Quick Race"], ["garage", "Garage"], ["upgrades", "Upgrades"],
+const HOME := "home"
+const TABS: Array = [[HOME, "REDLINE"], ["career", "Career"], ["quick", "Quick Race"], ["garage", "Garage"], ["upgrades", "Upgrades"],
 	["paint", "Paint"], ["owner", "Owner"]]
+const GARAGE_PAGES: Array[String] = ["garage", "upgrades", "paint"]
+const SETTINGS := "res://src/ui/settings.tscn"
+const WIFI := "res://src/ui/host_join.tscn"
 const TAB_H := 60.0
 const SHADE_TOP := 130.0
 const SHADE_BOTTOM := 120.0
@@ -15,7 +20,7 @@ const COUNT_S := 0.5  ## credits running to their new value
 const STICK_DEG := 6.0  ## drag units per tick at full right stick
 const STICK_DEAD := 0.2
 
-static var open_tab: String = "career"  ## the page shown next (Rewards > Upgrade opens "upgrades")
+static var open_tab: String = HOME  ## the page shown next (Rewards > Upgrade opens "upgrades")
 
 var showroom: RedlineShowroom
 var stage: Control
@@ -24,13 +29,16 @@ var tab_id: String = ""
 var tab_buttons: Dictionary = {}
 var credits_label: Label
 var owner_tag: Control
+var bar: HBoxContainer  ## the garage's pages
+var home_buttons: HBoxContainer  ## owner page and settings, on the home page
 var car_box: HBoxContainer  ## the car you drive: class, name, rating
 var _shown_credits: int = 0
 var _count: Tween
 
 func _init() -> void:
 	title_text = "REDLINE"
-	back_target = MENU
+	back_target = LAUNCH
+	is_home = true
 	see_through = true
 
 func _ready() -> void:
@@ -86,6 +94,9 @@ func build() -> void:
 	RedlineGlyph.make(h, "credits", Vector2(28, 28))
 	credits_label = RedlineTab.text(h, "", "RlCreditsLabel", "Amount")
 	_shown_credits = RedlineProfile.credits
+	home_buttons = RedlineTab.row(header, "HomeButtons")
+	UiKit.icon_button(home_buttons, "key", "OwnerPage", show_tab.bind("owner"), "RlButton")
+	UiKit.icon_button(home_buttons, "gear", "Settings", func() -> void: UiKit.go(self, SETTINGS), "RlButton")
 	(body.get_parent() as Control).visible = false  # pages fill the screen instead of scrolling
 	stage = Control.new()
 	stage.name = "Stage"
@@ -95,18 +106,18 @@ func build() -> void:
 	col.add_child(stage)
 	for c: Control in [frame, col, header]:
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var bar := RedlineTab.row(col, "Tabs")
-	for t: Array in TABS:
+	bar = RedlineTab.row(col, "Tabs")
+	for t: Array in TABS.filter(func(x: Array) -> bool: return GARAGE_PAGES.has(x[0])):
 		var b := RedlineTab.button(bar, t[1], "Tab_" + str(t[0]), show_tab.bind(t[0]), "RlTabButton", Vector2(0, TAB_H))
 		b.toggle_mode = true
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tab_buttons[t[0]] = b
-	show_tab(open_tab if tab_buttons.has(open_tab) else "career", false)
+	show_tab(open_tab if TABS.any(func(t: Array) -> bool: return t[0] == open_tab) else HOME, false)
 
 ## Room for the field being typed in: the page buttons and the car's name step aside.
 func keyboard_changed(open_now: bool) -> void:
-	(header.get_parent().get_node("Tabs") as Control).visible = not open_now
-	car_box.visible = not open_now
+	bar.visible = not open_now and GARAGE_PAGES.has(tab_id)
+	car_box.visible = not open_now and tab_id != HOME
 
 func _make_tab(id: String) -> RedlineTab:
 	match id:
@@ -115,7 +126,8 @@ func _make_tab(id: String) -> RedlineTab:
 		"upgrades": return RedlineUpgradeTab.new()
 		"paint": return RedlinePaintTab.new()
 		"owner": return RedlineOwnerTab.new()
-	return RedlineCareerTab.new()
+		"career": return RedlineCareerTab.new()
+	return RedlineHomeTab.new()
 
 func show_tab(id: String, by_hand: bool = true) -> void:
 	if by_hand:
@@ -124,6 +136,11 @@ func show_tab(id: String, by_hand: bool = true) -> void:
 	tab_id = id
 	for k: String in tab_buttons:
 		(tab_buttons[k] as Button).set_pressed_no_signal(k == id)
+	bar.visible = GARAGE_PAGES.has(id)
+	car_box.visible = id != HOME  # the home page names the car itself, large
+	home_buttons.visible = id == HOME
+	(header.get_node("Title") as Label).text = "Garage" if bar.visible else str(TABS.filter(func(t: Array) -> bool: return t[0] == id)[0][1])
+	back_button.text = "‹ Games" if id == HOME else "‹ Back"
 	if tab != null:
 		stage.remove_child(tab)
 		tab.queue_free()
@@ -141,6 +158,18 @@ func show_tab(id: String, by_hand: bool = true) -> void:
 		if not Prefs.reduced_motion():
 			tab.modulate.a = 0.0
 			tab.create_tween().tween_property(tab, "modulate:a", 1.0, ENTER_S)
+
+## Back from a page is the home page; from there, the choice of game.
+func go_back() -> void:
+	if tab_id == HOME:
+		super.go_back()
+		return
+	Audio.play_ui("ui_back")
+	show_tab(HOME, false)
+	refocus()
+
+func first_focus() -> Control:
+	return tab.first_focus() if tab != null else null
 
 ## After anything changed: numbers, tag, page, focus.
 func refresh() -> void:
@@ -180,11 +209,17 @@ func start_race(pending: Dictionary) -> void:
 	Prefs.set_value("profile", "practice_mode", Redline.MODE)
 	UiKit.go(self, RACE)
 
+## Wi-Fi from here means a REDLINE race: the lobby opens with that mode chosen.
+func open_wifi() -> void:
+	Audio.play_ui("ui_confirm")
+	Net.next_mode = Redline.MODE
+	UiKit.go(self, WIFI)
+
 func _step_tab(by: int) -> void:
 	var ids := TABS.map(func(t: Array) -> String: return t[0])
 	var id: String = ids[posmod(ids.find(tab_id) + by, ids.size())]
-	(tab_buttons[id] as Button).grab_focus()
 	show_tab(id)
+	refocus(tab_buttons.get(id) if bar.visible else null)
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and (event as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_LEFT:

@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+"""Crop, lift the contrast of and compress key_art.gd's pictures into assets/ui/art/*.webp.
+
+usage: pack_art.py  (reads builds/shots/art; skips pictures that aren't rendered yet)
+"""
+import os
+from PIL import Image, ImageEnhance
+
+SRC, OUT = "builds/shots/art", "assets/ui/art"
+WIDE, HALF = (640, 360), (1200, 900)
+# out name: (source, size, (contrast, brightness, saturation), horizontal focus 0..1, crop zoom)
+ART = {
+    "launch_riot": ("battle_0b", HALF, (1.12, 0.86, 1.18), 0.45, 1.0),
+    "launch_redline": ("redline_0a", HALF, (1.05, 1.15, 1.08), 0.5, 1.0),
+    "mode_battle": ("battle_0a", WIDE, (1.15, 0.95, 1.2), 0.5, 1.2),
+    "mode_race": ("race_desert_0a", WIDE, (1.3, 1.25, 1.35), 0.45, 1.25),
+    "mode_trial": ("trial_sakura_0b", WIDE, (1.35, 1.25, 1.4), 0.55, 1.3),
+    "mode_daily": ("race_volcano_0a", WIDE, (1.2, 1.3, 1.25), 0.5, 1.25),
+    "mode_wifi": ("map_winter_0a", WIDE, (1.15, 1.1, 1.2), 0.5, 1.1),
+    "rl_career": ("rl_costa_0a", WIDE, (1.08, 1.05, 1.1), 0.5, 1.1),
+    "rl_quick": ("redline_0b", WIDE, (1.05, 1.15, 1.1), 0.5, 1.1),
+    "rl_wifi": ("rl_glacier_0b", WIDE, (1.08, 1.05, 1.1), 0.5, 1.0),
+    "rl_neon_bay": ("redline_0a", WIDE, (1.05, 1.15, 1.1), 0.5, 1.0),
+    "rl_costa_alta": ("rl_costa_0b", WIDE, (1.08, 1.05, 1.1), 0.5, 1.0),
+    "rl_glacier_pass": ("rl_glacier_0a", WIDE, (1.08, 1.05, 1.1), 0.5, 1.0),
+}
+for m in "desert galactic harbor jungle neon sakura scrapyard underwater volcano winter".split():
+    ART["map_" + m] = ("map_%s_0b" % m, WIDE, (1.15, 1.12, 1.2), 0.5, 1.0)
+
+os.makedirs(OUT, exist_ok=True)
+missing, total = [], 0
+for name, (src, size, (con, bri, sat), focus, zoom) in ART.items():
+    path = f"{SRC}/{src}.png"
+    if not os.path.exists(path):
+        missing.append(name)
+        continue
+    im = Image.open(path).convert("RGB")
+    k = max(size[0] / im.width, size[1] / im.height) * zoom
+    im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
+    x, y = round((im.width - size[0]) * focus), round((im.height - size[1]) * 0.55)
+    im = im.crop((x, y, x + size[0], y + size[1]))
+    for tool, v in ((ImageEnhance.Brightness, bri), (ImageEnhance.Contrast, con), (ImageEnhance.Color, sat)):
+        im = tool(im).enhance(v)
+    im.save(f"{OUT}/{name}.webp", quality=84, method=6)
+    total += os.path.getsize(f"{OUT}/{name}.webp")
+print("packed %d pictures, %.0f KB; not rendered yet: %s" % (len(ART) - len(missing), total / 1024, " ".join(missing) or "none"))

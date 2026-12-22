@@ -30,11 +30,13 @@ func test_practice_race_button_starts_a_race() -> void:
 	var m: Control = load("res://src/ui/main_menu.tscn").instantiate()
 	add_child(m)
 	await get_tree().process_frame
-	(m.find_child("PracticeRace", true, false) as Button).pressed.emit()
+	(m.find_child("Race", true, false) as Button).pressed.emit()  # 2.0.1: tile, then Start
+	(m.find_child("Start", true, false) as Button).pressed.emit()
 	assert_true(UiKit.last_navigation.contains("drive_test"))
 	assert_eq(str(Prefs.get_value("profile", "practice_mode")), "race")
-	(m.find_child("Practice", true, false) as Button).pressed.emit()
-	assert_eq(str(Prefs.get_value("profile", "practice_mode")), "scrap_brawl", "plain Practice is a brawl")
+	(m.find_child("Battle", true, false) as Button).pressed.emit()
+	(m.find_child("Start", true, false) as Button).pressed.emit()
+	assert_eq(str(Prefs.get_value("profile", "practice_mode")), "scrap_brawl", "Battle is a brawl")
 	m.queue_free()
 	Prefs.set_value("profile", "practice_mode", "race")
 	var d: Node = load("res://src/main/drive_test.tscn").instantiate()

@@ -7,7 +7,17 @@ const MODES := [["scrap_brawl", "Scrap Brawl"], ["crew_brawl", "Crew Brawl"], ["
 	["bolt_rush", "Bolt Rush"], ["last_engine", "Last Engine Running"], ["upgrade_ladder", "Upgrade Ladder"],
 	["tick_tock", "Tick Tock"], ["race", "Race"], [Redline.MODE, "Redline"]]
 
-const REDLINE_ROWS: Array[String] = ["RedlineTrackRow", "RedlineEqual"]  ## shown only for Redline
+## Only the rules that matter for the chosen game are shown (2.0.1).
+const RACE_ONLY: Array[String] = ["RaceEventRow"]
+const REDLINE_ONLY: Array[String] = ["RedlineTrackRow", "RedlineEqual"]
+const RACING: Array[String] = ["LapsRow", "RaceWeatherRow"]  ## Race and Redline
+const BATTLE: Array[String] = ["MapRow", "TimeLimitRow", "ScoreLimitRow", "LivesRow", "ShiftsCard"]
+const NOT_REDLINE: Array[String] = ["ExtraCard", "WeaponsCard"]
+
+const SIDE_W := 430.0
+const TEAM_W := 200.0
+const STEP := Vector2(56, 56)
+const SPIN_W := 120.0
 
 var players_box: VBoxContainer
 var info: Label
@@ -18,14 +28,25 @@ func _init() -> void:
 	back_target = MENU
 
 func build() -> void:
-	var v := body
-	info = UiKit.label(v, "", "Info")
-	UiKit.label(v, "Players", "", "SectionLabel")
-	players_box = UiKit.vbox(v, 6)
+	var side := UiKit.rail(self)  # who is here and Start stay in view while the rules scroll
+	side.custom_minimum_size.x = SIDE_W
+	var here := UiKit.group(side, "Players")
+	info = UiKit.note(here, "", "Info")
+	var list := ScrollContainer.new()
+	list.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	list.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	here.add_child(list)
+	(here.get_parent() as Control).size_flags_vertical = Control.SIZE_EXPAND_FILL
+	players_box = UiKit.vbox(list, 6)
 	players_box.name = "Players"
-	summary = UiKit.label(v, "", "Summary", "DimLabel")
-	var mine := UiKit.hbox(v)
+	players_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var mine := UiKit.vbox(here)
 	mine.name = "MyChoices"
+	var team := UiKit.options(_team_names(), int(_me().get("team", 0)), func(i: int) -> void: Net.set_my_flag("team", i))
+	team.name = "TeamPick"
+	team.custom_minimum_size.x = 0
+	UiKit.row(mine, "My crew", team, "TeamRow")
+	team.custom_minimum_size.x = TEAM_W
 	if not Net.is_host():
 		var ready := CheckButton.new()
 		ready.name = "ReadyToggle"
@@ -36,20 +57,22 @@ func build() -> void:
 			Audio.play_ui("ui_tick")
 			Net.set_my_flag("ready", on))
 		mine.add_child(ready)
-	var team := UiKit.options(_team_names(), int(_me().get("team", 0)), func(i: int) -> void: Net.set_my_flag("team", i))
-	team.name = "TeamPick"
-	UiKit.row(mine, "My crew (Crew Brawl)", team, "TeamRow")
+	var rules := UiKit.group(body, "This match", "MatchCard")
+	summary = UiKit.note(rules, "", "Summary")
 	if Net.is_host():
 		var ips := Discovery.local_ipv4()
-		info.text = "Others join with your IP: %s" % (", ".join(ips) if not ips.is_empty() else "(no network found — turn on your hotspot or Wi-Fi)")
-		UiKit.button(v, "Start match", Net.start_match, "Start", "PrimaryButton")
-		UiKit.label(v, "Match rules", "", "SectionLabel")
-		_host_controls(v)
+		info.text = "Your IP: %s" % ", ".join(ips) if not ips.is_empty() else "No network found. Turn on Wi-Fi or your hotspot."
+		UiKit.button(side, "Start match", Net.start_match, "Start", "MenuPlayButton").custom_minimum_size.x = 0
+		_host_controls(rules)
+		if not Net.next_mode.is_empty():
+			var mode := find_child("Mode", true, false) as OptionButton
+			mode.select(maxi(0, MODES.map(func(m: Array) -> String: return m[0]).find(Net.next_mode)))
+			mode.item_selected.emit(mode.selected)
+			Net.next_mode = ""
 	else:
 		info.text = "Waiting for the host to start…"
-	UiKit.button(v, "Leave", _leave, "Leave")
 	Net.lobby_changed.connect(_refresh)
-	Net.host_left.connect(func(_r: String) -> void: UiKit.go(self, MENU))
+	Net.host_left.connect(func(_r: String) -> void: UiKit.go(self, Screen.home))
 	Net.match_started.connect(_on_match_started)
 	_refresh()
 
@@ -67,7 +90,7 @@ func _host_controls(v: VBoxContainer) -> Array:
 		if sl != null:
 			sl.set_value_no_signal(_score_limit_for(MODES[i][0]))
 			sl.editable = MODES[i][0] != "beacon_hold")
-	v.add_child(mode)
+	UiKit.row(v, "Game", mode)
 	out.append(mode)
 	var maps := OptionButton.new()
 	maps.name = "Map"
@@ -76,55 +99,57 @@ func _host_controls(v: VBoxContainer) -> Array:
 		maps.add_item("Random map" if id == GreyboxArena.RANDOM else GreyboxArena.load_theme(id).display_name)
 	maps.select(maxi(0, map_ids.find(str(Net.settings.get("map", "harbor")))))
 	maps.item_selected.connect(func(i: int) -> void: Net.set_setting("map", map_ids[i]))
-	v.add_child(maps)
+	UiKit.row(v, "Map", maps, "MapRow")
 	out.append(maps)
-	out.append(_spin(v, "TimeLimit", "Time (min):", 1, 10, float(Net.settings.get("round_time", 180.0)) / 60.0,
+	out.append(_spin(v, "TimeLimit", "Minutes", 1, 10, float(Net.settings.get("round_time", 180.0)) / 60.0,
 		func(x: float) -> void: Net.set_setting("round_time", x * 60.0)))
-	out.append(_spin(v, "ScoreLimit", "Score limit (0 = none):", 0, 50, _score_limit_for(str(Net.settings.get("mode", "scrap_brawl"))),
+	out.append(_spin(v, "ScoreLimit", "Score to win (0 = no limit)", 0, 50, _score_limit_for(str(Net.settings.get("mode", "scrap_brawl"))),
 		func(x: float) -> void:
 			var limits: Dictionary = (Net.settings.get("score_limits", {}) as Dictionary).duplicate()
 			limits[str(Net.settings.get("mode", "scrap_brawl"))] = int(x)
 			Net.set_setting("score_limits", limits)))
 	out.append(_race_event(v))
 	out.append_array(_redline_rules(v))
-	out.append(_spin(v, "Laps", "Laps (Race, Redline):", 1, 9, int(Net.settings.get("race_laps", 3)),
+	out.append(_spin(v, "Laps", "Laps", 1, 9, int(Net.settings.get("race_laps", 3)),
 		func(x: float) -> void: Net.set_setting("race_laps", int(x))))
 	var weather := UiKit.options(RaceMode.WEATHER_NAMES, maxi(0, RaceMode.WEATHERS.find(RaceMode.weather_of(Net.settings))),
 		func(i: int) -> void: Net.set_setting("weather", RaceMode.WEATHERS[i]))
 	weather.name = "RaceWeather"
-	UiKit.row(v, "Weather (Race, Redline):", weather, "RaceWeatherRow")
+	UiKit.row(v, "Weather", weather, "RaceWeatherRow")
 	out.append(weather)
-	out.append(_spin(v, "Lives", "Lives (0 = unlimited):", 0, 9, int(Net.settings.get("lives", 0)),
+	out.append(_spin(v, "Lives", "Lives (0 = no limit)", 0, 9, int(Net.settings.get("lives", 0)),
 		func(x: float) -> void: Net.set_setting("lives", int(x))))
-	out.append(_spin(v, "Bots", "Bots:", 0, NetConstants.MAX_KARTS - 1, int(Net.settings.get("bots", 0)),
+	var bots := UiKit.group(body, "Bots")
+	out.append(_spin(bots, "Bots", "Bots", 0, NetConstants.MAX_KARTS - 1, int(Net.settings.get("bots", 0)),
 		func(x: float) -> void: Net.set_setting("bots", int(x))))
 	var diff := UiKit.options(BotDifficulty.IDS.map(func(d: String) -> String: return BotDifficulty.get_def(d).display_name),
 		maxi(0, BotDifficulty.IDS.find(str(Net.settings.get("bot_difficulty", "normal")))),
 		func(i: int) -> void: Net.set_setting("bot_difficulty", BotDifficulty.IDS[i]))
 	diff.name = "BotDifficulty"
-	UiKit.row(v, "Bot difficulty:", diff, "BotDifficultyRow")
+	UiKit.row(bots, "How good they are", diff, "BotDifficultyRow")
 	out.append(diff)
-	out.append(_spin(v, "Teams", "Crews (Crew Brawl):", 2, 4, int(Net.settings.get("teams", 2)),
+	out.append(_spin(v, "Teams", "Crews", 2, 4, int(Net.settings.get("teams", 2)),
 		func(x: float) -> void: Net.set_setting("teams", int(x))))
-	out.append(_check(v, "Sidearm", "Scrap Pistol: Fire always works, even without a crate", bool(Net.settings.get("sidearm", false)),
+	var extra := UiKit.group(body, "Extra rules", "ExtraCard")
+	out.append(_check(extra, "Sidearm", "Scrap Pistol: Fire always works, even without a crate", bool(Net.settings.get("sidearm", false)),
 		func(on: bool) -> void: Net.set_setting("sidearm", on)))
-	out.append(_check(v, "WreckEcho", "Wreck Echo: drive your ghost while respawning to steal a point back", bool(Net.settings.get("wreck_echo", false)),
+	out.append(_check(extra, "WreckEcho", "Wreck Echo: drive your ghost while respawning to steal a point back", bool(Net.settings.get("wreck_echo", false)),
 		func(on: bool) -> void: Net.set_setting("wreck_echo", on)))
-	out.append(_check(v, "AimAssist", "Aim assist: shots bend toward a rival near the crosshair", bool(Net.settings.get("aim_assist", false)),
+	out.append(_check(extra, "AimAssist", "Aim assist: shots bend toward a rival near the crosshair", bool(Net.settings.get("aim_assist", false)),
 		func(on: bool) -> void: Net.set_setting("aim_assist", on)))
-	out.append(_check(v, "GlassHull", "Glass Hull (one hit smashes)", bool(Net.settings.get("glass_hull", false)),
+	out.append(_check(extra, "GlassHull", "Glass Hull (one hit smashes)", bool(Net.settings.get("glass_hull", false)),
 		func(on: bool) -> void: Net.set_setting("glass_hull", on)))
-	out.append(_check(v, "BotTakeover", "Bots take over players who disconnect", bool(Net.settings.get("bot_takeover", false)),
+	out.append(_check(bots, "BotTakeover", "Bots take over players who disconnect", bool(Net.settings.get("bot_takeover", false)),
 		func(on: bool) -> void: Net.set_setting("bot_takeover", on)))
-	UiKit.label(v, "Weapons in crates", "", "SectionLabel")
+	var guns := _two_wide(UiKit.group(body, "Weapons in crates", "WeaponsCard"))
 	for w: StringName in CombatSystem.WEAPON_DEFS:
 		if CombatSystem.weapon_def(w).gun:
 			continue  # race guns come from the Race crates, not this list
-		out.append(_check(v, "Weapon_" + w, CombatSystem.weapon_def(w).display_name, _list_has("weapons", w),
+		out.append(_check(guns, "Weapon_" + w, CombatSystem.weapon_def(w).display_name, _list_has("weapons", w),
 			func(on: bool) -> void: _toggle_list("weapons", w, on, CombatSystem.WEAPON_DEFS.keys().filter(func(x: StringName) -> bool: return not CombatSystem.weapon_def(x).gun))))
-	UiKit.label(v, "Harbor Shifts", "", "SectionLabel")
+	var shifts := _two_wide(UiKit.group(body, "Harbor Shifts", "ShiftsCard"))
 	for k: String in HarborShifts.KINDS:
-		out.append(_check(v, "Shift_" + k, HarborShifts.DISPLAY[k].capitalize(), _list_has("shifts", k),
+		out.append(_check(shifts, "Shift_" + k, HarborShifts.DISPLAY[k].capitalize(), _list_has("shifts", k),
 			func(on: bool) -> void: _toggle_list("shifts", k, on, Array(HarborShifts.KINDS))))
 	return out
 
@@ -152,23 +177,38 @@ func _toggle_list(key: String, item: Variant, on: bool, all_items: Array) -> voi
 		cur.append(str(item))
 	Net.set_setting(key, cur)
 
-func _spin(v: VBoxContainer, node_name: String, prefix: String, lo: float, hi: float, value: float, cb: Callable) -> SpinBox:
+func _two_wide(card: Control) -> GridContainer:
+	var g := GridContainer.new()
+	g.columns = 2
+	g.theme_type_variation = "MenuGrid"
+	card.add_child(g)
+	return g
+
+## A number with a thumb-sized minus and plus.
+func _spin(v: Container, node_name: String, caption: String, lo: float, hi: float, value: float, cb: Callable) -> SpinBox:
 	var s := SpinBox.new()
 	s.name = node_name
 	s.min_value = lo
 	s.max_value = hi
 	s.value = value
-	s.prefix = prefix
-	s.custom_minimum_size = UiKit.BUTTON_MIN
+	s.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	s.value_changed.connect(cb)
-	v.add_child(s)
+	var row := UiKit.row(v, caption, s, node_name + "Row")
+	s.custom_minimum_size = Vector2(SPIN_W, STEP.y)
+	for by: int in [-1, 1]:
+		var b := RedlineTab.button(row, "−" if by < 0 else "+", "Less" if by < 0 else "More", func() -> void:
+			Audio.play_ui("ui_tick")
+			s.value += by, "MenuArrowButton", STEP)
+		if by < 0:
+			row.move_child(b, s.get_index())
 	return s
 
-func _check(v: VBoxContainer, node_name: String, text: String, on: bool, cb: Callable) -> CheckButton:
+func _check(v: Container, node_name: String, text: String, on: bool, cb: Callable) -> CheckButton:
 	var c := CheckButton.new()
 	c.name = node_name
 	c.text = text
 	c.button_pressed = on
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	c.toggled.connect(cb)
 	v.add_child(c)
 	return c
@@ -223,11 +263,14 @@ func _refresh() -> void:
 	var team_row := find_child("TeamRow", true, false) as Control
 	if team_row != null:
 		team_row.visible = str(Net.settings.get("mode", "")) == "crew_brawl"
-	var is_redline := str(Net.settings.get("mode", "")) == Redline.MODE
-	for id: String in REDLINE_ROWS:
-		var r := find_child(id, true, false) as Control
-		if r != null:
-			r.visible = is_redline
+	var game := str(Net.settings.get("mode", ""))
+	var redline := game == Redline.MODE
+	for show: Array in [[RACE_ONLY, game == "race"], [REDLINE_ONLY, redline], [RACING, redline or game == "race"],
+			[BATTLE, not redline and game != "race"], [NOT_REDLINE, not redline], [["TeamsRow"], game == "crew_brawl"]]:
+		for id: String in show[0]:
+			var r := find_child(id, true, false) as Control
+			if r != null:
+				r.visible = show[1]
 	var start := find_child("Start", true, false) as Button
 	if start != null:
 		var guests := Net.players.size() - (1 if Net.players.has(1) else 0)
@@ -246,7 +289,7 @@ func _on_match_started() -> void:
 
 func _leave() -> void:
 	Net.leave("")
-	UiKit.go(self, MENU)
+	UiKit.go(self, Screen.home)
 
 func go_back() -> void:
 	Audio.play_ui("ui_back")
@@ -281,7 +324,7 @@ func _race_event(v: VBoxContainer) -> OptionButton:
 			Net.set_setting("cup", "")
 			Net.set_setting("track", events[i][1]))
 	opt.name = "RaceEvent"
-	UiKit.row(v, "Race event:", opt, "RaceEventRow")
+	UiKit.row(v, "Race", opt, "RaceEventRow")
 	return opt
 
 ## REDLINE (2.0): its own circuits, and Equal cars (everybody drives the same car at the same level).
@@ -291,7 +334,7 @@ func _redline_rules(v: VBoxContainer) -> Array:
 		maxi(0, tracks.map(func(t: RedlineTrackDef) -> String: return str(t.id)).find(str(Net.settings.get("track", "")))),
 		func(i: int) -> void: Net.set_setting("track", str(tracks[i].id)))
 	opt.name = "RedlineTrack"
-	UiKit.row(v, "Redline track:", opt, "RedlineTrackRow")
+	UiKit.row(v, "Track", opt, "RedlineTrackRow")
 	return [opt, _check(v, "RedlineEqual", "Equal cars: everybody drives the same car, upgrades don't count", bool(Net.settings.get("redline_equal", false)),
 		func(on: bool) -> void: Net.set_setting("redline_equal", on))]
 

@@ -5,6 +5,8 @@ extends Screen
 
 const TURN_SPEED := 0.6  ## rad/s
 const PREVIEW_SIZE := Vector2i(560, 360)
+const SHOW_W := 560.0
+const SMALL := Vector2(200, 56)
 
 var preview: KartVisual
 var tagline: Label
@@ -19,19 +21,24 @@ func _init() -> void:
 
 func build() -> void:
 	var g := Prefs.GARAGE
-	var row := UiKit.hbox(body)
-	var controls := VBoxContainer.new()
-	controls.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(controls)
-	row.add_child(_preview_box())
+	var side := UiKit.rail(self)
+	side.get_parent().move_child(side, 1)  # the car on the right, in view while the choices scroll
+	side.name = "Showroom"
+	side.custom_minimum_size.x = SHOW_W
+	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	side.add_child(_preview_box())
+	var car_card := UiKit.group(body, "Car")
+	var paint_card := UiKit.group(body, "Look")
+	var sound_card := UiKit.group(body, "Horn")
+	var me := UiKit.group(body, "Driver")
 	name_field = LineEdit.new()
 	name_field.name = "NameField"
 	name_field.placeholder_text = "Driver name"
 	name_field.text = Prefs.driver_name()
 	name_field.max_length = g.max_name_length
-	name_field.custom_minimum_size = Vector2(320, 56)
+	name_field.custom_minimum_size = Vector2(300, 56)
 	name_field.text_changed.connect(func(t: String) -> void: Prefs.set_value("profile", "name", t.strip_edges()))
-	UiKit.row(controls, "Driver name", name_field, "NameRow")
+	UiKit.row(me, "Name", name_field, "NameRow")
 	var cars := Prefs.GARAGE.CARS
 	var car := UiKit.options(cars.names, int(Prefs.get_value("profile", "car")), func(i: int) -> void:
 		_pick("car", i)
@@ -39,47 +46,45 @@ func build() -> void:
 		_refresh_sound_row()
 		hear_engine())
 	car.name = "Car"
-	UiKit.row(controls, "Car", car)
-	tagline = UiKit.label(controls, car_tagline(int(Prefs.get_value("profile", "car"))), "Tagline", "DimLabel")
-	tagline.custom_minimum_size.x = 0
-	UiKit.button(controls, "Hear engine", hear_engine, "HearEngine").custom_minimum_size.x = 240
+	UiKit.row(car_card, "Car", car)
+	tagline = UiKit.note(car_card, car_tagline(int(Prefs.get_value("profile", "car"))), "Tagline")
+	UiKit.button(car_card, "Hear engine", hear_engine, "HearEngine", "MenuButton2").custom_minimum_size = SMALL
 	var paint := UiKit.options(g.paint_names, int(Prefs.get_value("profile", "paint")), func(i: int) -> void: _pick("paint", i))
 	paint.name = "Paint"
 	for i in g.paints.size():
 		paint.set_item_icon(i, _swatch(g.paints[i]))
-	UiKit.row(controls, "Paint", paint)
+	UiKit.row(paint_card, "Paint", paint)
 	var finish := UiKit.options(g.finish_names, int(Prefs.get_value("profile", "finish")), func(i: int) -> void: _pick("finish", i))
 	finish.name = "Finish"
-	UiKit.row(controls, "Finish", finish)
+	UiKit.row(paint_card, "Finish", finish)
 	var rims := UiKit.options(g.rim_names, int(Prefs.get_value("profile", "rim")), func(i: int) -> void: _pick("rim", i))
 	rims.name = "Rims"
-	UiKit.row(controls, "Rims", rims)
+	UiKit.row(paint_card, "Rims", rims)
 	var cal := UiKit.options(g.caliper_names, int(Prefs.get_value("profile", "caliper")), func(i: int) -> void: _pick("caliper", i))
 	cal.name = "Calipers"
 	for i in range(1, g.caliper_colors.size()):
 		cal.set_item_icon(i, _swatch(g.caliper_colors[i]))
-	UiKit.row(controls, "Brake calipers", cal)
+	UiKit.row(paint_card, "Brake calipers", cal)
 	var decal := UiKit.options(g.decal_names, int(Prefs.get_value("profile", "decal")), func(i: int) -> void: _pick("decal", i))
 	decal.name = "Decal"
-	UiKit.row(controls, "Hood decal", decal)
+	UiKit.row(paint_card, "Hood decal", decal)
 	var horn := UiKit.options(g.horn_names, int(Prefs.get_value("profile", "horn")), func(i: int) -> void:
 		_pick("horn", i)
 		test_horn())
 	horn.name = "Horn"
-	UiKit.row(controls, "Horn (plays when you smash someone)", horn)
-	var test := UiKit.button(controls, "Test horn", test_horn, "TestHorn")
-	test.custom_minimum_size.x = 240
+	UiKit.row(sound_card, "Plays when you smash someone", horn)
+	var test := UiKit.button(sound_card, "Test horn", test_horn, "TestHorn", "MenuButton2")
+	test.custom_minimum_size = SMALL
 	# Meme car: hear the shout, or use your own sound file instead.
-	sound_row = UiKit.hbox(controls)
+	sound_row = UiKit.hbox(car_card)
 	sound_row.name = "LetsGoRow"
-	UiKit.button(sound_row, "Hear LET'S GO!", func() -> void: Audio.play_ui_stream(Audio.lets_go_stream()), "HearLetsGo").custom_minimum_size.x = 240
-	UiKit.button(sound_row, "Use my own sound…", pick_custom_sound, "CustomSound").custom_minimum_size.x = 260
+	UiKit.button(sound_row, "Hear LET'S GO!", func() -> void: Audio.play_ui_stream(Audio.lets_go_stream()), "HearLetsGo", "MenuButton2").custom_minimum_size = SMALL
+	UiKit.button(sound_row, "Use my own sound…", pick_custom_sound, "CustomSound", "MenuButton2").custom_minimum_size = SMALL
 	UiKit.button(sound_row, "Built-in", func() -> void:
 		Audio.set_custom_lets_go("")
-		sound_status.text = "Using the built-in shout", "ResetSound").custom_minimum_size.x = 160
-	sound_status = UiKit.label(controls, "Using your own sound" if Audio.has_custom_lets_go() else "Using the built-in shout",
-		"SoundStatus", "DimLabel")
-	sound_status.custom_minimum_size.x = 0
+		sound_status.text = "Using the built-in shout", "ResetSound", "MenuButton2").custom_minimum_size = Vector2(130, SMALL.y)
+	sound_status = UiKit.note(car_card, "Using your own sound" if Audio.has_custom_lets_go() else "Using the built-in shout",
+		"SoundStatus")
 	_refresh_sound_row()
 	_refresh_preview()
 
@@ -137,7 +142,8 @@ func _preview_box() -> Control:
 	var c := SubViewportContainer.new()
 	c.name = "Preview"
 	c.stretch = true
-	c.custom_minimum_size = Vector2(PREVIEW_SIZE)
+	c.custom_minimum_size = Vector2(0, PREVIEW_SIZE.y)
+	c.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var vp := SubViewport.new()
 	vp.size = PREVIEW_SIZE
 	vp.own_world_3d = true
@@ -145,20 +151,26 @@ func _preview_box() -> Control:
 	c.add_child(vp)
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
+	var sky_mat := ShaderMaterial.new()
+	sky_mat.shader = MenuBackdrop.SKY
+	e.sky = Sky.new()
+	e.sky.sky_material = sky_mat
 	e.background_mode = Environment.BG_CLEAR_COLOR
+	e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(0.35, 0.4, 0.5)
+	e.ambient_light_color = Color(0.62, 0.6, 0.66)
 	e.tonemap_mode = Environment.TONE_MAPPER_AGX
+	e.tonemap_exposure = 1.3
 	env.environment = e
 	vp.add_child(env)
 	var key := DirectionalLight3D.new()
 	key.rotation_degrees = Vector3(-40, 30, 0)
-	key.light_energy = 1.4
+	key.light_energy = 3.0
 	vp.add_child(key)
 	var rim := OmniLight3D.new()
 	rim.position = Vector3(-2, 1.5, 2)
 	rim.light_color = Color(1.0, 0.6, 0.25)
-	rim.light_energy = 2.0
+	rim.light_energy = 5.0
 	vp.add_child(rim)
 	_pivot = Node3D.new()
 	vp.add_child(_pivot)

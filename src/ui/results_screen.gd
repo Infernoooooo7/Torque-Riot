@@ -6,6 +6,8 @@ signal menu_requested
 signal lobby_requested
 
 const PODIUM_H: Array[float] = [120.0, 170.0, 90.0]  ## 2nd, 1st, 3rd block heights
+const CELL_W := 104.0
+const AWARD_W := 220.0
 const CUP_ROWS_SHOWN := 8
 const RACE_ROWS_SHOWN := 8
 const RACE_COLUMNS: Array[String] = ["Pos", "Driver", "Time", "Best lap", "Pts"]
@@ -28,10 +30,12 @@ func _init() -> void:
 func build() -> void:
 	if back_button != null:
 		back_button.visible = false  # pick Rematch or Menu
+	var cols := UiKit.columns(body)
+	var stand := UiKit.group(cols, "Podium", "PodiumCard")
 	var podium := HBoxContainer.new()
 	podium.name = "Podium"
 	podium.alignment = BoxContainer.ALIGNMENT_CENTER
-	body.add_child(podium)
+	stand.add_child(podium)
 	var places := ["2nd", "1st", "3rd"]
 	var order := [1, 0, 2]
 	for i in 3:
@@ -43,6 +47,7 @@ func build() -> void:
 		col.alignment = BoxContainer.ALIGNMENT_END
 		var name_l := Label.new()
 		name_l.text = "%s\n%d" % [r[1], r[2]]
+		name_l.theme_type_variation = "MenuValueLabel"
 		name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		col.add_child(name_l)
 		var block := ColorRect.new()
@@ -55,41 +60,46 @@ func build() -> void:
 		place.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		col.add_child(place)
 		podium.add_child(col)
+	var tables := UiKit.vbox(cols)
+	tables.name = "Tables"
+	tables.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if not race_rows.is_empty():
-		UiKit.label(body, "Race result", "RaceTitle", "SectionLabel")
+		var race := UiKit.group(tables, "Race result", "RaceCard")
 		var grid := GridContainer.new()
 		grid.name = "RaceTable"
 		grid.columns = RACE_COLUMNS.size()
 		for h: String in RACE_COLUMNS:
-			UiKit.label(grid, h, "", "DimLabel")
+			UiKit.note(grid, h)
 		for row: Array in race_rows.slice(0, RACE_ROWS_SHOWN):
 			for v: Variant in row:
-				UiKit.label(grid, str(v))
-		body.add_child(grid)
+				UiKit.label(grid, str(v)).custom_minimum_size.x = CELL_W
+		race.add_child(grid)
 	if not daily_lines.is_empty():
-		UiKit.label(body, "Daily Challenge", "DailyTitle", "SectionLabel")
-		UiKit.label(body, "\n".join(daily_lines), "DailyResult")
+		UiKit.label(UiKit.group(tables, "Daily Challenge", "DailyCard"), "\n".join(daily_lines), "DailyResult")
 	if not cup_rows.is_empty():
-		UiKit.label(body, ("%s — FINAL" % cup_title.get_slice(" — ", 0)) if cup_final else cup_title, "CupTitle", "SectionLabel")
+		var cup := UiKit.group(tables, "")
+		UiKit.label(cup, ("%s — FINAL" % cup_title.get_slice(" — ", 0)) if cup_final else cup_title, "CupTitle", "MenuGroupLabel")
 		var lines: PackedStringArray = []
 		for i in mini(cup_rows.size(), CUP_ROWS_SHOWN):
 			lines.append("%d. %s  %d" % [i + 1, cup_rows[i][0], cup_rows[i][1]])
 		if cup_final:
 			lines.insert(0, "CUP WINNER: %s" % cup_rows[0][0])
-		UiKit.label(body, "\n".join(lines), "CupTable")
+		UiKit.label(cup, "\n".join(lines), "CupTable")
 	if not awards.is_empty():
-		UiKit.label(body, "Awards", "", "SectionLabel")
-	for award: String in awards:
-		UiKit.label(body, "%s — %s" % [award, awards[award]])
-	var row := UiKit.hbox(body)
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	var rematch := UiKit.button(row, "Rematch", func() -> void: rematch_requested.emit(), "Rematch", "PrimaryButton")
+		var won := UiKit.group(tables, "Awards")
+		for award: String in awards:
+			var line := UiKit.columns(won, "Award")
+			UiKit.note(line, award)
+			UiKit.label(line, str(awards[award]), "", "MenuValueLabel").custom_minimum_size.x = AWARD_W
+	tables.visible = tables.get_child_count() > 0
+	var row := UiKit.footer(self)
+	var rematch := UiKit.button(row, "Rematch", func() -> void: rematch_requested.emit(), "Rematch", "MenuPlayButton")
 	rematch.visible = can_rematch
 	if not cup_rows.is_empty():
 		rematch.text = "New cup" if cup_final else "Next race"
-	var lobby := UiKit.button(row, "Back to lobby", func() -> void: lobby_requested.emit(), "Lobby")
+	var lobby := UiKit.button(row, "Back to lobby", func() -> void: lobby_requested.emit(), "Lobby", "MenuButton2")
 	lobby.visible = can_rematch and lan
-	UiKit.button(row, "Menu", func() -> void: menu_requested.emit(), "Menu")
+	UiKit.button(row, "Menu", func() -> void: menu_requested.emit(), "Menu", "MenuButton2")
 	if lan and not can_rematch:
 		UiKit.label(body, "The host can start a rematch or take everyone back to the lobby.", "WaitHost", "DimLabel")
 

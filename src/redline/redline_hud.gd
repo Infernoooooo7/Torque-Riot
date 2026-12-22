@@ -166,11 +166,12 @@ func kill_feed_lines() -> PackedStringArray:
 	return PackedStringArray([feed_label.text]) if _feed_left > 0.0 else PackedStringArray()
 
 const TIPS: PackedStringArray = [
-	"The car accelerates by itself. LEFT THUMB: slide left or right to steer.",
-	"NITRO: hold it for speed. Let go and press again straight away with half a tank or more: SURGE.",
-	"DRIFT: press it in a bend and keep steering. Drifting fills the nitro.",
-	"So do near misses, jumps and driving close behind another car.",
-	"BRAKE only for the tightest corners. Perfect start: hold NITRO when the last light comes on.",
+	"STEER: The car accelerates by itself. Slide your left thumb left or right.",
+	"NITRO: Hold it for speed. Let go and press again straight away with half a tank or more: SURGE.",
+	"DRIFT: Press it in a bend and keep steering. Drifting fills the nitro.",
+	"MORE NITRO: Near misses, jumps and driving close behind another car fill it too.",
+	"BRAKE: Only for the tightest corners.",
+	"PERFECT START: Hold NITRO when the last light comes on.",
 ]
 
 func open_pause() -> void:

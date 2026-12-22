@@ -3,6 +3,7 @@ extends TestCase
 ## chained for gamepad navigation, animates within 150–250 ms; credits list every CREDITS.md entry.
 
 const SCREENS := {
+	"launch": "res://src/ui/launch.tscn",
 	"title": "res://src/ui/title.tscn",
 	"main_menu": "res://src/ui/main_menu.tscn",
 	"host_join": "res://src/ui/host_join.tscn",
@@ -76,11 +77,22 @@ func test_title_and_menu_navigation() -> void:
 	assert_eq(UiKit.last_navigation, "res://src/ui/main_menu.tscn")
 	t.queue_free()
 	var m := await _open(SCREENS["main_menu"])
-	for pair: Array in [["Practice", "drive_test"], ["Multiplayer", "host_join"], ["Garage", "garage"],
-			["Settings", "settings"], ["Credits", "credits"]]:
-		(m.find_child(pair[0], true, false) as Button).pressed.emit()
-		assert_true(UiKit.last_navigation.contains(pair[1]), pair[0])
+	for pair: Array in [["Battle", "Start", "drive_test"], ["Race", "Start", "drive_test"], ["TimeTrial", "Start", "drive_test"],
+			["DailyChallenge", "Start", "drive_test"], ["Multiplayer", "JoinGame", "host_join"], ["", "Garage", "garage"],
+			["", "Settings", "settings"], ["", "ProfileChip", "profile"], ["", "Back", "launch"]]:  # 2.0.1: a tile, then its button
+		UiKit.last_navigation = ""
+		if not str(pair[0]).is_empty():
+			(m.find_child(pair[0], true, false) as Button).pressed.emit()
+			assert_eq(UiKit.last_navigation, "", "a tile only shows its options")
+		(m.find_child(pair[1], true, false) as Button).pressed.emit()
+		assert_true(UiKit.last_navigation.contains(pair[2]), "%s %s" % [pair[0], pair[1]])
+	DailyChallenge.pending = {}
 	m.queue_free()
+	var st := await _open(SCREENS["settings"])
+	st.call("show_tab", "About")
+	(st.find_child("Credits", true, false) as Button).pressed.emit()
+	assert_true(UiKit.last_navigation.contains("credits"), "Credits live in Settings > About")
+	st.queue_free()
 
 func test_back_goes_to_menu() -> void:
 	var s := await _open(SCREENS["garage"])

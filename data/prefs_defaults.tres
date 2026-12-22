@@ -50,6 +50,8 @@ sections = {
 "stats": {},
 "daily": {},
 "practice_track": "riot_ring",
+"last_game": "riot",
+"menu_mode": "battle",
 "decal": 0,
 "howto_seen": 0,
 "horn": 0,

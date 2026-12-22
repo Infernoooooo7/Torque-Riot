@@ -115,7 +115,8 @@ func test_frontier_cup_and_the_practice_cup_picker() -> void:
 	var m: Control = load("res://src/ui/main_menu.tscn").instantiate()
 	add_child(m)
 	await get_tree().process_frame
-	var pick := m.find_child("PracticeCup", true, false) as OptionButton
+	(m.find_child("Race", true, false) as Button).pressed.emit()  # 2.0.1: the Race tile shows its options
+	var pick := m.find_child("PracticeCup", true, false) as Picker
 	assert_true(pick != null, "practice cup picker")
 	var idx := -1
 	for i in pick.item_count:
@@ -190,7 +191,8 @@ func test_thunder_cup_is_offered_and_its_circuits_load() -> void:
 	var m: Control = load("res://src/ui/main_menu.tscn").instantiate()
 	add_child(m)
 	await get_tree().process_frame
-	var pick := m.find_child("PracticeCup", true, false) as OptionButton
+	(m.find_child("Race", true, false) as Button).pressed.emit()  # 2.0.1: the Race tile shows its options
+	var pick := m.find_child("PracticeCup", true, false) as Picker
 	var idx := -1
 	for i in pick.item_count:
 		if pick.get_item_text(i).contains("Thunder Cup"):

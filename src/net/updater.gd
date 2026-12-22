@@ -68,6 +68,21 @@ static func parse_release(data: Variant, asset_name: String, local: String) -> D
 				"page": str(data.get("html_url", ""))}
 	return {}
 
+## The quiet check when the game starts, once per run: only an available update shows anything.
+static func check_on_launch(screen: Screen) -> void:
+	if not should_check_on_launch(OS.has_feature("android"), bool(Prefs.get_value("profile", "update_check"))):
+		return
+	launch_checked = true
+	var up := Updater.new()
+	screen.add_child(up)
+	up.checked.connect(func(info: Dictionary) -> void:
+		up.queue_free()
+		if info.has("version"):
+			var d: Screen = load("res://src/ui/update_dialog.tscn").instantiate()
+			d.set("info", info)
+			screen.add_child(d))
+	up.check()
+
 static func should_check_on_launch(is_android: bool, pref_on: bool) -> bool:
 	return is_android and pref_on and not launch_checked and updates_allowed()
 

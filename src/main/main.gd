@@ -2,7 +2,7 @@ extends Node
 ## Startup router: --server (dedicated host) and --lan-role (LAN test agent) run headless roles;
 ## otherwise the title screen.
 
-const MENU_SCENE := "res://src/ui/title.tscn"
+const MENU_SCENE := "res://src/ui/launch.tscn"
 const BENCHMARK_SCENE := "res://src/main/benchmark.tscn"
 
 func _ready() -> void:

@@ -15,6 +15,11 @@ const TIGHT := 8.0  ## margin above the header and under the page while the phon
 
 var title_text: String = ""
 var back_target: String = ""  ## scene Back goes to ("" and not overlay = no Back button)
+const LAUNCH := "res://src/ui/launch.tscn"  ## RIOT or REDLINE?
+var is_home: bool = false  ## a game's home (or the launch screen): Back from a shared page returns here
+const REDLINE_HOME := "res://src/redline/ui/hub.tscn"
+const SCENERY_TINT := Color(1, 1, 1, 0.16)
+static var home: String = MENU  ## the home the player came from
 var overlay: bool = false
 var see_through: bool = false  ## dim scrim instead of the solid backdrop (title over the 3D yard)
 var header: HBoxContainer
@@ -54,6 +59,8 @@ func _ready() -> void:
 	bg.theme_type_variation = "Scrim" if (overlay or see_through) else "Backdrop"
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
+	if not overlay and not see_through:
+		_scenery()
 	frame = Control.new()
 	frame.name = "Frame"
 	frame.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -69,7 +76,8 @@ func _ready() -> void:
 		back_button = Button.new()
 		back_button.name = "Back"
 		back_button.text = "‹ Back"
-		back_button.custom_minimum_size = Vector2(160, 64)
+		back_button.theme_type_variation = "MenuButton2"
+		back_button.custom_minimum_size = Vector2(130, 56)
 		back_button.pressed.connect(go_back)
 		header.add_child(back_button)
 	if not title_text.is_empty():
@@ -105,6 +113,21 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_fit_safe_area)
 	refocus()
 	_enter()
+
+## A photo from the game you came from, dimmed far down: pages are not empty black boxes.
+func _scenery() -> void:
+	var tex := MenuArt.pic("launch_redline" if home == REDLINE_HOME else "launch_riot")
+	if tex == null:
+		return
+	var r := TextureRect.new()
+	r.name = "Scenery"
+	r.texture = tex
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	r.modulate = SCENERY_TINT
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(r)
 
 ## Subclasses add their content to `body` (and `header` if needed).
 func build() -> void:
@@ -179,9 +202,13 @@ func _on_empty_tap(event: InputEvent) -> void:
 		stop_typing()
 
 ## Re-chain focus after content changes; focus the first control (or `first`).
+## Where the cursor starts on this page; null = its first control.
+func first_focus() -> Control:
+	return null
+
 func refocus(first: Control = null) -> void:
 	var list := UiKit.auto_focus(self)
-	var target: Control = first
+	var target: Control = first if first != null else first_focus()
 	if target == null:
 		# First control that isn't Back or a text field (focusing a LineEdit pops the phone keyboard).
 		for c: Control in list:
@@ -215,7 +242,7 @@ func go_back() -> void:
 		closed.emit()
 		queue_free()
 	else:
-		UiKit.go(self, back_target if not back_target.is_empty() else MENU)
+		UiKit.go(self, home if back_target.is_empty() or back_target == MENU else back_target)
 
 ## Android back gesture / button.
 func _notification(what: int) -> void:

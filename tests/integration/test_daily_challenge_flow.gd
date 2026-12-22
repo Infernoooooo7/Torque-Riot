@@ -38,14 +38,24 @@ func _date_with_other_car() -> String:
 			return d
 	return DATE
 
-func test_menu_button_opens_the_card() -> void:
+func test_menu_tile_shows_and_starts_today() -> void:
 	var m: Screen = load("res://src/ui/main_menu.tscn").instantiate()
 	add_child(m)
 	await get_tree().process_frame
 	var b := m.find_child("DailyChallenge", true, false) as Button
 	assert_true(b != null, "Daily Challenge button")
 	b.pressed.emit()
-	assert_eq(UiKit.last_navigation, DailyChallenge.CARD_SCENE)
+	var ch := DailyChallenge.pick(DailyChallenge.today())
+	var shown := ""
+	for l: Label in m.get("panel").find_children("*", "Label", true, false):
+		shown += l.text + "|"
+	for want: String in [(load("res://data/tracks/%s.tres" % ch["track"]) as TrackDef).display_name, Prefs.GARAGE.CARS.names[int(ch["car"])],
+			RacePanel._clock(float(ch["gold"]))]:
+		assert_true(shown.contains(want), "%s in %s" % [want, shown])
+	(m.find_child("Start", true, false) as Button).pressed.emit()
+	assert_eq(str(DailyChallenge.pending["track"]), str(ch["track"]))
+	assert_true(UiKit.last_navigation.contains("drive_test"))
+	DailyChallenge.pending = {}
 	m.queue_free()
 
 func test_card_shows_today_and_back_returns() -> void:

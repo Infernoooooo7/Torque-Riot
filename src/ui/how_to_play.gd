@@ -3,14 +3,15 @@ extends Screen
 ## the first Practice matches and from Pause. Practice pauses while it is open.
 
 const TIPS: PackedStringArray = [
-	"LEFT THUMB: touch anywhere bottom-left and push — the kart drives where you point. Pull back to brake.",
-	"FIRE: always shoots your Scrap Pistol. Drive through a GREEN LIGHT BEAM to grab a crate weapon.",
-	"REAR + FIRE: every weapon also fires backwards (Flip-Fire) — great when chased.",
-	"DRIFT: hold through a turn, let go for a boost. Longer drifts = bigger boost.",
-	"Two armour plates: the second hit smashes you. Smash others to score; the leader wears the Crown (+2).",
+	"DRIVE: Touch anywhere at the bottom left and push. The kart goes where you point. Pull back to brake.",
+	"FIRE: Always shoots your Scrap Pistol. Drive through a GREEN LIGHT BEAM to grab a crate weapon.",
+	"REAR AND FIRE: Every weapon also fires backwards. Great when somebody chases you.",
+	"DRIFT: Hold through a turn, let go for a boost. Longer drifts = bigger boost.",
+	"ARMOUR: You have two plates, and the second hit smashes you. Smash others to score; the leader wears the Crown (+2).",
 ]
 
 var tips: PackedStringArray = TIPS  ## REDLINE brings its own (2.0)
+const COLUMNS := 2
 var pauses: bool = true
 
 func _init() -> void:
@@ -21,10 +22,19 @@ func _init() -> void:
 func build() -> void:
 	if back_button != null:
 		back_button.visible = false
+	var grid := GridContainer.new()  # one card per tip: its first words are the title
+	grid.columns = COLUMNS
+	grid.theme_type_variation = "MenuCardGrid"
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_child(grid)
 	for i in tips.size():
-		UiKit.label(body, tips[i], "Tip%d" % i)
-	var go := UiKit.button(body, "Let's go", close, "Go", "PrimaryButton")
-	go.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		var at := tips[i].find(": ")
+		if tips[i].left(at) != tips[i].left(at).to_upper():
+			at = -1  # only "DRIFT: ..." is a title
+		var card := UiKit.group(grid, tips[i].left(1) + tips[i].substr(1, at - 1).to_lower() if at > 0 else "", "TipCard%d" % i)
+		var l := UiKit.label(card, tips[i].substr(at + 2) if at > 0 else tips[i], "Tip%d" % i)
+		l.custom_minimum_size.x = 0
+	UiKit.button(UiKit.footer(self), "Let's go", close, "Go", "MenuPlayButton")
 	if pauses:
 		get_tree().paused = true
 

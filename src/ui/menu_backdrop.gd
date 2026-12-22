@@ -4,12 +4,17 @@ extends SubViewportContainer
 ## glossy turntable in a dark studio, coloured spotlights sweeping, sparks drifting up, the camera
 ## circling gently. Cheap: one small scene, a few lights, one particle system scaled by the preset.
 
+const SKY := preload("res://src/ui/studio_sky.gdshader")
+const FLOOR := preload("res://assets/textures/asphalt_track/asphalt_track_1k_albedo.jpg")
+const FLOOR_TINT := Color(0.3, 0.26, 0.26)
+const START_DEG := 150.0  ## the car's face first
 const TURN_DEG_PER_S := 14.0
 const CAM_ORBIT_DEG := 10.0  ## camera sways this far either side
 const CAM_PERIOD := 14.0  ## s for one sway
 const CAM_DIST := 5.2
 const CAM_HEIGHT := 1.7
-const FRAME_SHIFT := -1.5  ## m: the car sits right of centre, clear of the menu column
+const FRAME_SHIFT := -1.0  ## m: the car sits right of centre, clear of the options panel
+const FRAME_LIFT := -0.42  ## m: and above the row of tiles
 const SPOT_COLORS: Array[Color] = [Color(1.0, 0.45, 0.1), Color(0.2, 0.65, 1.0), Color(1.0, 0.2, 0.5)]
 const SPARKS := 40
 
@@ -27,51 +32,60 @@ func _ready() -> void:
 	vp.own_world_3d = true
 	add_child(vp)
 	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.03, 0.035, 0.05)
+	# One sky, two faces: a dusk glow behind the car, and bright studio panels that are only mirrored
+	# in it (chrome and paint would reflect black otherwise).
+	var sky_mat := ShaderMaterial.new()
+	sky_mat.shader = SKY
+	var sky := Sky.new()
+	sky.sky_material = sky_mat
+	sky.radiance_size = Sky.RADIANCE_SIZE_128
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.25, 0.28, 0.35)
-	env.ambient_light_energy = 1.2
+	env.ambient_light_color = Color(0.62, 0.6, 0.66)
+	env.ambient_light_energy = 0.9
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
+	env.tonemap_exposure = 1.1
 	env.glow_enabled = true
-	env.glow_intensity = 0.6
-	env.fog_enabled = true
-	env.fog_light_color = Color(0.05, 0.06, 0.09)
-	env.fog_density = 0.04
+	env.glow_intensity = 0.5
 	var we := WorldEnvironment.new()
 	we.environment = env
 	vp.add_child(we)
 	# Glossy floor with a glowing ring around the turntable.
 	var floor_mi := MeshInstance3D.new()
 	var disc := CylinderMesh.new()
-	disc.top_radius = 9.0
-	disc.bottom_radius = 9.0
+	disc.top_radius = 90.0
+	disc.bottom_radius = 90.0
 	disc.height = 0.05
 	disc.radial_segments = 48
 	var fm := StandardMaterial3D.new()
-	fm.albedo_color = Color(0.05, 0.05, 0.06)
-	fm.metallic = 0.6
-	fm.roughness = 0.18
+	fm.albedo_color = FLOOR_TINT
+	fm.albedo_texture = FLOOR
+	fm.uv1_triplanar = true
+	fm.uv1_scale = Vector3.ONE * 0.35
+	fm.metallic_specular = 0.12
+	fm.roughness = 0.55
 	disc.material = fm
 	floor_mi.mesh = disc
 	floor_mi.position.y = -0.03
 	vp.add_child(floor_mi)
 	var ring := MeshInstance3D.new()
 	var tm := TorusMesh.new()
-	tm.inner_radius = 2.55
-	tm.outer_radius = 2.65
+	tm.inner_radius = 2.05
+	tm.outer_radius = 2.13
 	tm.rings = 64
 	var rm := StandardMaterial3D.new()
 	rm.albedo_color = Color(1.0, 0.5, 0.12)
 	rm.emission_enabled = true
-	rm.emission = Color(1.0, 0.5, 0.12)
-	rm.emission_energy_multiplier = 3.0
+	rm.emission = Color(1.0, 0.36, 0.05)
+	rm.emission_energy_multiplier = 1.2
 	tm.material = rm
 	ring.mesh = tm
 	ring.scale = Vector3(1, 0.3, 1)
 	vp.add_child(ring)
 	turntable = Node3D.new()
 	turntable.name = "Turntable"
+	turntable.rotation_degrees.y = START_DEG
 	vp.add_child(turntable)
 	car = KartVisual.new()
 	car.name = "ShowcaseCar"
@@ -80,16 +94,22 @@ func _ready() -> void:
 	car.apply_look(Prefs.look(), 6)
 	var key := DirectionalLight3D.new()
 	key.rotation_degrees = Vector3(-55, 35, 0)
-	key.light_energy = 2.2
+	key.light_energy = 3.4
 	key.shadow_enabled = true
 	vp.add_child(key)
+	var fill := OmniLight3D.new()  # from beside the camera, so the side you see is never black
+	fill.position = Vector3(-3.4, 2.4, 4.2)
+	fill.light_color = Color(1.0, 0.9, 0.78)
+	fill.light_energy = 11.0
+	fill.omni_range = 12.0
+	vp.add_child(fill)
 	for i in SPOT_COLORS.size():
 		var pivot := Node3D.new()
 		pivot.position = Vector3(cos(TAU * i / 3.0) * 6.0, 6.0, sin(TAU * i / 3.0) * 6.0)
 		vp.add_child(pivot)
 		var spot := SpotLight3D.new()
 		spot.light_color = SPOT_COLORS[i]
-		spot.light_energy = 6.0
+		spot.light_energy = 14.0
 		spot.spot_range = 14.0
 		spot.spot_angle = 22.0
 		pivot.add_child(spot)
@@ -136,3 +156,4 @@ func _place_camera() -> void:
 	var pos := Vector3(sin(a) * CAM_DIST, CAM_HEIGHT + 0.15 * sin(TAU * _t / (CAM_PERIOD * 0.7)), cos(a) * CAM_DIST)
 	_cam.look_at_from_position(pos, Vector3(0, 0.45, 0))
 	_cam.h_offset = FRAME_SHIFT
+	_cam.v_offset = FRAME_LIFT

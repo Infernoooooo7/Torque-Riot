@@ -15,6 +15,8 @@ static func go(from: Node, scene_path: String) -> void:
 	last_navigation = scene_path
 	var tree := from.get_tree()
 	if tree != null and tree.current_scene == from:
+		if from is Screen and (from as Screen).is_home:
+			Screen.home = from.scene_file_path
 		Transition.go(scene_path)  # fade through dark (owner: smooth, silky transitions)
 
 static func vbox(parent: Control, _gap: int = 0) -> VBoxContainer:
@@ -40,6 +42,21 @@ static func button(parent: Control, text: String, on_press: Callable, node_name:
 	parent.add_child(b)
 	return b
 
+const ICON_BUTTON := Vector2(64, 56)
+const ICON_SIZE := Vector2(30, 30)
+
+## A small square button with a drawn icon (gear, exit, key).
+static func icon_button(parent: Control, icon: String, node_name: String, on_press: Callable, variation: String = "MenuButton2") -> Button:
+	var b := button(parent, "", on_press, node_name, variation)
+	b.custom_minimum_size = ICON_BUTTON
+	b.tooltip_text = node_name
+	var c := CenterContainer.new()
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	b.add_child(c)
+	RedlineGlyph.make(c, icon, ICON_SIZE)
+	return b
+
 static func label(parent: Control, text: String, node_name: String = "", variation: String = "") -> Label:
 	var l := Label.new()
 	l.text = text
@@ -50,6 +67,75 @@ static func label(parent: Control, text: String, node_name: String = "", variati
 		l.name = node_name
 	parent.add_child(l)
 	return l
+
+const RAIL_W := 230.0
+const RAIL_BUTTON_H := 60.0
+
+## A titled card that holds related rows. Returns its column.
+static func group(parent: Control, title: String, node_name: String = "") -> VBoxContainer:
+	var p := PanelContainer.new()
+	p.theme_type_variation = "MenuGroupPanel"
+	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if not node_name.is_empty():
+		p.name = node_name
+	parent.add_child(p)
+	var v := VBoxContainer.new()
+	p.add_child(v)
+	if not title.is_empty():
+		var l := Label.new()
+		l.text = title
+		l.theme_type_variation = "MenuGroupLabel"
+		v.add_child(l)
+	return v
+
+## Text that fills its card and wraps (label() keeps a fixed minimum width).
+static func note(parent: Control, text: String, node_name: String = "") -> Label:
+	var l := label(parent, text, node_name, "MenuDimLabel")
+	l.custom_minimum_size.x = 0
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return l
+
+## Cards side by side.
+static func columns(parent: Control, node_name: String = "Columns") -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.name = node_name
+	h.theme_type_variation = "MenuColumnsRow"
+	h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(h)
+	return h
+
+## A row under the scrolling page that is always in view: where a screen's main button lives.
+static func footer(s: Screen) -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.name = "Footer"
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	s.header.get_parent().add_child(h)
+	return h
+
+## Turns a screen into "pages on the left, content on the right": the rail stays put while the content
+## scrolls. Returns the rail; the screen's `body` keeps being the scrolling content.
+static func rail(s: Screen) -> VBoxContainer:
+	var scroll := s.body.get_parent() as ScrollContainer
+	var col := scroll.get_parent()
+	var h := HBoxContainer.new()
+	h.name = "Pages"
+	h.theme_type_variation = "MenuPagesRow"
+	h.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(h)
+	var r := VBoxContainer.new()
+	r.name = "Tabs"
+	r.custom_minimum_size.x = RAIL_W
+	h.add_child(r)
+	scroll.reparent(h, false)
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return r
+
+static func rail_button(rail_box: Control, text: String, node_name: String, on_press: Callable) -> Button:
+	var b := button(rail_box, text, on_press, node_name, "MenuRailButton")
+	b.toggle_mode = true
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.custom_minimum_size = Vector2(RAIL_W, RAIL_BUTTON_H)
+	return b
 
 ## "Label ........ [control]" settings row.
 static func row(parent: Control, text: String, control: Control, node_name: String = "") -> HBoxContainer:
@@ -82,7 +168,7 @@ static func slider(min_v: float, max_v: float, step: float, value: float, on_cha
 static func check(value: bool, on_toggle: Callable) -> CheckButton:
 	var c := CheckButton.new()
 	c.button_pressed = value
-	c.custom_minimum_size = Vector2(96, 48)
+	c.custom_minimum_size = Vector2(96, 56)
 	c.toggled.connect(func(_v: bool) -> void: Audio.play_ui("ui_tick"))
 	c.toggled.connect(on_toggle)
 	return c

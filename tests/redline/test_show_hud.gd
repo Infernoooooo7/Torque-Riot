@@ -162,7 +162,7 @@ func test_pause_works_and_gives_the_race_back() -> void:
 	(h.pause_menu.find_child("HowTo", true, false) as Button).pressed.emit()
 	await get_tree().process_frame
 	var how := h.find_children("Tip0", "Label", true, false)
-	assert_true(how.size() == 1 and (how[0] as Label).text == RedlineHud.TIPS[0], "How to play explains REDLINE")
+	assert_true(how.size() == 1 and RedlineHud.TIPS[0].ends_with((how[0] as Label).text), "How to play explains REDLINE")
 	(how[0].owner if how[0].owner != null else h.get_child(h.get_child_count() - 1)).call("close")
 	(h.pause_menu as Screen).go_back()
 	await get_tree().process_frame

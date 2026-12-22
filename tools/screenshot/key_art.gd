@@ -6,6 +6,7 @@ extends Node
 ##   --angles=yaw/distance/height/fov/aim,...  yaw 0 = straight ahead of the car, 180 = behind it;
 ##   aim = metres the lens looks past the car along its heading (off-centre pictures)
 
+const LAST_TICKS_DRAWN := 12
 const RUN_UP_SCALE := 0.1
 const FULL_FRAMES := 4
 const SIZE := Vector2i(1600, 900)
@@ -43,6 +44,8 @@ func _ready() -> void:
 	var moments := _arg("moments", "300").split(",")
 	for i in moments.size():
 		while done < moments[i].to_int():
+			# Draw only the last ticks (effects need a few): the rest just runs, many times faster.
+			RenderingServer.render_loop_enabled = moments[i].to_int() - done <= LAST_TICKS_DRAWN
 			await get_tree().physics_frame
 			done += 1
 			get_viewport().scaling_3d_scale = RUN_UP_SCALE

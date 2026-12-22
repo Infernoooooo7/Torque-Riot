@@ -133,6 +133,21 @@ func _icon() -> void:
 		"lock":
 			draw_rect(Rect2(5, 11, 14, 10), c, true)
 			draw_arc(Vector2(12, 11), 4.5, PI, TAU, 14, c, w, true)
+		"gear":
+			draw_arc(Vector2(12, 12), 6.6, 0.0, TAU, 28, c, 2.6, true)
+			draw_arc(Vector2(12, 12), 2.4, 0.0, TAU, 16, c, w, true)
+			for i in 8:
+				var d := Vector2.from_angle(TAU * i / 8.0)
+				draw_line(Vector2(12, 12) + d * 7.0, Vector2(12, 12) + d * 10.6, c, 3.6, true)
+		"exit":
+			draw_polyline(PackedVector2Array([Vector2(14, 4), Vector2(5, 4), Vector2(5, 20), Vector2(14, 20)]), c, w)
+			draw_line(Vector2(10, 12), Vector2(21, 12), c, w)
+			draw_polyline(PackedVector2Array([Vector2(17, 8), Vector2(21, 12), Vector2(17, 16)]), c, w)
+		"key":
+			draw_arc(Vector2(7.5, 12), 4.2, 0.0, TAU, 20, c, w, true)
+			draw_line(Vector2(11.7, 12), Vector2(21, 12), c, w)
+			draw_line(Vector2(20, 12), Vector2(20, 16), c, w)
+			draw_line(Vector2(16.4, 12), Vector2(16.4, 15), c, w)
 		"check":
 			draw_polyline(PackedVector2Array([Vector2(4, 13), Vector2(10, 19), Vector2(20, 6)]), c, 3.0, true)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

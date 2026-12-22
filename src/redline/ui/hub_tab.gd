@@ -19,6 +19,10 @@ func build() -> void:
 func refresh() -> void:
 	pass
 
+## Where the cursor starts; null = the page's first control.
+func first_focus() -> Control:
+	return null
+
 ## Camera for this page: [yaw, pitch, distance, shift].
 func view() -> Array:
 	return [NAN, 10.0, 8.6, Vector2.ZERO]
@@ -104,7 +108,7 @@ static func button(parent: Node, t: String, node_name: String, on_press: Callabl
 static func stepper(parent: Node, label: String, node_name: String, items: Array, index: int, on_change: Callable) -> HBoxContainer:
 	var h := row(parent, node_name)
 	h.set_meta("index", index)
-	text(h, label, "RlDimLabel").size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text(h, label, "RlTextLabel").size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var value := Label.new()
 	var move := func(by: int) -> void:
 		var i := posmod(int(h.get_meta("index")) + by, items.size())
