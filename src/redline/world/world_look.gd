@@ -1,0 +1,15 @@
+class_name RedlineWorldLook
+extends MapTheme
+## The look of a REDLINE world: MapTheme's sky, sun, fog and grade plus what the road needs.
+
+@export_group("REDLINE")
+@export var sky_turn: float = 0.0  ## 0..1 turn of the panorama so its sun meets the sun light
+@export var base_wetness: float = 0.0  ## how wet the road is in clear weather
+@export var road_tint: Color = Color.WHITE
+@export var road_gain: float = 1.0
+@export var kerb_a: Color = Color(0.75, 0.05, 0.04)
+@export var kerb_b: Color = Color(0.9, 0.9, 0.9)
+@export var lamp_gain: float = 1.0  ## strength of the baked lamp light
+@export var glow_gain: float = 1.0  ## strength of glowing strips
+@export var road_snow: float = 0.0
+@export var sky_low: Color = Color(0, 0, 0)  ## the low sky a wet road mirrors

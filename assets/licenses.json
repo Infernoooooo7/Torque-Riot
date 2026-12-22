@@ -629,6 +629,16 @@
       "license": "CC0-1.0",
       "date_fetched": "2026-12-13",
       "modifications": "maps renamed (Diffuse->albedo, nor_gl->normal, Rough->roughness, AO->ao)"
+    },
+    {
+      "path": "assets/textures/redline/signs.jpg",
+      "name": "REDLINE neon signs and boards (atlas)",
+      "source": "original",
+      "url": "tools/redline/make_signs.py",
+      "author": "Torque Riot",
+      "license": "original",
+      "date_fetched": "2026-12-22",
+      "modifications": "painted by tools/redline/make_signs.py; all brands are made up; lettering in Saira Stencil One and Barlow Semi Condensed (OFL)"
     }
   ]
 }

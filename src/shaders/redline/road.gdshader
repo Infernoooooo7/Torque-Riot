@@ -1,0 +1,160 @@
+// REDLINE road. UV = (metres right of centre, metres from the line), UV2 = (half width, racing line
+// offset), COLOR.r / .g = kerb on the left / right. World-space asphalt with patches, seams, cracks
+// and rubber; paint that is worn; a wet version whose puddles mirror what stands beside the road
+// (RoadLight.mirror), so neon runs down the tarmac without one real reflection pass.
+shader_type spatial;
+render_mode cull_back;
+#include "light.gdshaderinc"
+uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D rough_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform sampler2D noise_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform sampler2D mirror_tex : hint_default_black, filter_linear_mipmap, repeat_enable;
+uniform vec3 sky_low : source_color = vec3(0.0);  // what a wet road mirrors where nothing stands
+uniform float wetness : hint_range(0.0, 1.0) = 0.0;
+uniform vec3 tint : source_color = vec3(1.0);
+uniform float gain = 1.0;
+uniform vec3 kerb_a : source_color = vec3(0.75, 0.05, 0.04);
+uniform vec3 kerb_b : source_color = vec3(0.9);
+uniform vec3 line_color : source_color = vec3(0.9);
+uniform float mirror_top = 48.0;
+uniform float mirror_gain = 1.0;
+uniform float lamp_gain = 1.0;
+uniform float snow = 0.0;  // drifted at the edges
+uniform int lanes = 4;
+
+varying vec3 wpos;
+varying vec3 wright;
+varying vec3 wfwd;
+
+void vertex() {
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wright = TANGENT;
+	wfwd = BINORMAL;
+}
+
+float hash(vec2 p) {
+	p = fract(p * vec2(127.31, 311.7));
+	p += dot(p, p + 34.23);
+	return fract(p.x * p.y);
+}
+
+float band(float x, float at, float half_w, float aa) {
+	return 1.0 - smoothstep(half_w - aa, half_w + aa, abs(x - at));
+}
+
+void fragment() {
+	float x = UV.x;
+	float s = UV.y;
+	float hw = UV2.x;
+	float edge = hw - abs(x);  // m in from the road edge (negative = run-off)
+	vec2 p = vec2(x, s);
+	float aax = fwidth(x) * 0.75 + 0.003;
+	float aas = fwidth(s) * 0.75 + 0.003;
+
+	// Asphalt at two scales plus a slow stain map: nothing repeats visibly at speed.
+	vec2 uv = wpos.xz * 0.36;
+	vec3 fine = texture(albedo_tex, uv).rgb;
+	vec3 broad = texture(albedo_tex, wpos.zx * 0.071 + 0.37).rgb;
+	vec4 stain = texture(noise_tex, wpos.xz * 0.0135);
+	vec4 mid = texture(noise_tex, wpos.xz * 0.083 + 0.2);
+	vec3 col = fine * mix(0.72, 1.3, broad.g * 2.2) * mix(0.74, 1.22, stain.r) * tint * gain;
+	float rough = mix(0.72, 0.98, texture(rough_tex, uv).g);
+
+	// Paving lanes, repair patches with tar edges, and cracks.
+	float lane_w = hw * 2.0 / float(lanes);
+	float lane = floor((x + hw) / lane_w);
+	col *= mix(0.9, 1.08, hash(vec2(lane, floor(s / 137.0))));
+	vec2 cell = vec2(floor((x + hw) / 3.6), floor(s / 11.0));
+	float h = hash(cell + 3.1);
+	vec2 in_cell = vec2(mod(x + hw, 3.6), mod(s, 11.0));
+	vec2 size = vec2(1.3 + h * 1.4, 2.5 + hash(cell) * 7.0);
+	vec2 away = abs(in_cell - vec2(1.8, 5.5)) - size * 0.5;
+	float box = max(away.x, away.y);
+	float is_patch = step(0.86, h) * step(0.0, edge);
+	float patch_in = is_patch * (1.0 - smoothstep(-0.03, 0.03 + aas * 0.5, box));
+	float tar = is_patch * (1.0 - smoothstep(0.03, 0.09 + aas * 0.4, abs(box)));
+	col = mix(col, col * mix(0.62, 0.8, hash(cell + 9.0)), patch_in);
+	float crack = smoothstep(0.03, 0.0, abs(mid.g - 0.5)) * smoothstep(0.55, 0.75, stain.g);
+	float seam = band(mod(x + hw, lane_w), lane_w, 0.03, aax) * 0.6;
+	float dark = max(max(tar, crack * 0.8), seam);
+	col *= 1.0 - dark * 0.55;
+	rough = mix(rough, 0.45, dark * 0.7);
+
+	// Rubber along the racing line: two tyre tracks, smooth and dark.
+	float dl = abs(x - UV2.y);
+	float rubber = (0.55 * smoothstep(3.2, 0.4, dl) + 0.45 * band(dl, 0.85, 0.36, 0.2)) * mix(0.6, 1.0, mid.b);
+	col *= 1.0 - rubber * 0.42;
+	rough = mix(rough, 0.52, rubber * 0.6);
+
+	// Paint: solid edges, broken lane lines, the start line and grid.
+	float wear = smoothstep(0.2, 0.62, mid.r + fine.g * 0.35);
+	float lines = band(edge, 0.55, 0.11, aax);
+	float broken = step(0.0, edge - 1.5) * (1.0 - smoothstep(6.0 - aas, 6.0 + aas, mod(s, 15.0)));
+	lines = max(lines, band(mod(x + hw + lane_w * 0.5, lane_w), lane_w * 0.5, 0.075, aax) * broken * 0.9);
+	float to_line = min(s, lap - s);
+	float grid_s = mod(lap - s + 4.5, 9.0);
+	float on_grid = step(lap - 42.0, s) * step(s, lap - 3.0) * step(abs(abs(x) - 4.0), 1.5);
+	lines = max(lines, on_grid * band(grid_s, 1.6, 0.12, aas));
+	lines = max(lines, step(lap - 42.0, s) * band(abs(abs(x) - 4.0), 1.45, 0.06, aax) * step(1.6, grid_s) * step(grid_s, 4.6) * step(s, lap - 3.0));
+	float paint = lines * mix(0.35, 1.0, wear);
+	vec3 paint_col = line_color;
+	if (to_line < 1.6 && edge > 0.0) {
+		float c = mod(floor(x / 0.8) + floor(s / 0.8 + 100.0), 2.0);
+		paint_col = mix(vec3(0.03), line_color, c);
+		paint = 0.9;
+	}
+	float kerb = mix(COLOR.r, COLOR.g, step(0.0, x)) * step(edge, 1.15) * step(-0.05, edge);
+	float stripe = smoothstep(-aas, aas, abs(mod(s, 5.0) - 2.5) - 1.25);
+	paint_col = mix(paint_col, mix(kerb_a, kerb_b, stripe) * mix(0.7, 1.0, wear), step(0.5, kerb));
+	paint = max(paint, step(0.5, kerb) * 0.95);
+	col = mix(col, paint_col, paint);
+	rough = mix(rough, 0.5, paint);
+
+	// Run-off: paler, dusty, with grit gathered against the wall.
+	float off = smoothstep(0.0, -0.3, edge);
+	col = mix(col, col * 1.25, off * 0.5);
+	float grit = smoothstep(0.6, -1.6, edge + (mid.r - 0.5) * 1.6);
+	col = mix(col, vec3(0.8, 0.86, 0.95), grit * snow);
+
+	vec4 l = light_here(s, 0.5 + 0.5 * x / (hw + 1.0));
+	vec3 nm = texture(normal_tex, uv).rgb;
+	float depth = mix(1.0, 0.35, max(paint, rubber * 0.5));
+
+	// Water: damp everywhere, standing in the low noise and by the edges.
+	float low = stain.b * 0.65 + mid.b * 0.35 + smoothstep(3.0, 0.0, edge) * 0.12 - rubber * 0.06;
+	float puddle = wetness * smoothstep(0.6 - wetness * 0.1, 0.8 - wetness * 0.12, low) * step(0.2, l.a);
+	float damp = wetness * mix(0.35, 1.0, l.a);
+	col *= mix(1.0, 0.5, max(damp * 0.7, puddle));
+	rough = mix(mix(rough, 0.34, damp), 0.05, puddle);
+	depth *= mix(mix(1.0, 0.55, damp), 0.06, puddle);
+
+	vec3 mirrored = vec3(0.0);
+	if (damp > 0.01) {
+		vec3 view = normalize(wpos - CAMERA_POSITION_WORLD);
+		vec3 up = normalize(cross(wright, wfwd));
+		vec2 rip = vec2(mid.a - 0.5, stain.a - 0.5) + (nm.xy - 0.5) * 0.7;
+		vec2 wob = rip * mix(0.2, 0.025, puddle);
+		vec3 nrm = normalize(up + wright * wob.x + wfwd * wob.y);
+		vec3 r = reflect(view, nrm);
+		float rx = dot(r, wright);
+		float side = sign(rx);
+		float t = (hw + 5.0 - side * x) / max(abs(rx), 0.012);
+		float height = max(dot(r, up), 0.0) * t;
+		float hs = s + dot(r, wfwd) * t;
+		float row = clamp(height / mirror_top, 0.02, 0.98) * 0.5 + (side > 0.0 ? 0.5 : 0.0);
+		vec3 m = textureLod(mirror_tex, vec2(hs / lap, row), mix(1.6, 0.0, puddle)).rgb;
+		float seen = smoothstep(1.0, 0.75, height / mirror_top) * smoothstep(460.0, 120.0, t);
+		m = mix(sky_low * l.a, m + sky_low * 0.12 * l.a, seen);
+		float fres = 0.04 + 0.96 * pow(1.0 - clamp(dot(-view, up), 0.0, 1.0), 5.0);
+		float broken_up = mix(0.55 + 0.9 * fine.g * mid.r * 2.0, 1.0, puddle);
+		mirrored = m * mix(mix(0.03, 0.75, fres) * damp * broken_up, mix(0.1, 1.0, fres), puddle) * (1.0 - paint * 0.4) * mirror_gain;
+	}
+	ALBEDO = col * mix(0.1, 1.0, l.a);
+	EMISSION = col * l.rgb * lamp_gain * 2.2 + mirrored;
+	ROUGHNESS = rough;
+	SPECULAR = mix(0.4, 0.6, damp) * mix(0.15, 1.0, l.a);
+	AO = mix(0.25, 1.0, l.a);
+	NORMAL_MAP = nm;
+	NORMAL_MAP_DEPTH = depth;
+}

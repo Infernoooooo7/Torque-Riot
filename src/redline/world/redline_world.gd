@@ -1,0 +1,408 @@
+class_name RedlineWorld
+extends RefCounted
+## Builds what a REDLINE circuit looks like: road, barriers, start gantry and (per world, in a script
+## named after the def's environment) everything round it. All geometry is generated, cut into chunks
+## along the lap with visibility ranges, and shares a handful of materials.
+
+const CHUNK := 96  ## path samples per road / barrier mesh
+const ROAD_FAR := 900.0  ## m a road chunk stays drawn
+const BARRIER_FAR := 560.0
+const CELL := 220.0  ## m: scenery is grouped into squares this big
+const ACROSS: Array[float] = [-1.0, -0.5, 0.0, 0.5, 1.0]
+const ASPHALT := "res://assets/textures/asphalt_track/asphalt_track_1k_"
+const CONCRETE := "res://assets/textures/concrete_block_wall/concrete_block_wall_1k_albedo.jpg"
+
+var t: RedlineTrack
+var path: TrackPath
+var def: RedlineTrackDef
+var look: RedlineWorldLook
+var light: RoadLight
+var root: Node3D
+var rng := RandomNumberGenerator.new()
+var road_mat: ShaderMaterial
+var strip_mat: ShaderMaterial
+var storm_mats: Array[ShaderMaterial] = []  ## get "wetness" with the weather
+var timings: Dictionary = {}  ## step -> ms (tests and the report read it)
+var _near: Dictionary = {}  ## Vector2i cell -> PackedInt32Array of path samples
+var _scaled: Array = []  ## [MultiMesh, count]: scenery thinned by the preset
+static var _noise: ImageTexture
+
+static func create(track: RedlineTrack) -> RedlineWorld:
+	var file := "res://src/redline/world/%s.gd" % track.def3.environment
+	var w: RedlineWorld = (load(file) as GDScript).new() if ResourceLoader.exists(file) else RedlineWorld.new()
+	w.t = track
+	w.path = track.path
+	w.def = track.def3
+	w.look = track.theme as RedlineWorldLook
+	return w
+
+func build() -> void:
+	rng.seed = hash(def.id)
+	root = Node3D.new()
+	root.name = "World"
+	t.add_child(root)
+	light = RoadLight.new(path.length)
+	_index_path()
+	_materials()
+	for step: Array in [["road", _road], ["barriers", _barriers], ["scenery", dress], ["gantry", _gantry], ["light", _finish_light]]:
+		var t0 := Time.get_ticks_usec()
+		(step[1] as Callable).call()
+		timings[step[0]] = (Time.get_ticks_usec() - t0) / 1000.0
+
+# ------------------------------------------------------------------ for the world scripts to override
+
+func dress() -> void:
+	pass
+
+## Barrier look at a sample: concrete, neon, rail, glass, railing or none.
+func barrier(_i: int, _side: float) -> StringName:
+	return &"concrete"
+
+func probe_spots() -> PackedFloat32Array:
+	return PackedFloat32Array()
+
+func on_storm(_on: bool) -> void:
+	pass
+
+# ------------------------------------------------------------------ materials
+
+## Four independent tiling noises in one small texture (road stains, clouds, water, grime).
+static func noise_texture() -> ImageTexture:
+	if _noise != null:
+		return _noise
+	const N := 256
+	var chans: Array[PackedByteArray] = []
+	for k in 4:
+		var f := FastNoiseLite.new()
+		f.seed = 11 + k * 7
+		f.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		f.frequency = [0.012, 0.018, 0.009, 0.05][k]
+		f.fractal_octaves = 4
+		chans.append(f.get_seamless_image(N, N, false, false, 0.2).get_data())
+	var b := PackedByteArray()
+	b.resize(N * N * 4)
+	for i in N * N:
+		b[i * 4] = chans[0][i]
+		b[i * 4 + 1] = chans[1][i]
+		b[i * 4 + 2] = chans[2][i]
+		b[i * 4 + 3] = chans[3][i]
+	var img := Image.create_from_data(N, N, false, Image.FORMAT_RGBA8, b)
+	img.generate_mipmaps()
+	_noise = ImageTexture.create_from_image(img)
+	return _noise
+
+func shader(file: String, params: Dictionary = {}) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://src/shaders/redline/%s.gdshader" % file)
+	for k: String in params:
+		m.set_shader_parameter(k, params[k])
+	return m
+
+func _materials() -> void:
+	road_mat = shader("road", {"albedo_tex": load(ASPHALT + "albedo.jpg"), "normal_tex": load(ASPHALT + "normal.jpg"),
+		"rough_tex": load(ASPHALT + "roughness.jpg"), "noise_tex": noise_texture(), "lap": path.length,
+		"mirror_top": RoadLight.MIRROR_TOP, "wetness": look.base_wetness, "tint": look.road_tint, "gain": look.road_gain,
+		"kerb_a": look.kerb_a, "kerb_b": look.kerb_b, "lamp_gain": look.lamp_gain, "snow": look.road_snow, "sky_low": look.sky_low})
+	strip_mat = shader("strip", {"albedo_tex": load(CONCRETE), "lap": path.length, "lamp_gain": look.lamp_gain,
+		"glow_gain": look.glow_gain, "wetness": look.base_wetness})
+	RedlineKit.material().set_shader_parameter("noise_tex", noise_texture())
+	RedlineKit.material().set_shader_parameter("glow_gain", look.glow_gain)
+	storm_mats = [road_mat, strip_mat]
+
+func set_storm(on: bool, wet: float) -> void:
+	for m in storm_mats:
+		m.set_shader_parameter("wetness", maxf(look.base_wetness, wet) if on else look.base_wetness)
+	on_storm(on)
+
+func _finish_light() -> void:
+	var l := light.light_texture()
+	road_mat.set_shader_parameter("road_light", l)
+	road_mat.set_shader_parameter("mirror_tex", light.mirror_texture())
+	strip_mat.set_shader_parameter("road_light", l)
+
+func apply_graphics(p: GraphicsPreset) -> void:
+	for e: Array in _scaled:
+		(e[0] as MultiMesh).visible_instance_count = -1 if p.prop_density >= 1.0 else int(ceil(int(e[1]) * p.prop_density))
+
+# ------------------------------------------------------------------ road and barriers
+
+func _road() -> void:
+	var n := path.count()
+	var holder := Node3D.new()
+	holder.name = "Road"
+	root.add_child(holder)
+	var from := 0
+	while from < n:
+		var to := mini(from + CHUNK, n)
+		var v := PackedVector3Array()
+		var nn := PackedVector3Array()
+		var tg := PackedFloat32Array()
+		var uv := PackedVector2Array()
+		var u2 := PackedVector2Array()
+		var c := PackedColorArray()
+		var idx := PackedInt32Array()
+		for i in range(from, to + 1):
+			var k := i % n
+			var a := path.across_at(k)
+			var up := path.up_at(k)
+			var half := path.width_at(k) * 0.5
+			var reach := t.wall_line(k) + 0.1
+			var line := t.line_offset(k)
+			var kerb := Color(t.kerb_at(k, -1.0), t.kerb_at(k, 1.0), 0)
+			var s := path.length if i == n else path.dists[k]
+			for x in ACROSS:
+				v.append(path.positions[k] + a * reach * x)
+				nn.append(up)
+				tg.append_array([a.x, a.y, a.z, 1.0])
+				uv.append(Vector2(reach * x, s))
+				u2.append(Vector2(half, line))
+				c.append(kerb)
+		var w := ACROSS.size()
+		for i in to - from:
+			for x in w - 1:
+				var q := i * w + x
+				idx.append_array([q, q + w, q + 1, q + 1, q + w, q + w + 1])
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = v
+		arr[Mesh.ARRAY_NORMAL] = nn
+		arr[Mesh.ARRAY_TANGENT] = tg
+		arr[Mesh.ARRAY_TEX_UV] = uv
+		arr[Mesh.ARRAY_TEX_UV2] = u2
+		arr[Mesh.ARRAY_COLOR] = c
+		arr[Mesh.ARRAY_INDEX] = idx
+		var m := ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		add_mesh(m, road_mat, "Road%d" % (from / CHUNK), ROAD_FAR, false, holder)
+		from = to
+
+## What each barrier is made of: [x outward, y, colour (alpha: concrete), glow].
+func barrier_profile(kind: StringName, side: float) -> Array:
+	var con := Color(0.62, 0.62, 0.63, 1.0)
+	var dark := Color(0.16, 0.17, 0.19, 0.35)
+	var steel := Color(0.55, 0.57, 0.6, 0.0)
+	match kind:
+		&"concrete":
+			var mark := Color(0.7, 0.06, 0.05, 0.6) if side > 0.0 else Color(0.85, 0.85, 0.85, 0.6)
+			return [[0.0, 0.0, con, 0.0], [0.05, 0.22, con, 0.0], [0.2, 0.42, con, 0.0], [0.27, 0.78, con, 0.0],
+				[0.29, 0.98, mark, 0.0], [0.52, 0.98, con, 0.0], [0.72, 0.0, con, 0.0]]
+		&"neon":
+			var glow: Color = neon_color(side)
+			return [[0.0, 0.0, dark, 0.0], [0.04, 0.52, dark, 0.0], [0.0, 0.56, glow, 2.6], [0.0, 0.66, glow, 2.6],
+				[0.06, 0.7, dark, 0.0], [0.1, 1.02, dark, 0.0], [0.34, 1.02, dark, 0.0], [0.4, 0.0, dark, 0.0]]
+		&"rail":
+			return [[0.1, 0.38, steel, 0.0], [0.0, 0.44, steel, 0.0], [0.0, 0.52, steel, 0.0], [0.09, 0.58, steel, 0.0],
+				[0.0, 0.64, steel, 0.0], [0.0, 0.72, steel, 0.0], [0.1, 0.78, steel, 0.0], [0.14, 0.58, steel, 0.0], [0.1, 0.38, steel, 0.0]]
+		&"railing":
+			return [[0.0, 0.0, con, 0.0], [0.05, 0.34, con, 0.0], [0.3, 0.34, con, 0.0], [], [0.1, 0.62, steel, 0.0],
+				[0.08, 0.7, steel, 0.0], [0.2, 0.7, steel, 0.0], [0.2, 0.62, steel, 0.0], [], [0.08, 0.98, steel, 0.0],
+				[0.06, 1.08, steel, 0.0], [0.22, 1.08, steel, 0.0], [0.22, 0.98, steel, 0.0]]
+		&"stone":
+			var st := Color(0.78, 0.7, 0.58, 1.0)
+			return [[0.0, 0.0, st, 0.0], [0.02, 0.8, st, 0.0], [-0.05, 0.82, st.lightened(0.2), 0.0], [-0.05, 0.95, st.lightened(0.2), 0.0],
+				[0.55, 0.95, st.lightened(0.2), 0.0], [0.5, 0.0, st, 0.0]]
+	return []
+
+func neon_color(side: float) -> Color:
+	return Color(0.1, 0.75, 1.0, 0.0) if side < 0.0 else Color(1.0, 0.12, 0.5, 0.0)
+
+func _barriers() -> void:
+	var n := path.count()
+	var from := 0
+	while from < n:
+		var to := mini(from + CHUNK, n)
+		var strip := RedlineStrip.new()
+		for side: float in [-1.0, 1.0]:
+			var a := from
+			while a < to:  # runs of one kind
+				var kind := barrier(a, side)
+				var b := a + 4
+				while b < to and barrier(b, side) == kind:
+					b += 4
+				b = mini(b, to)
+				var prof := barrier_profile(kind, side)
+				if not prof.is_empty():
+					strip.sweep(path, a, b, 2 if path.radius_at((a + b) / 2) < 140.0 else 4, side, t.wall_line, prof)
+				a = b
+		if not strip.is_empty():
+			add_mesh(strip.commit(), strip_mat, "Barrier%d" % (from / CHUNK), BARRIER_FAR, true)
+		from = to
+	for kind: StringName in [&"rail", &"railing"]:
+		_posts(kind)
+
+func _posts(kind: StringName) -> void:
+	var xf: Array[Transform3D] = []
+	for i in range(0, path.count(), 2):
+		for side: float in [-1.0, 1.0]:
+			if barrier(i, side) == kind:
+				xf.append(Transform3D(Basis(Vector3.UP, path.heading_at(path.dists[i])), edge(i, side, 0.2)))
+	if xf.is_empty():
+		return
+	var h := 0.82 if kind == &"rail" else 1.02
+	var mesh := RedlineKit.build([[RedlineKit.box(Vector3(0.09, h, 0.12)), RedlineKit.at(0, h * 0.5, 0), Color(0.42, 0.44, 0.47, 0.5), 0.0, 0.6]])
+	scatter("Posts_" + kind, mesh, xf, 190.0)
+
+# ------------------------------------------------------------------ helpers
+
+## Point `out` metres outside the barrier line at a sample (on the road's own slope).
+func edge(i: int, side: float, out: float = 0.0, up: float = 0.0) -> Vector3:
+	var k := posmod(i, path.count())
+	return path.positions[k] + path.across_at(k) * side * t.wall_line(k) + path.right_at(k) * side * out + Vector3.UP * up
+
+func add_mesh(mesh: Mesh, mat: Material, node_name: String, far: float = 0.0, shadows: bool = false, parent: Node3D = null) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = node_name
+	mi.mesh = mesh
+	if mat != null:
+		mi.material_override = mat
+	mi.visibility_range_end = far
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	(parent if parent != null else root).add_child(mi)
+	return mi
+
+## MultiMeshes of `mesh`, one per CELL square, drawn while its centre is nearer than `far` (0 = always;
+## one MultiMesh for everything then). `thin`: the preset's prop density applies.
+func scatter(node_name: String, mesh: Mesh, xforms: Array[Transform3D], far: float, colors: PackedColorArray = [],
+		custom: PackedColorArray = [], thin: bool = false, shadows: bool = false, cell: float = CELL) -> void:
+	var groups := {}
+	for i in xforms.size():
+		var o := xforms[i].origin
+		var key := Vector2i(floori(o.x / cell), floori(o.z / cell)) if far > 0.0 else Vector2i.ZERO
+		if not groups.has(key):
+			groups[key] = PackedInt32Array()
+		groups[key].append(i)
+	for key: Vector2i in groups:
+		var ids: PackedInt32Array = groups[key]
+		var mid := Vector3.ZERO
+		for i in ids:
+			mid += xforms[i].origin / ids.size()
+		var stride := 12 + (4 if not colors.is_empty() else 0) + (4 if not custom.is_empty() else 0)
+		var buf := PackedFloat32Array()
+		buf.resize(stride * ids.size())
+		var w := 0
+		for i in ids:
+			var b := xforms[i].basis
+			var o := xforms[i].origin - mid
+			for row: Array in [[b.x.x, b.y.x, b.z.x, o.x], [b.x.y, b.y.y, b.z.y, o.y], [b.x.z, b.y.z, b.z.z, o.z]]:
+				for f: float in row:
+					buf[w] = f
+					w += 1
+			for extra: PackedColorArray in [colors, custom]:
+				if not extra.is_empty():
+					var c := extra[i]
+					for f: float in [c.r, c.g, c.b, c.a]:
+						buf[w] = f
+						w += 1
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = not colors.is_empty()
+		mm.use_custom_data = not custom.is_empty()
+		mm.mesh = mesh
+		mm.instance_count = ids.size()
+		mm.buffer = buf
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = "%s_%d_%d" % [node_name, key.x, key.y]
+		mmi.multimesh = mm
+		mmi.position = mid
+		mmi.visibility_range_end = far
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(mmi)
+		if thin:
+			_scaled.append([mm, ids.size()])
+
+const NEAR_CELL := 40.0
+
+func _index_path() -> void:
+	for i in range(0, path.count(), 3):
+		var p := path.positions[i]
+		var key := Vector2i(floori(p.x / NEAR_CELL), floori(p.z / NEAR_CELL))
+		if not _near.has(key):
+			_near[key] = PackedInt32Array()
+		_near[key].append(i)
+
+## Flat distance from `p` to the nearest barrier line of any part of the road, up to `reach` m
+## (negative = on the road; `reach` = further than that). Roads more than `over` m above p don't count.
+func gap(p: Vector3, reach: float = 80.0, over: float = INF) -> float:
+	var best := reach
+	var r := ceili(reach / NEAR_CELL)
+	var cx := floori(p.x / NEAR_CELL)
+	var cz := floori(p.z / NEAR_CELL)
+	for x in range(cx - r, cx + r + 1):
+		for z in range(cz - r, cz + r + 1):
+			var ids: Variant = _near.get(Vector2i(x, z))
+			if ids == null:
+				continue
+			for i: int in ids:
+				var q := path.positions[i]
+				if q.y - p.y > over:
+					continue
+				var d := Vector2(q.x - p.x, q.z - p.z).length() - t.wall_line(i)
+				if d < best:
+					best = d
+	return best
+
+## Samples of a set piece: [from, to] (to may run past the end of the lap).
+func span(q: Dictionary) -> Vector2i:
+	var a := path.index_at(float(q["from"]))
+	var b := path.index_at(float(q["to"]))
+	return Vector2i(a, b if b > a else b + path.count())
+
+func facing(i: int) -> Basis:
+	return Basis(Vector3.UP, path.heading_at(path.dist_of(i)))
+
+# ------------------------------------------------------------------ start gantry
+
+const GANTRY_Y := 7.4
+
+func _gantry() -> void:
+	var g := Node3D.new()
+	g.name = "StartGantry"
+	g.transform = Transform3D(facing(0), path.positions[0])
+	t.add_child(g)
+	var half := t.wall_line(0) + 1.2
+	var dark := Color(0.05, 0.055, 0.065, 0.45)
+	var red := Color(0.95, 0.05, 0.06, 0.4)
+	var parts: Array = []
+	for side: float in [-1.0, 1.0]:
+		for z: float in [-0.7, 0.7]:
+			parts.append([RedlineKit.box(Vector3(0.32, GANTRY_Y + 1.4, 0.32)), RedlineKit.at(side * half, GANTRY_Y * 0.5 + 0.7, z), dark, 0.0, 0.7])
+		for k in 5:
+			var y := 0.6 + k * 1.5
+			parts.append([RedlineKit.box(Vector3.ONE), RedlineKit.beam(Vector3(side * half, y, -0.7), Vector3(side * half, y + 1.5, 0.7), 0.12), dark, 0.0, 0.7])
+		parts.append([RedlineKit.box(Vector3(0.1, GANTRY_Y, 0.1)), RedlineKit.at(side * (half - 0.22), GANTRY_Y * 0.5, 0.92), red, 3.0])
+		parts.append([RedlineKit.box(Vector3(1.6, 0.5, 2.6)), RedlineKit.at(side * half, 0.25, 0), Color(0.5, 0.5, 0.5, 0.9)])
+	parts.append([RedlineKit.box(Vector3(half * 2.0 + 0.4, 1.9, 1.1)), RedlineKit.at(0, GANTRY_Y + 0.5, 0), dark, 0.0, 0.4])
+	for y: float in [GANTRY_Y - 0.48, GANTRY_Y + 1.48]:
+		parts.append([RedlineKit.box(Vector3(half * 2.0 + 0.5, 0.08, 1.2)), RedlineKit.at(0, y, 0), red, 3.0])
+	for side: float in [-1.0, 1.0]:  # chequers either end of the board
+		for k in 12:
+			if (k / 2 + k % 2) % 2 == 0:
+				parts.append([RedlineKit.box(Vector3(0.6, 0.6, 0.06)), RedlineKit.at(side * (half - 0.9 - (k / 2) * 0.6), GANTRY_Y + 0.2 + (k % 2) * 0.6, 0.57), Color(0.9, 0.9, 0.9, 0.5), 0.5])
+	parts.append([RedlineKit.box(Vector3(5.6, 1.0, 0.5)), RedlineKit.at(0, GANTRY_Y - 1.05, 0.2), Color(0.02, 0.02, 0.02, 0.6)])
+	var mi := add_mesh(RedlineKit.build(parts), null, "Frame", 700.0, true, g)
+	mi.position = Vector3.ZERO
+	var text := TextMesh.new()
+	text.text = def.display_name.to_upper()
+	text.font = load("res://assets/fonts/sairastencilone/SairaStencilOne-Regular.ttf")
+	text.font_size = 96
+	text.pixel_size = 0.011
+	text.depth = 0.06
+	text.curve_step = 1.5
+	var tm := StandardMaterial3D.new()
+	tm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	tm.albedo_color = Color(1.6, 1.6, 1.7)
+	text.material = tm
+	add_mesh(text, null, "Title", 420.0, false, g).position = Vector3(0, GANTRY_Y + 0.5, 0.6)
+	var bulb := ThemeKit.sphere(0.36, -1.0, 14)
+	for i in RaceTrack.START_LIGHTS:
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.emission_enabled = true
+		add_mesh(bulb, m, "Lamp%d" % i, 420.0, false, g).position = Vector3((float(i) - (RaceTrack.START_LIGHTS - 1) * 0.5) * 1.05, GANTRY_Y - 1.05, 0.5)
+		t._light_mats.append(m)
+	var fw := Fireworks.new()
+	fw.name = "Fireworks"
+	fw.position = Vector3(0, GANTRY_Y, 0)
+	g.add_child(fw)
+	light.pool(0.0, 0.0, 9.0, 0.3, Color(0.5, 0.02, 0.03))
+	light.pool(0.0, 1.0, 9.0, 0.3, Color(0.5, 0.02, 0.03))
