@@ -205,3 +205,9 @@ you are set back rolling. At the end both phones show the same order and times.
 2. The first screen asks RIOT or REDLINE. Open both; go through every tile, Settings tab, the garage and the lobby.
 3. REDLINE > key icon: tap each box. Back stays visible; Done closes the keyboard.
 4. Two races in each game with the FPS counter on, then Settings > Graphics > Copy phone report.
+
+## REDLINE thumbs 2.0.2
+1. REDLINE > Garage: swipe the row of cars starting on a car; reach the last one. Then use the arrows at its ends.
+2. Race: LEFT and RIGHT stay where they are; slide the thumb from one to the other without lifting it.
+3. Settings > Controls > REDLINE left thumb: Fixed stick. Its base must not move. Then try left-handed.
+4. FPS counter on: it shows the frame rate only.

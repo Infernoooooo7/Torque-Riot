@@ -1,7 +1,8 @@
 class_name DebugOverlay
 extends CanvasLayer
 ## F3 (keyboard) / three-finger tap (phone) toggles FPS, frame time, draw calls, preset (SPEC §8.4).
-## 1.0.25: Settings > Graphics > Show FPS counter keeps a small "FPS / display Hz" readout on screen.
+## 1.0.25: Settings > Graphics > Show FPS counter keeps a small FPS readout on screen
+## (2.0.2: the frame rate only; the display's own rate is in the phone report).
 
 const SAMPLE_S := 0.5
 
@@ -15,10 +16,7 @@ var _n: int = 0
 var frame_avg_ms: float = 0.0  ## measured wall-clock frame interval over the last sample window
 var frame_worst_ms: float = 0.0
 var counter: Label  ## the always-on FPS counter (1.0.25)
-var _hz: float = 0.0
-var _hz_t: float = 0.0
 const COUNTER_EVERY := 0.5  ## s between counter updates
-const HZ_EVERY := 2.0  ## s between display refresh-rate readings (a Java call on Android)
 const COUNTER_MARGIN := Vector2(24, 150)  ## from the top-right corner, under the standings
 
 func _ready() -> void:
@@ -87,24 +85,17 @@ func _process(delta: float) -> void:
 		label.text = stats_text()
 
 ## The counter's first line; `heat_cap` > 0 = the heat guard is limiting the cap to that.
-static func counter_text(fps: int, hz: int, heat_cap: int) -> String:
-	var t := "%d FPS · %d Hz" % [fps, hz]
+static func counter_text(fps: int, heat_cap: int) -> String:
+	var t := "%d FPS" % fps
 	if heat_cap > 0:
 		t += " · heat: limited to %d" % heat_cap
 	return t
 
-func _update_counter(delta: float) -> void:
+func _update_counter(_delta: float) -> void:
 	var on := bool(Prefs.get_value("access", "show_fps"))
 	counter.visible = on
 	if not on:
 		return
-	_hz_t -= delta
-	if _hz_t <= 0.0:
-		_hz_t = HZ_EVERY
-		_hz = DisplayRate.current_hz()
 	var vp := get_viewport().get_visible_rect().size
 	counter.position = Vector2(vp.x - COUNTER_MARGIN.x - counter.size.x, COUNTER_MARGIN.y)
-	counter.text = counter_text(int(round(Performance.get_monitor(Performance.TIME_FPS))), int(round(_hz)),
-		GraphicsSettings.heat_limit())
-	if not DisplayRate.status.is_empty():
-		counter.text += "\n" + DisplayRate.status
+	counter.text = counter_text(int(round(Performance.get_monitor(Performance.TIME_FPS))), GraphicsSettings.heat_limit())

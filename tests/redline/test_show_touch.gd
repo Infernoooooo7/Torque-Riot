@@ -85,12 +85,62 @@ func test_a_quick_nitro_tap_is_not_lost() -> void:
 	assert_true(_frame().fire, "a tap between two ticks reaches one frame")
 	assert_false(_frame().fire, "and only one")
 
+## 2.0.2 (owner: the floating stick is "weird to use ... it should be fixed not floating").
+func test_arrows_stay_put_and_steer() -> void:
+	_make()
+	_t.racing = true
+	assert_true(_t.button_names().has("left") and _t.button_names().has("right"), "arrows are the default")
+	var was := [_t.rects["left"], _t.rects["right"]]
+	_press(0, _center("left"))
+	assert_eq(_frame().steer, -1.0, "left")
+	assert_eq(_frame().throttle, 1.0, "still on the gas")
+	_drag(0, _center("right"))
+	assert_eq(_frame().steer, 1.0, "the thumb slides across without lifting")
+	_press(0, _center("right"), false)
+	assert_eq(_frame().steer, 0.0, "let go: straight on")
+	_press(0, _center("left"))
+	_press(1, _center("right"))
+	assert_eq(_frame().steer, 0.0, "both: straight on")
+	assert_eq([_t.rects["left"], _t.rects["right"]], was, "nothing moved")
+	_press(0, Vector2.ZERO, false)
+	_press(1, Vector2.ZERO, false)
+	_press(0, (_t.rects["stick_zone"] as Rect2).position + Vector2(4, 4))
+	assert_eq(_t.get("_stick_index"), -1, "no stick pops up under the thumb")
+
+func test_sliding_off_the_arrows_keeps_steering_until_the_thumb_lifts() -> void:
+	_make()
+	_press(0, _center("right"))
+	_drag(0, _center("right") + Vector2(0, -(_t.rects["right"] as Rect2).size.y))
+	assert_eq(_frame().steer, 1.0, "a thumb that drifts up in a long bend still steers")
+	_press(0, Vector2.ZERO, false)
+	assert_eq(_frame().steer, 0.0)
+
+func test_left_handed_arrows_keep_their_order() -> void:
+	_make()
+	_t.custom = {"left_handed": true}
+	_t.relayout()
+	assert_lt(_center("left").x, _center("right").x, "left is left of right in the mirror too")
+	assert_gt(_center("left").x, _center("fire").x, "and they swapped sides with NITRO")
+
+func test_a_gas_button_when_the_gas_is_yours() -> void:
+	_make()
+	_t.racing = true
+	assert_false(_t.button_names().has("gas"), "automatic gas: no button")
+	Prefs.set_value("access", "auto_throttle", false, false)
+	assert_true(_t.button_names().has("gas") and _t.rects.has("gas"), "there is one now")
+	_press(2, _center("gas"))
+	assert_eq(_frame().throttle, 1.0)
+	Prefs.set_value("access", "auto_throttle", true, false)
+
 func test_the_stick_steers_and_keeps_the_gas() -> void:
 	_make()
 	_t.racing = true
-	var at := (_t.rects["stick_zone"] as Rect2).get_center()
+	_t.steer_style = "stick"
+	var at: Vector2 = (_t.rects["stick_base"] as Rect2).get_center()
 	var r: float = _t.rects["stick_radius"]
-	_press(0, at)
+	assert_false(_t.button_names().has("left"), "the stick replaces the arrows")
+	_press(0, at + Vector2(r * 0.5, 0))
+	assert_gt(_frame().steer, 0.1, "its centre is fixed: landing right of it steers right")
 	_drag(0, at + Vector2(r, 0))
 	var f := _frame()
 	assert_near(f.steer, 1.0, 0.01, "full right")

@@ -95,8 +95,8 @@ func test_settings_switch_and_hint() -> void:
 	s.queue_free()
 
 func test_counter_shows_the_heat_limit() -> void:
-	assert_eq(DebugOverlay.counter_text(60, 120, 0), "60 FPS · 120 Hz")
-	assert_eq(DebugOverlay.counter_text(60, 120, 60), "60 FPS · 120 Hz · heat: limited to 60")
+	assert_eq(DebugOverlay.counter_text(60, 0), "60 FPS")
+	assert_eq(DebugOverlay.counter_text(60, 60), "60 FPS · heat: limited to 60")
 	var o := DebugOverlay.new()
 	add_child(o)
 	Prefs.set_value("access", "show_fps", true)

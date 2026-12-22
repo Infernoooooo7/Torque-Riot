@@ -2132,5 +2132,25 @@
   "verify": "manual",
   "passes": "needs_manual_check",
   "evidence": ""
+ },
+ {
+  "id": "TOUCH-SCROLL",
+  "milestone": "2.0.2",
+  "description": "Lists scroll under a thumb wherever it lands.",
+  "acceptance": "A drag that starts on a card scrolls REDLINE's row of cars to the last one and picks nothing; a tap picks; the arrows step through every car; nothing inside a scrolling page stops a drag except sliders and text boxes.",
+  "test": "tests/integration/test_touch_scroll.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-22: test_touch_scroll 3 passed; full suite 871 passed, 0 failed; LAN basic and redline PASS"
+ },
+ {
+  "id": "REDLINE-ARROWS",
+  "milestone": "2.0.2",
+  "description": "REDLINE steers with fixed controls.",
+  "acceptance": "Two arrows that never move; a thumb slides between them; left stays left of right in the left-handed mirror; a stick with a fixed base and tilt are choices; GAS appears when automatic gas is off; the HUD stays clear of all of them.",
+  "test": "tests/redline/test_show_touch.gd; tests/redline/test_show_hud.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-22: test_show_touch 13 passed, test_show_hud 13 passed; race HUD render viewed; full suite 871 passed, 0 failed; LAN basic and redline PASS"
  }
 ]

@@ -1004,3 +1004,9 @@ Measured headless (tools/perf/hitches.tscn): longest freeze after the first menu
 tools/screenshot/pages.tscn. Frame rate on the phone is still unconfirmed.
 Shipped: v2.0.1 published by scripts/publish_apk.sh; 2.0.0's updater code found and downloaded it (hash equal).
 864 tests and all 8 LAN scenarios pass (basic needs the machine to itself: three scenarios at once starve its snapshots).
+
+## 2.0.2 (2026-12-22)
+Owner: can't reach the last car, remove the 60 Hz text, the floating stick is awkward ("fixed, not floating").
+TouchScroll (src/ui/touch_scroll.gd) lets a drag start on any button or card; garage arrows; fixed LEFT/RIGHT arrows
+in REDLINE (Settings > Controls: arrows or fixed stick); FPS counter without the refresh rate. 871 tests, LAN basic and
+redline pass. Next: hypercars, graphics/speed, extra modes in their own section (2.0 updates are REDLINE only).

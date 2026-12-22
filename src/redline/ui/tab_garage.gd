@@ -4,6 +4,7 @@ extends RedlineTab
 
 const PANEL_W := 380.0
 const CARD := Vector2(186, 84)
+const ARROW_W := 52.0  ## the arrows at both ends of the row: one car on or back
 
 var shown: String = ""  ## the car on the floor
 var bars: RedlineStatBars
@@ -14,6 +15,8 @@ var _tier_box: HBoxContainer
 var _action: Button
 var _cards: Dictionary = {}
 var _strip: ScrollContainer
+var _prev: Button
+var _next: Button
 
 func view() -> Array:
 	return [-38.0, 8.0, 9.2, Vector2(0.32, -0.08)]  # above the row of cars
@@ -33,10 +36,14 @@ func build() -> void:
 	_strip.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_strip.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	_strip.follow_focus = true
-	_strip.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	_strip.offset_left = PANEL_W + GAP
-	_strip.offset_top = -CARD.y
-	add_child(_strip)
+	_strip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var shelf := row(self, "Shelf")
+	shelf.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	shelf.offset_left = PANEL_W + GAP
+	shelf.offset_top = -CARD.y
+	_prev = button(shelf, "‹", "PrevCar", step.bind(-1), "RlArrowButton", Vector2(ARROW_W, CARD.y))
+	shelf.add_child(_strip)
+	_next = button(shelf, "›", "NextCar", step.bind(1), "RlArrowButton", Vector2(ARROW_W, CARD.y))
 	var line := row(_strip)
 	for c in RedlineCars.cars():
 		var id := str(c.id)
@@ -48,6 +55,7 @@ func build() -> void:
 		RedlineGlyph.make(state, "lock", Vector2(20, 20))
 		text(state, "", "RlDimLabel", "Price")
 		_cards[id] = b
+	_reveal()
 
 ## Put a car on the floor to look at; an owned one is not driven until Drive.
 func pick(id: String) -> void:
@@ -55,7 +63,18 @@ func pick(id: String) -> void:
 	shown = id
 	hub.show_car(id)
 	refresh()
-	_strip.ensure_control_visible(_cards[id])
+	_reveal()
+
+## The next car along (or back), stopping at both ends.
+func step(by: int) -> void:
+	var ids := _cards.keys()
+	pick(ids[clampi(ids.find(shown) + by, 0, ids.size() - 1)])
+
+## Bring the shown car's card into view, once the row has its size.
+func _reveal() -> void:
+	await get_tree().process_frame
+	if is_inside_tree() and _cards.has(shown):
+		_strip.ensure_control_visible(_cards[shown])
 
 func refresh() -> void:
 	var c := RedlineCars.car(shown)
@@ -70,6 +89,8 @@ func refresh() -> void:
 	_rating.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	text(_tier_box, c.body_type, "RlKickerLabel", "BodyType")
 	bars.show_stats(s)
+	_prev.disabled = shown == _cards.keys()[0]
+	_next.disabled = shown == _cards.keys()[-1]
 	var mine := RedlineProfile.owns(shown)
 	var short := c.price - RedlineProfile.credits
 	_action.disabled = false

@@ -338,3 +338,10 @@ allows. Owner picked a Cup of circuits (each race on one themed track) and respa
 - Sounds are built by one worker task behind SoundCache (a mutex round each lookup), not one per frame.
 - LOW with a raised render scale now adapts: the owner's report was LOW at 1.00 on a 2800x1272 screen.
 - Publishing: the owner chose the release-files branch; the signing key stays in the build container (docs/UPDATES.md).
+
+## 2026-12-22 — 2.0.2: thumbs
+- REDLINE's default is two fixed arrows (owner: the floating stick is awkward, "it should be fixed not floating").
+  Kart battle keeps its stick: the owner wants the 2.0 updates to be about REDLINE only.
+- TouchScroll (one node_added hook) instead of setting mouse filters by hand on every card.
+- The display's refresh rate left the FPS counter; Copy phone report still has it.
+- Real cars asked for (Jesko, Absolut): the public repo gets original cars inspired by them, own names, no badges.

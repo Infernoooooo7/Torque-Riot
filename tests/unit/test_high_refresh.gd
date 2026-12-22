@@ -82,7 +82,12 @@ func test_fps_counter() -> void:
 	for i in 40:
 		await get_tree().process_frame
 	assert_true(counter.visible, "shown")
-	assert_true(counter.text.contains("FPS") and counter.text.contains("Hz"), counter.text)
+	assert_true(counter.text.contains("FPS") and not counter.text.contains("Hz"), "the frame rate only (2.0.2, owner): " + counter.text)
+	var status := DisplayRate.status
+	DisplayRate.status = DisplayRate.verdict(165.0, 60.0)
+	o.call("_update_counter", 1.0)
+	assert_false(counter.text.contains("phone kept"), "no advice over the race; the phone report has it: " + counter.text)
+	DisplayRate.status = status
 	var s: Node = load("res://src/ui/settings.tscn").instantiate()
 	add_child(s)
 	await get_tree().process_frame
