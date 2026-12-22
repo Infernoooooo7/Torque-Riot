@@ -8,6 +8,7 @@ const SETTINGS := "res://src/ui/settings.tscn"
 const CREDITS := "res://src/ui/credits.tscn"
 const PROFILE := "res://src/ui/profile.tscn"
 const UPDATE_DIALOG := "res://src/ui/update_dialog.tscn"
+const REDLINE_CELL := Vector2(330, 116)
 const MENU_COLUMNS := 2
 const MENU_CELL := Vector2(300, 60)
 const DRIVER_CHIP_W := 240.0
@@ -48,6 +49,7 @@ func build() -> void:
 	if not Net.last_message.is_empty():
 		UiKit.label(body, Net.last_message, "Message")
 		Net.last_message = ""
+	_redline_button()
 	# Two compact grids so everything fits a phone screen without scrolling (0.13.0): what to do, then
 	# the practice options. The car shows on the right.
 	var actions := GridContainer.new()
@@ -114,3 +116,14 @@ func build() -> void:
 		grid.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN  # left side; the car shows on the right
 		for c in grid.get_children():
 			(c as Control).custom_minimum_size = MENU_CELL
+
+## REDLINE (2.0): a big button over the car at the bottom right, outside the column, so the menu
+## keeps every other button and still fits a phone without scrolling.
+func _redline_button() -> void:
+	var b := RedlineTab.button(frame, "", "Redline", func() -> void:
+		Audio.play_ui("ui_confirm")
+		UiKit.go(self, RedlineHub.SCENE), "RlPrimaryButton", REDLINE_CELL)
+	b.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE)
+	var box := RedlineTab.inside(b, true)
+	RedlineTab.text(box, "REDLINE", "RlCarLabel")
+	RedlineTab.text(box, "Real cars, nitro and upgrades", "RlTextLabel")

@@ -39,6 +39,7 @@ func _init() -> void:
 	_containers(t)
 	_inputs(t)
 	_variations(t)
+	_redline_hub(t)
 	var err := ResourceSaver.save(t, OUT)
 	print("theme -> %s (%s)" % [OUT, error_string(err)])
 	quit(0 if err == OK else 1)
@@ -252,6 +253,56 @@ func _variations(t: Theme) -> void:
 	t.set_stylebox("panel", "Backdrop", _flat(Color("0a0c12")))
 	t.set_type_variation("Scrim", "Panel")
 	t.set_stylebox("panel", "Scrim", _flat(Color(0.02, 0.025, 0.04, 0.82)))
+
+const RL_RED := Color("e11d2e")  ## fills; white text on it reads at 4.9:1
+const RL_RED_TEXT := Color("ff5a67")
+const RL_GOLD := Color("ffd166")
+const RL_GLASS := Color("080a10d9")
+
+## REDLINE's hub and rewards (2.0): dark glass over the 3D showroom, red for the one main action.
+func _redline_hub(t: Theme) -> void:
+	_label_variation(t, "RlTitleLabel", display, 34, TEXT)
+	_label_variation(t, "RlCarLabel", display, 38, TEXT)
+	_label_variation(t, "RlPlaceLabel", display, 104, TEXT)
+	_label_variation(t, "RlBigLabel", num, 34, TEXT)
+	_label_variation(t, "RlValueLabel", num, 22, TEXT)
+	_label_variation(t, "RlTextLabel", ui, 20, TEXT)
+	_label_variation(t, "RlDimLabel", ui, 18, TEXT_DIM)
+	_label_variation(t, "RlKickerLabel", num, 18, RL_RED_TEXT)
+	_label_variation(t, "RlCreditsLabel", num, 26, RL_GOLD)
+	_label_variation(t, "RlGoodLabel", num, 20, PICKUP)
+	_label_variation(t, "RlBadLabel", num, 20, RL_RED_TEXT)
+	_label_variation(t, "RlOwnerLabel", num, 18, INK)
+	for b: Array in [["RlColumn", "VBoxContainer", 8], ["RlTightColumn", "VBoxContainer", 3], ["RlStatColumn", "VBoxContainer", 5], ["RlRow", "HBoxContainer", 10]]:
+		t.set_type_variation(b[0], b[1])
+		t.set_constant("separation", b[0], b[2])
+	for p: Array in [["RlGlassPanel", RL_GLASS, Color(1, 1, 1, 0.1), 20, 14], ["RlChipPanel", RL_GLASS, Color(1, 1, 1, 0.1), 16, 6],
+			["RlOwnerPanel", RL_GOLD, RL_GOLD, 14, 6]]:
+		t.set_type_variation(p[0], "PanelContainer")
+		t.set_stylebox("panel", p[0], plate(p[1], p[2], 1, p[3], p[4]))
+	# [type, normal, hover border, pressed fill, pressed border, text when pressed, font size]
+	for b: Array in [["RlTabButton", RL_GLASS, RL_RED, RL_RED, RL_RED, TEXT, 21], ["RlCardButton", Color("10141dd9"), Color(1, 1, 1, 0.4), Color("3a0f18f2"), RL_RED, TEXT, 20],
+			["RlButton", Color("1a1f2be6"), RL_RED, RL_RED, RL_RED, TEXT, 21]]:
+		t.set_type_variation(b[0], "Button")
+		t.set_stylebox("normal", b[0], plate(b[1], Color(1, 1, 1, 0.12), 1, 12, 6))
+		t.set_stylebox("hover", b[0], plate(Color(b[1]).lightened(0.06), b[2], 1, 12, 6))
+		t.set_stylebox("pressed", b[0], plate(b[3], b[4], 2, 12, 6))
+		t.set_stylebox("hover_pressed", b[0], plate(b[3], b[4], 2, 12, 6))
+		t.set_stylebox("disabled", b[0], plate(Color(b[1], 0.55), Color(1, 1, 1, 0.06), 1, 12, 6))
+		t.set_font("font", b[0], num)
+		t.set_font_size("font_size", b[0], b[6])
+		t.set_color("font_pressed_color", b[0], b[5])
+		t.set_color("font_hover_pressed_color", b[0], b[5])
+		t.set_color("font_disabled_color", b[0], TEXT_DIM)
+	t.set_type_variation("RlPrimaryButton", "Button")
+	t.set_stylebox("normal", "RlPrimaryButton", plate(RL_RED, Color(RL_RED).lightened(0.25), 1, 20, 8))
+	t.set_stylebox("hover", "RlPrimaryButton", plate(Color(RL_RED).lightened(0.1), Color.WHITE, 1, 20, 8))
+	t.set_stylebox("pressed", "RlPrimaryButton", plate(Color(RL_RED).darkened(0.3), RL_RED, 1, 20, 8))
+	t.set_stylebox("disabled", "RlPrimaryButton", plate(Color("1a1f2be6"), Color(1, 1, 1, 0.08), 1, 20, 8))
+	t.set_font("font", "RlPrimaryButton", num)
+	t.set_font_size("font_size", "RlPrimaryButton", 26)
+	t.set_color("font_pressed_color", "RlPrimaryButton", TEXT)
+	t.set_color("font_disabled_color", "RlPrimaryButton", TEXT_DIM)
 
 func _flat(c: Color) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()

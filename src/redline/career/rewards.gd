@@ -47,3 +47,12 @@ static func _add(out: Array, label: String, amount: float) -> void:
 	var a := round_credits(amount)
 	if a > 0:
 		out.append([label, a])
+
+## 12500 -> "12,500".
+static func money(n: int) -> String:
+	var s := str(absi(n))
+	var out := ""
+	while s.length() > 3:
+		out = "," + s.right(3) + out
+		s = s.left(-3)
+	return ("-" if n < 0 else "") + s + out
