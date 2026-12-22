@@ -9,6 +9,7 @@ const REMOTE_FULL_ACCEL := 6.0  ## m/s² that reads as full throttle on a snapsh
 const CRUISE_LOAD := 0.6
 const REV_FOLLOW := 12.0
 const KMH := 3.6
+const LOST := 45.0  ## m from the centreline: the hint is stale
 
 var car: Kart
 var voice: EngineVoice
@@ -40,6 +41,12 @@ static func engine_voice(k: Kart) -> EngineVoice:
 	var rc := k as RedlineCar
 	var id := rc.spec.engine_voice if rc != null and rc.spec != null else "v8_crossplane"
 	return load("res://data/engines/%s.tres" % id)
+
+## Nearest centreline sample, starting from the last one; looks round the whole lap after a jump (a
+## respawn), where the nearby search would stay stuck on the old stretch.
+static func sample_at(path: TrackPath, p: Vector3, hint: int) -> int:
+	var i := path.closest(p, hint)
+	return i if hint < 0 or path.positions[i].distance_squared_to(p) < LOST * LOST else path.closest(p)
 
 func update(delta: float) -> void:
 	var v := car.get_velocity()

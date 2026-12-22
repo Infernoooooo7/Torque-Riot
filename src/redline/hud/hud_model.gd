@@ -124,7 +124,7 @@ func _wrong(race: RaceMode, k: Kart, delta: float) -> void:
 		wrong_way = false
 		return
 	var path := race.track().path
-	_hint = path.closest(k.get_kart_position(), _hint)
+	_hint = RedlineDriveState.sample_at(path, k.get_kart_position(), _hint)
 	var along := k.get_velocity().dot(path.dirs[_hint])
 	_wrong_for = _wrong_for + delta if along < -WRONG_WAY_SPEED else 0.0
 	wrong_way = _wrong_for >= WRONG_WAY_DELAY

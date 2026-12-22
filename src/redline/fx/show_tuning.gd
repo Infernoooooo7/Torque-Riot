@@ -32,7 +32,7 @@ extends Resource
 @export var spray_wetness: float = 0.5
 @export var spray_life: float = 0.75
 @export var spray_color: Color = Color(0.8, 0.85, 0.9, 0.3)
-@export var snow_color: Color = Color(0.95, 0.97, 1.0, 0.42)
+@export var snow_color: Color = Color(0.95, 0.97, 1.0, 0.3)
 @export var dust_rate: float = 26.0
 @export var dust_life: float = 1.1
 @export var dust_color: Color = Color(0.55, 0.46, 0.35, 0.4)
@@ -51,7 +51,7 @@ extends Resource
 @export var trail_full_kmh: float = 300.0
 @export var trail_length: float = 13.0  ## m at full speed
 
-@export var headlight_pool: float = 0.3  ## brightness of your headlights on the road at night
+@export var headlight_pool: float = 0.4  ## brightness of your headlights on the road at night
 @export var car_wash: float = 0.45  ## how much of the street's light falls on your car at night (MEDIUM and up)
 
 @export_group("Callouts")

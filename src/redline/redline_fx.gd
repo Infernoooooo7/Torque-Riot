@@ -158,7 +158,7 @@ func _physics_process(delta: float) -> void:
 			continue
 		var near := at.distance_squared_to(from) < TUNING.emit_range * TUNING.emit_range or from == Vector3.ZERO
 		if t != null and near:
-			c.hint = t.path.closest(at, c.hint)
+			c.hint = RedlineDriveState.sample_at(t.path, at, c.hint)
 		_landing(c)
 		if near:
 			_throw(c, t, delta)

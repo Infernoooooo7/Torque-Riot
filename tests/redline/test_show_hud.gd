@@ -84,6 +84,21 @@ func test_gaps_and_wrong_way() -> void:
 	assert_eq(h.warn.text, "WRONG WAY")
 	s.queue_free()
 
+func test_a_respawn_elsewhere_is_not_the_wrong_way() -> void:
+	var s := _session({"track": "glacier_pass"})
+	var h := _hud(s)
+	s.set_physics_process(false)
+	s.on_event("race_go", [])
+	var car := s.karts[0] as RedlineCar
+	var path := (s.arena as RaceTrack).path
+	for at: float in [100.0, 1700.0]:
+		car.respawn_at(path.pos_at(at), path.heading_at(at))
+		car.ball.linear_velocity = path.dir_at(at) * 40.0
+		for i in 70:
+			h.model.update(s, 1.0 / 60.0)
+		assert_false(h.model.wrong_way, "driving forwards at %d m" % int(at))
+	s.queue_free()
+
 func test_best_lap_is_saved_and_called_out() -> void:
 	Prefs.set_value("profile", "best_laps", {}, false)
 	var s := _session()
