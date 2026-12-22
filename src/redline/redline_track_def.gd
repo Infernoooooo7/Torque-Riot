@@ -10,3 +10,15 @@ extends TrackDef
 @export var set_pieces: Array[Dictionary] = []  ## {"kind", "at" (m), ...}: tunnels, jumps, bridges
 @export var blurb: String = ""
 @export var order: int = 0
+@export var plan_origin: Vector2 = Vector2.ZERO  ## where the design drawing's (0, 0) went: world = plan - this
+@export var line_margin: float = 2.2  ## m the racing line keeps from the road edge (half a car and a bit)
+@export var line_grip: float = 1.0  ## RedlineStats.grip that line_speed() assumes when none is given
+
+func piece(kind: String) -> Dictionary:
+	for q in set_pieces:
+		if str(q["kind"]) == kind:
+			return q
+	return {}
+
+func pieces(kind: String) -> Array[Dictionary]:
+	return set_pieces.filter(func(q: Dictionary) -> bool: return str(q["kind"]) == kind)

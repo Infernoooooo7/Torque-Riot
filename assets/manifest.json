@@ -300,6 +300,18 @@
       "slug": "ammo_box",
       "kind": "model",
       "res": "2k"
+    },
+    {
+      "source": "polyhaven",
+      "slug": "aerial_grass_rock",
+      "kind": "material",
+      "res": "1k"
+    },
+    {
+      "source": "polyhaven",
+      "slug": "kloofendal_48d_partly_cloudy_puresky",
+      "kind": "hdri",
+      "res": "2k"
     }
   ]
 }
