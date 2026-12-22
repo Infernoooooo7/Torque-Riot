@@ -404,6 +404,16 @@ def simplify(m, target, normal_weight=0.35, error=0.02, lock=None):
     return m.compact()
 
 
+def drop_folds(m):
+    """Remove the few triangles simplification folded over (they face against their own normals; their
+    neighbours cover the same patch)."""
+    p = m.v[m.f]
+    fn = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0])
+    keep = np.einsum("ij,ij->i", fn, m.n[m.f].sum(1)) > 0
+    m.f, m.mat = m.f[keep], m.mat[keep]
+    return m
+
+
 # ---------------------------------------------------------------- explicit shapes
 
 def revolve(profile, seg, mat, axis_x=True, smooth=40.0):

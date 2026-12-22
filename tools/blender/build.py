@@ -9,7 +9,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, "cars")]
 import bpy  # noqa: E402
 import numpy as np  # noqa: E402
-from redline_kit import Mesh, simplify, write_glb  # noqa: E402
+from redline_kit import Mesh, drop_folds, simplify, write_glb  # noqa: E402
 import redline_parts as P  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -119,7 +119,7 @@ def build(name, out_dir):
     cab = P.cabin(car, car.cab, 1900) if car.cab else Mesh()
     fixed = 2 * sum(e.tris() for e in covers) + whole.tris() + cab.tris()
     base = half.copy()
-    body = simplify(half, max(3000, (car.tris - fixed) // 2), 0.30, 0.02)
+    body = drop_folds(simplify(half, max(3000, (car.tris - fixed) // 2), 0.30, 0.02))
     lod0 = body
     for e in covers:
         lod0.add(e)
@@ -153,7 +153,7 @@ def build(name, out_dir):
     # LOD1: the same shell, coarser, no cabin; LOD2: one paint, one trim, one lamp surface, wheels baked in
     def level(shell_tris, keep, minor):
         s = base.copy()
-        s = simplify(s, shell_tris // 2, 0.15, 0.08)
+        s = drop_folds(simplify(s, shell_tris // 2, 0.15, 0.08))
         for e in covers:
             if e.mat[0] in keep:
                 s.add(simplify(e.copy(), minor, 0.05, 0.5))
