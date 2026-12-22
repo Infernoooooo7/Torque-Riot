@@ -995,3 +995,10 @@ agents against docs/redline/CONTRACT.md, integrated here: physics/nitro/camera, 
 owner key only), HUD/FX/synth audio, rivals/rules/LAN with client prediction. Exports used to lose packed
 arrays (see DECISIONS): every export is now compared with the source.
 Open: phone checks (look, sound, frame rate, LAN), event goal numbers, Agensi skills parked.
+
+## 2.0.1 (2026-12-22)
+Owner: menus "lame, boring, stuck together", ask RIOT or REDLINE first, optimise, auto update from 2.0.0; stuck behind
+the keyboard on the owner login. New launch screen, two homes, every page rebuilt on UiKit.group/rail/footer
+(docs/UI_STYLE.md "Menus"), keyboard handled once in Screen, sounds built on a worker, menu 3D follows the preset.
+Measured headless (tools/perf/hitches.tscn): longest freeze after the first menu 158 -> 8 ms. Look at pages with
+tools/screenshot/pages.tscn. Frame rate on the phone is still unconfirmed.

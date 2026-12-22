@@ -1,6 +1,5 @@
-# Automatic releases (owner's choice "Automatic", 2026-12-15).
-# Whenever a new game version lands on the game branch (project.godot config/version changes), this
-# builds the signed Android APK and publishes it as GitHub Release v<version> with the asset
+# Build, sign and publish entirely on GitHub, started by hand (publish.yml does every version since 2.0.1).
+# This builds the signed Android APK and publishes it as GitHub Release v<version> with the asset
 # torque_riot.apk and the notes from docs/release_notes/<version>.md. The in-app updater (Settings >
 # Updates, and on launch) reads releases/latest. Repository secrets it needs (Settings > Secrets and
 # variables > Actions):
@@ -11,10 +10,7 @@
 name: Release
 
 on:
-  push:
-    branches: [pavanmp/dazzling-mccarthy-vx8j4q]
-    paths: [project.godot]
-  workflow_dispatch:
+  workflow_dispatch:  # by hand only: publish.yml publishes every version now (docs/UPDATES.md)
 
 permissions:
   contents: write

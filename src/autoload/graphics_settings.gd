@@ -78,6 +78,24 @@ func _process(delta: float) -> void:
 		adaptive_scale = next
 		vp.scaling_3d_scale = adaptive_scale
 
+## The 3D car in a menu costs what the player's graphics choice allows (2.0.1: it used to draw at the
+## phone's full resolution, with 4x edge smoothing in REDLINE, whatever the preset said).
+const MENU_MAX_HEIGHT := 900.0  ## px of 3D: more isn't visible behind a menu
+const MENU_MAX_MSAA := Viewport.MSAA_2X
+
+## Pure rule (tested): render scale for a menu view this many pixels high.
+static func menu_scale(height: float, preset_scale: float) -> float:
+	return minf(preset_scale, MENU_MAX_HEIGHT / maxf(height, 1.0))
+
+func tune_menu_view(vp: SubViewport) -> void:
+	var fit := func() -> void:
+		if current != null:
+			vp.scaling_3d_scale = menu_scale(vp.size.y, current.render_scale)
+	vp.msaa_3d = mini([0, 2, 4].find(current.msaa), MENU_MAX_MSAA) as Viewport.MSAA if current != null else Viewport.MSAA_DISABLED
+	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if vp.msaa_3d == Viewport.MSAA_DISABLED else Viewport.SCREEN_SPACE_AA_DISABLED
+	vp.size_changed.connect(fit)
+	fit.call()
+
 ## Presets this build offers: the Forward+-only CINEMATIC preset only in the cinematic build (0.14.4).
 func available_presets(cinematic: bool = OS.has_feature("cinematic")) -> PackedStringArray:
 	var out := PackedStringArray()
@@ -162,7 +180,12 @@ func heat_limit() -> int:
 func adaptive_active() -> bool:
 	if current == null:
 		return false
-	return current.adaptive_resolution or (heat_limit() > 0 and ThermalGuard.is_severe(thermal.applied, thermal.rules))
+	return current.adaptive_resolution or _sharper_than_preset() or (heat_limit() > 0 and ThermalGuard.is_severe(thermal.applied, thermal.rules))
+
+## A light preset with the render scale turned up by hand gives its frame rate away: let it adapt.
+func _sharper_than_preset() -> bool:
+	var base := PRESETS.find(preset_name)
+	return base != null and current.render_scale > base.render_scale + 0.001
 
 ## Advance the heat guard; re-applies the cap when its status changes (tests tick by hand).
 func thermal_tick(delta: float) -> void:

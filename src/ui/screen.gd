@@ -139,9 +139,9 @@ func _fit_safe_area() -> void:
 	var vp := get_viewport_rect().size
 	var safe := TouchControls.safe_rect(vp)
 	frame.offset_left = safe.position.x + MARGIN
-	frame.offset_top = safe.position.y + (TIGHT if _keyboard > 0.0 else MARGIN)
+	frame.offset_top = safe.position.y + (TIGHT if _keyboard > 0.0 else MARGIN) + _slide
 	frame.offset_right = -(vp.x - safe.end.x) - MARGIN
-	frame.offset_bottom = -(_keyboard + TIGHT) if _keyboard > 0.0 else -(vp.y - safe.end.y) - MARGIN
+	frame.offset_bottom = (-(_keyboard + TIGHT) if _keyboard > 0.0 else -(vp.y - safe.end.y) - MARGIN) + _slide
 
 # ---------------------------------------------------------------- the phone's keyboard
 
@@ -233,8 +233,14 @@ func _enter() -> void:
 	var tw := create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC).set_parallel()
 	tw.tween_property(target, "modulate:a", 1.0, ENTER_S)
 	if not Prefs.reduced_motion():
-		frame.position.y += SLIDE_PX
-		tw.tween_property(frame, "position:y", frame.position.y - SLIDE_PX, ENTER_S)
+		tw.tween_method(_slide_to, SLIDE_PX, 0.0, ENTER_S)
+		_slide_to(SLIDE_PX)
+
+var _slide: float = 0.0  ## entering: how far below its place the page still is
+
+func _slide_to(px: float) -> void:
+	_slide = px
+	_fit_safe_area()
 
 func go_back() -> void:
 	Audio.play_ui("ui_back")

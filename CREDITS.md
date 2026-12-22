@@ -70,3 +70,4 @@ Torque Riot uses the following assets. Generated from assets/licenses.json — d
 - **Snow 02** by Rob Tuytel — CC0-1.0 — Poly Haven (https://polyhaven.com/a/snow_02)
 - **Fir Tree 01, Pine Tree 01, Island Tree 02 (rendered to cards)** by Poly Haven — CC0-1.0 — Poly Haven (https://polyhaven.com/a/fir_tree_01)
 - **REDLINE cars** by Torque Riot (generated) — original — Torque Riot project (tools/blender/build.py)
+- **Menu pictures and switches** by Torque Riot — original — Torque Riot project (tools/screenshot/key_art.gd)

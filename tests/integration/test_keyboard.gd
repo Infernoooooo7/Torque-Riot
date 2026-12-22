@@ -4,6 +4,7 @@ extends TestCase
 ## way to close it. The keyboard height is the one in the owner's screenshot (68% of the screen).
 
 const PHONE := Vector2i(1426, 648)
+const SETTLE := 24  ## frames: the page has also finished sliding in
 const KEYBOARD_H := 442.0
 const TYPING := {"host_join": "NameField", "profile": "NameField", "garage": "NameField"}
 
@@ -22,7 +23,7 @@ func after_each() -> void:
 func _type_in(s: Screen, field: Control) -> void:
 	field.grab_focus()
 	Screen.test_keyboard_height = KEYBOARD_H
-	for i in 6:
+	for i in SETTLE:
 		await get_tree().process_frame
 
 func _check(s: Screen, field: Control, where: String) -> void:

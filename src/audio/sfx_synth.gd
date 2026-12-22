@@ -7,12 +7,12 @@ const RATE := 22050
 
 const NAMES: PackedStringArray = ["explosion", "hit", "fire", "pickup", "boost", "beep", "horn", "horn_tri", "horn_fog", "horn_squeak", "ui_error", "ui_back", "ui_tick", "ui_click", "ui_confirm", "reload", "turret_shot", "gun_pistol", "gun_rifle", "gun_shotgun", "gun_sniper", "gun_rocket", "shot_tail", "ricochet", "hit_metal", "shot_far", "whiz", "wind_tow", "shotgun_pump", "bolt_cycle", "exhaust_pop", "blow_off", "crowd_cheer", "firework", "crash"]  ## every clip _make builds
 
-static var _cache: Dictionary = {}
+static var _cache := SoundCache.new()
 
 static func get_stream(sfx_name: String) -> AudioStreamWAV:
 	if not _cache.has(sfx_name):
-		_cache[sfx_name] = _make(sfx_name)
-	return _cache[sfx_name]
+		_cache.put(sfx_name, _make(sfx_name))
+	return _cache.at(sfx_name)
 
 static func _make(sfx_name: String) -> AudioStreamWAV:
 	match sfx_name:
@@ -211,7 +211,7 @@ static func _make(sfx_name: String) -> AudioStreamWAV:
 ## Made here, no sample of anyone; players can swap in their own file (Audio.custom_lets_go).
 static func lets_go() -> AudioStreamWAV:
 	if _cache.has("lets_go"):
-		return _cache["lets_go"]
+		return _cache.at("lets_go")
 	# Segments: [start, end, F1, F2, voiced, noise]
 	var segs := [[0.0, 0.06, 400.0, 1200.0, 1.0, 0.0], [0.06, 0.2, 560.0, 1800.0, 1.0, 0.0],
 		[0.2, 0.3, 0.0, 0.0, 0.0, 1.0], [0.3, 0.34, 300.0, 900.0, 0.6, 0.3], [0.34, 0.85, 560.0, 900.0, 1.0, 0.0]]
@@ -236,7 +236,7 @@ static func lets_go() -> AudioStreamWAV:
 		v += float(seg[5]) * float(state["hp"]) * 0.35
 		var env := minf(1.0, t / 0.02) * minf(1.0, (0.9 - t) / 0.12)
 		return clampf(v * 0.9 * env, -1.0, 1.0))
-	_cache["lets_go"] = w
+	_cache.put("lets_go", w)
 	return w
 
 ## Two-pole resonator (formant), state = [y1, y2].
@@ -251,7 +251,7 @@ static func _reson(st: Array, x: float, freq: float, bw: float) -> float:
 ## Rainforest chorus: insect buzz, a cicada pulse and bird calls, seamless 6 s loop.
 static func jungle_ambience() -> AudioStreamWAV:
 	if _cache.has("jungle"):
-		return _cache["jungle"]
+		return _cache.at("jungle")
 	const SECONDS := 6.0
 	var calls := [[0.4, 1800.0], [1.3, 2600.0], [2.2, 1500.0], [3.5, 2200.0], [4.6, 3000.0], [5.3, 1700.0]]
 	var w := _render(SECONDS, func(t: float, rng: RandomNumberGenerator) -> float:
@@ -267,13 +267,13 @@ static func jungle_ambience() -> AudioStreamWAV:
 	w.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	w.loop_begin = 0
 	w.loop_end = int(SECONDS * RATE)
-	_cache["jungle"] = w
+	_cache.put("jungle", w)
 	return w
 
 ## Howling wind: low rumble + a resonant whistle, gusting twice per loop (seamless). Winter, desert.
 static func wind_ambience(key: String, strength: float, whistle_hz: float) -> AudioStreamWAV:
 	if _cache.has("wind_" + key):
-		return _cache["wind_" + key]
+		return _cache.at("wind_" + key)
 	const SECONDS := 6.0
 	var lp := [0.0]
 	var st: Array = [0.0, 0.0]
@@ -286,13 +286,13 @@ static func wind_ambience(key: String, strength: float, whistle_hz: float) -> Au
 	w.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	w.loop_begin = 0
 	w.loop_end = int(SECONDS * RATE)
-	_cache["wind_" + key] = w
+	_cache.put("wind_" + key, w)
 	return w
 
 ## Under the sea: deep low-passed rumble, slow surge, and bubbles popping now and then (seamless).
 static func ocean_ambience() -> AudioStreamWAV:
 	if _cache.has("ocean"):
-		return _cache["ocean"]
+		return _cache.at("ocean")
 	const SECONDS := 6.0
 	var lp := [0.0, 0.0]
 	var pops := [0.5, 1.1, 1.3, 2.4, 3.2, 3.9, 4.4, 5.5]
@@ -309,13 +309,13 @@ static func ocean_ambience() -> AudioStreamWAV:
 	w.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	w.loop_begin = 0
 	w.loop_end = int(SECONDS * RATE)
-	_cache["ocean"] = w
+	_cache.put("ocean", w)
 	return w
 
 ## Space: a deep station drone with slow beating partials and a faint shimmering pad (seamless).
 static func space_ambience() -> AudioStreamWAV:
 	if _cache.has("space"):
-		return _cache["space"]
+		return _cache.at("space")
 	const SECONDS := 6.0
 	var w := _render(SECONDS, func(t: float, rng: RandomNumberGenerator) -> float:
 		var drone := sin(TAU * 55.0 * t) * 0.08 + sin(TAU * 55.5 * t) * 0.06 + sin(TAU * 82.5 * t) * 0.04
@@ -324,13 +324,13 @@ static func space_ambience() -> AudioStreamWAV:
 	w.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	w.loop_begin = 0
 	w.loop_end = int(SECONDS * RATE)
-	_cache["space"] = w
+	_cache.put("space", w)
 	return w
 
 ## Volcano: a deep earth rumble, slow surges and lava crackle (seamless).
 static func volcano_ambience() -> AudioStreamWAV:
 	if _cache.has("volcano"):
-		return _cache["volcano"]
+		return _cache.at("volcano")
 	const SECONDS := 6.0
 	var lp := [0.0, 0.0]
 	var w := _render(SECONDS, func(t: float, rng: RandomNumberGenerator) -> float:
@@ -342,7 +342,7 @@ static func volcano_ambience() -> AudioStreamWAV:
 	w.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	w.loop_begin = 0
 	w.loop_end = int(SECONDS * RATE)
-	_cache["volcano"] = w
+	_cache.put("volcano", w)
 	return w
 
 ## Menu music (original): 8 bars at 96 BPM in A minor (Am-F-C-G), a warm detuned pad, a plucked
@@ -391,7 +391,7 @@ static func build_menu_music() -> AudioStreamWAV:
 ## Temple garden: soft breeze, wind-chime notes (pentatonic) and a deep temple bell once a loop.
 static func temple_ambience() -> AudioStreamWAV:
 	if _cache.has("temple"):
-		return _cache["temple"]
+		return _cache.at("temple")
 	const SECONDS := 8.0
 	var chimes := [[0.6, 1046.5], [1.9, 1318.5], [2.4, 1568.0], [4.1, 1174.7], [5.3, 1396.9], [6.6, 1046.5]]
 	var lp := [0.0]
@@ -409,13 +409,13 @@ static func temple_ambience() -> AudioStreamWAV:
 	w.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	w.loop_begin = 0
 	w.loop_end = int(SECONDS * RATE)
-	_cache["temple"] = w
+	_cache.put("temple", w)
 	return w
 
 ## Rain hiss + slow harbor swell, seamless loop (Ambience bus).
 static func ambience() -> AudioStreamWAV:
 	if _cache.has("ambience"):
-		return _cache["ambience"]
+		return _cache.at("ambience")
 	const SECONDS := 4.0
 	var swell_hz := 1.0 / SECONDS  # one swell per loop so the seam lines up
 	var lp := [0.0]
@@ -426,7 +426,7 @@ static func ambience() -> AudioStreamWAV:
 	w.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	w.loop_begin = 0
 	w.loop_end = int(SECONDS * RATE)
-	_cache["ambience"] = w
+	_cache.put("ambience", w)
 	return w
 
 static func _render(seconds: float, fn: Callable) -> AudioStreamWAV:

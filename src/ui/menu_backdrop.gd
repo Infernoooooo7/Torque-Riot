@@ -31,6 +31,7 @@ func _ready() -> void:
 	var vp := SubViewport.new()
 	vp.own_world_3d = true
 	add_child(vp)
+	GraphicsSettings.tune_menu_view(vp)
 	var env := Environment.new()
 	# One sky, two faces: a dusk glow behind the car, and bright studio panels that are only mirrored
 	# in it (chrome and paint would reflect black otherwise).
@@ -71,8 +72,8 @@ func _ready() -> void:
 	vp.add_child(floor_mi)
 	var ring := MeshInstance3D.new()
 	var tm := TorusMesh.new()
-	tm.inner_radius = 2.05
-	tm.outer_radius = 2.13
+	tm.inner_radius = 1.74
+	tm.outer_radius = 1.8
 	tm.rings = 64
 	var rm := StandardMaterial3D.new()
 	rm.albedo_color = Color(1.0, 0.5, 0.12)

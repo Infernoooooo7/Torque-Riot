@@ -32,7 +32,7 @@ var _roar: AudioStreamPlayer3D
 var _fx: AudioStreamPlayer3D
 var _lift: float = 0.0
 
-static var _loops: Dictionary = {}
+static var _loops := SoundCache.new()
 
 func setup(track: Node3D, crowd_mat: ShaderMaterial, s: float) -> void:
 	name = "CrowdSound"
@@ -98,7 +98,7 @@ func _process(delta: float) -> void:
 ## the loop, filters run twice round it).
 static func loop_for(kind: String) -> AudioStreamWAV:
 	if _loops.has(kind):
-		return _loops[kind]
+		return _loops.at(kind)
 	var n := int(LOOP_SECONDS * RATE)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(kind)
@@ -134,7 +134,7 @@ static func loop_for(kind: String) -> AudioStreamWAV:
 	w.data = data
 	w.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	w.loop_end = n
-	_loops[kind] = w
+	_loops.put(kind, w)
 	return w
 
 static func warm_steps() -> Array[Callable]:

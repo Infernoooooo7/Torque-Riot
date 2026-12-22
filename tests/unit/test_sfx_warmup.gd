@@ -10,6 +10,7 @@ func test_every_sound_is_warmed_up_ahead_of_use() -> void:
 	while not Audio.sfx_warm and Time.get_ticks_msec() - t0 < 20000:
 		await get_tree().process_frame
 	assert_true(Audio.sfx_warm, "warm-up finished")
+	assert_true(Audio.warm_thread != OS.get_main_thread_id(), "built in the background: the menu never waits")
 	for n in SfxSynth.NAMES:
 		assert_true(SfxSynth._cache.has(n), n + " built ahead of use")
 	assert_true(SfxSynth._cache.has("lets_go"), "Let's go! built ahead of use")

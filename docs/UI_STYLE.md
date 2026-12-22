@@ -41,3 +41,15 @@ announcer lines are text captions (SPEC §9).
 ## Theme
 One Theme resource: `res://ui/theme.tres` built from these tokens (M6). No per-control overrides
 outside an allowlist (HUD outline text, team colours).
+
+## Menus (2.0.1)
+- The first screen asks which game: RIOT or REDLINE, two halves with real pictures. Each game has its own
+  home; Back on a home returns to the choice, Back on a page returns to the home you came from (`Screen.home`).
+- A home shows the car, picture tiles, and one thing to do. Tapping a tile shows only that mode's options,
+  with one big button (`MenuPlayButton`). Never a grid of equal buttons, never two orange buttons side by side.
+- Pages: `UiKit.group` cards with an orange heading; long pages get a rail of tabs on the left
+  (`UiKit.rail`); a page's main button stays in view (`UiKit.footer` or the rail). Text in cards uses
+  `UiKit.note` / `Menu...Label`. Choices of up to ~10 use `Picker` (arrows and a picture), not a popup list.
+- Everything fits 1152x648 and 1426x648 with nothing tapped smaller than 48. Look at every page with
+  `tools/screenshot/pages.tscn` after a change.
+- Pictures: `tools/screenshot/key_art.tscn` photographs the game, `pack_art.py` grades them into `assets/ui/art/`.

@@ -52,8 +52,8 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var vp := SubViewport.new()
 	vp.own_world_3d = true
-	vp.msaa_3d = Viewport.MSAA_4X
 	add_child(vp)
+	GraphicsSettings.tune_menu_view(vp)
 	_build_environment(vp)
 	_build_hall(vp)
 	for l: Array in LIGHTS:

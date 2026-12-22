@@ -2072,5 +2072,65 @@
   "verify": "manual",
   "passes": "needs_manual_check",
   "evidence": ""
+ },
+ {
+  "id": "LAUNCH-CHOICE",
+  "milestone": "2.0.1",
+  "description": "The first screen asks RIOT or REDLINE.",
+  "acceptance": "main opens launch.tscn; each half opens its game and is remembered; the halves never overlap; Back on each home returns here.",
+  "test": "tests/integration/test_launch.gd; tests/integration/test_screens.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-22 scripts/run_tests_parallel.sh: 864 passed, 0 failed; test_launch 4 passed, test_screens 8 passed"
+ },
+ {
+  "id": "MENU-HOMES",
+  "milestone": "2.0.1",
+  "description": "Each game has a home: the car, picture tiles, one mode's options at a time.",
+  "acceptance": "Every tile shows its own options and starts its mode; everything is on screen and at least 48 units at 1152x648 and 1426x648; REDLINE's home leads to every page and back.",
+  "test": "tests/redline/test_career_hub.gd; tests/integration/test_race_menus.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-22 scripts/run_tests_parallel.sh: 864 passed, 0 failed; test_career_hub 13 passed, test_race_menus passed"
+ },
+ {
+  "id": "KEYBOARD-BACK",
+  "milestone": "2.0.1",
+  "description": "The phone's keyboard never covers Back or the field being typed in.",
+  "acceptance": "With a keyboard over 68% of the screen, on every page with a text field: Back and the field are visible, also if the keyboard opens while the page slides in; Done, a tap beside it and Android back close it first.",
+  "test": "tests/integration/test_keyboard.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-22 scripts/run_tests_parallel.sh: 864 passed, 0 failed; test_keyboard 4 passed"
+ },
+ {
+  "id": "MENU-COST",
+  "milestone": "2.0.1",
+  "description": "Menus don't stutter or draw more than the preset allows.",
+  "acceptance": "Sounds are built off the main thread; 3D views in menus follow the preset's scale and smoothing, at most 900 px high.",
+  "test": "tests/unit/test_sfx_warmup.gd; tests/integration/test_menu_views.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-22 scripts/run_tests_parallel.sh: 864 passed, 0 failed; test_sfx_warmup 1 passed, test_menu_views 3 passed; tools/perf/hitches.tscn: longest freeze after the first menu 158 ms before, 8 ms after"
+ },
+ {
+  "id": "SELF-PUBLISH",
+  "milestone": "2.0.1",
+  "description": "Each version reaches installed games by itself.",
+  "acceptance": "scripts/publish_apk.sh makes GitHub publish release v<version>; the updater code of 2.0.0 finds it, downloads torque_riot.apk and its SHA-256 matches.",
+  "test": "docs/UPDATES.md; .github/workflows/publish.yml",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "MENUS-PHONE",
+  "milestone": "2.0.1",
+  "description": "The new menus on the owner's phone.",
+  "acceptance": "Owner: every page readable and roomy, nothing cut off, menus smooth; 2.0.0 updates itself to 2.0.1.",
+  "test": "MANUAL_TESTS.md#menus-201",
+  "verify": "manual",
+  "passes": "needs_manual_check",
+  "evidence": ""
  }
 ]

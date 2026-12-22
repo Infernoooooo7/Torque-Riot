@@ -39,7 +39,7 @@ var _share := Vector2.ZERO  ## last kerb / run-off reading
 var _surface_tick: int = 0
 const OPPONENT_SURFACE_EVERY := 4  ## frames between surface readings for other cars
 
-static var _loops: Dictionary = {}  ## kind -> AudioStreamWAV
+static var _loops := SoundCache.new()  ## kind -> AudioStreamWAV
 
 func setup(p_kart: Kart, p_arena: GreyboxArena, p_local: bool) -> void:
 	kart = p_kart
@@ -143,7 +143,7 @@ func wall_point() -> Vector3:
 
 static func loop_for(kind: String) -> AudioStreamWAV:
 	if _loops.has(kind):
-		return _loops[kind]
+		return _loops.at(kind)
 	var n := int(LOOP_SECONDS * RATE)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(kind)
@@ -206,7 +206,7 @@ static func loop_for(kind: String) -> AudioStreamWAV:
 	w.data = data
 	w.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	w.loop_end = n
-	_loops[kind] = w
+	_loops.put(kind, w)
 	return w
 
 ## Band-pass a loop (two-pole resonator), run twice round it so the output joins at the seam.

@@ -199,3 +199,9 @@ Never paste the key or the password into a message or a screenshot.
 other player for a while. Your car must answer the stick at once; the other car must glide, not twitch or jump; when you
 touch, the bump may come a moment late but nobody should be thrown about. Hold the reset button (or K) for half a second:
 you are set back rolling. At the end both phones show the same order and times.
+
+## Menus 2.0.1
+1. In 2.0.0 open the game (or Settings > Updates): it offers 2.0.1. Update now > Install. Your profile is kept.
+2. The first screen asks RIOT or REDLINE. Open both; go through every tile, Settings tab, the garage and the lobby.
+3. REDLINE > key icon: tap each box. Back stays visible; Done closes the keyboard.
+4. Two races in each game with the FPS counter on, then Settings > Graphics > Copy phone report.

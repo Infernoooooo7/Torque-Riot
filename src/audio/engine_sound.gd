@@ -70,7 +70,7 @@ var _peak_boost: float = 0.0  ## highest boost in the current pull (the valve ve
 var _last_speed: float = 0.0
 var _rng := RandomNumberGenerator.new()
 
-static var _loops: Dictionary = {}  ## loop_key -> AudioStreamWAV
+static var _loops := SoundCache.new()  ## loop_key -> AudioStreamWAV
 static var _voices: Dictionary = {}  ## car index -> EngineVoice
 
 ## The engine voice of a car in the Garage roster.
@@ -301,7 +301,7 @@ static func loop_rpm(v: EngineVoice, layer: int) -> float:
 static func loop_for(v: EngineVoice, layer: int) -> AudioStreamWAV:
 	var key := loop_key(v, layer)
 	if _loops.has(key):
-		return _loops[key]
+		return _loops.at(key)
 	var cycle := roundi(RATE * 120.0 / loop_rpm(v, layer))
 	var cycles := maxi(1, roundi(LOOP_SECONDS * RATE / cycle))
 	var n := cycle * cycles
@@ -374,13 +374,13 @@ static func loop_for(v: EngineVoice, layer: int) -> AudioStreamWAV:
 	w.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	w.loop_begin = 0
 	w.loop_end = n
-	_loops[key] = w
+	_loops.put(key, w)
 	return w
 
 ## Turbo whistle: a thin seamless whine with a little air in it (pitched with the boost).
 static func turbo_loop() -> AudioStreamWAV:
 	if _loops.has("turbo"):
-		return _loops["turbo"]
+		return _loops.at("turbo")
 	var n := int(LOOP_SECONDS * RATE)
 	var hz := roundf(TURBO_HZ * n / RATE) * RATE / n  # whole cycles in the loop
 	var rng := RandomNumberGenerator.new()
@@ -404,14 +404,14 @@ static func turbo_loop() -> AudioStreamWAV:
 	w.data = data
 	w.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	w.loop_end = n
-	_loops["turbo"] = w
+	_loops.put("turbo", w)
 	return w
 
 ## Supercharger whine: the rotors' gear-like tone with its harmonics, a slow lobe beat and a little air
 ## (seamless; pitched with the revs, recorded at the redline).
 static func blower_loop() -> AudioStreamWAV:
 	if _loops.has("blower"):
-		return _loops["blower"]
+		return _loops.at("blower")
 	var n := int(LOOP_SECONDS * RATE)
 	var hz := roundf(BLOWER_HZ * n / RATE) * RATE / n  # whole cycles in the loop
 	var beat := roundf(BLOWER_HZ / 6.0 * n / RATE) * RATE / n  # lobes passing: a slow flutter
@@ -437,7 +437,7 @@ static func blower_loop() -> AudioStreamWAV:
 	w.data = data
 	w.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	w.loop_end = n
-	_loops["blower"] = w
+	_loops.put("blower", w)
 	return w
 
 ## Two-pole resonator, state = [y1, y2] (as SfxSynth._reson, unit gain at the centre).
@@ -457,7 +457,7 @@ const REV_PEAK := 0.75  ## of the redline: the Garage blip
 static func rev_clip(v: EngineVoice) -> AudioStreamWAV:
 	var key := "rev#" + v.resource_path
 	if _loops.has(key):
-		return _loops[key]
+		return _loops.at(key)
 	var lo := _floats(loop_for(v, 0))
 	var hi := _floats(loop_for(v, 1))
 	var lr := loop_rpm(v, 0)
@@ -481,7 +481,7 @@ static func rev_clip(v: EngineVoice) -> AudioStreamWAV:
 	w.format = AudioStreamWAV.FORMAT_16_BITS
 	w.mix_rate = RATE
 	w.data = data
-	_loops[key] = w
+	_loops.put(key, w)
 	return w
 
 static func _floats(w: AudioStreamWAV) -> PackedFloat32Array:

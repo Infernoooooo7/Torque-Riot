@@ -15,17 +15,18 @@ ART = {
     "mode_battle": ("battle_0a", WIDE, (1.15, 0.95, 1.2), 0.5, 1.2),
     "mode_race": ("race_desert_0a", WIDE, (1.3, 1.25, 1.35), 0.45, 1.25),
     "mode_trial": ("trial_sakura_0b", WIDE, (1.35, 1.25, 1.4), 0.55, 1.3),
-    "mode_daily": ("race_volcano_0a", WIDE, (1.2, 1.3, 1.25), 0.5, 1.25),
-    "mode_wifi": ("map_winter_0a", WIDE, (1.15, 1.1, 1.2), 0.5, 1.1),
+    "mode_daily": ("race_volcano_0b", WIDE, (1.15, 2.0, 1.1), 0.45, 1.35),
+    "mode_wifi": ("map_galactic_0a", WIDE, (1.15, 1.25, 1.2), 0.6, 1.15),
     "rl_career": ("rl_costa_0a", WIDE, (1.08, 1.05, 1.1), 0.5, 1.1),
     "rl_quick": ("redline_0b", WIDE, (1.05, 1.15, 1.1), 0.5, 1.1),
-    "rl_wifi": ("rl_glacier_0b", WIDE, (1.08, 1.05, 1.1), 0.5, 1.0),
+    "rl_wifi": ("rl_glacier_0c", WIDE, (1.08, 1.05, 1.1), 0.5, 1.0),
+    "rl_garage": ("rl_garage", WIDE, (1.1, 1.15, 1.1), 0.5, 1.0),
     "rl_neon_bay": ("redline_0a", WIDE, (1.05, 1.15, 1.1), 0.5, 1.0),
     "rl_costa_alta": ("rl_costa_0b", WIDE, (1.08, 1.05, 1.1), 0.5, 1.0),
     "rl_glacier_pass": ("rl_glacier_0a", WIDE, (1.08, 1.05, 1.1), 0.5, 1.0),
 }
 for m in "desert galactic harbor jungle neon sakura scrapyard underwater volcano winter".split():
-    ART["map_" + m] = ("map_%s_0b" % m, WIDE, (1.15, 1.12, 1.2), 0.5, 1.0)
+    ART["map_" + m] = ("map_%s_0%s" % (m, "b" if m == "winter" else "a"), WIDE, (1.12, 1.3 if m in ("harbor", "volcano") else 1.1, 1.15), 0.5, 1.6 if m == "winter" else 1.05)
 
 os.makedirs(OUT, exist_ok=True)
 missing, total = [], 0

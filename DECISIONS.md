@@ -331,3 +331,10 @@ allows. Owner picked a Cup of circuits (each race on one themed track) and respa
   phone build since 0.12. Rule: no literal default on packed exports (test_export_presets).
 - The export cache (.godot/exported) hides the fix, so scripts/export.sh clears it every time, and
   scripts/check_export_data.sh compares every data array in the finished build with the source.
+
+## 2026-12-22 — 2.0.1: menus
+- launch.tscn replaces the title as the first scene; title.tscn (with its live 3D yard) stays in the repo, unused.
+- The menu pictures are our own renders: no licence questions, and they show the real game.
+- Sounds are built by one worker task behind SoundCache (a mutex round each lookup), not one per frame.
+- LOW with a raised render scale now adapts: the owner's report was LOW at 1.00 on a 2800x1272 screen.
+- Publishing: the owner chose the release-files branch; the signing key stays in the build container (docs/UPDATES.md).

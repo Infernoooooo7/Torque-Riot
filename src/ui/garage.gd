@@ -138,6 +138,10 @@ func _refresh_preview() -> void:
 	if preview != null:
 		preview.apply_look(Prefs.look(), 6)
 
+## The car gives its space to the typing page.
+func keyboard_changed(open_now: bool) -> void:
+	(find_child("Showroom", true, false) as Control).visible = not open_now
+
 func _preview_box() -> Control:
 	var c := SubViewportContainer.new()
 	c.name = "Preview"
@@ -149,6 +153,7 @@ func _preview_box() -> Control:
 	vp.own_world_3d = true
 	vp.transparent_bg = true
 	c.add_child(vp)
+	GraphicsSettings.tune_menu_view(vp)
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
 	var sky_mat := ShaderMaterial.new()

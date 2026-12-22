@@ -71,17 +71,45 @@ func _apply_menu_music() -> void:
 
 var sfx_warm: bool = false  ## every synthesised clip is built (no first-use hitch mid-match)
 
-## Build every synthesised clip ahead of use, one per frame, so none is generated mid-fight.
+var warm_thread: int = -1  ## the thread that built the clips (tests: never the main one)
+var _warm_task: int = -1
+var _warm_again: bool = false  ## asked while running: go round once more
+var _stop_warming: bool = false
+
+## Build every synthesised clip ahead of use on a worker thread: none is made mid-fight, and the menu
+## doesn't stutter while they are (2.0.1: it used to build one per frame, 25 ms and more each).
 func warm_sfx() -> void:
 	sfx_warm = false
+	if _warm_task != -1:
+		_warm_again = true
+		return
+	var steps: Array[Callable] = []
 	for n in SfxSynth.NAMES:
-		SfxSynth.get_stream(n)
-		await get_tree().process_frame
-	SfxSynth.lets_go()
-	for step: Callable in EngineSound.warm_steps() + TyreSound.warm_steps() + CrowdSound.warm_steps():  # 1.0.12 engines, 1.0.13 tyres
-		step.call()
-		await get_tree().process_frame
+		steps.append(SfxSynth.get_stream.bind(n))
+	steps.append(SfxSynth.lets_go)
+	steps.append_array(EngineSound.warm_steps() + TyreSound.warm_steps() + CrowdSound.warm_steps())  # 1.0.12, 1.0.13
+	_warm_task = WorkerThreadPool.add_task(func() -> void:
+		warm_thread = OS.get_thread_caller_id()
+		for step in steps:
+			if _stop_warming:
+				return
+			step.call()
+		_warmed.call_deferred())
+
+func _warmed() -> void:
+	WorkerThreadPool.wait_for_task_completion(_warm_task)
+	_warm_task = -1
+	if _warm_again:
+		_warm_again = false
+		warm_sfx()
+		return
 	sfx_warm = true
+
+func _exit_tree() -> void:
+	_stop_warming = true
+	if _warm_task != -1:
+		WorkerThreadPool.wait_for_task_completion(_warm_task)
+		_warm_task = -1
 
 func _ready() -> void:
 	ensure_buses()

@@ -4,7 +4,7 @@ extends Screen
 
 const LOBBY := "res://src/ui/lobby.tscn"
 
-const FIELD := Vector2(200, 60)
+const FIELD := Vector2(200, 56)
 
 var host_list: VBoxContainer
 var ip_field: LineEdit

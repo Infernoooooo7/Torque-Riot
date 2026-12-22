@@ -31,7 +31,7 @@ func build() -> void:
 		var title := UiKit.label(line, str(a["name"]), "", "MenuValueLabel")
 		title.custom_minimum_size.x = 0
 		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_right(UiKit.label(line, "Done" if have >= goal else "%d / %d" % [have, goal], "Count", "MenuKickerLabel"))
+		_right(UiKit.label(line, "Done" if have >= goal else "%d/%d" % [have, goal], "Count", "MenuKickerLabel"))
 		UiKit.note(box, str(a["desc"]))
 		var bar := ProgressBar.new()
 		bar.max_value = goal
