@@ -196,7 +196,7 @@ func target_basis() -> Basis:
 		yaw += _spin_angle
 	else:
 		_spin_angle = 0.0
-	var up := _kart.ground_normal if _kart.is_grounded() else Vector3.UP
+	var up := _kart.visual_up()
 	var fwd := Vector3(-sin(yaw), 0.0, -cos(yaw))
 	var right := fwd.cross(up)
 	if right.length_squared() < 1e-6:
