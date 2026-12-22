@@ -396,6 +396,12 @@ func _shake(delta: float) -> void:
 	var amp := jolt * TUNING.hit_shake * budget.kick
 	camera.shake_offset = Vector3(_rng.randf_range(-amp, amp), _rng.randf_range(-amp, amp), 0.0)
 
+## Streaks, blur and wind lines on or off (photo mode; the race is paused then).
+func lens_effects(on: bool) -> void:
+	overlay.visible = on
+	if not on:
+		wind.visible = false
+
 ## Vibration scaled by the player's setting (0 = off).
 func buzz(ms: int) -> void:
 	var m := roundi(ms * _haptic_scale)

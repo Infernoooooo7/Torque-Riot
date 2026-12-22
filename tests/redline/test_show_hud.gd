@@ -133,6 +133,19 @@ func test_layout_never_overlaps_the_thumbs() -> void:
 				for c: String in ["place", "lap", "map", "clock", "gaps", "pause", "speed"]:
 					assert_true(a == c or not (lay[a] as Rect2).intersects(lay[c]), "%s and %s apart (%s)" % [a, c, spec])
 
+func test_photo_mode_has_a_clean_picture() -> void:
+	var s := _session()
+	var h := _hud(s)
+	s.on_event("race_go", [])
+	await physics_frames(3)
+	h.open_photo_mode()
+	assert_true(h.photo != null, "photo mode opens")
+	assert_false(s.redline_fx.overlay.visible, "no streaks across the photo")
+	h.photo.exit()
+	await physics_frames(2)
+	assert_true(s.redline_fx.overlay.visible, "back in the race")
+	s.queue_free()
+
 func test_countdown_shows_three_lights_only() -> void:
 	var s := _session()
 	var h := _hud(s)

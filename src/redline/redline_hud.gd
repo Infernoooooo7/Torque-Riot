@@ -168,6 +168,14 @@ func open_how_to_play() -> void:
 	how_to = h
 	add_child.call_deferred(h)
 
+## Photos show the car, not the streaks across the screen.
+func open_photo_mode() -> void:
+	super.open_photo_mode()
+	if photo == null or session.redline_fx == null:
+		return
+	session.redline_fx.lens_effects(false)
+	photo.exited.connect(func() -> void: session.redline_fx.lens_effects(true))
+
 # ---------------------------------------------------------------- layout
 
 func _layout() -> void:
