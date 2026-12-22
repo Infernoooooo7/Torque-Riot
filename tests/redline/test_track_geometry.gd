@@ -113,7 +113,7 @@ func test_the_surface_is_smooth_at_speed() -> void:
 		assert_lt(turn, KINK_MAX, "%s: no kinks" % d.id)
 		t.queue_free()
 
-func test_walls_are_solid_all_the_way_round() -> void:
+func test_walls_are_solid_all_the_way_round() -> void:  # and tall: cars hop low rails over crests
 	for d in _circuits():
 		var t := _track(d)
 		await physics_frames(2)
@@ -122,6 +122,9 @@ func test_walls_are_solid_all_the_way_round() -> void:
 		var off := 0.0
 		for i in range(0, t.path.count(), 3):
 			for side: float in [-1.0, 1.0]:
+				var high := t.path.positions[i] + Vector3.UP * 5.5
+				if space.intersect_ray(PhysicsRayQueryParameters3D.create(high, high + t.path.right_at(i) * side * 30.0, 1)).is_empty():
+					missed += 1
 				var from := t.path.positions[i] + t.path.up_at(i)
 				var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + t.path.across_at(i) * side * 30.0, 1))
 				if hit.is_empty():

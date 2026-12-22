@@ -14,10 +14,8 @@ const WALL_TIGHT := 130.0  ## m radius below which blocks are halved
 const SURFACE_CHUNK := 128  ## samples per collision shape
 const LANES := 8  ## strips across the collision surface: a road that twists into its banking stays smooth
 const SHOULDER := 1.2  ## m the driving surface runs on under the barrier
-const RESET_TICKS := 6  ## physics ticks between "is anyone off the road" looks
-const RESET_BELOW := 4.0  ## m under the road = fell out of the world
-const RESET_OUTSIDE := 3.0  ## m beyond the barrier line
-const RESET_ROLL := 18.0  ## m/s a reset car rolls away with
+const OUT_BELOW := 4.0  ## m under the road = fell out of the world
+const OUT_BEYOND := 3.0  ## m past the barrier line
 const TV_EVERY := 85.0  ## m of circuit per replay camera
 const PROBE_BOX := Vector3(60, 24, 60)
 const SHADOW_REACH := 1.7  ## the preset's shadow distance is tuned for karts; cars see further
@@ -31,8 +29,6 @@ var world: RedlineWorld  ## null without dressing and on flat tracks
 var build_ms: float = 0.0
 var _line: RacingLine
 var _tv3 := PackedVector3Array()
-var _cars: Dictionary = {}  ## Kart -> path hint, for the off-road reset
-var _tick: int = 0
 var _tunnel_hint: int = -1
 var _fog_mult: float = 1.0
 
@@ -58,8 +54,6 @@ func _ready() -> void:
 	else:
 		_build_lamps_only()
 	set_start_lights(0, false)
-	child_entered_tree.connect(_on_child)
-	child_exiting_tree.connect(func(c: Node) -> void: _cars.erase(c))
 	GraphicsSettings.changed.connect(_on_graphics)
 	_on_graphics(GraphicsSettings.current)
 	build_ms = (Time.get_ticks_usec() - t0) / 1000.0
@@ -161,28 +155,10 @@ func kerb_at(i: int, side: float) -> float:
 
 # ------------------------------------------------------------------ off the road
 
-func _on_child(c: Node) -> void:
-	if c is Kart:
-		_cars[c] = -1
-
-## Anyone who still gets out of the world is set back on the road where they left it, rolling.
-func _physics_process(_delta: float) -> void:
-	_tick += 1
-	if _cars.is_empty() or _tick % RESET_TICKS != 0:
-		return
-	for k: Kart in _cars:
-		if k.remote or k.disabled or not k.is_inside_tree():
-			continue
-		var p := k.get_kart_position()
-		var i := path.closest(p, _cars[k])
-		_cars[k] = i
-		if is_off(p, i):
-			i = path.closest(p)
-			k.respawn_at(path.positions[i] + Vector3.UP * 0.3, path.heading_at(path.dist_of(i)))
-			k.push(path.dirs[i] * RESET_ROLL)
-
-func is_off(p: Vector3, i: int) -> bool:
-	return absf(path.lateral(p, i)) > wall_line(i) + RESET_OUTSIDE or p.y < path.positions[i].y - RESET_BELOW
+## Has a car at `p` left the world: fallen below the road or got beyond the barriers? `i` = its nearest
+## sample. The race rules set it back on the road.
+func is_out(p: Vector3, i: int) -> bool:
+	return absf(path.lateral(p, i)) > wall_line(i) + OUT_BEYOND or p.y < path.positions[posmod(i, path.count())].y - OUT_BELOW
 
 # ------------------------------------------------------------------ getters for the other modules
 
@@ -199,11 +175,10 @@ func racing_line() -> PackedVector3Array:
 func line_offset(i: int) -> float:
 	return _racing().offsets[posmod(i, path.count())]
 
-## Speed (m/s) a car can carry along the racing line at sample i while holding `lateral_g`
-## (0 = the circuit's default). Braking for the bend ahead is the driver's business.
-func line_speed(i: int, lateral_g: float = 0.0) -> float:
-	var g := lateral_g if lateral_g > 0.0 else (def3.line_lateral_g if def3 != null else 1.6)
-	return _racing().speed(path, i, g)
+## Speed (m/s) a car with this `grip` (RedlineStats.grip; 0 = the circuit's default) can carry along the
+## racing line at sample i, downforce included. Braking for the bend ahead is the driver's business.
+func line_speed(i: int, grip: float = 0.0) -> float:
+	return _racing().speed(i, grip if grip > 0.0 else (def3.line_grip if def3 != null else 1.0))
 
 func get_waypoints() -> PackedVector3Array:
 	if not is_3d():

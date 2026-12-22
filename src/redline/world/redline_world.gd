@@ -291,18 +291,73 @@ func _chevrons() -> void:
 	if not xf.is_empty():
 		scatter("Chevrons", mesh, xf, 300.0)
 
-## A stand full of people beside the road, if there's room for it.
-func grandstand(s: float, side: float, out: float = 4.0) -> void:
+const STAND := Vector3(34.0, 0.62, 1.15)  ## length, tier height, tier depth
+const TIERS := 7
+const CLOTHES: Array[Color] = [Color(0.04, 0.045, 0.06), Color(0.5, 0.5, 0.52), Color(0.06, 0.09, 0.2), Color(0.35, 0.03, 0.03),
+	Color(0.14, 0.13, 0.12), Color(0.5, 0.36, 0.1), Color(0.05, 0.17, 0.16), Color(0.25, 0.27, 0.3)]
+
+## A covered stand full of people beside the road from distance `s` on.
+func grandstand(s: float, side: float, out: float = 3.0) -> void:
 	var a := edge(path.index_at(s), side, out)
-	var b := edge(path.index_at(s + RaceTrack.GRAND_LENGTH), side, out)
-	if side < 0.0:
-		var c := a
-		a = b
-		b = c
-	var along := (b - a).normalized()
-	var x_axis := along * 1.0
-	var away := x_axis.cross(Vector3.UP).normalized()
-	t._make_grandstand(Transform3D(Basis(x_axis, Vector3.UP, away), a - Vector3.UP * 0.3), [])
+	var b := edge(path.index_at(s + STAND.x), side, out)
+	var x_axis := (b - a).normalized() * side
+	var g := Node3D.new()
+	g.name = "Grandstand"
+	g.transform = Transform3D(Basis(x_axis, Vector3.UP, x_axis.cross(Vector3.UP)), (a + b) * 0.5 - Vector3.UP * 0.3)
+	root.add_child(g)
+	var con := Color(0.3, 0.3, 0.32, 0.9)
+	var steel := Color(0.12, 0.13, 0.15, 0.45)
+	var depth := TIERS * STAND.z
+	var top := TIERS * STAND.y + 1.2
+	var parts: Array = []
+	for k in TIERS:
+		var h := STAND.y * (k + 1) + 1.2
+		parts.append([RedlineKit.box(Vector3(STAND.x, h, STAND.z)), RedlineKit.at(0, h * 0.5, STAND.z * (k + 0.5)), con])
+	parts.append([RedlineKit.box(Vector3(STAND.x + 1.5, 0.22, depth + 3.0)), RedlineKit.at(0, top + 3.6, depth * 0.5 - 0.6, Basis(Vector3.RIGHT, -0.07)), steel, 0.0, 0.5])
+	parts.append([RedlineKit.box(Vector3(STAND.x + 1.5, 0.3, 0.12)), RedlineKit.at(0, top + 3.22, -2.15), Color(1.0, 0.08, 0.08, 0.4), 2.2 if look.night else 0.25])
+	parts.append([RedlineKit.box(Vector3(STAND.x, 0.9, 0.12)), RedlineKit.at(0, 0.75, -0.1), Color(0.5, 0.03, 0.04, 0.5)])
+	for k in 6:
+		var x := STAND.x * (k / 5.0 - 0.5)
+		parts.append([RedlineKit.box(Vector3(0.24, top + 3.6, 0.24)), RedlineKit.at(x, (top + 3.6) * 0.5, depth), steel, 0.0, 0.5])
+		parts.append([RedlineKit.box(Vector3.ONE), RedlineKit.beam(Vector3(x, top + 1.0, depth), Vector3(x, top + 3.3, -1.6), 0.2), steel, 0.0, 0.5])
+		if look.night:
+			parts.append([RedlineKit.box(Vector3(2.2, 0.08, 0.3)), RedlineKit.at(x * 0.9, top + 3.35, 2.0), Color(1, 0.95, 0.85, 0.3), 3.0])
+	add_mesh(RedlineKit.build(parts), null, "Stand", 420.0, true, g)
+	var crowd := shader("crowd", {"lift": 0.35 if look.night else 0.0})
+	var torso := CapsuleMesh.new()
+	torso.radius = 0.21
+	torso.height = 0.95
+	torso.radial_segments = 6
+	torso.rings = 1
+	var person := RedlineKit.build([[torso, RedlineKit.at(0, 0.46, 0), Color.WHITE], [ThemeKit.sphere(0.12, -1.0, 6), RedlineKit.at(0, 1.05, 0), Color.WHITE, 1.0],
+		[ThemeKit.sphere(0.125, -1.0, 6), RedlineKit.at(0, 1.1, 0.03), Color.WHITE, 2.0],
+		[RedlineKit.box(Vector3(0.09, 0.5, 0.09)), RedlineKit.at(0.24, 0.95, -0.05, Basis(Vector3.BACK, -0.3)), Color.WHITE]], crowd)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = person
+	var seats: Array[Vector3] = []
+	for k in TIERS:
+		var x := -STAND.x * 0.5 + 0.5
+		while x < STAND.x * 0.5 - 0.4:
+			if rng.randf() < 0.86:
+				seats.append(Vector3(x + rng.randf_range(-0.12, 0.12), STAND.y * (k + 1) + 1.15, STAND.z * (k + 0.5) + rng.randf_range(-0.15, 0.15)))
+			x += 0.66
+	mm.instance_count = seats.size()
+	for k in seats.size():
+		mm.set_instance_transform(k, Transform3D(Basis(Vector3.UP, rng.randf_range(-0.5, 0.5)) * Basis.from_scale(Vector3(rng.randf_range(0.9, 1.1) * (1.0 if k % 2 == 0 else -1.0), rng.randf_range(0.92, 1.08), 1.0)), seats[k]))
+		mm.set_instance_color(k, CLOTHES[rng.randi() % CLOTHES.size()])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = "Crowd"
+	mmi.multimesh = mm
+	mmi.visibility_range_end = 220.0
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	g.add_child(mmi)
+	if MatchSession.force_audio or DisplayServer.get_name() != "headless":
+		var voice := CrowdSound.new()
+		g.add_child(voice)
+		voice.position = Vector3(0, 3.0, 2.0)
+		voice.setup(t, crowd, s + STAND.x * 0.5)
 
 # ------------------------------------------------------------------ helpers
 

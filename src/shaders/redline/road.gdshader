@@ -16,7 +16,7 @@ uniform vec3 tint : source_color = vec3(1.0);
 uniform float gain = 1.0;
 uniform vec3 kerb_a : source_color = vec3(0.75, 0.05, 0.04);
 uniform vec3 kerb_b : source_color = vec3(0.9);
-uniform vec3 line_color : source_color = vec3(0.9);
+uniform vec3 line_color : source_color = vec3(0.78);
 uniform float mirror_top = 48.0;
 uniform float mirror_gain = 1.0;
 uniform float lamp_gain = 1.0;
@@ -73,11 +73,11 @@ void fragment() {
 	float box = max(away.x, away.y);
 	float is_patch = step(0.86, h) * step(0.0, edge);
 	float patch_in = is_patch * (1.0 - smoothstep(-0.03, 0.03 + aas * 0.5, box));
-	float tar = is_patch * (1.0 - smoothstep(0.03, 0.09 + aas * 0.4, abs(box)));
+	float tar = 0.55 * is_patch * (1.0 - smoothstep(0.03, 0.09 + aas * 0.4, abs(box)));
 	col = mix(col, col * mix(0.62, 0.8, hash(cell + 9.0)), patch_in);
 	float crack = smoothstep(0.03, 0.0, abs(mid.g - 0.5)) * smoothstep(0.55, 0.75, stain.g);
 	float seam = band(mod(x + hw, lane_w), lane_w, 0.03, aax) * 0.6;
-	float dark = max(max(tar, crack * 0.8), seam);
+	float dark = max(max(tar, crack * 0.4), seam);
 	col *= 1.0 - dark * 0.55;
 	rough = mix(rough, 0.45, dark * 0.7);
 

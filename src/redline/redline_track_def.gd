@@ -12,7 +12,7 @@ extends TrackDef
 @export var order: int = 0
 @export var plan_origin: Vector2 = Vector2.ZERO  ## where the design drawing's (0, 0) went: world = plan - this
 @export var line_margin: float = 2.2  ## m the racing line keeps from the road edge (half a car and a bit)
-@export var line_lateral_g: float = 1.6  ## default grip for line_speed(): what an arcade car holds in a bend
+@export var line_grip: float = 1.0  ## RedlineStats.grip that line_speed() assumes when none is given
 
 func piece(kind: String) -> Dictionary:
 	for q in set_pieces:

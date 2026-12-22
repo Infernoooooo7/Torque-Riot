@@ -75,10 +75,8 @@ func _relax(path: TrackPath, every: int, margin: float) -> void:
 			var half := path.width_at(i) * 0.5 - margin
 			offsets[i] = clampf(offsets[i], -half, half)
 
-## The speed (m/s) a car that holds `lateral_g` sideways can carry at sample `i`; banking helps.
-func speed(path: TrackPath, i: int, lateral_g: float) -> float:
-	var k := posmod(i, radii.size())
-	if radii[k] == INF:
-		return MAX_SPEED
-	var lean := tan(deg_to_rad(path.bank_at(k))) * signf(path.curvatures[k] if path.is_3d else 0.0)
-	return minf(MAX_SPEED, sqrt(9.81 * radii[k] * maxf(0.2, lateral_g + lean) / maxf(0.2, 1.0 - lateral_g * lean * 0.5)))
+## The speed (m/s) a car with `grip` (g, RedlineStats.grip) can carry at sample `i`. Banking is left out:
+## it is margin, not something to count on.
+func speed(i: int, grip: float) -> float:
+	var r := radii[posmod(i, radii.size())]
+	return MAX_SPEED if r == INF else minf(MAX_SPEED, RedlineCar.HANDLING.corner_speed(grip, r))

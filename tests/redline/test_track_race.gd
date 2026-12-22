@@ -29,18 +29,18 @@ func test_a_lap_can_be_driven_and_counted() -> void:
 	print("LAP ", laps)
 	s.queue_free()
 
-func test_a_car_out_of_the_world_comes_back() -> void:
+func test_out_of_bounds_is_noticed() -> void:
 	for d in Redline.tracks():
 		if d.points3.is_empty():
 			continue
-		var s := _session(str(d.id), 0)
-		await physics_frames(3)
-		var t := s.arena as RedlineTrack
-		var car := s.karts[0] as Kart
-		var i := t.path.count() / 3
-		car.respawn_at(t.path.positions[i] + t.path.right_at(i) * (t.wall_line(i) + 9.0) + Vector3.UP * 2.0, 0.0)
-		await physics_frames(20)
-		var k := t.path.closest(car.get_kart_position())
-		assert_lt(absf(t.path.lateral(car.get_kart_position(), k)), t.wall_line(k), "%s: back on the road" % d.id)
-		assert_lt(absf(car.get_kart_position().y - t.path.positions[k].y), 2.0, "%s: at road height" % d.id)
-		s.queue_free()
+		var t := RedlineTrack.new()
+		t.track_def = d
+		add_child(t)
+		for i in range(0, t.path.count(), 50):
+			var p := t.path.positions[i]
+			for x: float in [-0.95, 0.0, 0.95]:
+				assert_false(t.is_out(t.path.surface_point(t.path.dists[i], t.wall_line(i) * x) + Vector3.UP * 0.5, i), "%s: on the road is in" % d.id)
+			assert_false(t.is_out(p + Vector3.UP * 5.0, i), "%s: a jump is not out" % d.id)
+			assert_true(t.is_out(p + Vector3.DOWN * 6.0, i), "%s: under the road is out" % d.id)
+			assert_true(t.is_out(p + t.path.right_at(i) * (t.wall_line(i) + 6.0), i), "%s: behind the barrier is out" % d.id)
+		t.queue_free()

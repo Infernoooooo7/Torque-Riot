@@ -595,7 +595,7 @@ func _holograms() -> void:
 
 ## Stands on the start straight; their ground is taken before the buildings go up.
 func _grandstands() -> void:
-	for e: Array in [[8.0, 1.0], [40.0, 1.0], [-62.0, -1.0]]:
+	for e: Array in [[8.0, 1.0], [46.0, 1.0], [-62.0, -1.0]]:
 		grandstand(e[0], e[1])
 		for k in 5:
 			var p := edge(path.index_at(float(e[0]) + k * 7.5), e[1], 6.0)
