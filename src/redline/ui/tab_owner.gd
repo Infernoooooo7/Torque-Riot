@@ -17,7 +17,6 @@ const CHANGE_FIELDS: Array = [["Login", "Login name"], ["Old", "Old password"], 
 
 var mode: String = ""  ## setup | sign_in | change | tools
 var fields: Dictionary = {}
-var _panel: PanelContainer
 var _message: Label
 var _submit: Button
 var _reset: Button
@@ -57,8 +56,7 @@ func open(p_mode: String) -> void:
 # ------------------------------------------------------------------ forms
 
 func _form(title: String, note: String, list: Array, submit: String) -> void:
-	var v := side_panel(PANEL_W, false, "Form")
-	_panel = v.get_parent()
+	var v := scroll_panel(PANEL_W, "Form")
 	var head := row(v)
 	text(head, title, "RlBigLabel", "FormTitle").size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	toggle(head, "Show typing", "Show", false, func(on: bool) -> void:
@@ -84,6 +82,10 @@ func _form(title: String, note: String, list: Array, submit: String) -> void:
 		e.text_submitted.connect(func(_t: String) -> void: submit_form())
 		h.add_child(e)
 		fields[f[0]] = e
+		if f[0] == "Key":  # 25 characters are no fun on a phone keyboard
+			button(h, "Paste", "PasteKey", func() -> void:
+				Audio.play_ui("ui_tick")
+				e.text = clean_key(DisplayServer.clipboard_get()), "RlButton", Vector2(96, FIELD_H))
 	_message = text(v, "", "RlBadLabel", "Message", true)
 	spacer(v)
 	var h2 := row(v)
@@ -93,6 +95,10 @@ func _form(title: String, note: String, list: Array, submit: String) -> void:
 		button(h2, "Forgot password", "Forgot", open.bind("setup"), "RlButton", Vector2(180, 60))
 	elif mode == "change" or RedlineAdmin.is_set_up():
 		button(h2, "Cancel", "Cancel", open.bind("tools" if mode == "change" else "sign_in"), "RlButton", Vector2(140, 60))
+
+## A copied key without the line breaks and spaces a chat adds around it.
+static func clean_key(copied: String) -> String:
+	return copied.replace("\r", "").replace("\n", " ").strip_edges().left(RedlineAdmin.FIELD_MAX)
 
 func _field(id: String) -> String:
 	return (fields[id] as LineEdit).text if fields.has(id) else ""
@@ -145,26 +151,12 @@ func _process(delta: float) -> void:
 		elif _submit.disabled:
 			_submit.disabled = false
 			_message.text = ""
-	if _panel != null and mode != "tools" and DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD):
-		_panel.position.y = -keyboard_shift(_focused_bottom(), DisplayServer.virtual_keyboard_get_height() * get_viewport_rect().size.y / maxf(1.0, DisplayServer.window_get_size().y), get_viewport_rect().size.y)
-
-func _focused_bottom() -> float:
-	for k: String in fields:
-		var f := fields[k] as LineEdit
-		if f.has_focus():
-			return f.global_position.y + f.size.y - _panel.position.y
-	return 0.0
-
-## How far to lift the form so the field being typed in stays above the phone's keyboard.
-static func keyboard_shift(field_bottom: float, keyboard_h: float, screen_h: float) -> float:
-	return maxf(0.0, field_bottom + GAP - (screen_h - keyboard_h)) if keyboard_h > 0.0 else 0.0
 
 # ------------------------------------------------------------------ tools
 
 func _tools() -> void:
 	var car := RedlineProfile.selected
 	var v := side_panel(LEVELS_W, false, "Levels")
-	_panel = null
 	text(v, "Parts, 0 to %d" % RedlineUpgrades.RULES.max_level, "RlBigLabel", "PartsTitle")
 	var lv := RedlineProfile.levels(car)
 	for i in RedlineUpgrades.RULES.ids.size():

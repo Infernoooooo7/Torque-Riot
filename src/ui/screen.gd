@@ -11,6 +11,7 @@ const MENU := "res://src/ui/main_menu.tscn"
 const ENTER_S := 0.2  ## UI_STYLE motion: 150–250 ms ease-out
 const SLIDE_PX := 16.0
 const MARGIN := 24.0
+const TIGHT := 8.0  ## margin above the header and under the page while the phone's keyboard is open
 
 var title_text: String = ""
 var back_target: String = ""  ## scene Back goes to ("" and not overlay = no Back button)
@@ -20,6 +21,10 @@ var header: HBoxContainer
 var body: VBoxContainer
 var back_button: Button
 var frame: Control
+var done_button: Button  ## beside the title while typing: closes the keyboard
+var _keyboard: float = 0.0  ## height of the phone's keyboard in UI units (0 = closed)
+
+static var test_keyboard_height: float = -1.0  ## tests pretend a keyboard of this height is open
 
 ## Open screens, oldest first: only the newest one answers Back (one gesture = one screen).
 static var _open: Array[Screen] = []
@@ -77,6 +82,7 @@ func _ready() -> void:
 	var scroll := ScrollContainer.new()
 	scroll.name = "Scroll"
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.follow_focus = true
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	col.add_child(scroll)
 	body = VBoxContainer.new()
@@ -84,6 +90,17 @@ func _ready() -> void:
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(body)
 	build()
+	done_button = Button.new()
+	done_button.name = "DoneTyping"
+	done_button.text = "Done"
+	done_button.theme_type_variation = "PrimaryButton"
+	done_button.custom_minimum_size = Vector2(120, 56)
+	done_button.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
+	done_button.visible = false
+	done_button.pressed.connect(stop_typing)
+	header.add_child(done_button)
+	gui_input.connect(_on_empty_tap)
+	get_tree().process_frame.connect(_watch_keyboard)
 	_fit_safe_area()
 	get_viewport().size_changed.connect(_fit_safe_area)
 	refocus()
@@ -99,9 +116,67 @@ func _fit_safe_area() -> void:
 	var vp := get_viewport_rect().size
 	var safe := TouchControls.safe_rect(vp)
 	frame.offset_left = safe.position.x + MARGIN
-	frame.offset_top = safe.position.y + MARGIN
+	frame.offset_top = safe.position.y + (TIGHT if _keyboard > 0.0 else MARGIN)
 	frame.offset_right = -(vp.x - safe.end.x) - MARGIN
-	frame.offset_bottom = -(vp.y - safe.end.y) - MARGIN
+	frame.offset_bottom = -(_keyboard + TIGHT) if _keyboard > 0.0 else -(vp.y - safe.end.y) - MARGIN
+
+# ---------------------------------------------------------------- the phone's keyboard
+
+## Height of the on-screen keyboard in UI units, 0 while it is closed.
+static func keyboard_height(view: Vector2) -> float:
+	if test_keyboard_height >= 0.0:
+		return test_keyboard_height
+	if not DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD):
+		return 0.0
+	return DisplayServer.virtual_keyboard_get_height() * view.y / maxf(1.0, DisplayServer.window_get_size().y)
+
+## While the keyboard is open the whole screen lives above it: the header (and Back) stays, the page
+## shrinks and scrolls to the field being typed in. The page never slides over the header.
+func _watch_keyboard() -> void:
+	if not is_visible_in_tree():
+		return
+	var h := keyboard_height(get_viewport_rect().size)
+	if is_equal_approx(h, _keyboard):
+		return
+	_keyboard = h
+	done_button.visible = h > 0.0
+	keyboard_changed(h > 0.0)
+	_fit_safe_area()
+	_show_field.call_deferred()
+
+## For pages with their own layout: make room when the keyboard opens.
+func keyboard_changed(_open_now: bool) -> void:
+	pass
+
+func _show_field() -> void:
+	for i in 2:  # the shrunken page needs a frame to lay itself out, and one more to scroll
+		if not is_inside_tree():
+			return
+		await get_tree().process_frame
+	if not is_inside_tree() or not typing():
+		return
+	var field := get_viewport().gui_get_focus_owner()
+	var n: Node = field
+	while n != null and n != self:
+		if n is ScrollContainer:
+			(n as ScrollContainer).ensure_control_visible(field)
+		n = n.get_parent()
+
+func typing() -> bool:
+	var f := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+	return _keyboard > 0.0 and (f is LineEdit or f is TextEdit)
+
+func stop_typing() -> void:
+	var f := get_viewport().gui_get_focus_owner()
+	if f != null:
+		f.release_focus()
+	if DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD):
+		DisplayServer.virtual_keyboard_hide()
+
+## A tap beside the fields closes the keyboard, as in every phone app.
+func _on_empty_tap(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.is_pressed() and typing():
+		stop_typing()
 
 ## Re-chain focus after content changes; focus the first control (or `first`).
 func refocus(first: Control = null) -> void:
@@ -144,7 +219,11 @@ func go_back() -> void:
 
 ## Android back gesture / button.
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_GO_BACK_REQUEST and can_go_back():
+	if what != NOTIFICATION_WM_GO_BACK_REQUEST or not is_inside_tree() or top() != self:
+		return
+	if typing():
+		stop_typing()
+	elif can_go_back():
 		go_back()
 
 func can_go_back() -> bool:

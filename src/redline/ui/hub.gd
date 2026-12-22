@@ -103,6 +103,11 @@ func build() -> void:
 		tab_buttons[t[0]] = b
 	show_tab(open_tab if tab_buttons.has(open_tab) else "career", false)
 
+## Room for the field being typed in: the page buttons and the car's name step aside.
+func keyboard_changed(open_now: bool) -> void:
+	(header.get_parent().get_node("Tabs") as Control).visible = not open_now
+	car_box.visible = not open_now
+
 func _make_tab(id: String) -> RedlineTab:
 	match id:
 		"quick": return RedlineQuickTab.new()

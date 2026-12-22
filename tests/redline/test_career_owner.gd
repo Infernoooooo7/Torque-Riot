@@ -163,9 +163,18 @@ func test_reset_career_asks_twice() -> void:
 	assert_eq(int(RedlineProfile.earned().data["credits"]), RedlineRewards.ECONOMY.start_credits)
 
 func test_the_form_rises_above_the_phone_keyboard() -> void:
-	assert_eq(RedlineOwnerTab.keyboard_shift(400.0, 0.0, 648.0), 0.0, "no keyboard, no move")
-	assert_eq(RedlineOwnerTab.keyboard_shift(200.0, 300.0, 648.0), 0.0, "the field is clear of it")
-	assert_near(RedlineOwnerTab.keyboard_shift(400.0, 340.0, 648.0), 104.0, 0.01)
+	# 2.0.1: the form shrinks and scrolls instead of sliding over Back (tests/integration/test_keyboard.gd
+	# measures it at the phone's size); here: every field is reachable with the keyboard open.
+	var room := hub.get_viewport_rect().size.y * 0.35
+	Screen.test_keyboard_height = hub.get_viewport_rect().size.y - room
+	for id: String in ["Again", "Key", "Password", "Login"]:
+		var f := hub.find_child(id, true, false) as LineEdit
+		f.grab_focus()
+		for i in 5:
+			await get_tree().process_frame
+		var r := f.get_global_rect()
+		assert_true(r.end.y <= room and r.position.y >= hub.back_button.get_global_rect().end.y, "%s at %s, room %.0f" % [id, r, room])
+	Screen.test_keyboard_height = -1.0
 
 func test_nothing_typed_is_left_behind() -> void:
 	_type({"Key": key, "Login": "Owner", "Password": pw, "Again": pw})

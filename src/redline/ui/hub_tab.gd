@@ -37,6 +37,21 @@ func side_panel(width: float, right: bool = false, node_name: String = "") -> VB
 	add_child(p)
 	return column(p)
 
+## A side panel whose content scrolls when there is no room for it (forms above the phone's keyboard).
+func scroll_panel(width: float, node_name: String) -> VBoxContainer:
+	var p := side_panel(width, false, node_name).get_parent() as PanelContainer
+	var v := p.get_child(0) as VBoxContainer
+	p.remove_child(v)
+	var s := ScrollContainer.new()
+	s.name = "FormScroll"
+	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	s.follow_focus = true
+	p.add_child(s)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	s.add_child(v)
+	return v
+
 static func column(parent: Node, tight: bool = false) -> VBoxContainer:
 	var v := VBoxContainer.new()
 	v.theme_type_variation = "RlTightColumn" if tight else "RlColumn"
