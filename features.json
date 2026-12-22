@@ -1872,5 +1872,55 @@
   "verify": "manual",
   "passes": "needs_manual_check",
   "evidence": ""
+ },
+ {
+  "id": "REDLINE-TRACK-PATH",
+  "milestone": "REDLINE",
+  "description": "3D circuits: TrackPath follows points3 (height, width, bank) on a kink-free spline; kart circuits keep the exact old centreline.",
+  "acceptance": "Every REDLINE circuit is 2.2-3.8 km, tightest centreline bend > 32 m, slope < 16 %, bank < 12 deg, road > 14 m wide, crossings have 6 m headroom; closest() finds its own road from any lane without a hint, also under the bridge; fingerprints of all kart paths equal those of the pre-2.0 code.",
+  "test": "tests/redline/test_track_geometry.gd, tests/redline/test_track_kart_paths.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-22 (worktree) run_tests --filter=test_track_: geometry 10/10, kart paths 1/1 passed."
+ },
+ {
+  "id": "REDLINE-TRACK-DRIVE",
+  "milestone": "REDLINE",
+  "description": "A smooth road surface and tall, gap-free barriers; two-column grid of 9 m rows; laps and gates count; is_out() for the rules.",
+  "acceptance": "A ray every metre of every lap finds the road within 12 mm of the curve with < 1 deg between neighbouring normals; walls hit on both sides at 1 m and 5.5 m height every 6 m; rival cars finish one counted lap on each circuit by input only.",
+  "test": "tests/redline/test_track_geometry.gd, tests/redline/test_track_race.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-22 (worktree) run_tests --filter=test_track_: passed; rivals' laps 84.5 s (Neon Bay), 87.0 s (Costa Alta), 70.1 s (Glacier Pass)."
+ },
+ {
+  "id": "REDLINE-TRACK-WORLDS",
+  "milestone": "REDLINE",
+  "description": "Three worlds: Neon Bay (wet city night), Costa Alta (golden-hour coast), Glacier Pass (alpine day), each in clear and storm.",
+  "acceptance": "Each circuit has its own world script and light; storm wets the road and rains/snows, clear restores it; start lights work; a server builds no scenery.",
+  "test": "tests/redline/test_track_budget.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-22 (worktree) run_tests --filter=test_track_: budget file 3/3 passed; renders screenshots/redline/track_*.png."
+ },
+ {
+  "id": "REDLINE-TRACK-BUDGET",
+  "milestone": "REDLINE",
+  "description": "The worlds fit the phone budget and load fast.",
+  "acceptance": "At every 60 m of each lap (visibility ranges and horizontal field of view applied, cars excluded) <= 220 draws and <= 450k triangles on LOW and MEDIUM; dressed build < 4 s, bare < 1.2 s in the container.",
+  "test": "tests/redline/test_track_budget.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-22 (worktree) run_tests --filter=test_track_: worst MEDIUM 130/155/144 draws, 242k/220k/224k triangles; dressed 0.5-0.7 s headless."
+ },
+ {
+  "id": "REDLINE-TRACK-LOOK",
+  "milestone": "REDLINE",
+  "description": "The circuits look like a modern mobile racer at speed on the phone and hold the frame rate.",
+  "acceptance": "MANUAL_TESTS.md, REDLINE tracks: one race on each circuit in clear and storm on the phone.",
+  "test": "MANUAL_TESTS.md",
+  "verify": "manual",
+  "passes": "needs_manual_check",
+  "evidence": "Container renders only (lavapipe); not yet seen on a phone."
  }
 ]
