@@ -19,7 +19,8 @@ const MODE_DEFS := {"scrap_brawl": preload("res://data/modes/scrap_brawl.tres"),
 	"last_engine": preload("res://data/modes/last_engine.tres"),
 	"upgrade_ladder": preload("res://data/modes/upgrade_ladder.tres"),
 	"tick_tock": preload("res://data/modes/tick_tock.tres"),
-	"race": preload("res://data/modes/race.tres")}
+	"race": preload("res://data/modes/race.tres"),
+	"redline": preload("res://data/modes/redline.tres")}
 const MODE_SCRIPTS := {"scrap_brawl": preload("res://src/modes/scrap_brawl.gd"),
 	"crew_brawl": preload("res://src/modes/crew_brawl.gd"),
 	"beacon_hold": preload("res://src/modes/beacon_hold.gd"),
@@ -27,7 +28,8 @@ const MODE_SCRIPTS := {"scrap_brawl": preload("res://src/modes/scrap_brawl.gd"),
 	"last_engine": preload("res://src/modes/last_engine.gd"),
 	"upgrade_ladder": preload("res://src/modes/upgrade_ladder.gd"),
 	"tick_tock": preload("res://src/modes/tick_tock.gd"),
-	"race": preload("res://src/modes/race.gd")}
+	"race": preload("res://src/modes/race.gd"),
+	"redline": preload("res://src/redline/redline_mode.gd")}
 const CLOCK_SMOOTHING := 0.1
 const CLOCK_SNAP_MS := 250.0
 
@@ -60,7 +62,8 @@ var _clock_synced: bool = false
 var _camera: KartCamera
 var hud: Hud
 var shifts: HarborShifts
-var juice: Juice
+var juice: Juice  ## kart battle's effects (null in REDLINE)
+var redline_fx: RedlineFx  ## REDLINE's effects (null elsewhere)
 var _last_heard_ms: Dictionary = {}  ## host: peer -> msec of last input
 var _last_snapshot_ms: int = 0  ## client
 var _last_process_ms: int = 0  ## wall time of the last idle frame (network polls happen there)
@@ -73,7 +76,9 @@ func setup(as_host: bool, p_settings: Dictionary, players: Dictionary = {}) -> v
 	Audio.menu_music(false)  # the match has its own music
 	is_host = as_host
 	settings = p_settings
-	if str(settings.get("mode", "")) == "race":  # a circuit instead of the brawl yard (0.12.0)
+	if redline():
+		arena = Redline.make_arena(settings)
+	elif str(settings.get("mode", "")) == "race":  # a circuit instead of the brawl yard (0.12.0)
 		var track := RaceTrack.new()
 		var track_id := str(settings.get("track", RaceMode.DEFAULT_TRACK))
 		var cup := RaceMode.load_cup(settings)
@@ -104,7 +109,12 @@ func setup(as_host: bool, p_settings: Dictionary, players: Dictionary = {}) -> v
 	# Wreck Echo: absent = on (M4 behaviour); new lobbies and Practice switch it off (owner: a
 	# smashed car you can still drive looked like a bug).
 	mdef.wreck_echo = mdef.wreck_echo and bool(settings.get("wreck_echo", true))
-	if settings.has("round_time") and mode_id != "race":  # a race runs until the flag
+	if redline():  # 2.0: pure racing, nobody is armed
+		mdef.crates = false
+		mdef.sidearm = false
+		mdef.aim_assist = false
+		mdef.wreck_echo = false
+	if settings.has("round_time") and mode_id != "race" and mode_id != Redline.MODE:  # a race runs until the flag
 		mdef.round_time = float(settings["round_time"])
 	if bool(settings.get("time_trial", false)):  # Time Trial (0.13.0): alone, no weapons
 		mdef.crates = false
@@ -138,11 +148,19 @@ func setup(as_host: bool, p_settings: Dictionary, players: Dictionary = {}) -> v
 		if arena.theme.shifts.has(str(k)):
 			kinds.append(k)
 	shifts.setup(self, kinds, float(settings.get("shift_interval", 0.0)))
+	if redline():
+		shifts.enabled = PackedStringArray()
+		if RaceMode.weather_of(settings) != "changing":
+			shifts.set_weather(RaceMode.weather_of(settings))
 	if mode_id == "race" and RaceMode.weather_of(settings) != "changing":  # 1.0.6: one weather all race
 		shifts.enabled = PackedStringArray()
 		shifts.set_weather(RaceMode.weather_of(settings))
 	if is_host:
 		_host_spawn_all(settings, players if not players.is_empty() else Net.players)
+
+## REDLINE (2.0): full-size cars, their own track, driver, camera, HUD and effects (src/redline/).
+func redline() -> bool:
+	return str(settings.get("mode", "")) == Redline.MODE
 
 # ---------------------------------------------------------------- host
 
@@ -163,9 +181,16 @@ func _host_spawn_all(p_settings: Dictionary, players: Dictionary) -> void:
 	var field := rivals.pick(bots, int(p_settings.get("seed", 0)))  # 1.0.16: named rivals in their own cars
 	for i in bots:
 		_host_spawn(kart_id, BOT_OWNER, rivals.names[field[i]], spawns[kart_id % spawns.size()],
-			arena.spawn_heading(kart_id % spawns.size()), rivals.look(field[i]))
+			arena.spawn_heading(kart_id % spawns.size()), _bot_look(rivals, field[i], i))
 		_bots[kart_id] = _make_bot(kart_id, 0 if arena is RaceTrack else 4 + i)  # racers start at the line
 		kart_id += 1
+
+func _bot_look(rivals: RivalRoster, rival: int, i: int) -> Dictionary:
+	var l := rivals.look(rival)
+	var field: Array = settings.get("redline_field", [])  # REDLINE: the hub matches rivals' cars to yours
+	if redline() and not field.is_empty():
+		l[RedlineCars.LOOK_KEY] = RedlineCars.sanitize_look(field[i % field.size()])
+	return l
 
 ## Whether a bot times its race start (1.0.21): Hard bots do.
 func bot_rockets(kart_id: int) -> bool:
@@ -173,7 +198,7 @@ func bot_rockets(kart_id: int) -> bool:
 	return b != null and b.rocket_starts
 
 func _make_bot(kart_id: int, start_index: int) -> BotDriver:
-	var b := BotDriver.new(arena.get_waypoints(), start_index)
+	var b := Redline.make_driver(self, kart_id, start_index) if redline() else BotDriver.new(arena.get_waypoints(), start_index)
 	b.combat = combat
 	b.kart_id = kart_id
 	b.apply_difficulty(BotDifficulty.get_def(str(settings.get("bot_difficulty", "normal"))))
@@ -192,16 +217,22 @@ func _host_spawn(kart_id: int, owner_peer: int, kart_name: String, pos: Vector3,
 
 ## Camera follow target, HUD and juice for a player-facing match (not for headless hosts/tests).
 func create_presentation(with_touch: bool) -> Hud:
-	hud = Hud.new()
+	hud = RedlineHud.new() if redline() else Hud.new()
 	hud.name = "Hud"
 	add_child(hud)
 	hud.setup(self, with_touch)
 	if hud.touch != null:
 		_local_input.touch = hud.touch
-	juice = Juice.new()
-	juice.name = "Juice"
-	add_child(juice)
-	juice.setup(self, _camera)
+	if redline():
+		redline_fx = RedlineFx.new()
+		redline_fx.name = "RedlineFx"
+		add_child(redline_fx)
+		redline_fx.setup(self, _camera)
+	else:
+		juice = Juice.new()
+		juice.name = "Juice"
+		add_child(juice)
+		juice.setup(self, _camera)
 	var overlay := DebugOverlay.new()
 	overlay.name = "DebugOverlay"
 	add_child(overlay)
@@ -466,7 +497,12 @@ func _physics_process(_delta: float) -> void:
 
 func _spawn_local(kart_id: int, owner_peer: int, kart_name: String, pos: Vector3, heading: float,
 		as_remote: bool, look: Dictionary = {}) -> void:
-	var kart: Kart = KART_SCENE.instantiate()
+	var kart: Kart
+	if redline():
+		kart = (load(Redline.CAR_SCENE) as PackedScene).instantiate()
+		(kart as RedlineCar).setup_car(look.get(RedlineCars.LOOK_KEY, {}))
+	else:
+		kart = KART_SCENE.instantiate()
 	kart.name = "Kart%d" % kart_id
 	kart.remote = as_remote
 	kart.position = pos
@@ -483,7 +519,7 @@ func _spawn_local(kart_id: int, owner_peer: int, kart_name: String, pos: Vector3
 		local_kart_id = kart_id
 		kart.visual.is_local = true
 		if DisplayServer.get_name() != "headless":
-			_camera = KartCamera.new()
+			_camera = RedlineCamera.new() if redline() else KartCamera.new()
 			add_child(_camera)
 			_camera.follow(kart)
 			var fx := CameraFx.new()
@@ -493,6 +529,8 @@ func _spawn_local(kart_id: int, owner_peer: int, kart_name: String, pos: Vector3
 			_camera.lens().doppler_tracking = Camera3D.DOPPLER_TRACKING_PHYSICS_STEP  # 1.0.12: engines passing by (both move on physics ticks)
 			if juice != null:
 				juice.camera = _camera
+			if redline_fx != null:
+				redline_fx.camera = _camera
 		if mode is RaceMode:  # 1.0.4: wind in the slipstream
 			var wind := SlipstreamSound.new()
 			wind.name = "Slipstream"

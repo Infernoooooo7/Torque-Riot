@@ -13,6 +13,7 @@ const PHOTO_AFTER_S := 2.0  ## --photo renders: seconds of driving before Pause 
 const PHOTO_ORBIT_PX := Vector2(-260, 60)  ## --photo renders: a three-quarter front view
 
 var session: MatchSession
+var _redline_race: Dictionary = {}  ## the hub's race settings, for Rematch
 var autodrive: BotDriver
 
 func _ready() -> void:
@@ -71,7 +72,18 @@ func _ready() -> void:
 		if not RaceMode.practice_next.is_empty():
 			settings = RaceMode.practice_next.duplicate(true)
 			RaceMode.practice_next = {}
+	if mode_id == Redline.MODE:  # REDLINE (2.0): the race the hub picked, or --track= / the first circuit
+		settings["cup"] = ""
+		settings["sidearm"] = false
+		for a in args:
+			if a.begins_with("--track="):
+				settings["track"] = a.substr(8)
+		settings.merge(Redline.pending, true)
+		_redline_race = Redline.pending.duplicate(true)
+		Redline.pending = {}
 	var look := Prefs.look()
+	if settings.has("player_look"):
+		look[RedlineCars.LOOK_KEY] = settings["player_look"]
 	if not DailyChallenge.pending.is_empty():  # Daily Challenge: its race, in its car (this race only)
 		settings = DailyChallenge.race_settings(DailyChallenge.pending)
 		DailyChallenge.pending = {}
@@ -115,7 +127,9 @@ func _ready() -> void:
 ## Results > Rematch: the next Cup race, the same Daily Challenge again, or the same match.
 func _rematch() -> void:
 	var date := str(session.settings.get("daily_date", ""))
-	if not date.is_empty():
+	if session.redline():
+		Redline.pending = _redline_race
+	elif not date.is_empty():
 		DailyChallenge.pending = DailyChallenge.pick(date)
 	elif session.mode is RaceMode:
 		RaceMode.practice_next = RaceMode.after_race(session.settings, session.mode.standings())

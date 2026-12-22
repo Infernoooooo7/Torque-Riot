@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="RedlineCarSpec" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/redline/car_spec.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"kitsura_r"
+display_name = "Kitsura R"
+tier = "B"
+body_type = "AWD sports coupe"
+tagline = "Digs in and goes"
+order = 4
+price = 58000
+model = "res://assets/models/redline/kitsura_r.glb"
+engine_voice = "v8_flatplane_tt"
+default_paint = Color(0.28, 0.3, 0.34, 1)
+top_speed_kmh = 268.0
+accel_0_100 = 3.5
+grip = 1.16
+brake_g = 1.2
+nitro_capacity = 2.6
+nitro_kmh = 44.0
+mass = 1590.0
+drift = 0.4
+gears = 7
+drive = "AWD"

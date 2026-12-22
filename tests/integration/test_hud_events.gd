@@ -5,6 +5,7 @@ const LANE_Z := 34.0
 const FACE_WEST := PI * 0.5
 
 func test_kill_feed_and_popup() -> void:
+	PlayerStats.add("smashes")  # on a fresh profile "First Blood" would pop up over the smash
 	var s := CombatHarness.session(self, {"glass_hull": true})
 	var me := s.host_add_kart(1, "Pavan", Vector3(10, 0, LANE_Z), FACE_WEST)
 	var b := CombatHarness.kart(s, Vector3(-8, 0, LANE_Z), FACE_WEST, "Rusty")

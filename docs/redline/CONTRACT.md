@@ -1,0 +1,88 @@
+# REDLINE (2.0) — design and module contract
+
+Owner's request (2026-12-22): "add a new game mode. Actual car race with different types of cars with
+different types of car upgrades to improve the car ... render actual car models like Asphalt. Make the
+racing experience more magnificent and extraordinary." Kart battle must keep working unchanged.
+
+REDLINE is a separate mode in `src/redline/`, `data/redline/`, `assets/models/redline/`, `tests/redline/`.
+It runs inside `MatchSession` (host-authoritative, LAN, bots) through a few `if redline()` hooks, and
+reuses `RaceMode`'s laps, gates, order and finish.
+
+## Look and feel targets
+- Arcade racing at 200-400 km/h on wide, flowing roads: huge sense of speed, easy to drive with one
+  thumb, long rewarding drifts, nitro always worth using, spectacular scenery every few seconds.
+- Realistic light and materials, saturated grade, wet neon nights and golden sunsets. No cartoon look.
+- **Original designs only.** No real car makes, model names, badges, or recognisable copies of a real
+  car; no copies of Asphalt's cars, tracks, names, UI layout or music. Genre feel is fine.
+
+## Units and frames
+Metres, seconds, forward = -Z at heading 0, +X right, Y up. Cars are full size (about 4.2-4.8 m long,
+1.8-2.05 m wide). Speeds in code are m/s; the HUD shows km/h (x 3.6).
+
+## Budgets (phone: OnePlus 15R, Adreno 829, Mobile renderer; must hold 60 fps on MEDIUM, 120 aimed at)
+- Car: LOD0 <= 45k triangles, <= 10 surfaces; LOD1 ~12k; LOD2 ~2.5k; far <= 3 draws. .glb <= 2.5 MB.
+- Track in view: <= 220 draw calls and <= 450k triangles on MEDIUM; use MultiMesh, merged chunks and
+  visibility ranges. No real-time lights per lamp: emissive + baked/fake pools; one shadowed sun/moon.
+- The whole mode adds <= 45 MB to the APK (data/apk_budget.tres is raised only by the integrator).
+- No per-frame allocation in hot paths; nothing scans every node.
+
+## Shared data (done; change only with a note to the integrator)
+- `RedlineCars`: `cars()`, `car(id)`, `sanitize_look()`, `LOOK_KEY`. A look = `{"car", "paint" (html), "levels"}`.
+- `RedlineCarSpec` (.tres per car), `RedlineUpgradeRules` + `RedlineUpgrades` (`stats`, `cost`, `maxed`,
+  `sanitize`), `RedlineStats` (the numbers physics uses), `Redline` (tracks, factories, `pending`).
+- `Redline.pending` = settings for the next race: `{"track", "race_laps", "bots", "bot_difficulty",
+  "weather", "seed", "redline_field": [looks for rivals], "event": id}`; the player's own car goes in
+  `Redline.pending["player_look"]` (drive_test.gd puts it into the look).
+
+## Modules, their files, and what others may rely on
+
+### Car model (assets/models/redline/*.glb, tools/blender/, src/redline/redline_car_visual.gd)
+One .glb per car, origin on the ground at the centre of the wheelbase, nose to -Z. Nodes:
+`Body` (LOD0), `Body_LOD1`, `Body_LOD2`, `Wheel_FL/FR/RL/RR` (pivot at the hub, spins about X; the right
+side mirrored), `Brake_FL...` (disc + caliper, does not spin), empties `Exhaust_0..n`, `Headlight_L/R`,
+`Taillight_L/R`, `Hood_Cam`, `Driver_Cam`, `Nitro_0..n`. Material (surface) names: `paint`, `paint2`
+(accent), `glass`, `carbon`, `trim` (black plastic), `chrome`, `rim`, `tyre`, `disc`, `caliper`,
+`interior`, `light_head`, `light_tail`, `light_drl`, `grille`, `plate`.
+`RedlineCarVisual extends KartVisual` keeps KartVisual's public API (setup, setup_preview, apply_look,
+snap_to_kart, set_braking, is_local, car_index = spec.order) and adds:
+`set_paint(Color)`, `set_upgrades(levels)` (visible parts: wing, splitter, wheels, exhaust),
+`exhaust_points() -> Array[Node3D]`, `headlight_points()`, `hood_cam()`, `body_aabb()`.
+
+### Car physics (src/redline/redline_car.gd, redline_camera.gd, data/redline/handling.tres)
+`RedlineCar extends Kart`; public state: `spec, stats, nitro (0..1), nitro_active, gear, rpm (0..1),
+slip, drift_dir, grounded, air_time`; signals `nitro_started`, `nitro_ended`, `landed(speed)`,
+`wall_hit(speed)`, `car_hit(other, speed)`. Input: throttle, steer, `drift` = handbrake/drift button,
+`fire` = nitro (hold). Nitro fills by drifting, drafting, near misses, air and clean driving:
+`add_nitro(amount, reason: StringName)` emits `nitro_gained(reason, amount)`.
+All state others show on remote cars must survive the snapshot flags (F_BOOSTING = nitro).
+
+### Track (src/redline/redline_track.gd + src/redline/world/, data/redline/tracks/, TrackPath)
+`RedlineTrack extends RaceTrack`. `path: TrackPath` keeps its API but positions/dirs are 3D when the
+def has `points3`; new: `path.up_at(i)`, `path.width_at(i)`, `path.bank_at(i)`. Collision: a smooth road
+surface (layer 1) and barriers that slide cars along instead of stopping them.
+`spawn grid`, `get_waypoints()`, `surface_at()`, `wall_gap()` keep working. Also:
+`racing_line() -> PackedVector3Array` and `line_speed(i) -> float` (corner radius per sample, for rivals),
+`tv_points()` for replay cameras, `in_tunnel(p) -> bool`.
+
+### Rivals and rules (redline_driver.gd, redline_mode.gd, data/redline/rivals.tres)
+`RedlineDriver.think(kart, tick) -> InputFrame` only; no cheating with physics. `RedlineMode` adds
+results data: `result_for(kart_id) -> {"place", "time", "best_lap", "top_speed", "drift_m", "near_misses",
+"air_s", "nitro_uses"}` through events so clients have it too.
+
+### Career, garage, admin (src/redline/ui/, src/redline/career/, data/redline/events*.tres)
+`RedlineProfile` (static, user://redline.cfg): `credits, owned, levels(car), paint(car), selected`,
+`buy(car)`, `upgrade(car, path)`, `award(result) -> Dictionary`, `player_look()`. `RedlineAdmin`: owner
+login; when signed in every car is owned and every upgrade is free. Hub scene
+`res://src/redline/ui/hub.tscn` (event list, showroom, upgrades, admin).
+
+### Show (redline_hud.gd, redline_fx.gd, src/redline/fx/, src/redline/audio/)
+Everything you see and hear on top: HUD, speed/nitro effects, camera effects layer, engine/wind/tunnel
+sound, music, start fly-by, finish sequence, results. Reads the state above, never changes it.
+
+## Working rules for every module
+- CLAUDE.md applies: static typing, tests first, tests drive cars through InputFrames, no magic numbers
+  (tuning in `data/redline/`), licences for every asset, one UI theme, keep `features.json` honest.
+- Stay inside your files. If you need a change elsewhere, make the smallest one and list it in the report.
+- Tests go in `tests/redline/test_<module>_*.gd`. Run only those while working; the integrator runs the
+  full suite. Every file of tests should finish in under a minute.
+- Look at every render you make and fix what looks wrong before reporting.

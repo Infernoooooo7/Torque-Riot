@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="RedlineCarSpec" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/redline/car_spec.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"solenne_w16"
+display_name = "Solenne W16"
+tier = "S"
+body_type = "Hypercar"
+tagline = "Four hundred, and comfortable"
+order = 6
+price = 290000
+model = "res://assets/models/redline/solenne_w16.glb"
+engine_voice = "w16_quad_turbo"
+default_paint = Color(0.03, 0.12, 0.35, 1)
+top_speed_kmh = 372.0
+accel_0_100 = 2.5
+grip = 1.34
+brake_g = 1.38
+nitro_capacity = 2.8
+nitro_kmh = 56.0
+mass = 1880.0
+drift = 0.3
+gears = 7
+drive = "AWD"

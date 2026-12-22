@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="RedlineCarSpec" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/redline/car_spec.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"nocturne_x"
+display_name = "Nocturne X"
+tier = "S"
+body_type = "Track hypercar"
+tagline = "Built at midnight, for lap records"
+order = 7
+price = 340000
+model = "res://assets/models/redline/nocturne_x.glb"
+engine_voice = "v12_na"
+default_paint = Color(0.02, 0.02, 0.025, 1)
+top_speed_kmh = 352.0
+accel_0_100 = 2.4
+grip = 1.48
+brake_g = 1.5
+nitro_capacity = 3.0
+nitro_kmh = 58.0
+mass = 1150.0
+drift = 0.4
+gears = 8
+drive = "RWD"

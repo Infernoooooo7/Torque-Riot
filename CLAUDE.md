@@ -12,7 +12,8 @@ Spec: SPEC.md. Features + acceptance: features.json. Decisions: DECISIONS.md.
 - UI: one theme `ui/theme.tres`, rebuilt by `$GODOT --headless --path . --script res://tools/ui/build_theme.gd`.
   Laptop: install Godot 4.7.2 standard (non-.NET) + export templates from godotengine.org.
 - Import: `$GODOT --headless --path . --import`
-- Tests: `scripts/run_tests.sh [filter]` (runner: tests/run_tests.gd)
+- Tests: `scripts/run_tests.sh [filter]` (runner: tests/run_tests.gd); whole suite in ~2 min: `scripts/run_tests_parallel.sh`
+- REDLINE (car racing mode): read docs/redline/CONTRACT.md first
 - LAN test: `scripts/run_lan_test.sh [--scenario name]` (headless host + clients on 127.0.0.1)
 - Screenshots: `scripts/screenshot.sh <name>` (Xvfb + lavapipe; look at the PNGs and describe them)
 - Android APK: `scripts/setup_android.sh` once (JDK + apksigner via apt, debug keystore), then

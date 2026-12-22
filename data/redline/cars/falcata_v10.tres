@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="RedlineCarSpec" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/redline/car_spec.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"falcata_v10"
+display_name = "Falcata V10"
+tier = "A"
+body_type = "Mid-engine supercar"
+tagline = "A blade with ten cylinders"
+order = 5
+price = 125000
+model = "res://assets/models/redline/falcata_v10.glb"
+engine_voice = "v10_formula"
+default_paint = Color(0.95, 0.33, 0.02, 1)
+top_speed_kmh = 308.0
+accel_0_100 = 3.0
+grip = 1.28
+brake_g = 1.32
+nitro_capacity = 2.7
+nitro_kmh = 50.0
+mass = 1420.0
+drift = 0.45
+gears = 7
+drive = "AWD"

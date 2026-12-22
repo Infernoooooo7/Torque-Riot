@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="RedlineCarSpec" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/redline/car_spec.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"tanuki_s"
+display_name = "Tanuki S"
+tier = "D"
+body_type = "Drift coupe"
+tagline = "Light tail, long slides"
+order = 1
+price = 9000
+model = "res://assets/models/redline/tanuki_s.glb"
+engine_voice = "i4_turbo"
+default_paint = Color(0.92, 0.93, 0.95, 1)
+top_speed_kmh = 216.0
+accel_0_100 = 6.0
+grip = 0.96
+brake_g = 1.05
+nitro_capacity = 2.3
+nitro_kmh = 36.0
+mass = 1210.0
+drift = 0.85
+gears = 6
+drive = "RWD"

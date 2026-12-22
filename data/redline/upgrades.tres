@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="RedlineUpgradeRules" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/redline/upgrade_rules.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+ids = Array[String](["engine", "turbo", "gearbox", "tyres", "brakes", "aero", "nitro", "weight"])
+names = Array[String](["Engine", "Turbo", "Gearbox", "Tyres", "Brakes", "Aero", "Nitro", "Weight"])
+blurbs = Array[String](["Higher top speed and stronger pull", "Harder acceleration out of bends", "Quicker launches and shifts", "More grip in every corner", "Brake later", "Downforce: grip at speed", "Longer, stronger nitro", "Lighter: quicker everywhere"])
+max_level = 5
+top_speed = Array[float]([0.12, 0.04, 0.03, 0.0, 0.0, 0.03, 0.0, 0.0])
+accel = Array[float]([0.08, 0.12, 0.08, 0.03, 0.0, 0.0, 0.0, 0.06])
+grip = Array[float]([0.0, 0.0, 0.0, 0.16, 0.0, 0.1, 0.0, 0.05])
+brake = Array[float]([0.0, 0.0, 0.0, 0.06, 0.25, 0.03, 0.0, 0.05])
+nitro_capacity = Array[float]([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.5, 0.0])
+nitro_speed = Array[float]([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.4, 0.0])
+mass = Array[float]([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.15])
+base_cost = Array[int]([900, 800, 600, 600, 450, 700, 650, 750])
+level_cost_growth = 1.7
+tier_cost = Array[float]([1.0, 1.6, 2.6, 4.2, 6.8])
+rating_top_speed = 1.6
+rating_accel = 14.0
+rating_grip = 150.0
+rating_nitro = 0.5
+rating_brake = 60.0

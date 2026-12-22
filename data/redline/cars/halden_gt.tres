@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="RedlineCarSpec" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/redline/car_spec.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"halden_gt"
+display_name = "Halden GT"
+tier = "C"
+body_type = "Grand tourer"
+tagline = "Long bonnet, longer legs"
+order = 3
+price = 30000
+model = "res://assets/models/redline/halden_gt.glb"
+engine_voice = "v8_crossplane"
+default_paint = Color(0.05, 0.2, 0.13, 1)
+top_speed_kmh = 252.0
+accel_0_100 = 4.6
+grip = 1.04
+brake_g = 1.12
+nitro_capacity = 2.4
+nitro_kmh = 40.0
+mass = 1560.0
+drift = 0.45
+gears = 8
+drive = "RWD"

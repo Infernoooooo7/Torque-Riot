@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="RedlineCarSpec" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/redline/car_spec.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"brisk_rs"
+display_name = "Brisk RS"
+tier = "D"
+body_type = "Hot hatch"
+tagline = "Small, loud and up for anything"
+order = 0
+price = 0
+model = "res://assets/models/redline/brisk_rs.glb"
+engine_voice = "i4_turbo"
+default_paint = Color(0.95, 0.72, 0.05, 1)
+top_speed_kmh = 208.0
+accel_0_100 = 6.4
+grip = 0.98
+brake_g = 1.05
+nitro_capacity = 2.2
+nitro_kmh = 34.0
+mass = 1180.0
+drift = 0.35
+gears = 6
+drive = "FWD"

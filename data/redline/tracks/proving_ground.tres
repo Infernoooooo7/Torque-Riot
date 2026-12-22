@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="RedlineTrackDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/redline/redline_track_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"proving_ground"
+display_name = "Proving Ground"
+blurb = "Flat test loop for development"
+environment = &"proving_ground"
+order = 99
+points = PackedVector2Array(-140, 260, 20, 270, 160, 240, 230, 150, 236, 0, 210, -150, 120, -240, -20, -262, -150, -230, -220, -130, -200, -20, -130, 40, -150, 120, -210, 190)
+road_width = 18.0
+runoff = 2.0
+grid_rows_gap = 9.0
+grid_lane_offset = 4.0
+floor_tiles = 40

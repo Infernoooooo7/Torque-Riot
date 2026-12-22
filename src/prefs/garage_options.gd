@@ -30,13 +30,16 @@ const CARS: CarRoster = preload("res://data/cars.tres")
 ## Clamp a look received over LAN to valid indices.
 func sanitize(look: Variant) -> Dictionary:
 	var d: Dictionary = look if look is Dictionary else {}
-	return {"paint": posmod(int(d.get("paint", 0)), paints.size()),
+	var out := {"paint": posmod(int(d.get("paint", 0)), paints.size()),
 		"decal": posmod(int(d.get("decal", 0)), decal_names.size()),
 		"horn": posmod(int(d.get("horn", 0)), horn_sounds.size()),
 		"car": posmod(int(d.get("car", 0)), CARS.count()),
 		"finish": posmod(int(d.get("finish", 0)), finish_names.size()),
 		"rim": posmod(int(d.get("rim", 0)), rim_names.size()),
 		"caliper": posmod(int(d.get("caliper", 0)), caliper_names.size())}
+	if d.has(RedlineCars.LOOK_KEY):  # 2.0: the player's REDLINE car and upgrades
+		out[RedlineCars.LOOK_KEY] = RedlineCars.sanitize_look(d[RedlineCars.LOOK_KEY])
+	return out
 
 ## Set a car paint material to finish `i` (metallic, roughness, clear coat).
 func apply_finish(m: StandardMaterial3D, i: int) -> void:

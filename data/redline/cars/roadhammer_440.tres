@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="RedlineCarSpec" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/redline/car_spec.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"roadhammer_440"
+display_name = "Roadhammer 440"
+tier = "C"
+body_type = "Muscle coupe"
+tagline = "Big block, bigger attitude"
+order = 2
+price = 22000
+model = "res://assets/models/redline/roadhammer_440.glb"
+engine_voice = "v8_supercharged"
+default_paint = Color(0.06, 0.09, 0.3, 1)
+top_speed_kmh = 242.0
+accel_0_100 = 4.9
+grip = 0.94
+brake_g = 1.0
+nitro_capacity = 2.4
+nitro_kmh = 44.0
+mass = 1690.0
+drift = 0.75
+gears = 6
+drive = "RWD"
