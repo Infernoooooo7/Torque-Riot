@@ -114,10 +114,10 @@ class Falcata(BodyDef):
     def sidewin(self, x, y, z):
         q = self.pillar(x, y, z)
         low = 0.832 + 0.05 * step(z, -0.3, 0.6) - y
-        return smax_all(0.03, 0.026 - q, self.on_canopy(x, y, z), low, z - 0.46 + 0.9 * (y - 0.95))
+        return smax_all(0.03, 0.050 - q, self.on_canopy(x, y, z), low, z - 0.36 + 0.9 * (y - 0.95))
 
     def lamp(self, x, y, z):
-        return np.maximum(self._lamp(np.abs(x), z), 0.40 - y)
+        return smax(np.maximum(self._lamp(np.abs(x), z), 0.40 - y), 0.030 - self._mouth(np.abs(x), y), 0.02)
 
     def rear_panel(self, x, y, z):
         ax = np.abs(x)
@@ -129,7 +129,7 @@ class Falcata(BodyDef):
         ax = lambda f: (lambda x, y, z: f(np.abs(x), y, z))  # noqa: E731
         # glass, black pillars and header (one visor)
         visor = lambda x, y, z: np.minimum(self.screen(x, y, z) - 0.022, self.sidewin(x, y, z) - 0.020)  # noqa: E731
-        front_pillar = lambda x, y, z: smax_all(0.02, np.abs(self.pillar(x, y, z)) - 0.05, self.on_canopy(x, y, z) + 0.004, z + 0.27)  # noqa: E731
+        front_pillar = lambda x, y, z: smax_all(0.02, np.abs(self.pillar(x, y, z)) - 0.05, self.on_canopy(x, y, z) + 0.004, z + 0.17)  # noqa: E731
         P.region(m, lambda x, y, z: smin(visor(x, y, z), front_pillar(x, y, z), 0.01), "trim")
         P.region(m, self.screen, "glass", only=("trim",), where=lambda x, y, z: self.on_canopy(x, y, z) < 0)
         P.region(m, self.sidewin, "glass", only=("trim",), where=lambda x, y, z: self.on_canopy(x, y, z) < 0)
@@ -146,10 +146,10 @@ class Falcata(BodyDef):
         extra.append(cover)
         src = src.select((np.abs(P.mid(src)[:, 2] + 1.85) < 0.40) & (P.mid(src)[:, 0] > 0.40) & (src.mat == "paint"))
         up = lambda x, y, z: 0.42 - y  # noqa: E731
-        extra.append(P.strip(m, lambda x, y, z: self._lamp(x, z), -0.021, -0.008, 0.006, "light_drl",
-                             where=lambda x, y, z: np.maximum(up(x, y, z), np.minimum((x - 0.50) * 0.90 - (z + 2.115) + 0.012, 0.845 - x)), src=src))
-        for k, (px, pz) in enumerate(((0.665, -1.955), (0.735, -1.895), (0.805, -1.835))):
-            extra.append(P.led((px, self.surface_y(px, pz) - 0.034, pz + 0.004), (0.031, 0.011), look=(0.25, 0.25, -1), roll=-14))
+        extra.append(P.strip(m, self.lamp, -0.021, -0.008, 0.006, "light_drl",
+                             where=lambda x, y, z: np.maximum(up(x, y, z), np.minimum((x - 0.50) * 0.90 - (z + 2.115) + 0.012, np.maximum(0.845 - x, 0.60 - y))), src=src))
+        for k, (px, pz) in enumerate(((0.690, -1.960), (0.755, -1.905), (0.820, -1.850))):
+            extra.append(P.led((px, self.surface_y(px, pz) - 0.036, pz + 0.004), (0.027, 0.010), look=(0.25, 0.25, -1), roll=-14))
         # rear panel and light bar
         srcr = m.copy()
         srcr = srcr.select((P.mid(srcr)[:, 2] > 1.7) & (P.mid(srcr)[:, 1] > 0.5) & (srcr.mat == "paint"))

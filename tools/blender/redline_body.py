@@ -7,7 +7,7 @@ from redline_kit import (Curve, Mesh, Outline, as_curve, bend, bump, gradient, i
 
 class BodyDef:
     """Half-body design. Curves are functions of z unless noted; a number means constant."""
-    cell = 0.009
+    cell = 0.007
 
     def __init__(self):
         self.wheelbase = 2.64
@@ -27,6 +27,7 @@ class BodyDef:
         self.drop = as_curve(0.6)
         self.can_z = (-1.5, 1.9)
         self.r_waist = 0.02
+        self.lip = 0.012
         self.up, self.up2, self.lo, self.lo2 = as_curve(0.2), as_curve(0.1), as_curve(0.05), as_curve(0.04)
         self.belt, self.tumble, self.tumble2, self.can_crown = as_curve(0.78), as_curve(0.4), as_curve(0.35), as_curve(0.1)
         self.rims = (dict(n=5, kind="twin"),) * 2
@@ -194,15 +195,17 @@ class BodyDef:
             return f(m.v[:, 0], m.v[:, 1], m.v[:, 2])
         jobs = [("trim", self.well, None)] + [(mat, f, kw) for mat, f, _, kw in self.cut_labels()]
         for mat, f, back in jobs:
-            split(m, ev(self.solid0) + ev(f) + 0.003)
-            c = m.v[m.f].mean(1)
-            sel = self.solid0(*c.T) + f(*c.T) + 0.003 < 0
-            m.mat[sel] = mat
+            # the paint rolls `lip` metres over the edge; from there on it is the cut's own surface.
+            # Measured by depth under the skin, so the line crosses the wall squarely (no ragged edge).
+            split(m, ev(self.solid0) + self.lip)
+
+            def inside(c):
+                return (self.solid0(*c.T) + self.lip < 0) & (np.abs(f(np.abs(c[:, 0]), c[:, 1], c[:, 2])) < 0.02)
+            m.mat[inside(m.v[m.f].mean(1))] = mat
             if back is not None:  # (name, field): the far wall gets another surface
                 split(m, ev(back[1]))
                 c = m.v[m.f].mean(1)
-                sel = (self.solid0(*c.T) + f(*c.T) + 0.003 < 0) & (back[1](*c.T) < 0)
-                m.mat[sel] = back[0]
+                m.mat[inside(c) & (back[1](*c.T) < 0)] = back[0]
 
     def cut_labels(self):
         return [(c[3], c[1], c[2], c[4] if len(c) > 4 else None) for c in self.cuts]

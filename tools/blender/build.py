@@ -80,7 +80,7 @@ def bake_ao(targets, blockers, dist=0.45, samples=48):
 
 def trimmed(e):
     """A laid-on piece at its final density; its edge on the centre line stays put (its mirror meets it)."""
-    return simplify(e, {"glass": 90}.get(e.mat[0], 240), 0.15, 0.05, lock=np.abs(e.v[:, 0]) < 1e-5)
+    return simplify(e, {"glass": 110}.get(e.mat[0], 260), 0.05, 0.02, lock=np.abs(e.v[:, 0]) < 1e-5)
 
 
 def build(name, out_dir):

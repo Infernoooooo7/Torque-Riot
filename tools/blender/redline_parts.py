@@ -2,7 +2,7 @@
 import numpy as np
 
 from redline_kit import (Mesh, Outline, bend, box, gradient, iso, loft, orient_out, revolve, sd_box, sd_capsule,
-                         sd_ellipsoid, simplify, smax, smin, split, step, tube)
+                         sd_ellipsoid, simplify, smax, smax_all, smin, split, step, tube)
 
 # ---------------------------------------------------------------- surface detailing on the half body
 
@@ -55,6 +55,7 @@ def lift(m, sel, d, mat, wall="trim", push=None):
     k = key[:, 0] * len(m.v) + key[:, 1]
     _, inv, cnt = np.unique(k, return_inverse=True, return_counts=True)
     rim = e[cnt[inv.ravel()] == 1]
+    rim = rim[(np.abs(m.v[rim][:, :, 0]) > 1e-5).any(1)]  # no wall on the centre line: the mirrored half goes on there
     used = np.unique(f)
     new = np.full(len(m.v), -1)
     base = len(m.v)
@@ -286,6 +287,7 @@ def plate(outline, axis, at, thick, mat, smooth=30.0):
     for j in range(n):
         a0, a1 = j, (j + 1) % n
         f += [[a0, a1, a0 + n], [a1, a1 + n, a0 + n]]
+    import bpy  # noqa: F401  (brings mathutils)
     from mathutils.geometry import tessellate_polygon
     from mathutils import Vector
     for t in tessellate_polygon([[Vector((a, b, 0)) for a, b in p]]):
@@ -375,25 +377,23 @@ def mirror(c, size=(0.105, 0.062, 0.062), arm_to=None, tris=420):
     a, b, d = size
 
     def f(x, y, z):
-        # a flattened wedge: blunt round nose, flat top edge, cut off square behind; tip lower than the root
-        u, v, w = (x - cx) / a, (y - cy - 0.10 * (x - cx)) / b, z - cz
-        lens = 1.0 - 0.55 * np.clip(-w / (d * 1.5), 0, 1.2) ** 2.2
-        q = (np.abs(u) ** 2.6 + np.abs(v / np.maximum(1.0 - 0.18 * u, 0.3)) ** 2.4 + 1e-9) ** (1 / 2.5)
-        shell = (q - lens) * b * 0.9
-        s = smax(smax(shell, w - d * 0.35, 0.010), -w - d * 1.45, 0.02)
-        glassy = (q - 0.80) * b
-        s = smax(s, -np.maximum(glassy, d * 0.14 - w), 0.004)
+        # an angular blade: flat top, belly that rises to the tip, nose swept back, open behind
+        u, v, w = (x - cx) / a, y - cy, z - cz
+        shell = smax_all(0.022, v - b * (0.62 - 0.22 * u), -v - b * (0.80 - 0.50 * u), x - cx - a * (0.92 + 0.15 * v / b), cx - a * 0.95 - x)
+        nose = -w - d * (1.25 - 0.50 * u - 0.55 * (v / b) ** 2)
+        s = smax(smax(shell, nose, 0.045), w - d * (0.42 - 0.10 * u), 0.008)
+        s = smax(s, -np.maximum(shell + 0.008, d * 0.12 - w), 0.004)
         if arm_to is not None:
             s = smin(s, sd_capsule(x, y, z, (cx - a * 0.55, cy - b * 0.62, cz - 0.01), arm_to, 0.012), 0.016)
         return s
-    lo = np.minimum([cx - a - 0.02, cy - b - 0.02, cz - d * 1.6], np.array(arm_to if arm_to else c) - 0.03)
+    lo = np.minimum([cx - a - 0.02, cy - b - 0.02, cz - d * 2.0], np.array(arm_to if arm_to else c) - 0.03)
     hi = np.maximum([cx + a + 0.02, cy + b + 0.02, cz + d], np.array(arm_to if arm_to else c) + 0.03)
     m = iso(f, lo, hi, 0.006, "paint", project=1)
     q = mid(m)
-    inner = (np.abs(q[:, 2] - cz - d * 0.14) < 0.003) & (np.abs(q[:, 0] - cx) < a * 0.86) & (np.abs(q[:, 1] - cy) < b * 0.9)
+    inner = (np.abs(q[:, 2] - cz - d * 0.12) < 0.003) & (np.abs(q[:, 0] - cx) < a * 0.86) & (np.abs(q[:, 1] - cy) < b * 0.9)
     m.mat[inner] = "chrome"
     if arm_to is not None:
-        m.mat[(q[:, 1] < cy - b * 0.72) | (q[:, 0] < cx - a * 1.0)] = "trim"
+        m.mat[((q[:, 1] < cy - b * 0.12 + 0.1 * (q[:, 0] - cx)) | (q[:, 0] < cx - a * 0.97)) & ~inner] = "trim"
     return simplify(m, tris, 0.3, error=0.05)
 
 

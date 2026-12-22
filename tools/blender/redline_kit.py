@@ -18,7 +18,7 @@ sys.path.append(os.environ.get("REDLINE_PYLIB", ""))
 import numpy as np  # noqa: E402
 import meshoptimizer as mo  # noqa: E402
 from scipy.interpolate import CubicSpline, PchipInterpolator  # noqa: E402
-from scipy.ndimage import gaussian_filter1d  # noqa: E402
+from scipy.ndimage import gaussian_filter1d, map_coordinates, spline_filter  # noqa: E402
 from skimage.measure import marching_cubes  # noqa: E402
 
 # ---------------------------------------------------------------- curves and smooth operators
@@ -41,7 +41,7 @@ class Curve:
         self.f = CubicSpline(t[::3], v[::3])
 
     def __call__(self, t):
-        return self.f(np.clip(t, self.lo, self.hi))
+        return self.f(np.minimum(np.maximum(t, self.lo), self.hi))
 
 
 def as_curve(v, s=0.07):
@@ -132,7 +132,23 @@ class Outline:
                 out.append((1 - t) ** 2 * q0 + 2 * t * (1 - t) * b + t * t * q1)
         return np.array(out)
 
+    PAD, STEP = 0.20, 0.0025
+
     def __call__(self, a, b):
+        """From a table with cubic interpolation (exact enough: 0.05 mm); past its edge the distance grows on."""
+        if not self.closed:
+            return self.exact(a, b)
+        if not hasattr(self, "t"):
+            self.lo, self.hi = self.p.min(0) - self.PAD, self.p.max(0) + self.PAD
+            g = [np.arange(self.lo[i], self.hi[i] + 2 * self.STEP, self.STEP) for i in (0, 1)]
+            self.hi = np.array([g[0][-1], g[1][-1]])
+            self.t = spline_filter(self.exact(g[0][:, None], g[1][None, :]), order=3)
+        a, b = np.broadcast_arrays(np.asarray(a, float), np.asarray(b, float))
+        ca, cb = np.minimum(np.maximum(a, self.lo[0]), self.hi[0]), np.minimum(np.maximum(b, self.lo[1]), self.hi[1])
+        q = np.stack([(ca - self.lo[0]) / self.STEP, (cb - self.lo[1]) / self.STEP])
+        return map_coordinates(self.t, q, order=3, prefilter=False, mode="nearest") + np.hypot(a - ca, b - cb)
+
+    def exact(self, a, b):
         a, b = np.broadcast_arrays(np.asarray(a, float), np.asarray(b, float))
         sh = a.shape
         a, b = a.ravel(), b.ravel()
@@ -251,11 +267,38 @@ class Mesh:
         return self
 
 
+def _sample(field, axes, b=12):
+    """The field on the grid; far from the surface only every b-th sample is taken (its sign is enough)."""
+    def ev(ax):
+        v = field(ax[0][:, None, None], ax[1][None, :, None], ax[2][None, None, :])
+        return np.broadcast_to(v, [len(a) for a in ax])
+    n = [len(a) for a in axes]
+    if n[0] * n[1] * n[2] < 1_500_000:
+        return ev(axes).astype(np.float32)
+    ix = [np.unique(np.r_[np.arange(0, k, b), k - 1]) for k in n]
+    c = ev([a[i] for a, i in zip(axes, ix)]).astype(np.float32)
+    reach = 1.05 * b * (axes[0][1] - axes[0][0]) * np.sqrt(3)
+    near = np.zeros([len(i) - 1 for i in ix], bool)
+    pos = np.zeros_like(near)
+    for d in np.ndindex(2, 2, 2):
+        q = c[tuple(slice(k, c.shape[a] - 1 + k) for a, k in enumerate(d))]
+        near |= np.abs(q) < reach
+        pos = q > 0
+    vol = np.empty(n, np.float32)
+    for i, j, k in np.ndindex(*near.shape):
+        s = tuple(slice(ix[a][q], ix[a][q + 1] + 1) for a, q in enumerate((i, j, k)))
+        if not near[i, j, k]:
+            vol[s] = 1.0 if pos[i, j, k] else -1.0
+    for i, j, k in np.argwhere(near):
+        s = tuple(slice(ix[a][q], ix[a][q + 1] + 1) for a, q in enumerate((i, j, k)))
+        vol[s] = ev([a[t] for a, t in zip(axes, s)])
+    return vol
+
+
 def iso(field, lo, hi, cell, mat="paint", project=2):
     """Mesh field = 0 (solid where negative) inside the box; normals from the field's gradient."""
     axes = [np.linspace(lo[i], hi[i], max(3, int(round((hi[i] - lo[i]) / cell)) + 1)) for i in range(3)]
-    vol = field(axes[0][:, None, None], axes[1][None, :, None], axes[2][None, None, :])
-    vol = np.broadcast_to(vol, [len(a) for a in axes]).astype(np.float32)
+    vol = _sample(field, axes)
     v, f, _, _ = marching_cubes(vol, 0.0, spacing=[a[1] - a[0] for a in axes], gradient_direction="ascent")
     v = v.astype(float) + np.array(lo)
     on_mid = np.abs(v[:, 0] - lo[0]) < 1e-6
