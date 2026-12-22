@@ -99,6 +99,25 @@ func test_best_lap_is_saved_and_called_out() -> void:
 	Prefs.set_value("profile", "best_laps", {}, false)
 	s.queue_free()
 
+func test_the_button_offers_the_surge() -> void:
+	var s := _session()
+	var h := _hud(s, true)
+	s.set_physics_process(false)
+	s.on_event("race_go", [])
+	var car := s.karts[0] as RedlineCar
+	var t := h.touch as RedlineTouch
+	car.nitro = 0.8
+	car.nitro_active = true
+	h._process(0.016)
+	assert_false(t.surge_ready)
+	car.nitro_active = false
+	h._process(0.016)
+	assert_eq(t.button_label("fire"), "SURGE", "let go with a full enough tank: press again now")
+	for i in 60:
+		h._process(0.016)
+	assert_eq(t.button_label("fire"), "NITRO", "too late")
+	s.queue_free()
+
 func test_layout_never_overlaps_the_thumbs() -> void:
 	for spec: Array in [[Rect2(60, 0, 1480, 720), 267.0], [Rect2(0, 0, 1280, 720), 200.0], [Rect2(40, 0, 1520, 720), 300.0]]:
 		for mirror: bool in [false, true]:

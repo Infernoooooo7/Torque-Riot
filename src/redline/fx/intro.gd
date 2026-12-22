@@ -5,7 +5,9 @@ extends Node3D
 ## the lights always run on the host's clock; a LAN client simply flies until the host counts 3.
 
 const CUT := 0.56  ## share of the fly-by spent along the grid; the rest swings round your car
-const SIDE := 6.2  ## m beside the line of cars
+const CLEAR := 4.6  ## m outside the outermost car
+const WALL := 0.7  ## m kept off a barrier
+const PLATE_NEAR := 6.0  ## m: a plate closer than this would fill the screen
 const LOW := 1.1
 const END_UP := 2.0
 const LEAD := 9.0  ## m in front of the first car
@@ -27,6 +29,7 @@ var _t: float = 0.0
 var _length: float = 0.0
 var _front := Vector3.ZERO
 var _back := Vector3.ZERO
+var _side: float = 6.0  ## m from the grid's middle the camera flies
 var _along := Vector3.FORWARD
 var _right := Vector3.RIGHT
 
@@ -82,12 +85,21 @@ func _measure() -> void:
 	mid /= session.karts.size()
 	var lo := INF
 	var hi := -INF
+	var out := 0.0
 	for id: int in session.karts:
 		var s := ((session.karts[id] as Kart).get_kart_position() - mid).dot(_along)
 		lo = minf(lo, s)
 		hi = maxf(hi, s)
+		out = maxf(out, ((session.karts[id] as Kart).get_kart_position() - mid).dot(_right))
 	_front = mid + _along * (hi + LEAD)
 	_back = mid + _along * lo
+	_side = out + CLEAR
+	var up := Vector3.UP * LOW
+	for from: Vector3 in [_front, _back]:  # never through a barrier
+		var hit := get_world_3d().direct_space_state.intersect_ray(
+			PhysicsRayQueryParameters3D.create(from + up, from + up + _right * (_side + WALL), KartCamera.WORLD_MASK))
+		if not hit.is_empty():
+			_side = minf(_side, from.distance_to((hit["position"] as Vector3) - up) - WALL)
 
 func _process(delta: float) -> void:
 	_update_plates()
@@ -104,9 +116,9 @@ func _process(delta: float) -> void:
 func _fly(f: float) -> void:
 	if f < CUT:  # low past the noses, looking back across the cars
 		var g := smoothstep(0.0, 1.0, f / CUT)
-		var at := _front.lerp(_back, g) + _right * SIDE + Vector3.UP * lerpf(LOW, LOW * 1.5, g)
+		var at := _front.lerp(_back, g) + _right * _side + Vector3.UP * lerpf(LOW, LOW * 1.5, g)
 		cam.fov = FOV_LOW
-		cam.look_at_from_position(at, at - _right * SIDE - _along * lerpf(9.0, -3.0, g) + Vector3.DOWN * 0.35, Vector3.UP)
+		cam.look_at_from_position(at, at - _right * _side - _along * lerpf(9.0, -3.0, g) + Vector3.DOWN * 0.35, Vector3.UP)
 		return
 	var me: Kart = session.karts.get(session.local_kart_id)
 	if me == null:
@@ -156,7 +168,8 @@ func _update_plates() -> void:
 		if l == null or not is_instance_valid(l):
 			l = _plate(id, c)
 			plates[id] = l
-		var a := clampf((fx.TUNING.plate_range - c.last_xform.origin.distance_to(from)) / FADE_M, 0.0, 1.0)
+		var d := c.last_xform.origin.distance_to(from)
+		var a := clampf((fx.TUNING.plate_range - d) / FADE_M, 0.0, 1.0) * clampf(d - PLATE_NEAR, 0.0, 1.0)
 		if not watching or c.car.disabled or (id == session.local_kart_id and not running):
 			a = 0.0
 		l.visible = a > 0.02

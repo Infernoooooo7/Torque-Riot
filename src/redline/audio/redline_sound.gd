@@ -208,8 +208,9 @@ func _play_loop(p: AudioStreamPlayer, key: String) -> void:
 		p.stream = c
 		p.play()
 	var lv: float = levels[key]
-	p.stream_paused = lv < AUDIBLE
-	if p.stream_paused:
+	var silent := lv < AUDIBLE  # (stream_paused can't be read back in the frame play() is called)
+	p.stream_paused = silent
+	if silent:
 		return
 	p.volume_db = _db(key) + linear_to_db(minf(lv, 1.2))
 	p.pitch_scale = pitch_of(key, lv)
@@ -270,8 +271,9 @@ func _rival_loop(p: AudioStreamPlayer3D, key: String, c: RedlineCarFx, lv: float
 			return
 		p.stream = clip
 		p.play()
-	p.stream_paused = c == null or lv < AUDIBLE * 4.0
-	if p.stream_paused:
+	var silent := c == null or lv < AUDIBLE * 4.0
+	p.stream_paused = silent
+	if silent:
 		return
 	p.global_position = c.last_xform.origin
 	p.volume_db = db + linear_to_db(lv)

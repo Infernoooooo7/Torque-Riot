@@ -7,6 +7,7 @@ extends TouchControls
 
 const NAMES: PackedStringArray = ["fire", "drift", "brake"]
 const NAME_LABELS := {"fire": "NITRO", "drift": "DRIFT", "brake": "BRAKE"}
+const SURGE_LABEL := "SURGE"
 const R_SIZE_DP := {"fire": 108.0, "drift": 88.0, "brake": 64.0}
 const RING_GROW := 1.16  ## the nitro ring's box, as a share of the button
 const ICON_LINE := 0.05  ## icon stroke, share of the button
@@ -17,6 +18,11 @@ const RIM := {"fire": Color(0.18, 0.9, 1.0, 0.9), "drift": Color(1.0, 0.62, 0.25
 
 var auto_throttle: bool = true
 var racing: bool = false  ## the lights are out (the HUD sets it): the automatic gas may go down
+var surge_ready: bool = false:  ## let go in time: pressing NITRO again now surges (the button says so)
+	set(v):
+		if v != surge_ready:
+			surge_ready = v
+			queue_redraw()
 var ring: ColorRect  ## the nitro tank round the NITRO button (RedlineGauge shader)
 
 func _ready() -> void:
@@ -34,7 +40,7 @@ func button_names() -> PackedStringArray:
 	return NAMES
 
 func button_label(b: String) -> String:
-	return NAME_LABELS[b]
+	return SURGE_LABEL if b == "fire" and surge_ready else NAME_LABELS[b]
 
 func layout_key() -> String:
 	return "buttons_redline"

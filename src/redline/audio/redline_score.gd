@@ -13,8 +13,8 @@ const STEP := 2759  ## samples in a sixteenth: 174 bpm
 const BARS := 16
 const STEPS := BARS * 16
 const LENGTH := STEP * STEPS
-const LEVEL := {"cruise": 0.62, "chase": 0.5, "nitro": 0.42, "final": 0.46}  ## peak of each layer: all four together stay under full scale once mixed
-const VERSION := 1  ## bump when the score changes: old caches are ignored
+const LEVEL := {"cruise": 0.62, "chase": 0.5, "nitro": 0.5, "final": 0.46}  ## peak of each layer: all four together stay under full scale once mixed
+const VERSION := 2  ## bump when the score changes: old caches are ignored
 const CACHE := "user://redline_music_v%d_%s.pcm"
 
 ## Two bars a chord, as semitones from F1 (43.65 Hz): Fm9, Dbmaj7, Ab, Eb, then Fm, Db, Bbm, Cm.
@@ -78,8 +78,8 @@ static func clear_cache() -> void:
 
 static func _cruise(l: PackedFloat32Array, r: PackedFloat32Array) -> void:
 	_drums(l, r, KICK, _kick(), 0.9, 0.0)
-	_drums(l, r, SNARE, _snare(), 0.62, 0.0)
-	_drums(l, r, HAT, _hat(0.035), 0.16, 0.25)
+	_drums(l, r, SNARE, _snare(), 0.8, 0.0)
+	_drums(l, r, HAT, _hat(0.035), 0.24, 0.25)
 	for c in ROOTS.size():
 		var at := c * 32 * STEP
 		_sub(l, r, at, freq(ROOTS[c]), 32)
@@ -274,7 +274,7 @@ static func _sub(l: PackedFloat32Array, r: PackedFloat32Array, at: int, f: float
 		var s := (i / STEP) % 16
 		var gate := 1.0 if s < 6 or (s >= 7 and s < 10) or s >= 11 else 0.25
 		var e := minf(1.0, minf(i, n - i) / 300.0) * _pump(at + i) * gate
-		var y := (sin(ph) + 0.42 * sin(ph * 2.0) + 0.16 * sin(ph * 3.0)) * 0.46 * e
+		var y := (sin(ph) * 0.75 + 0.5 * sin(ph * 2.0) + 0.3 * sin(ph * 3.0) + 0.14 * sin(ph * 5.0)) * 0.36 * e
 		l[at + i] += y
 		r[at + i] += y
 
@@ -304,10 +304,10 @@ static func _pad(l: PackedFloat32Array, r: PackedFloat32Array, at: int, c: int) 
 			p -= floorf(p)
 			ph[k * 2 + 1] = p
 			sr += p - 0.5
-		var cut := 0.035 + 0.07 * i / n
+		var cut := 0.06 + 0.12 * i / n
 		a += (sl - a) * cut
 		b += (sr - b) * cut
-		var e := minf(1.0, minf(i, n - i) / 1200.0) * _pump(at + i) * 0.34
+		var e := minf(1.0, minf(i, n - i) / 1200.0) * _pump(at + i) * 0.55
 		l[at + i] += (a + b * 0.35) * e
 		r[at + i] += (b + a * 0.35) * e
 

@@ -36,7 +36,7 @@ static func engine(v: EngineVoice, layer: String) -> AudioStreamWAV:
 		offs.append(0.0 if c == 0 else rng.randf_range(-v.uneven, v.uneven))
 		amps.append(1.0 + rng.randf_range(-0.45, 0.45) * v.rough)
 	var rasp := clampf(v.rasp + hi * 0.22 - (0.15 if coast else 0.0), 0.0, 1.0)
-	var width := maxi(4, int(gap * (0.6 if coast else 0.42)))
+	var width := maxi(4, int(gap * (0.5 if coast else 0.3)))
 	var ex := PackedFloat32Array()
 	ex.resize(n)
 	for k in cycles:
@@ -50,7 +50,9 @@ static func engine(v: EngineVoice, layer: String) -> AudioStreamWAV:
 	var top := RATE * 0.42
 	var body := _resonate(ex, minf(v.body_order * fire, top), v.body_q)
 	var pipe := _resonate(ex, clampf(v.body_order * fire * 0.5, 60.0, top), v.body_q * 0.6)
-	var bite := _resonate(ex, clampf(v.body_order * fire * 2.6, 900.0, top), 1.6)
+	var edge := _edges(ex)
+	var bite := _resonate(edge, clampf(v.body_order * fire * 2.6, 1100.0, 3400.0), 1.3)
+	var air := _resonate(edge, 3900.0, 1.1)  # the rasp a phone speaker can actually play
 	var crank := TAU / cycle * 2.0  # the crank turns twice a cycle
 	var half := cyl * 0.5  # firing order of one bank: the deep note under it all
 	var breath := 0.05 + 0.1 * hi
@@ -60,24 +62,37 @@ static func engine(v: EngineVoice, layer: String) -> AudioStreamWAV:
 	for pass_i in 2:  # twice round, so the filter's state at the seam is the steady one
 		for i in n:
 			var sub := sin(crank * half * i) * 0.42 + sin(crank * half * 0.5 * i) * 0.2
-			var x := body[i] + pipe[i] * 0.75 + bite[i] * (0.1 if coast else 0.32 + 0.25 * hi) + sub * (0.5 if coast else 0.34)
+			var x := body[i] * 0.8 + pipe[i] * 0.45 + bite[i] * (0.3 if coast else 0.62 + 0.2 * hi) + sub * (0.4 if coast else 0.28)
+			x += air[i] * (0.05 if coast else 0.14 + 0.12 * hi)
 			x += rng.randf_range(-1.0, 1.0) * breath * absf(body[i]) if not coast else 0.0
-			x = x * 1.7 / (1.0 + absf(x * 1.7))
-			last += (x - last) * (0.3 if coast else 0.8)
+			x = x * 1.5 / (1.0 + absf(x * 1.5)) + 0.12 * x * x / (1.0 + x * x)  # driven, a little lopsided: even harmonics
+			last += (x - last) * (0.45 if coast else 0.92)
 			out[i] = last
 	_flatten_dc(out)
 	return pack(out, RATE, true)
 
-## Two-pole resonance over a loop, unit peak, run twice round so the seam is silent.
+## Two-pole resonance over a loop, levelled by loudness (not peak, or the ringing body would drown the
+## spiky upper bands), run twice round so the seam is silent.
 static func _resonate(x: PackedFloat32Array, freq: float, q: float) -> PackedFloat32Array:
-	var out := Band.run(x, freq, freq / maxf(q, 0.4), RATE)
-	var peak := 0.0001
-	for y in out:
-		peak = maxf(peak, absf(y))
-	var g := 1.0 / peak
-	for i in out.size():
-		out[i] *= g
+	return _level(Band.run(x, freq, freq / maxf(q, 0.4), RATE), 0.5)
+
+## The loop's slope: its low end gone, so the upper bands get only what belongs to them.
+static func _edges(x: PackedFloat32Array) -> PackedFloat32Array:
+	var n := x.size()
+	var out := PackedFloat32Array()
+	out.resize(n)
+	for i in n:
+		out[i] = x[i] - x[i - 1]  # index -1 wraps round the loop
 	return out
+
+static func _level(x: PackedFloat32Array, rms: float) -> PackedFloat32Array:
+	var sum := 0.0
+	for y in x:
+		sum += y * y
+	var g := rms / maxf(sqrt(sum / x.size()), 0.00001)
+	for i in x.size():
+		x[i] *= g
+	return x
 
 static func _flatten_dc(x: PackedFloat32Array) -> void:
 	var sum := 0.0
@@ -122,7 +137,7 @@ static func _wind() -> PackedFloat32Array:
 	var high := Band.run(src, 4200.0, 3000.0, RATE)
 	for i in n:
 		var t := TAU * i / n
-		low[i] = low[i] * (1.0 + 0.25 * sin(t * 2.0) + 0.15 * sin(t * 5.0)) + mid[i] * 0.55 * (1.0 + 0.3 * sin(t * 3.0 + 1.0)) + high[i] * 0.16
+		low[i] = low[i] * 0.8 * (1.0 + 0.25 * sin(t * 2.0) + 0.15 * sin(t * 5.0)) + mid[i] * 1.5 * (1.0 + 0.3 * sin(t * 3.0 + 1.0)) + high[i] * 0.6
 	return low
 
 ## Nitro burning: a torch roar with a deep fluttering floor under it.
@@ -137,8 +152,8 @@ static func _nitro_loop() -> PackedFloat32Array:
 	for i in n:
 		var t := TAU * i / n
 		var flutter := 1.0 + 0.22 * sin(t * 46.0) + 0.12 * sin(t * 74.0)
-		var x := roar[i] * 1.0 * flutter + jet[i] * 0.55 + rumble[i] * 2.4 + sin(t * 110.0) * 0.17 * flutter + sin(t * 164.0) * 0.08
-		out[i] = x * 1.6 / (1.0 + absf(x * 1.6))
+		var x := roar[i] * 1.6 * flutter + jet[i] * 2.4 + rumble[i] * 0.9 + sin(t * 110.0) * 0.1 * flutter + sin(t * 164.0) * 0.06
+		out[i] = x * 1.3 / (1.0 + absf(x * 1.3))
 	return out
 
 ## Nitro lights: a chest thump, then the whoosh climbing away.
@@ -157,7 +172,7 @@ static func _nitro_hit() -> PackedFloat32Array:
 		a += (src[i] - a) * cut
 		b += (a - b) * cut
 		var rush := (a - b * 0.6) * minf(t * 12.0, 1.0) * exp(-t * 3.2)
-		var x := sin(phase) * exp(-t * 5.5) * 1.1 + rush * 2.2
+		var x := sin(phase) * exp(-t * 6.5) * 0.8 + rush * 5.0
 		out[i] = x / (1.0 + absf(x) * 0.6) * minf(1.0, (0.9 - t) * 20.0)
 	return out
 
@@ -254,10 +269,10 @@ static func _gravel() -> PackedFloat32Array:
 			var amp := rng.randf_range(0.3, 1.0)
 			for j in 50:
 				x[(i + j) % n] += amp * exp(-j / 8.0) * rng.randf_range(-1.0, 1.0)
-	var ticks := Band.run(x, 1700.0, 2200.0, RATE)
-	var grind := Band.run(_noise(n, 41), 140.0, 160.0, RATE)
+	var ticks := _level(Band.run(x, 1700.0, 2200.0, RATE), 0.4)
+	var grind := _level(Band.run(_noise(n, 41), 140.0, 160.0, RATE), 0.4)
 	for i in n:
-		ticks[i] = ticks[i] + grind[i] * 1.4
+		ticks[i] = ticks[i] + grind[i] * 0.6
 	return ticks
 
 static func _scrape() -> PackedFloat32Array:

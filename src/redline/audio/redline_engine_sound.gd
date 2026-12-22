@@ -155,8 +155,9 @@ func _mix(silent: bool) -> void:
 		base += LIMIT_DB
 	for i in _loops3.size():
 		var p := _loops3[i]
-		p.stream_paused = gains[i] < AUDIBLE * 2.0
-		if p.stream_paused:
+		var off := gains[i] < AUDIBLE * 2.0
+		p.stream_paused = off
+		if off:
 			continue
 		p.pitch_scale = clampf(rpm / _rpms[i] * (1.0 + _blip), 0.15, 6.0)
 		p.volume_db = base + linear_to_db(gains[i]) + (COAST_DB if i == 3 else 0.0)

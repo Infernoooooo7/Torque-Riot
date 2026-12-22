@@ -151,6 +151,23 @@ func feed(line: String) -> void:
 func kill_feed_lines() -> PackedStringArray:
 	return PackedStringArray([feed_label.text]) if _feed_left > 0.0 else PackedStringArray()
 
+const TIPS: PackedStringArray = [
+	"The car accelerates by itself. LEFT THUMB: slide left or right to steer.",
+	"NITRO: hold it for speed. Let go and press again straight away with half a tank or more: SURGE.",
+	"DRIFT: press it in a bend and keep steering. Drifting fills the nitro.",
+	"So do near misses, jumps and driving close behind another car.",
+	"BRAKE only for the tightest corners. Perfect start: hold NITRO when the last light comes on.",
+]
+
+func open_how_to_play() -> void:
+	if how_to != null and is_instance_valid(how_to):
+		return
+	var h: Screen = load(HOWTO_SCENE).instantiate()
+	h.set("tips", TIPS)
+	h.set("pauses", Net.state == Net.State.OFFLINE)
+	how_to = h
+	add_child.call_deferred(h)
+
 # ---------------------------------------------------------------- layout
 
 func _layout() -> void:
@@ -277,8 +294,9 @@ func _show_speed() -> void:
 	_write(speed_label, str(model.kmh))
 	_write(gear_label, RedlineHudModel.gear_text(model.gear if model.go else 0))
 	RedlineGauge.show_value(rev_gauge, model.rpm, 1.0 if model.rpm > RedlineGauge.REV["mark"] else 0.0)
-	var hot := (1.6 if model.drive.surging else 1.0) if model.nitro_active else (0.25 if model.nitro >= 0.995 else 0.0)
+	var hot := (1.6 if model.drive.surging else 1.0) if model.nitro_active else (1.2 if model.surge_left > 0.0 else (0.25 if model.nitro >= 0.995 else 0.0))
 	if touch != null:
+		(touch as RedlineTouch).surge_ready = model.surge_left > 0.0
 		RedlineGauge.show_value((touch as RedlineTouch).ring, model.nitro, hot)
 	if nitro_bar.visible:
 		nitro_bar.value = model.nitro

@@ -33,6 +33,7 @@ var gear: int = 1
 var rpm: float = 0.0
 var nitro: float = 0.0
 var nitro_active: bool = false
+var surge_left: float = 0.0  ## s left to press nitro again for a surge
 var drive := RedlineDriveState.new()
 var timing := RaceTiming.new()
 var _car: Kart
@@ -112,6 +113,9 @@ func _read_car(k: Kart, delta: float) -> void:
 	gear = drive.gear
 	rpm = drive.rpm
 	nitro = drive.nitro
+	if nitro_active and not drive.nitro_active and nitro >= RedlineCar.HANDLING.surge_tank and go:
+		surge_left = RedlineCar.HANDLING.surge_window
+	surge_left = 0.0 if drive.nitro_active else maxf(0.0, surge_left - delta)
 	nitro_active = drive.nitro_active
 
 func _wrong(race: RaceMode, k: Kart, delta: float) -> void:

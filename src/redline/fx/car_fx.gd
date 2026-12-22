@@ -14,21 +14,22 @@ const BRAKE_NAMES: Array[String] = ["Brake_FL", "Brake_FR", "Brake_RL", "Brake_R
 const DEFAULT_WHEELS: Array[Vector3] = [Vector3(-0.8, 0, -1.3), Vector3(0.8, 0, -1.3), Vector3(-0.8, 0, 1.3), Vector3(0.8, 0, 1.3)]
 const DEFAULT_EXHAUSTS: Array[Vector3] = [Vector3(-0.45, 0.32, 2.15), Vector3(0.45, 0.32, 2.15)]
 const DEFAULT_LAMPS := Vector3(0.68, 0.7, 2.1)
-const FLAME_LENGTH := 2.3  ## m at full burn
+const FLAME_LENGTH := 1.55  ## m at full burn
 const SURGE_LENGTH := 1.4
-const FLAME_WIDTH := 0.4
+const FLAME_WIDTH := 0.46
 const LIT_RISE := 9.0  ## /s
 const LIT_FALL := 5.0
 const POP_POWER := 0.38  ## a backfire's flame
 const POP_FALL := 6.0
 const ROAD_POOL := Vector2(3.4, 5.2)
+const POOL_POWER := 0.45
 const POOL_Y := 0.05
 const NITRO_COLOR := Color(0.1, 0.42, 1.0)
 const LAMP_COLOR := Color(1.0, 0.05, 0.02)
 const TRAIL_WIDTH := 0.13
 const TRAIL_SEGMENTS := 12
-const LOCAL_TRAIL := 0.45  ## your own trails run at the camera: dimmer
-const NITRO_LIGHT_ENERGY := 5.0
+const LOCAL_TRAIL := 0.22  ## your own trails run at the camera: dimmer
+const NITRO_LIGHT_ENERGY := 2.0
 const NITRO_LIGHT_RANGE := 8.0
 const DISC_SIZE := 0.42
 const DISC_COLOR := Color(1.0, 0.22, 0.03)
@@ -191,7 +192,7 @@ func dress(delta: float, near: bool, b: RedlineFxBudget, t: RedlineShowTuning) -
 			f.set_instance_shader_parameter(&"fire", 0.0 if burn >= pop else 1.0)
 	pools.visible = burn > 0.01 and shown and drive.grounded
 	if pools.visible:
-		pools.set_instance_shader_parameter(&"power", burn * 0.8)
+		pools.set_instance_shader_parameter(&"power", burn * POOL_POWER)
 	if light != null:
 		light.visible = b.nitro_light and burn > 0.01
 		light.light_energy = burn * NITRO_LIGHT_ENERGY
