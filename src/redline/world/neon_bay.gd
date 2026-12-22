@@ -42,10 +42,12 @@ func dress() -> void:
 	facade = shader("facade")
 	signs = shader("sign", {"atlas": load(ATLAS)})
 	light.fill(Color(0.2, 0.13, 0.26))
+	_grandstands()
 	_ground()
 	_deck()
 	_tunnel()
 	_bridge()
+	_wheel()
 	_canyon()
 	_city()
 	_skyline()
@@ -53,6 +55,9 @@ func dress() -> void:
 	_arches()
 	_boards()
 	_holograms()
+	_people()
+	_highways()
+	_beams()
 	_flush()
 
 ## World point -> the plan drawing's coordinates.
@@ -305,14 +310,14 @@ func _claim(xf: Transform3D, w: float, d: float) -> void:
 			_occ[Vector2i(floori(p.x / OCC), floori(p.z / OCC))] = true
 
 ## A tower of stacked boxes: podium, shaft, setbacks, a mast on the tall ones.
-func _tower(xf: Transform3D, w: float, d: float, h: float, lit: float) -> void:
+func _tower(xf: Transform3D, w: float, d: float, h: float, lit: float, near: bool = false) -> Vector2:
 	var sid := rng.randf()
 	var style := rng.randf()
 	var hue := HUES[rng.randi() % HUES.size()] if rng.randf() < 0.24 else -1.0
 	var parts: Array = []  # [w, d, y0, y1]
 	if h < 40.0:
 		parts = [[w, d, 0.0, h]]
-	elif rng.randf() < 0.5:
+	elif rng.randf() < 0.5 and not near:
 		parts = [[w, d, 0.0, h * 0.22], [w * 0.82, d * 0.82, h * 0.22, h * 0.78], [w * 0.6, d * 0.6, h * 0.78, h]]
 	else:
 		parts = [[w, d, 0.0, h * 0.86], [w * 0.7, d * 0.7, h * 0.86, h]]
@@ -321,6 +326,46 @@ func _tower(xf: Transform3D, w: float, d: float, h: float, lit: float) -> void:
 	for q: Array in parts:
 		_b_xf.append(Transform3D(xf.basis * Basis.from_scale(Vector3(q[0], q[3] - q[2], q[1])), xf.origin + Vector3.UP * float(q[2])))
 		_b_data.append(Color(sid, style, lit if float(q[0]) > 2.0 else 0.0, hue if float(q[0]) > 2.0 else -1.0))
+	return Vector2(style, float(parts[0][3]))
+
+const FLOORS := Vector3(3.4, 3.8, 3.6)  ## m per floor of the three facade styles (facade.gdshader)
+var _r_xf: Array[Transform3D] = []
+var _r_col := PackedColorArray()
+
+func _block(xf: Transform3D, at: Vector3, size: Vector3, c: Color, tilt: float = 0.0) -> void:
+	_r_xf.append(Transform3D(xf.basis * Basis(Vector3.RIGHT, tilt) * Basis.from_scale(size), xf * at))
+	_r_col.append(c)
+
+## What sticks out of a front: cornices, ledges, fins, balconies, awnings, air conditioners.
+func _relief(xf: Transform3D, w: float, d: float, kind: Vector2, i: int) -> void:
+	var z := signf((xf.affine_inverse() * path.positions[i]).z)
+	var f := FLOORS.x if kind.x < 0.4 else (FLOORS.y if kind.x < 0.72 else FLOORS.z)
+	var front := z * d * 0.5
+	var stone := Color(0.17, 0.17, 0.21).lerp(Color(0.3, 0.26, 0.26), rng.randf())
+	var top := minf(kind.y, 60.0)
+	_block(xf, Vector3(0, 5.5, front + z * 0.35), Vector3(w + 0.5, 0.45, 0.9), stone)
+	var y := f * 4.0
+	while y < top - 1.0:
+		_block(xf, Vector3(0, y, front + z * 0.18), Vector3(w + 0.3, 0.3, 0.5), stone)
+		y += f * (2.0 if kind.x < 0.72 else 3.0)
+	if kind.x >= 0.4 and rng.randf() < 0.7:
+		var n := int(w / 5.0)
+		for k in n + 1:
+			_block(xf, Vector3((float(k) / n - 0.5) * w, (top + 5.5) * 0.5, front + z * 0.3), Vector3(0.32, top - 5.5, 0.6), stone.darkened(0.2))
+	elif kind.x < 0.4:
+		var cols := maxi(1, int(w / 3.0))
+		for k in 7:
+			var x := (float(rng.randi() % cols) + 0.5) / cols * w - w * 0.5
+			var fy := f * float(rng.randi_range(2, maxi(2, int(minf(top, 30.0) / f) - 1)))
+			_block(xf, Vector3(x, fy + 0.15, front + z * 0.65), Vector3(2.7, 0.14, 1.3), stone)
+			_block(xf, Vector3(x, fy + 0.7, front + z * 1.27), Vector3(2.7, 1.0, 0.06), stone.lightened(0.15))
+	for k in 5:
+		_block(xf, Vector3(rng.randf_range(-0.45, 0.45) * w, rng.randf_range(7.0, minf(top, 26.0)), front + z * 0.3), Vector3(0.95, 0.7, 0.55), Color(0.34, 0.35, 0.37))
+	var sh := int(w / 6.0)
+	for k in sh:
+		if rng.randf() < 0.55:
+			var c := SIGN_COLORS[rng.randi() % 16].darkened(0.45)
+			_block(xf, Vector3((k + 0.5) * 6.0 - w * 0.5, 3.75, front + z * 0.95), Vector3(4.8, 0.1, 1.9), c, z * 0.28)
 
 ## Buildings shoulder to shoulder along the road, signs out over the pavement.
 func _canyon() -> void:
@@ -350,7 +395,9 @@ func _canyon() -> void:
 			if rng.randf() < 0.16:
 				h *= 1.7
 			_claim(xf, w, d)
-			_tower(xf, w, d, h, rng.randf_range(0.25, 0.75))
+			var kind := _tower(xf, w, d, h, rng.randf_range(0.25, 0.75), true)
+			if not t.in_piece(i, "tunnel"):
+				_relief(xf, w, d, kind, i)
 			if not t.in_piece(i, "tunnel"):
 				_street_light(i, side, s, w, main)
 			s += w + (rng.randf_range(0.5, 3.0) if main else rng.randf_range(3.0, 16.0))
@@ -372,6 +419,7 @@ func _street_light(i: int, side: float, s: float, w: float, main: bool) -> void:
 		p.y = y
 		_tall(Transform3D(facing(j) * Basis.from_scale(Vector3(h * 0.25, h, 1.0)), p), cell, rng.randf_range(0.8, 1.2), rng.randf() < 0.07)
 		var c := SIGN_COLORS[cell]
+		halo(p, 9.0, h * 1.9, c * 0.5)
 		light.pool(at_s, 0.5 + side * 0.42, 11.0, 0.55, c * 0.42)
 		light.mirror(side, at_s - 1.2, at_s + 1.2, y - y0 - h * 0.5, y - y0 + h * 0.5, c * 1.5)
 
@@ -450,6 +498,7 @@ func _lamps() -> void:
 		var side := 1.0 if k % 2 == 0 else -1.0
 		xf.append(Transform3D(facing(i) * Basis(Vector3.UP, 0.0 if side > 0.0 else PI), edge(i, side, 0.75)))
 		var c := look.lamp_color
+		halo(edge(i, side, 0.75 - 3.2, 9.0), 6.5, 6.5, c * 0.75)
 		light.pool(s, 0.5 + side * 0.24, 19.0, 0.9, c * 1.05)
 		light.mirror(side, s - 0.8, s + 0.8, 7.0, 10.5, c * 2.4)
 	scatter("Lamps", lamp, xf, 460.0)
@@ -544,7 +593,117 @@ func _holograms() -> void:
 		mi.transform = Transform3D(facing(i) * Basis(Vector3.UP, -float(e[1]) * 0.35), edge(i, e[1], 14.0, e[2]))
 		k += 1
 
+## Stands on the start straight; their ground is taken before the buildings go up.
+func _grandstands() -> void:
+	for e: Array in [[8.0, 1.0], [40.0, 1.0], [-62.0, -1.0]]:
+		grandstand(e[0], e[1])
+		for k in 5:
+			var p := edge(path.index_at(float(e[0]) + k * 7.5), e[1], 6.0)
+			_occ[Vector2i(floori(p.x / OCC), floori(p.z / OCC))] = true
+			light.pool(float(e[0]) + k * 7.5, 0.5 + float(e[1]) * 0.45, 9.0, 0.5, Color(0.5, 0.48, 0.45))
+
+## People under umbrellas on the pavements, some of the umbrellas lit.
+func _people() -> void:
+	var coat := Color(0.09, 0.09, 0.11, 0.8)
+	var body := CapsuleMesh.new()
+	body.radius = 0.24
+	body.height = 1.55
+	body.radial_segments = 6
+	body.rings = 1
+	var mesh := RedlineKit.build([[body, RedlineKit.at(0, 0.78, 0), coat], [ThemeKit.sphere(0.13, -1.0, 6), RedlineKit.at(0, 1.66, 0), Color(0.5, 0.36, 0.3, 0.8)],
+		[RedlineKit.tube(0.62, 0.05, 0.28, 8), RedlineKit.at(0.1, 2.12, 0), Color(1, 1, 1, 0.35), 0.55]])
+	var xf: Array[Transform3D] = []
+	var tint := PackedColorArray()
+	for k in 620:
+		var i := rng.randi() % path.count()
+		if not (t.in_piece(i, "canyon") or t.in_piece(i, "waterfront")) or t.covered_at(i):
+			continue
+		var side := 1.0 if rng.randf() < 0.5 else -1.0
+		var p := edge(i, side, rng.randf_range(1.3, 4.4))
+		if gap(p, 30.0) < 1.0:
+			continue
+		p.y = GROUND_Y if path.positions[i].y < 2.0 else path.positions[i].y - 0.3
+		xf.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3.ONE * rng.randf_range(0.9, 1.08)), p))
+		tint.append(SIGN_COLORS[rng.randi() % 16].lerp(Color.WHITE, 0.45) if rng.randf() < 0.6 else Color(0.25, 0.25, 0.3))
+	scatter("People", mesh, xf, 170.0, tint, [], true)
+
+## Far expressways streaming with traffic, between the towers and out over the bay.
+func _highways() -> void:
+	var m := shader("traffic")
+	for e: Array in [[Vector2(405, -760), Vector2(470, 760), 17.0], [Vector2(-760, -520), Vector2(760, -470), 21.0], [Vector2(-1500, 620), Vector2(-700, 640), 12.0], [Vector2(150, -760), Vector2(215, 200), 27.0]]:
+		var a2: Vector2 = e[0] - def.plan_origin
+		var b2: Vector2 = e[1] - def.plan_origin
+		var a := Vector3(a2.x, e[2], a2.y)
+		var b := Vector3(b2.x, e[2], b2.y)
+		if e[2] > 25.0:
+			continue
+		var len := a.distance_to(b)
+		var xf := Transform3D(Basis.looking_at(b - a, Vector3.UP), (a + b) * 0.5)
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for q: Vector2 in [Vector2(0, 0), Vector2(0, 1), Vector2(1, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:
+			st.set_uv(Vector2(q.y * len, q.x))
+			st.add_vertex(Vector3((q.x - 0.5) * 17.0, 0.9, (0.5 - q.y) * len))
+		add_mesh(st.commit(), m, "Traffic").transform = xf
+		var parts: Array = [[RedlineKit.box(Vector3(19, 1.6, len)), RedlineKit.at(0, -0.2, 0), Color(0.2, 0.2, 0.24, 0.9)],
+			[RedlineKit.box(Vector3(19.3, 0.12, len)), RedlineKit.at(0, -0.7, 0), Color(0.2, 0.45, 1.0, 0.5), 1.4]]
+		for k in int(len / 48.0):
+			parts.append([RedlineKit.box(Vector3(5, 34, 2.4)), RedlineKit.at(0, -18.0, (k + 0.5) * 48.0 - len * 0.5), Color(0.17, 0.17, 0.2, 0.9)])
+		add_mesh(RedlineKit.build(parts), null, "Highway").transform = xf
+
+const WHEEL_AT := Vector2(-668, 486)  ## plan: dead ahead at the end of the expressway
+const WHEEL_R := 46.0
+var _wheel_node: Node3D
+
+## The harbour's big wheel, all lights, turning.
+func _wheel() -> void:
+	var c := WHEEL_AT - def.plan_origin
+	var hub := Vector3(c.x, GROUND_Y + WHEEL_R + 7.0, c.y)
+	_wheel_node = Node3D.new()
+	_wheel_node.name = "Wheel"
+	_wheel_node.transform = Transform3D(Basis(Vector3.UP, PI * 0.5 + 0.12), hub)
+	root.add_child(_wheel_node)
+	var unit := RedlineKit.box(Vector3.ONE)
+	var parts: Array = []
+	const N := 36
+	for k in N:
+		var a := TAU * k / N
+		var b := TAU * (k + 1) / N
+		var c1 := Color.from_hsv(fposmod(0.52 + 0.4 * absf(float(k) / N * 2.0 - 1.0), 1.0), 0.85, 1.0)
+		c1.a = 0.3
+		for z: float in [-1.4, 1.4]:
+			parts.append([unit, RedlineKit.beam(Vector3(cos(a), sin(a), 0) * WHEEL_R + Vector3(0, 0, z), Vector3(cos(b), sin(b), 0) * WHEEL_R + Vector3(0, 0, z), 0.5), c1, 3.2])
+		if k % 3 == 0:
+			parts.append([unit, RedlineKit.beam(Vector3.ZERO, Vector3(cos(a), sin(a), 0) * WHEEL_R, 0.3), c1, 1.6])
+		if k % 2 == 0:
+			parts.append([ThemeKit.sphere(1.7, -1.0, 8), RedlineKit.at(cos(a) * (WHEEL_R + 1.5), sin(a) * (WHEEL_R + 1.5), 0), Color(0.85, 0.92, 1.0, 0.3), 1.2])
+	add_mesh(RedlineKit.build(parts), null, "WheelRim", 0.0, false, _wheel_node)
+	var legs: Array = []
+	for x: float in [-1.0, 1.0]:
+		for z: float in [-1.0, 1.0]:
+			legs.append([unit, RedlineKit.beam(Vector3(0, 0, z * 2.6), Vector3(x * 22.0, -WHEEL_R - 7.0, z * 7.0), 1.3), Color(0.5, 0.52, 0.6, 0.5), 0.12])
+	add_mesh(RedlineKit.build(legs), null, "WheelLegs").transform = _wheel_node.transform
+	var tw := _wheel_node.create_tween().set_loops()
+	tw.tween_method(func(a: float) -> void: _wheel_node.basis = Basis(Vector3.UP, PI * 0.5 + 0.12) * Basis(Vector3.BACK, a), 0.0, TAU, 90.0)
+	for x in range(-1, 2):
+		for z in range(-3, 4):
+			_occ[Vector2i(floori((hub.x + x * 9.0) / OCC), floori((hub.z + z * 8.0) / OCC))] = true
+
+func _beams() -> void:
+	var k := 0
+	for q: Vector2 in [Vector2(170, 130), Vector2(-60, -230), Vector2(200, -300), Vector2(-250, 380)]:
+		var cone := RedlineKit.tube(1.5, 14.0, 420.0, 12)
+		cone.cap_top = false
+		cone.cap_bottom = false
+		var m := shader("beam", {"phase": k * 1.7, "tint": [Color(0.6, 0.75, 1.0), Color(1.0, 0.5, 0.8)][k % 2]})
+		var mi := add_mesh(cone, m, "Beam%d" % k)
+		mi.position = Vector3(q.x - def.plan_origin.x, 250.0, q.y - def.plan_origin.y)
+		_halos.append(mi)
+		k += 1
+
 func _flush() -> void:
+	var brick := RedlineKit.build([[RedlineKit.box(Vector3.ONE), Transform3D(), Color(1, 1, 1, 0.75)]])
+	scatter("Relief", brick, _r_xf, 230.0, _r_col, [], false, false, 160.0)
 	scatter("Buildings", _unit(), _b_xf, 1100.0, [], _b_data, false, false, 300.0)
 	scatter("TallSigns", _sign_mesh(true), _s_xf, 420.0, _s_col, _s_cell)
 	scatter("Boards", _sign_mesh(false), _w_xf, 620.0, _w_col, _w_cell, false, false, 400.0)

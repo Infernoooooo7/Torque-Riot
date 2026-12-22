@@ -24,6 +24,9 @@ var strip_mat: ShaderMaterial
 var storm_mats: Array[ShaderMaterial] = []  ## get "wetness" with the weather
 var timings: Dictionary = {}  ## step -> ms (tests and the report read it)
 var _near: Dictionary = {}  ## Vector2i cell -> PackedInt32Array of path samples
+var _halo_xf: Array[Transform3D] = []
+var _halo_col := PackedColorArray()
+var _halos: Array[Node3D] = []
 var _scaled: Array = []  ## [MultiMesh, count]: scenery thinned by the preset
 static var _noise: ImageTexture
 
@@ -44,7 +47,7 @@ func build() -> void:
 	light = RoadLight.new(path.length)
 	_index_path()
 	_materials()
-	for step: Array in [["road", _road], ["barriers", _barriers], ["scenery", dress], ["gantry", _gantry], ["light", _finish_light]]:
+	for step: Array in [["road", _road], ["barriers", _barriers], ["scenery", dress], ["trackside", _trackside], ["gantry", _gantry], ["light", _finish_light]]:
 		var t0 := Time.get_ticks_usec()
 		(step[1] as Callable).call()
 		timings[step[0]] = (Time.get_ticks_usec() - t0) / 1000.0
@@ -121,6 +124,8 @@ func _finish_light() -> void:
 	strip_mat.set_shader_parameter("road_light", l)
 
 func apply_graphics(p: GraphicsPreset) -> void:
+	for h in _halos:
+		h.visible = p.light_cones
 	for e: Array in _scaled:
 		(e[0] as MultiMesh).visible_instance_count = -1 if p.prop_density >= 1.0 else int(ceil(int(e[1]) * p.prop_density))
 
@@ -241,6 +246,63 @@ func _posts(kind: StringName) -> void:
 	var h := 0.82 if kind == &"rail" else 1.02
 	var mesh := RedlineKit.build([[RedlineKit.box(Vector3(0.09, h, 0.12)), RedlineKit.at(0, h * 0.5, 0), Color(0.42, 0.44, 0.47, 0.5), 0.0, 0.6]])
 	scatter("Posts_" + kind, mesh, xf, 190.0)
+
+# ------------------------------------------------------------------ trackside, every world
+
+const CHEVRON_RADIUS := 175.0
+const CHEVRON_EVERY := 6  ## samples
+
+func _trackside() -> void:
+	_chevrons()
+	if _halo_xf.is_empty():
+		return
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE
+	q.material = shader("halo")
+	var before := root.get_child_count()
+	scatter("Halos", q, _halo_xf, 340.0, _halo_col)
+	for i in range(before, root.get_child_count()):
+		_halos.append(root.get_child(i))
+
+## A soft glow in the air round something bright.
+func halo(p: Vector3, w: float, h: float, c: Color) -> void:
+	_halo_xf.append(Transform3D(Basis.from_scale(Vector3(w, h, 1)), p))
+	_halo_col.append(c)
+
+func chevron_color() -> Color:
+	return Color(1.0, 0.75, 0.1, 0.4)
+
+## Lit arrow boards on the outside of the bends: they rush at you and tell you which way it goes.
+func _chevrons() -> void:
+	var c := chevron_color()
+	var parts: Array = [[RedlineKit.box(Vector3(1.7, 1.25, 0.08)), RedlineKit.at(0, 1.75, 0), Color(0.03, 0.03, 0.035, 0.6)],
+		[RedlineKit.box(Vector3(0.1, 1.2, 0.1)), RedlineKit.at(0, 0.6, -0.06), Color(0.2, 0.2, 0.22, 0.6), 0.0, 0.5]]
+	for x: float in [-0.34, 0.34]:  # each arrow: two slanted bars, pointing to +x
+		for y: float in [-1.0, 1.0]:
+			parts.append([RedlineKit.box(Vector3(0.6, 0.17, 0.05)), RedlineKit.at(x, 1.75 + y * 0.2, 0.05, Basis(Vector3.BACK, -y * 0.75)), c, 1.6])
+	var mesh := RedlineKit.build(parts)
+	var xf: Array[Transform3D] = []
+	for i in range(0, path.count(), CHEVRON_EVERY):
+		if path.radius_at(i) > CHEVRON_RADIUS or t.covered_at(i):
+			continue
+		var turn := signf(path.curvatures[i])  # + = right-hander: the board stands on the left, points right
+		var b := facing(i) * Basis(Vector3.UP, turn * 0.5)
+		xf.append(Transform3D(b * Basis.from_scale(Vector3(turn, 1, 1)), edge(i, -turn, 0.8, 0.2)))
+	if not xf.is_empty():
+		scatter("Chevrons", mesh, xf, 300.0)
+
+## A stand full of people beside the road, if there's room for it.
+func grandstand(s: float, side: float, out: float = 4.0) -> void:
+	var a := edge(path.index_at(s), side, out)
+	var b := edge(path.index_at(s + RaceTrack.GRAND_LENGTH), side, out)
+	if side < 0.0:
+		var c := a
+		a = b
+		b = c
+	var along := (b - a).normalized()
+	var x_axis := along * 1.0
+	var away := x_axis.cross(Vector3.UP).normalized()
+	t._make_grandstand(Transform3D(Basis(x_axis, Vector3.UP, away), a - Vector3.UP * 0.3), [])
 
 # ------------------------------------------------------------------ helpers
 
