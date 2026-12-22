@@ -3,7 +3,7 @@ extends RaceMode
 ## REDLINE race rules (docs/redline/CONTRACT.md, "Rivals and rules"): RaceMode's laps, gates, order and
 ## finish at full-size speeds, no weapons. Adds the launch, putting cars back on the road, wrong-way
 ## calls, and the results: measured by the host, sent as events, the same on every phone.
-## Events: "car_reset" [id, reason], "car_ghost" [id, on], "wrong_way" [id, on], "race_result" [id, {...}].
+## Events: "car_launch" [id, m/s], "car_reset" [id, reason], "car_ghost" [id, on], "wrong_way" [id, on], "race_result" [id, {...}].
 
 const RULES: RedlineRaceRules = preload("res://data/redline/race_rules.tres")
 const KMH := 3.6
@@ -92,9 +92,11 @@ func _judge_starts() -> void:
 	for id: int in session.karts:
 		var bot: bool = session.owners.get(id, MatchSession.BOT_OWNER) == MatchSession.BOT_OWNER
 		if bot or (_press_left.has(id) and float(_press_left[id]) <= def.race_rocket_window):
-			_launch(id, RULES.launch_speed)
+			session.emit_event("car_launch", [id, RULES.launch_speed])
 	super._judge_starts()
 
+## Bring a car up to this speed where it is simulated: on the host, and for the player's own car also
+## on their phone, so the picture doesn't wait for the host's.
 func _launch(id: int, speed: float) -> void:
 	var car := session.karts.get(id) as RedlineCar
 	if car != null and not car.remote:
@@ -203,7 +205,6 @@ func host_reset(id: int, reason: String) -> void:
 	session.emit_event("respawn", [id, path.positions[i] + across * lane, path.heading_at(path.dists[i])])
 	session.emit_event("car_ghost", [id, true])
 	session.emit_event("car_reset", [id, reason])
-	traffic.cars[k].push(path.dirs[i] * RULES.reset_speed)
 
 func _lane_free(me: int, s: float, x: float) -> bool:
 	var length := track().path.length
@@ -282,7 +283,10 @@ func _award(out: Dictionary, title: String, key: String, text: String) -> void:
 func apply_event(kind: String, a: Array) -> void:
 	super.apply_event(kind, a)
 	match kind:
+		"car_launch":
+			_launch(int(a[0]), float(a[1]))
 		"race_rocket":
+			_launch(int(a[0]), def.race_rocket_speed)
 			var car := session.karts.get(int(a[0])) as RedlineCar
 			if car != null:
 				car.add_nitro(RULES.perfect_nitro, GAIN_START)
@@ -303,6 +307,7 @@ func apply_event(kind: String, a: Array) -> void:
 				(session.karts[id] as RedlineCar).set_ghost(bool(a[1]))
 		"car_reset":
 			resets[int(a[0])] = int(resets.get(int(a[0]), 0)) + 1
+			_launch(int(a[0]), RULES.reset_speed)
 		"wrong_way":
 			if bool(a[1]):
 				wrong_way[int(a[0])] = true

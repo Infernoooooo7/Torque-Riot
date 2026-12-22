@@ -56,6 +56,7 @@ var _bots: Dictionary = {}  ## kart_id -> BotDriver
 var _inputs: Dictionary = {}  ## kart_id -> {"frame": InputFrame, "tick": int}
 var _last_seq: Dictionary = {}  ## kart_id -> int
 var _interps: Dictionary = {}  ## kart_id -> SnapshotInterpolator
+var net_view: RedlineNetView  ## REDLINE clients: every car at one moment, our own predicted (null elsewhere)
 var _receiver := SnapshotReceiver.new()
 var _clock_offset_ms: float = 0.0
 var _clock_synced: bool = false
@@ -157,6 +158,8 @@ func setup(as_host: bool, p_settings: Dictionary, players: Dictionary = {}) -> v
 		shifts.set_weather(RaceMode.weather_of(settings))
 	if is_host:
 		_host_spawn_all(settings, players if not players.is_empty() else Net.players)
+	elif redline() and RedlineNetView.on():
+		net_view = RedlineNetView.new(self)
 
 ## REDLINE (2.0): full-size cars, their own track, driver, camera, HUD and effects (src/redline/).
 func redline() -> bool:
@@ -392,6 +395,8 @@ func on_event(kind: String, args: Array) -> void:
 
 ## A kart jumped (respawn): restart its interpolation so it doesn't glide across the map.
 func on_kart_teleported(kart_id: int) -> void:
+	if net_view != null:
+		net_view.teleported(kart_id)
 	if _interps.has(kart_id):
 		_interps[kart_id] = SnapshotInterpolator.new()
 
@@ -438,6 +443,10 @@ func client_snapshot(data: PackedByteArray) -> void:
 		_clock_synced = true
 	else:
 		_clock_offset_ms = lerpf(_clock_offset_ms, sample, CLOCK_SMOOTHING)
+	if net_view != null:
+		net_view.on_snapshot(s)
+		snapshot_received.emit(s.tick)
+		return
 	for k in s.karts:
 		if _interps.has(k.id):
 			(_interps[k.id] as SnapshotInterpolator).push(host_ms, k.position, k.velocity, k.rotation, k.flags)
@@ -468,14 +477,18 @@ func _client_tick() -> void:
 	elif Time.get_ticks_msec() - _last_snapshot_ms > NetConstants.HOST_SILENT_DROP_MS:
 		Net.host_timed_out()
 		return
+	var frame: InputFrame
 	if local_kart_id != -1:
-		var frame: InputFrame = apply_fire_latch(input_source.call(tick))
+		frame = apply_fire_latch(input_source.call(tick))
 		Net.send_input(local_kart_id, frame)
 		if karts.has(local_kart_id):
 			# Remote karts don't simulate; this only feeds the camera (look-back) and wheel visuals.
 			(karts[local_kart_id] as Kart).set_input(frame)
 	if mode != null:
 		mode.client_tick(1.0 / NetConstants.TICK_RATE)
+	if net_view != null:
+		net_view.tick(frame)
+		return
 	if not _clock_synced:
 		return
 	var now := Time.get_ticks_msec() + _clock_offset_ms
@@ -559,6 +572,8 @@ func _remove_kart(kart_id: int) -> void:
 	owners.erase(kart_id)
 	names.erase(kart_id)
 	_interps.erase(kart_id)
+	if net_view != null:
+		net_view.forget(kart_id)
 	_inputs.erase(kart_id)
 	_bots.erase(kart_id)
 	combat.unregister_kart(kart_id)
