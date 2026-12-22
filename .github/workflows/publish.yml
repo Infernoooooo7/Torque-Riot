@@ -1,0 +1,75 @@
+# Publishes the signed APK that scripts/publish_apk.sh pushed to the branch "release-files" (owner's
+# choice "You do it all", 2026-12-22). The signing key never reaches GitHub: the APK arrives signed, in
+# pieces under GitHub's 100 MB file limit, with release.json saying what it is. Nothing is published
+# unless the joined file has the recorded SHA-256, is signed with the pinned key
+# (scripts/release_key.sha256), and carries the version it claims. This file only runs from the
+# release-files branch (the script copies it there). "dry_run": true checks everything, publishes nothing.
+name: Publish
+
+on:
+  push:
+    branches: [release-files]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: files
+
+      - name: What is being published
+        id: m
+        run: |
+          for k in version source_commit sha256 dry_run; do
+            echo "$k=$(jq -r ".$k" files/release.json)" >> "$GITHUB_OUTPUT"
+          done
+          jq . files/release.json
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.m.outputs.source_commit }}
+          path: src
+          sparse-checkout: |
+            scripts
+            docs/release_notes
+            project.godot
+          sparse-checkout-cone-mode: false
+
+      - name: Join and check the APK
+        env:
+          V: ${{ steps.m.outputs.version }}
+          SHA: ${{ steps.m.outputs.sha256 }}
+        run: |
+          cat files/apk.part-* > torque_riot.apk
+          echo "$SHA  torque_riot.apk" | sha256sum -c -
+          tools="$(ls -d "$ANDROID_SDK_ROOT"/build-tools/*/ | sort -V | tail -1)"
+          cert="$("$tools/apksigner" verify --print-certs torque_riot.apk | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
+          [ "$cert" = "$(tr -d ' \n' < src/scripts/release_key.sha256)" ] || { echo "::error::signed by $cert, not the pinned key"; exit 1; }
+          got="$("$tools/aapt2" dump badging torque_riot.apk | sed -n "s/^package:.* versionName='\([^']*\)'.*/\1/p")"
+          [ "$got" = "$V" ] || { echo "::error::the APK says version '$got', release.json says '$V'"; exit 1; }
+          grep -q "^config/version=\"$V\"" src/project.godot || { echo "::error::source commit is not version $V"; exit 1; }
+          [ -f "src/docs/release_notes/$V.md" ] || { echo "::error::missing docs/release_notes/$V.md"; exit 1; }
+          echo "APK $V is whole, signed with the pinned key, and has notes."
+
+      - name: Publish the release
+        if: steps.m.outputs.dry_run != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          V: ${{ steps.m.outputs.version }}
+          SRC: ${{ steps.m.outputs.source_commit }}
+        run: |
+          if gh release view "v$V" >/dev/null 2>&1; then
+            echo "v$V is already released: nothing to do."; exit 0
+          fi
+          gh release create "v$V" torque_riot.apk --target "$SRC" --title "Torque Riot $V" \
+            --notes-file "src/docs/release_notes/$V.md" --latest
