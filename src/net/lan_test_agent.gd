@@ -3,7 +3,7 @@ extends Node
 ## Headless automation role for the multi-process LAN test (scripts/run_lan_test.sh) and the
 ## `--server` dedicated host. Drives the game only through Net/InputFrames and writes a JSON report.
 ## Args (after --): --lan-role=host|client --name=N --ip=A --port=P --expect=N --start-after=S
-## --duration=S --script=gas|idle|circle --result=path --server --bots=N --set-at=S:key=value
+## --duration=S --script=gas|idle|circle|rival --result=path --server --bots=N --set-at=S:key=value
 
 var _matches_started: int = 0
 var _rounds: int = 0
@@ -22,6 +22,8 @@ var _sample_timer: float = 0.0
 var _set_done: bool = false
 var _over_ms: int = -1
 var _stalled_once: bool = false
+var _probe: RedlineLanProbe
+var _brain: RedlineDriver
 
 static func parse_args(args: PackedStringArray) -> Dictionary:
 	var o := {}
@@ -57,6 +59,19 @@ func _ready() -> void:
 		Prefs.set_value("profile", "paint", int(opts["paint"]), false)
 	if opts.has("car"):
 		Prefs.set_value("profile", "car", int(opts["car"]), false)
+	if opts.has("redline-car"):  # REDLINE: this player's car, paint and upgrades (scratch save)
+		RedlineProfile.use_paths("user://lan_%s.cfg" % report["name"], "user://lan_%s_owner.cfg" % report["name"])
+		var id := str(opts["redline-car"])
+		var levels := {}
+		for path in RedlineUpgrades.RULES.ids:
+			levels[path] = int(opts.get("redline-level", "0"))
+		var save := RedlineProfile.earned().data
+		(save["owned"] as Array).append(id)
+		save["selected"] = id
+		(save["levels"] as Dictionary)[id] = levels
+		(save["paint"] as Dictionary)[id] = str(opts.get("redline-paint", "ffffff"))
+	if opts.has("old-view"):  # REDLINE shown the kart modes' way, to compare
+		RedlineNetView.TUNING.set("enabled", false)
 	_t_start_ms = Time.get_ticks_msec()
 	Net.lobby_changed.connect(_on_lobby)
 	Net.join_refused.connect(func(r: String) -> void: _event("refused", {"message": r}); _finish())
@@ -80,6 +95,10 @@ func _ready() -> void:
 			Net.settings["race_laps"] = int(opts["race-laps"])
 		if opts.has("race-grace"):
 			Net.settings["race_grace"] = float(opts["race-grace"])
+		if opts.has("track"):
+			Net.settings["track"] = str(opts["track"])
+		if opts.has("difficulty"):
+			Net.settings["bot_difficulty"] = str(opts["difficulty"])
 		if opts.has("cup"):
 			Net.settings["cup"] = str(opts["cup"])
 			Net.settings["cup_round"] = 0
@@ -129,12 +148,16 @@ func _on_match_started() -> void:
 		"cup_round": int(Net.settings.get("cup_round", -1)), "cup_points": Net.settings.get("cup_points", {})})
 	s.kart_spawned.connect(func(id: int) -> void: _event("kart_spawned", {"kart_id": id, "owner": s.owners.get(id, -1),
 		"paint": int((s.looks.get(id, {}) as Dictionary).get("paint", -1)),
-		"car": int((s.looks.get(id, {}) as Dictionary).get("car", -1)), "name": str(s.names.get(id, ""))}))
+		"car": int((s.looks.get(id, {}) as Dictionary).get("car", -1)), "name": str(s.names.get(id, "")), "redline": _redline_car(s, id)}))
 	s.kart_removed.connect(func(id: int) -> void: _event("kart_removed", {"kart_id": id}))
 	s.snapshot_received.connect(_on_snapshot)
 	s.event_applied.connect(_on_game_event)
 	s.combat.finished_projectile.connect(_on_projectile_drawn_end)
 	s.input_source = _scripted_input
+	if opts.has("probe") and s.redline():
+		_probe = RedlineLanProbe.new()
+		add_child(_probe)
+		_probe.setup(s, str(opts["probe"]))
 	if s.mode is CrewBrawl:
 		var teams := {}
 		for id: int in (s.mode as CrewBrawl).teams:
@@ -143,7 +166,12 @@ func _on_match_started() -> void:
 	for id: int in s.karts:
 		_event("kart_spawned", {"kart_id": id, "owner": s.owners.get(id, -1),
 			"paint": int((s.looks.get(id, {}) as Dictionary).get("paint", -1)),
-			"car": int((s.looks.get(id, {}) as Dictionary).get("car", -1)), "name": str(s.names.get(id, ""))})
+			"car": int((s.looks.get(id, {}) as Dictionary).get("car", -1)), "name": str(s.names.get(id, "")), "redline": _redline_car(s, id)})
+
+## REDLINE: the car as this peer built it (its physics numbers come from these).
+func _redline_car(s: MatchSession, id: int) -> Dictionary:
+	var c := s.karts.get(id) as RedlineCar
+	return {} if c == null else {"look": c.car_look, "rating": c.stats.rating, "top_speed": snappedf(c.stats.top_speed, 0.001)}
 
 func _on_game_event(kind: String, a: Array) -> void:
 	match kind:
@@ -159,6 +187,10 @@ func _on_game_event(kind: String, a: Array) -> void:
 			# 1.0.14: this peer's own race clock when the host's finish arrives (clients ran it at 0:00).
 			var clock := (Net.session.mode as RaceMode).race_time if Net.session.mode is RaceMode else -1.0
 			_event("race_finish", {"kart_id": int(a[0]), "place": int(a[1]), "finish_time": float(a[2]), "race_time": clock})
+		"race_result":
+			_event("race_result", {"kart_id": int(a[0]), "result": a[1]})
+		"car_reset":
+			_event("car_reset", {"kart_id": int(a[0]), "reason": str(a[1])})
 		"score":
 			_event("score", {"kart_id": int(a[0]), "score": int(a[1])})
 		"round_end":
@@ -199,8 +231,20 @@ func _scripted_input(tick: int) -> InputFrame:
 		"circle":
 			f.throttle = 1.0
 			f.steer = 0.6
+		"rival":  # REDLINE: drives a whole race by what this screen shows
+			var s := Net.session
+			if _brain == null or _brain.session != s:
+				_brain = RedlineDriver.new(s.arena.get_waypoints())
+				_brain.setup_race(s, s.local_kart_id, int(opts.get("rival", "11")))
+				_brain.apply_difficulty(BotDifficulty.get_def("hard"))
+			if s.karts.has(s.local_kart_id):
+				f = _brain.think(s.karts[s.local_kart_id], tick)
+				f.tick = tick
+				f.seq = tick
 		"fire_hold":  # hold Fire the whole time (full-auto check)
 			f.fire = true
+	if _probe != null:
+		_probe.sending(f)
 	return f
 
 func _physics_process(delta: float) -> void:
@@ -272,6 +316,8 @@ func _finish() -> void:
 	report["last_message"] = Net.last_message
 	report["local_kart_id"] = Net.session.local_kart_id if Net.session != null else -1
 	report["peer_id"] = multiplayer.get_unique_id() if multiplayer.has_multiplayer_peer() else 0
+	if _probe != null:
+		report["probe"] = _probe.result()
 	var path := str(opts.get("result", ""))
 	if not path.is_empty():
 		var f := FileAccess.open(path, FileAccess.WRITE)

@@ -24,8 +24,9 @@ func _drive_a_lap(id: String) -> void:
 		if tick % 10 == 0:
 			for k: int in s.karts:
 				var p := (s.karts[k] as Kart).get_kart_position()
-				if p.y < t.path.positions[t.path.closest(p)].y - 1.0:
-					under += 1
+				var i := t.path.closest(p)
+				if p.y < t.path.surface_point(t.path.dists[i], t.path.lateral(p, i)).y - 0.5:
+					under += 1  # against the road where the car is: a bank's inside lies metres below its centre
 		if int(mode.state(1).get("laps", 0)) >= 1:
 			laps.append(mode.state(1)["best_lap"])
 			break

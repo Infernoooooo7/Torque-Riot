@@ -8,7 +8,6 @@ signal closed
 const SIZE := Vector2(760, 470)
 const SLIDE := 16.0
 const ENTER_S := 0.24
-const KMH := 3.6
 
 var result: Dictionary = {}
 var total: int = 0
@@ -41,7 +40,7 @@ func _ready() -> void:
 	_row(grid, "Time", RedlineHudModel.clock(float(result.get("time", 0.0))) if finished else "—", "time")
 	var best := float(result.get("best_lap", 0.0))
 	_row(grid, "Best lap", RedlineHudModel.clock(best) if best > 0.0 else "—", "best_lap")
-	_row(grid, "Top speed", "%d km/h" % roundi(float(result.get("top_speed", 0.0)) * KMH), "top_speed")
+	_row(grid, "Top speed", "%d km/h" % roundi(float(result.get("top_speed", 0.0))), "top_speed")
 	_row(grid, "Drifted", "%d m" % roundi(float(result.get("drift_m", 0.0))), "drift_m")
 	continue_button = UiKit.button(col, "Continue", close, "Continue", "RlPrimaryButton")
 	continue_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER

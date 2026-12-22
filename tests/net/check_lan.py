@@ -250,6 +250,109 @@ class Checker:
             theirs = [(e["kart_id"], e["place"]) for e in events(r, "race_finish")]
             self.check(theirs == fin, f"{n}: same finish order as the host ({theirs})")
 
+    def s_redline(self):
+        names = ("host", "clientA", "clientB")
+        if not self.check(all(self.r.get(n) for n in names), "reports exist"):
+            return
+        h = self.r["host"]
+        spawned = {n: {e["kart_id"]: (e["name"], e["redline"]) for e in events(self.r[n], "kart_spawned")} for n in names}
+        self.check(len(spawned["host"]) == 6, f"3 players and 3 rivals ({[v[0] for v in spawned['host'].values()]})")
+        want = {"host": ("solenne_w16", 2, "1f4fbf"), "clientA": ("nocturne_x", 5, "ff2255"), "clientB": ("falcata_v10", 3, "22ff88")}
+        for n in names:
+            self.check(spawned[n] == spawned["host"], f"{n}: same drivers, cars, upgrades and paints as the host")
+        for name, (car, level, paint) in want.items():
+            look = next((v[1]["look"] for v in spawned["host"].values() if v[0] == name), {})
+            self.check(look.get("car") == car and set(look.get("levels", {}).values()) == {level} and look.get("paint", "").startswith(paint),
+                       f"{name} drives the {car} at level {level} in {paint} ({look.get('car')}, {look.get('paint')})")
+        fin = [(e["kart_id"], e["place"]) for e in events(h, "race_finish")]
+        self.check(len(fin) >= 5, f"at least 5 of 6 finished ({fin})")
+        res = {n: {str(e["kart_id"]): e["result"] for e in events(self.r[n], "race_result")} for n in names}
+        ends = {n: events(self.r[n], "round_end") for n in names}
+        self.check(len(res["host"]) == 6, f"a result for all 6 cars ({len(res['host'])})")
+        for n in names:
+            self.check(bool(events(self.r[n], "race_go")), f"{n} saw GO")
+            theirs = [(e["kart_id"], e["place"]) for e in events(self.r[n], "race_finish")]
+            self.check(theirs == fin, f"{n}: same finish order")
+            self.check(res[n] == res["host"], f"{n}: same results")
+            self.check(len(ends[n]) == 1 and ends[n][0]["own_standings"] == ends["host"][0]["standings"], f"{n}: standings from its own state == host's")
+        for r in res["host"].values():
+            ok = 100 < r["top_speed"] < 520 and r["drift_m"] >= 0 and (r["time"] > 20 or not r["finished"])
+            if not ok:
+                self.check(False, f"a sane result ({r})")
+        for n in ("clientA", "clientB"):
+            b = self.r[n].get("snap_ticks_by_second", {})  # while racing: the first seconds load the circuit
+            secs = [b.get(str(s), 0) for s in range(10, 40)]
+            avg = sum(secs) / len(secs)
+            self.check(avg >= 28, f"{n} snapshots/s avg {avg:.1f}, worst second {min(secs)} (>= 28 while racing)")
+            self.redline_picture(n)
+        self.logs_clean()
+
+    def redline_picture(self, n):
+        """What the client showed against where the host had it, for 30 s of the race."""
+        h, c = self.r["host"]["probe"], self.r[n]["probe"]
+        me = str(self.kart_of(n))
+        truth = {row[0]: row[1] for row in h["rows"]}
+        used = {}  # our input -> the first host tick whose state has it
+        for t, cars in sorted(truth.items()):
+            if me in cars:
+                for q in range(int(used.get("last", cars[me][3])), int(cars[me][3]) + 1):
+                    used.setdefault(q, t)
+                used["last"] = int(cars[me][3]) + 1
+        first = min(truth) if truth else 0
+        others, own, own_side, late, shake, own_shake, speeds = [], [], [], [], [], [], []
+        prev, prev2 = None, None
+        for sent, cars in c["rows"]:
+            for i, p in cars.items():
+                at = p[3]
+                t = math.floor(at)
+                a, b = truth.get(t), truth.get(t + 1)
+                if i == me:
+                    # Our own car: how old is the input it shows, and where does the host have it for the same input?
+                    t2 = used.get(sent)
+                    if self.predicted(c) and t2 and i in truth.get(t2, {}) and i in truth.get(t2 + 2, {}):
+                        g, k = truth[t2][i], truth[t2 + 2][i]
+                        v = [(k[j] - g[j]) / 2 for j in range(3)]
+                        speed = math.dist(k[:3], g[:3]) / 2
+                        off = [p[j] - g[j] for j in range(3)]
+                        if speed > 0.1:
+                            along = sum(off[j] * v[j] / speed for j in range(3))
+                            own.append(abs(along))
+                            own_side.append(math.sqrt(max(0.0, sum(x * x for x in off) - along * along)))
+                            speeds.append(speed * 60)
+                        late.append(0)
+                    elif not self.predicted(c) and a and i in a:
+                        late.append(sent - a[i][3])
+                elif a and b and i in a and i in b:
+                    f = at - t
+                    others.append(math.dist([a[i][j] + (b[i][j] - a[i][j]) * f for j in range(3)], p[:3]))
+                    speeds.append(math.dist(a[i][:3], b[i][:3]) * 60)
+                if prev2 and i in prev and i in prev2:
+                    jerk = math.dist([p[j] - prev[i][j] for j in range(3)], [prev[i][j] - prev2[i][j] for j in range(3)])
+                    (own_shake if i == me else shake).append(jerk)
+            prev2, prev = prev, cars
+
+        def pct(v, q):
+            return sorted(v)[int(len(v) * q)] if v else float("nan")
+        print(f"{n}: top speed in view {max(speeds, default=0) * 3.6:.0f} km/h; other cars {pct(others, .5):.2f} m off (median), {pct(others, .95):.2f} m (95%), "
+              f"{pct(others, 1 - 1e-9):.2f} m (worst); uneven steps {pct(shake, .95) * 100:.1f} cm (95%)")
+        print(f"{n}: own car shows an input {pct(late, .5) * 1000 / 60:.0f} ms old (median), {pct(late, .95) * 1000 / 60:.0f} ms (95%); "
+              f"off the host's: along {pct(own, .5):.2f} / {pct(own, .95):.2f} m, sideways {pct(own_side, .5):.2f} / {pct(own_side, .95):.2f} m; "
+              f"uneven steps {pct(own_shake, .95) * 100:.1f} cm (95%); set back {c.get('set_back', 0)} times")
+        self.check(len(others) > 3000, f"{n}: compared {len(others)} pictures of other cars")
+        self.check(pct(others, .95) < 1.5, f"{n}: other cars shown within 1.5 m of the truth at that moment, 95% of the time ({pct(others, .95):.2f})")
+        self.check(pct(own_side, .95) < 1.0, f"{n}: own car within 1 m sideways of the host's, 95% ({pct(own_side, .95):.2f})")
+        self.check(pct(shake, .95) < 0.12, f"{n}: other cars move evenly ({pct(shake, .95) * 100:.1f} cm)")
+        for i, t in h["tanks"].items():
+            mine = c["tanks"].get(i, [9, 9])
+            if abs(mine[0] - t[0]) > 0.12 or abs(mine[1] - t[1]) > 0.12:
+                self.check(False, f"{n}: car {i}'s nitro tank range {mine} like the host's {t}")
+        burn = sum(c["nitro"].values()) / max(1, sum(h["nitro"].values()))
+        self.check(0.85 < burn < 1.15, f"{n}: nitro seen burning as long as on the host (x {burn:.2f})")
+
+    @staticmethod
+    def predicted(probe):
+        return "set_back" in probe
+
     def s_cup(self):
         names = ("host", "clientA", "clientB")
         if not self.check(all(self.r.get(n) for n in names), "reports exist"):

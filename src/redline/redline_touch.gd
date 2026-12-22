@@ -23,6 +23,7 @@ var surge_ready: bool = false:  ## let go in time: pressing NITRO again now surg
 		if v != surge_ready:
 			surge_ready = v
 			queue_redraw()
+var _reset_ticks: int = 0
 var ring: ColorRect  ## the nitro tank round the NITRO button (RedlineGauge shader)
 
 func _ready() -> void:
@@ -78,7 +79,14 @@ func _place_ring() -> void:
 	ring.position = r.get_center() - ring.size * 0.5
 	ring.modulate.a = clampf(float(custom.get("opacity", 1.0)), 0.2, 1.0)
 
+## Hold the reset input for `ticks` (the HUD's Back to road button).
+func ask_reset(ticks: int) -> void:
+	_reset_ticks = ticks
+
 func merge_into(f: InputFrame) -> void:
+	if _reset_ticks > 0:
+		_reset_ticks -= 1
+		f.rear_modifier = true
 	var stick := _stick_vec if _stick_index != -1 else Vector2.ZERO
 	if stick != Vector2.ZERO and not tilt_steering:
 		f.steer = signf(stick.x) * pow(absf(stick.x), STEER_CURVE)

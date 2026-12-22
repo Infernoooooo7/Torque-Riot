@@ -65,6 +65,8 @@ func _wash(on: bool) -> void:
 	if on == _washed:
 		return
 	_washed = on
-	for n in car_fx.car.visual.find_children("*", "MeshInstance3D", true, false):
-		if not car_fx.is_ancestor_of(n):
-			(n as MeshInstance3D).material_overlay = _fill_mat if on else null
+	# The body only: over the contact shadow it would glow, and wheels sit in the dark anyway.
+	var v := car_fx.car.visual as RedlineCarVisual
+	var body: MeshInstance3D = v.lod_body(0) if v != null else null
+	if body != null:
+		body.material_overlay = _fill_mat if on else null

@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="RedlineNetTuning" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/redline/net_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+enabled = true
+predict_own = true
+lead_min = 1.0
+lead_max = 20.0
+clock_gain = 0.06
+clock_snap = 15.0
+rate_smooth = 0.5
+turn_max = 2.5
+accel_max = 30.0
+blend_time = 0.09
+jump = 9.0
+gain_side = 0.22
+gain_along = 0.1
+gain_turn = 0.22
+gain_speed = 0.22
+gain_tank = 0.3
+snap = 7.0
+snap_turn = 0.9
+disagree = 4

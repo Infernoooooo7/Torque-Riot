@@ -25,6 +25,10 @@ const FLASH_DOWN := Color(1.0, 0.36, 0.26)
 const COUNT_COLORS: Array[Color] = [Color(0.18, 1.0, 0.75), Color(1.0, 0.85, 0.3), Color(1.0, 0.54, 0.12), Color(1.0, 0.25, 0.15)]
 const BAR_FILL := Color(0.18, 0.9, 1.0)
 const FADE_RATE := 6.0
+const RESET_KMH := 12  ## slower than this for RESET_AFTER s counts as stopped
+const RESET_AFTER := 1.5
+const RESET_TICKS := 45  ## how long a press holds the reset input (the rules ask for half a second)
+const RESET_SIZE := Vector2(260, 64)
 
 var model := RedlineHudModel.new()
 var watch: RedlineRaceWatch
@@ -47,6 +51,8 @@ var warn: Label
 var hint: Label
 var feed_label: Label
 var count_label: Label
+var reset_button: Button  ## "Back to road", touch only
+var _slow_for: float = 0.0
 var intro_hidden: bool = false  ## the fly-by is on: only the letterbox shows (RedlineIntro sets it)
 var _root: Control
 var _drive: Control  ## everything about driving: fades out at the finish and in the fly-by
@@ -111,6 +117,14 @@ func setup(p_session: MatchSession, with_touch: bool) -> void:
 	pause_button.focus_mode = Control.FOCUS_NONE
 	pause_button.pressed.connect(open_pause)
 	_root.add_child(pause_button)
+	reset_button = Button.new()
+	reset_button.name = "BackToRoad"
+	reset_button.text = "Back to road"
+	reset_button.theme_type_variation = "SmallButton"
+	reset_button.focus_mode = Control.FOCUS_NONE
+	reset_button.visible = false
+	reset_button.pressed.connect(_on_reset_pressed)
+	_root.add_child(reset_button)
 	if with_touch:
 		touch = RedlineTouch.new()
 		_root.add_child(touch)
@@ -219,6 +233,7 @@ func _layout() -> void:
 	_put(callout_view, co)
 	var w: Rect2 = lay["warn"]
 	_put(warn, w)
+	_put(reset_button, Rect2(w.position + Vector2((w.size.x - RESET_SIZE.x) * 0.5, w.size.y + 12.0), RESET_SIZE))
 	_put(hint, Rect2(w.position + Vector2(0, safe.size.y * 0.24), w.size))
 	_put(feed_label, lay["feed"])
 	_put(count_label, Rect2(Vector2(n.position.x, safe.position.y + safe.size.y * 0.2), Vector2(n.size.x, 230)))
@@ -249,6 +264,7 @@ func _process(delta: float) -> void:
 	_show_gaps()
 	_show_speed()
 	_show_messages(delta)
+	_show_reset(delta)
 	_show_count(delta)
 	if _finish_wait >= 0.0:
 		_finish_wait -= real
@@ -317,6 +333,16 @@ func _show_speed() -> void:
 		RedlineGauge.show_value((touch as RedlineTouch).ring, model.nitro, hot)
 	if nitro_bar.visible:
 		nitro_bar.value = model.nitro
+
+## Stopped or facing the wrong way: offer a way back (touch only; keyboards have the reset key).
+func _show_reset(delta: float) -> void:
+	var lost := model.go and not model.finished and not intro_hidden and card == null and model.respawn_in < 0.0
+	_slow_for = _slow_for + delta if lost and model.kmh < RESET_KMH else 0.0
+	reset_button.visible = touch != null and touch.visible and lost and (model.wrong_way or _slow_for >= RESET_AFTER)
+
+func _on_reset_pressed() -> void:
+	(touch as RedlineTouch).ask_reset(RESET_TICKS)
+	_slow_for = 0.0
 
 func _show_messages(delta: float) -> void:
 	if popup_left > 0.0:
