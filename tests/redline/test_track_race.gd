@@ -9,7 +9,12 @@ func _session(track: String, bots: int = 2) -> MatchSession:
 	return s
 
 func test_a_lap_can_be_driven_and_counted() -> void:
-	var s := _session("neon_bay")
+	for d in Redline.tracks():
+		if not d.points3.is_empty():
+			await _drive_a_lap(str(d.id))
+
+func _drive_a_lap(id: String) -> void:
+	var s := _session(id)
 	var laps: Array = []
 	var under := 0
 	var t := s.arena as RedlineTrack
@@ -17,16 +22,16 @@ func test_a_lap_can_be_driven_and_counted() -> void:
 	for tick in 60 * 150:
 		await physics_frames(1)
 		if tick % 10 == 0:
-			for id: int in s.karts:
-				var p := (s.karts[id] as Kart).get_kart_position()
+			for k: int in s.karts:
+				var p := (s.karts[k] as Kart).get_kart_position()
 				if p.y < t.path.positions[t.path.closest(p)].y - 1.0:
 					under += 1
 		if int(mode.state(1).get("laps", 0)) >= 1:
 			laps.append(mode.state(1)["best_lap"])
 			break
-	assert_eq(under, 0, "nobody sinks through the road")
-	assert_eq(laps.size(), 1, "a rival's lap counts once every gate is passed (at %s)" % [mode.state(1)])
-	print("LAP ", laps)
+	assert_eq(under, 0, "%s: nobody sinks through the road" % id)
+	assert_eq(laps.size(), 1, "%s: a rival's lap counts once every gate is passed (at %s)" % [id, mode.state(1)])
+	print("LAP %s %s" % [id, laps])
 	s.queue_free()
 
 func test_out_of_bounds_is_noticed() -> void:

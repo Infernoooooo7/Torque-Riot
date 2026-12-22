@@ -347,7 +347,13 @@ func grandstand(s: float, side: float, out: float = 3.0, deep: float = 0.0) -> v
 			if rng.randf() < 0.86:
 				seats.append(Vector3(x + rng.randf_range(-0.12, 0.12), STAND.y * (k + 1) + 1.15, STAND.z * (k + 0.5) + rng.randf_range(-0.15, 0.15)))
 			x += 0.66
+	for i in range(seats.size() - 1, 0, -1):  # mixed, so lower presets thin the crowd evenly
+		var j := rng.randi_range(0, i)
+		var keep := seats[i]
+		seats[i] = seats[j]
+		seats[j] = keep
 	mm.instance_count = seats.size()
+	_scaled.append([mm, seats.size()])
 	for k in seats.size():
 		mm.set_instance_transform(k, Transform3D(Basis(Vector3.UP, rng.randf_range(-0.5, 0.5)) * Basis.from_scale(Vector3(rng.randf_range(0.9, 1.1) * (1.0 if k % 2 == 0 else -1.0), rng.randf_range(0.92, 1.08), 1.0)), seats[k]))
 		mm.set_instance_color(k, CLOTHES[rng.randi() % CLOTHES.size()])
@@ -394,6 +400,12 @@ func scatter(node_name: String, mesh: Mesh, xforms: Array[Transform3D], far: flo
 		groups[key].append(i)
 	for key: Vector2i in groups:
 		var ids: PackedInt32Array = groups[key]
+		if thin:  # a preset draws the first so many: mix them, so they thin out evenly
+			for i in range(ids.size() - 1, 0, -1):
+				var j := rng.randi_range(0, i)
+				var keep := ids[i]
+				ids[i] = ids[j]
+				ids[j] = keep
 		var mid := Vector3.ZERO
 		for i in ids:
 			mid += xforms[i].origin / ids.size()
