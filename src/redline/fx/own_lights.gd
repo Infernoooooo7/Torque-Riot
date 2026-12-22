@@ -8,7 +8,7 @@ const FILL := preload("res://src/redline/fx/shaders/fill.gdshader")
 const NIGHT_BASE := Color(0.3, 0.36, 0.5)  ## the sky's own glow, where no lamp reaches
 const LIGHT_MAX := 1.6
 const FOLLOW := 7.0  ## /s
-const LOOK := 26.0  ## m ahead where the road's height is read
+const LOOK := 34.0  ## m ahead where the road's height is read
 const RISE_MAX := 0.012
 const BRIGHT_SHARE := 0.45  ## less headlight where the street is bright already
 
@@ -29,7 +29,7 @@ func setup(c: RedlineCarFx, nose_z: float) -> void:
 	beam.name = "Beam"
 	beam.mesh = RedlineFxArt.strip(10, 18)
 	beam.material_override = _beam_mat
-	beam.custom_aabb = AABB(Vector3(-8, -14, -38), Vector3(16, 28, 38))
+	beam.custom_aabb = AABB(Vector3(-10, -30, -60), Vector3(20, 60, 60))
 	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	beam.position.z = nose_z
 	beam.visible = false

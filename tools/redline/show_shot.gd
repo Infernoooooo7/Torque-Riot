@@ -2,6 +2,7 @@ extends Node
 ## Renders of REDLINE's show in one run (the first frames of a software renderer take minutes, so every
 ## picture comes from the same process): the fly-by, nitro, a drift, the barrier, a wet road, the finish,
 ## its card. Usage: scripts/screenshot.sh with SCENE=res://tools/redline/show_shot.tscn and
+##   --count: draw calls of each piece after every picture
 ##   --shots=intro,nitro,drift,scrape,wet,finish,card (any part, in this order)  --dir=screenshots/redline
 ##   "nitro@1900" first puts the car on the road 1900 m round the lap (circuits: --track=neon_bay)
 ## plus drive_test.gd's own arguments. It drives through InputFrames like any driver; only the tank is
@@ -10,7 +11,7 @@ extends Node
 const STEER_GAIN := 3.0
 const AHEAD_S := 0.55
 const RUN_UP_SCALE := 0.1  ## 3D scale between pictures
-const SPOT_TICKS := 100
+const SPOT_TICKS := 270
 const SPOT_SPEED := 62.0  ## m/s a car starts at on a spot
 const FULL_FRAMES := 14  ## drawn at full size before a picture
 ## name -> ticks this part lasts; its picture is its last frame
@@ -24,6 +25,7 @@ var left: int = 0
 var tick_no: int = 0
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shots="):
 			shots = a.substr(8).split(",")
@@ -32,6 +34,7 @@ func _ready() -> void:
 	Prefs.set_value("profile", "howto_seen", 99, false)
 	Redline.pending = {"redline_intro": shots.has("intro"), "race_laps": 2, "weather": "clear", "player_look": {"car": "falcata_v10"}}
 	var scene := (load("res://src/main/drive_test.tscn") as PackedScene).instantiate()
+	scene.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(scene)
 	session = scene.get("session")
 	session.input_source = _drive
@@ -75,7 +78,31 @@ func _physics_process(_delta: float) -> void:
 	get_viewport().get_texture().get_image().save_png(path)
 	print("SCREENSHOT %s  draws %d  tris %dk" % [shots[part], Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 		int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0)])
+	if OS.get_cmdline_user_args().has("--count"):
+		await _count()
 	_next()
+
+## What each piece of the show costs in draw calls: hide it, look at the difference.
+func _count() -> void:
+	var h := session.hud as RedlineHud
+	var fx := session.redline_fx
+	var parts := {"HUD": h, "minimap": h.minimap, "touch": h.touch, "rev gauge": h.rev_gauge, "labels": h._drive, "overlay": fx.overlay,
+		"skids": fx.skids, "wind": fx.wind, "puffs": fx.puffs, "own car fx": fx.my_car(), "own car": fx.my_car().car.visual, "arena": session.arena}
+	get_tree().paused = true
+	for n: String in parts:
+		var node: Node = parts[n]
+		if node == null:
+			continue
+		var full := await _draws()
+		node.set("visible", false)
+		print("COUNT %s: %d draws of %d" % [n, full - await _draws(), full])
+		node.set("visible", true)
+	get_tree().paused = false
+
+func _draws() -> int:
+	for k in 3:
+		await RenderingServer.frame_post_draw
+	return int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 
 func _drive(_tick: int) -> InputFrame:
 	tick_no += 1

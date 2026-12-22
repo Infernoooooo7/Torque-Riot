@@ -4,6 +4,7 @@ extends Minimap
 ## first so a bridge visibly passes over the road below. The track is recorded once; only the dots move.
 
 const PAD := 12.0
+const SHARP := 2  ## picture pixels per screen unit (phones scale the HUD up)
 const EVERY := 3  ## centreline samples per point
 const CHUNK := 6  ## points per height-sorted stroke
 const LINE_W := 6.0
@@ -16,6 +17,7 @@ const RIVAL := Color(1.0, 0.54, 0.12)
 const LEADER := Color(1.0, 0.84, 0.3)
 
 var road: Control
+var view: SubViewport  ## the road is drawn once into a picture: one draw call a frame instead of a hundred
 var _origin := Vector2.ZERO
 var _scale: float = 1.0
 var _hint: int = -1
@@ -27,9 +29,22 @@ func setup(p_session: MatchSession) -> void:
 	road = Control.new()
 	road.name = "Road"
 	road.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	road.show_behind_parent = true
 	road.draw.connect(_draw_road)
-	add_child(road)
+	view = SubViewport.new()
+	view.name = "RoadPicture"
+	view.transparent_bg = true
+	view.disable_3d = true
+	view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	view.add_child(road)
+	add_child(view)
+	var picture := TextureRect.new()
+	picture.name = "Picture"
+	picture.texture = view.get_texture()
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.set_anchors_preset(Control.PRESET_FULL_RECT)
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	picture.show_behind_parent = true
+	add_child(picture)
 	resized.connect(_fit)
 	_fit()
 
@@ -50,6 +65,9 @@ func _fit() -> void:
 	_scale = minf(room.x / maxf(hi.x - lo.x, 1.0), room.y / maxf(hi.y - lo.y, 1.0))
 	_origin = size * 0.5 - (lo + hi) * 0.5 * _scale
 	road.size = size
+	road.scale = Vector2.ONE * SHARP
+	view.size = Vector2i(size * SHARP)
+	view.render_target_update_mode = SubViewport.UPDATE_ONCE
 	road.queue_redraw()
 
 func to_map(p: Vector3) -> Vector2:
@@ -77,9 +95,10 @@ func _draw_road() -> void:
 		strokes.append([top, pts])
 	strokes.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
 	for s: Array in strokes:
+		var pts: PackedVector2Array = s[1]
 		var c := LOW.lerp(HIGH, clampf((float(s[0]) - lo) / maxf(hi - lo, 1.0), 0.0, 1.0) if hi - lo > 1.0 else 1.0)
-		road.draw_polyline(s[1], EDGE_COLOR, EDGE_W, true)
-		road.draw_polyline(s[1], c, LINE_W * 0.7, true)
+		road.draw_polyline(pts.slice(1, -1), EDGE_COLOR, EDGE_W, true)  # shorter than the line: no dark joints
+		road.draw_polyline(pts, c, LINE_W * 0.7, true)
 	var at := p.pos_at(0.0)
 	var r := p.right_at(0)
 	var a := to_map(at)

@@ -52,7 +52,7 @@ extends Resource
 @export var trail_length: float = 13.0  ## m at full speed
 
 @export var headlight_pool: float = 0.3  ## brightness of your headlights on the road at night
-@export var car_wash: float = 0.7  ## how much of the street's light falls on your car at night (MEDIUM and up)
+@export var car_wash: float = 0.45  ## how much of the street's light falls on your car at night (MEDIUM and up)
 
 @export_group("Callouts")
 @export var callout_hold: float = 1.8  ## s a finished callout stays
