@@ -2,7 +2,7 @@ extends TestCase
 ## REDLINE tracks (docs/redline/CONTRACT.md, "Track"): real 3D circuits that are smooth to drive at
 ## 110 m/s, stay inside sane limits and know a bridge from the road under it.
 
-const MIN_RADIUS := 40.0
+const MIN_RADIUS := 32.0  ## hairpins the car physics likes are 25-40 m on the line; the centre stays above this
 const MAX_SLOPE := 0.16
 const MAX_BANK := 12.0
 const MIN_WIDTH := 14.0

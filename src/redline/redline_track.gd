@@ -19,9 +19,11 @@ const OUT_BEYOND := 3.0  ## m past the barrier line
 const TV_EVERY := 85.0  ## m of circuit per replay camera
 const PROBE_BOX := Vector3(60, 24, 60)
 const SHADOW_REACH := 1.7  ## the preset's shadow distance is tuned for karts; cars see further
-const RAIN_BOX := Vector3(26, 1, 26)
-const RAIN_AHEAD := 12.0
-const RAIN_UP := 11.0
+const STORM_SUN := 0.22  ## share of the sun left under storm clouds
+const STORM_FOG := Color(0.5, 0.53, 0.58)
+const RAIN_BOX := Vector3(13, 1, 13)
+const RAIN_AHEAD := 11.0
+const RAIN_UP := 8.0
 const RAIN_FALL := 24.0
 
 var def3: RedlineTrackDef
@@ -293,7 +295,7 @@ func _build_weather() -> void:
 	_rain = CPUParticles3D.new()
 	_rain.name = "Rain"
 	_rain.amount = 600
-	_rain.lifetime = 0.8
+	_rain.lifetime = 0.5
 	_rain.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	_rain.emission_box_extents = RAIN_BOX
 	_rain.direction = Vector3.DOWN
@@ -304,23 +306,42 @@ func _build_weather() -> void:
 	_rain.local_coords = true  # it falls round the camera, wherever that is on the lap
 	var snowy := not theme.wet_weather
 	var drop := QuadMesh.new()
-	drop.size = Vector2(0.07, 0.07) if snowy else Vector2(0.018, 0.9)
+	drop.size = Vector2(0.07, 0.07) if snowy else Vector2(0.022, 1.1)
 	var dm := StandardMaterial3D.new()
 	dm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	dm.albedo_color = Color(1, 1, 1, 0.75) if snowy else Color(0.75, 0.84, 1.0, 0.22)
+	dm.albedo_color = Color(1, 1, 1, 0.75) if snowy else Color(0.82, 0.87, 0.95, 0.2)
 	dm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	dm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED if snowy else BaseMaterial3D.BILLBOARD_FIXED_Y
+	dm.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA  # none right in front of the lens
+	dm.distance_fade_min_distance = 2.5
+	dm.distance_fade_max_distance = 7.0
+	if snowy:
+		dm.albedo_texture = _flake()
 	drop.material = dm
 	_rain.mesh = drop
 	_rain.emitting = false
 	_rain.visible = false
 	add_child(_rain)
 
+static func _flake() -> GradientTexture2D:
+	var g := Gradient.new()
+	g.set_color(0, Color.WHITE)
+	g.set_color(1, Color(1, 1, 1, 0))
+	var tex := GradientTexture2D.new()
+	tex.gradient = g
+	tex.width = 16
+	tex.height = 16
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(1.0, 0.5)
+	return tex
+
 func _process(_delta: float) -> void:
-	if not _rain.visible:
+	if not is_3d() or not is_raining():
 		return
 	var cam := get_viewport().get_camera_3d()
 	if cam != null:
+		_rain.visible = not in_tunnel(cam.global_position)  # dry under a roof
 		_rain.global_position = cam.global_position - cam.global_basis.z * RAIN_AHEAD + Vector3.UP * RAIN_UP
 
 func set_rain(on: bool, p_wetness: float) -> void:
@@ -330,6 +351,11 @@ func set_rain(on: bool, p_wetness: float) -> void:
 	wetness = p_wetness if on else 0.0
 	_rain.emitting = on
 	_rain.visible = on
+	var day := on and not theme.night
+	_moon.light_energy = _moon_energy * (STORM_SUN if day else 1.0)
+	_env.fog_light_color = theme.fog_color.lerp(STORM_FOG, 0.6) if day else theme.fog_color
+	if not theme.night:
+		(_env.sky.sky_material as ShaderMaterial).set_shader_parameter("storm", 1.0 if on else 0.0)
 	if world != null:
 		world.set_storm(on, wetness)
 

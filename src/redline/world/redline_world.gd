@@ -105,7 +105,7 @@ func _materials() -> void:
 	road_mat = shader("road", {"albedo_tex": load(ASPHALT + "albedo.jpg"), "normal_tex": load(ASPHALT + "normal.jpg"),
 		"rough_tex": load(ASPHALT + "roughness.jpg"), "noise_tex": noise_texture(), "lap": path.length,
 		"mirror_top": RoadLight.MIRROR_TOP, "wetness": look.base_wetness, "tint": look.road_tint, "gain": look.road_gain,
-		"kerb_a": look.kerb_a, "kerb_b": look.kerb_b, "lamp_gain": look.lamp_gain, "snow": look.road_snow, "sky_low": look.sky_low})
+		"kerb_a": look.kerb_a, "kerb_b": look.kerb_b, "lamp_gain": look.lamp_gain, "snow": look.road_snow, "sky_low": look.sky_low * (1.0 if look.night else 0.3)})
 	strip_mat = shader("strip", {"albedo_tex": load(CONCRETE), "lap": path.length, "lamp_gain": look.lamp_gain,
 		"glow_gain": look.glow_gain, "wetness": look.base_wetness})
 	RedlineKit.material().set_shader_parameter("noise_tex", noise_texture())

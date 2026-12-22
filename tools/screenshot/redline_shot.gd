@@ -1,7 +1,7 @@
 extends Node3D
 ## Renders of a REDLINE circuit from the chase camera's height (no cars, no HUD), all in one process:
 ##   --track=neon_bay --at=60,400,1200 [--out=screenshots/tmp/x] [--size=960x540] [--preset=MEDIUM]
-##   [--weather=storm] [--car] [--view=x,y,z,tx,ty,tz] [--every=N m] ; prints build time and draw counts.
+##   [--weather=storm] [--car=<file.glb>: stands on the racing line] [--view=x,y,z,tx,ty,tz] [--every=N m] ; prints build time and draw counts.
 
 const BACK := 6.2
 const UP := 2.1
@@ -33,6 +33,15 @@ func _ready() -> void:
 	cam.near = 0.1
 	add_child(cam)
 	cam.current = true
+	var car: Node3D = null
+	if _arg("car", "") != "":
+		var doc := GLTFDocument.new()
+		var state := GLTFState.new()
+		if doc.append_from_file(_arg("car", ""), state) == OK:
+			car = doc.generate_scene(state) as Node3D
+			for n in car.find_children("*_LOD*", "", true, false):
+				(n as Node3D).visible = false
+			track.add_child(car)
 	var shots: Array = []
 	for a in _arg("at", "").split(",", false):
 		shots.append(float(a))
@@ -59,6 +68,10 @@ func _ready() -> void:
 	for _k in 8 + track._road_probes.size() * 7:  # reflection probes render a face per frame
 		await get_tree().process_frame
 	for v: Array in views:
+		if car != null and str(v[2]).is_valid_int():
+			var s := float(v[2])
+			var i := track.path.index_at(s)
+			car.global_transform = Transform3D(Basis.looking_at(track.path.dirs[i], track.path.up_at(i)), track.path.surface_point(s, track.line_offset(i) * 0.6))
 		cam.look_at_from_position(v[0], v[1])
 		for _k in SETTLE:
 			await get_tree().process_frame

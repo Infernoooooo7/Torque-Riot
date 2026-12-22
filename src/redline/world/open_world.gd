@@ -24,6 +24,13 @@ var to_sun: Vector3
 var _tree_xf: Dictionary = {}  ## card -> Array[Transform3D]
 var _tree_col: Dictionary = {}
 
+## Storm clouds take the sunbeams and most of the baked sunlight in the galleries with them.
+func on_storm(on: bool) -> void:
+	for m: ShaderMaterial in [road_mat, strip_mat]:
+		m.set_shader_parameter("lamp_gain", look.lamp_gain * (0.4 if on else 1.0))
+	for h in _halos:
+		h.visible = not on and (GraphicsSettings.current == null or GraphicsSettings.current.light_cones)
+
 func plan(p: Vector3) -> Vector2:
 	return Vector2(p.x, p.z) + def.plan_origin
 

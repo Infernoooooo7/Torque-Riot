@@ -121,12 +121,15 @@ void fragment() {
 	vec3 nm = texture(normal_tex, uv).rgb;
 	float depth = mix(1.0, 0.35, max(paint, rubber * 0.5));
 
-	// Water: damp everywhere, standing in the low noise and by the edges.
-	float low = stain.b * 0.65 + mid.b * 0.35 + smoothstep(3.0, 0.0, edge) * 0.12 - rubber * 0.06;
-	float puddle = wetness * smoothstep(0.6 - wetness * 0.1, 0.8 - wetness * 0.12, low) * step(0.2, l.a);
+	// Water by depth: a film everywhere, shallow pools with feathered edges where two scales of noise
+	// dip, a little more in the wheel ruts and gutters. Only the deepest part is a clean mirror.
+	float field = stain.b * 0.5 + mid.b * 0.3 + mid.a * 0.12 + band(dl, 0.85, 0.3, 0.45) * 0.07 + smoothstep(2.5, 0.0, edge) * 0.08;
+	float depth_w = smoothstep(0.62 - wetness * 0.14, 0.86 - wetness * 0.1, field) * wetness * step(0.2, l.a) * (1.0 - paint * 0.3);
+	float puddle = depth_w * depth_w * (3.0 - 2.0 * depth_w);
+	float deep = smoothstep(0.55, 0.95, depth_w);
 	float damp = wetness * mix(0.35, 1.0, l.a);
 	col *= mix(1.0, 0.5, max(damp * 0.7, puddle));
-	rough = mix(mix(rough, 0.34, damp), 0.05, puddle);
+	rough = mix(mix(rough, 0.36, damp), 0.05, puddle * mix(0.6, 1.0, deep));
 	depth *= mix(mix(1.0, 0.55, damp), 0.06, puddle);
 
 	vec3 mirrored = vec3(0.0);
@@ -134,7 +137,7 @@ void fragment() {
 		vec3 view = normalize(wpos - CAMERA_POSITION_WORLD);
 		vec3 up = normalize(cross(wright, wfwd));
 		vec2 rip = vec2(mid.a - 0.5, stain.a - 0.5) + (nm.xy - 0.5) * 0.7;
-		vec2 wob = rip * mix(0.2, 0.025, puddle);
+		vec2 wob = rip * mix(0.2, 0.02, deep);
 		vec3 nrm = normalize(up + wright * wob.x + wfwd * wob.y);
 		vec3 r = reflect(view, nrm);
 		float rx = dot(r, wright);
@@ -143,9 +146,10 @@ void fragment() {
 		float height = max(dot(r, up), 0.0) * t;
 		float hs = s + dot(r, wfwd) * t;
 		float row = clamp(height / mirror_top, 0.02, 0.98) * 0.5 + (side > 0.0 ? 0.5 : 0.0);
-		vec3 m = textureLod(mirror_tex, vec2(hs / lap, row), mix(1.6, 0.0, puddle)).rgb;
+		vec4 beside = textureLod(mirror_tex, vec2(hs / lap, row), mix(1.8, 0.0, deep));
 		float seen = smoothstep(1.0, 0.75, height / mirror_top) * smoothstep(460.0, 120.0, t);
-		m = mix(sky_low * l.a, m + sky_low * 0.12 * l.a, seen);
+		seen *= clamp(beside.a, 0.0, 1.0);
+		vec3 m = mix(sky_low * l.a, beside.rgb + sky_low * 0.12 * l.a, seen);
 		float fres = 0.04 + 0.96 * pow(1.0 - clamp(dot(-view, up), 0.0, 1.0), 5.0);
 		float broken_up = mix(0.55 + 0.9 * fine.g * mid.r * 2.0, 1.0, puddle);
 		mirrored = m * mix(mix(0.03, 0.75, fres) * damp * broken_up, mix(0.1, 1.0, fres), puddle) * (1.0 - paint * 0.4) * mirror_gain;
