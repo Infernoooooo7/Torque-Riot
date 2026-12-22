@@ -259,3 +259,53 @@ func test_repeated_runs_are_identical() -> void:
 		c.free()
 		await physics_frames(2)
 	assert_lt(ends[0].distance_to(ends[1]), 0.001, "deterministic")
+
+## Eight cars, thumbs mashed at random, on a hilly banked road between two barriers.
+func test_mashed_inputs_never_leave_the_road() -> void:
+	const HALF := 11.0
+	var height := func(s: float) -> float: return 7.0 * (1.0 - cos(maxf(s, 0.0) * TAU / 260.0))
+	var bank := func(s: float) -> float: return 14.0 * sin(maxf(s, 0.0) * TAU / 700.0)
+	RedlineCourse.road(world, 3600.0, HALF * 2.0 + 2.0, height, bank)
+	for side: float in [-HALF, HALF]:
+		var last := Vector3.INF
+		for i in 900:
+			var s := i * 4.0 - 20.0
+			var b := deg_to_rad(float(bank.call(s)))
+			var p := Vector3(side * cos(b), float(height.call(s)) - side * sin(b) - 0.2, -s)
+			if last != Vector3.INF:
+				RedlineCourse.wall(world, last, p, 12.0)  # tall: the crests throw cars higher than a kerbside rail
+			last = p
+	for x: float in [18.0, -3500.0]:
+		RedlineCourse.wall(world, Vector3(-20, -5, x), Vector3(20, -5, x), 40.0)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4
+	var cars: Array[RedlineCar] = []
+	for spec in RedlineCars.cars():
+		cars.append(RedlineCourse.car(world, str(spec.id), Vector3((cars.size() % 4) * 4.0 - 6.0, 0.05, -(cars.size() / 4) * 8.0)))
+	await physics_frames(10)
+	for c in cars:
+		c.set_input(InputFrame.make(1.0))
+	var hits: Array[int] = [0]
+	for c in cars:
+		c.wall_hit.connect(func(_s: float) -> void: hits[0] += 1)
+	var top := 0.0
+	var worst_slip := 0.0
+	for i in 60 * 30:
+		for c in cars:
+			if rng.randf() < 0.04:
+				c.set_input(InputFrame.make(1.0 if rng.randf() < 0.85 else -1.0, rng.randf_range(-1.0, 1.0), rng.randf() < 0.3, rng.randf() < 0.4))
+			c.nitro = maxf(c.nitro, 0.3)
+		await physics_frames(1)
+		for c in cars:
+			var p := c.get_kart_position()
+			var s := -p.z
+			var b := deg_to_rad(float(bank.call(s)))
+			var up := p.y - (float(height.call(s)) - p.x * tan(b))
+			top = maxf(top, c.get_velocity().length())
+			worst_slip = maxf(worst_slip, absf(c.slip))
+			if absf(p.x) > HALF or up < -0.4 or up > 12.0 or not p.is_finite():
+				fail("%s left the road at tick %d: %s, %.1f m above it" % [c.spec.id, i, p, up])
+				return
+	assert_gt(hits[0], 20, "the barriers were used")
+	assert_lt(top, 150.0)
+	print("  mash: %d wall hits, top %.0f km/h, worst slide %.0f deg" % [hits[0], top * 3.6, rad_to_deg(worst_slip)])

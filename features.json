@@ -1722,5 +1722,75 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-17 XDG_DATA_HOME=.xdg scripts/run_tests.sh: SUMMARY passed=634 failed=0 (baseline before the change 626/0; test_phone_report 7/7, test_settings 6/6, test_photo_mode 10/10; before the code test_phone_report failed to load: PhoneReport undeclared; test_non_finite_numbers_read_na failed first on Xvfb's NaN refresh rate). Xvfb + lavapipe run prints the full report (GPU llvmpipe, skies 7/7 loaded)."
+ },
+ {
+  "id": "REDLINE-PHYS-NUMBERS",
+  "milestone": "2.0",
+  "description": "REDLINE cars drive as their stats say: engine with gears and shift dips, drag, brakes and a lateral grip limit, all from RedlineStats and data/redline/handling.tres, so upgrades are felt.",
+  "acceptance": "Driven with InputFrames, all 8 cars: 0-100 km/h time, top speed (stock and fully upgraded), 100-0 distance and lateral g at 100 km/h within 5% of the stats; 95% of top speed within 22 s.",
+  "test": "tests/redline/test_physics_numbers.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-22 tests/run_tests.tscn -- --filter=test_physics_numbers: 4 passed, 0 failed; the largest difference from the stats is under 2% (numbers printed by the test)"
+ },
+ {
+  "id": "REDLINE-PHYS-DRIFT",
+  "milestone": "2.0",
+  "description": "Steering and drifting: smooth build-up, full lock = the tightest line the tyres hold, drift by button (tap or hold) or brake + steer, angle set by the stick, easy catch, flick into the opposite drift; spec.drift sets how loose a car is.",
+  "acceptance": "Stick thrown side to side at 200 km/h stays under 12 deg of slide; full-lock radius grows with speed and matches corner_speed(); every car drifts at 25-60 deg keeping at least 85% of its speed; released stick = straight within 1 s without a snap or fishtail; drifting turns tighter than gripping.",
+  "test": "tests/redline/test_physics_drift_nitro.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-22 tests/run_tests.tscn -- --filter=test_physics_drift: 16 passed, 0 failed (with the nitro tests)"
+ },
+ {
+  "id": "REDLINE-PHYS-NITRO",
+  "milestone": "2.0",
+  "description": "Nitro: a tank burned while Fire is held, fades out smoothly, filled by drifts, slipstream, near misses, air and clean driving; SURGE: let go and press again within 0.6 s with the tank at least half full.",
+  "acceptance": "A full tank lasts nitro_capacity s (+-0.1) and reaches top speed + nitro_speed (3%); fade under 4.5 m/s2; 20 km/h more than without after 1 s from 150 km/h; braking stops it; the surge rule holds (not on the first press, not late, not below half); each source fills the tank and names its reason in nitro_gained; one near miss per pass.",
+  "test": "tests/redline/test_physics_drift_nitro.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-22 tests/run_tests.tscn -- --filter=test_physics_drift: 16 passed, 0 failed (with the steering tests)"
+ },
+ {
+  "id": "REDLINE-PHYS-ROAD",
+  "milestone": "2.0",
+  "description": "Hills, banks, crests, jumps, barriers and other cars with a car-sized hull: the car follows the road exactly, flies only when gravity can't keep up, slides along barriers, never tunnels, shoves other cars without spins or launches.",
+  "acceptance": "300 km/h over 12 m hills within 0.12 m of the road and no speed lost; 20 deg bank held; a 10 deg ramp at 324 km/h = one clean landing; walls hit at 2-90 deg at 425 km/h with nitro are never crossed, a graze up to 10 deg keeps 85% of the speed, head-on stops; panelled curved barrier guides the car round; rear-end, T-bone and side contact keep every car on the road; 30 s of random inputs by 8 cars between barriers stay on the road; two runs end within 1 mm.",
+  "test": "tests/redline/test_physics_road.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-22 tests/run_tests.tscn -- --filter=test_physics_road: 13 passed, 0 failed"
+ },
+ {
+  "id": "REDLINE-PHYS-CAMERA",
+  "milestone": "2.0",
+  "description": "REDLINE chase camera: low and close, lens widens with speed and kicks on nitro, falls back under power, comes in under brakes, shows the slide, leans, looks into corners, follows slopes, dips on landings; chase, far, hood and TV views; screen shake and Reduced motion respected.",
+  "acceptance": "Distance 4.6-7 m at 0, 180 and 396 km/h; each behaviour measured on the lens; at least 0.45 m above the road over 20 m hills; never behind a wall; shake exactly 0 with Screen shake 0 or Reduced motion.",
+  "test": "tests/redline/test_physics_camera.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-22 tests/run_tests.tscn -- --filter=test_physics_camera: 10 passed, 0 failed; stand-in renders of cruise, nitro and drift looked at (car in the lower third, road ahead clear)"
+ },
+ {
+  "id": "REDLINE-PHYS-NET",
+  "milestone": "2.0",
+  "description": "Other phones see the same car: slide, nitro flag, tank level (KartState.plates byte, same wire format), gear, rpm and tilt; REDLINE races run in a MatchSession; 8 cars are cheap.",
+  "acceptance": "A client copy fed only encoded snapshots matches the host's slide, tank, gear, rpm, tilt and heading; host + bots race and respawn; 8 cars under 3 ms per tick headless.",
+  "test": "tests/redline/test_physics_net.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-22 tests/run_tests.tscn -- --filter=test_physics_net: 4 passed, 0 failed; 8 cars about 0.5 ms of script per tick on the 4-core container. Two processes on 127.0.0.1 (host + client holding Fire, mode redline): the client's tank fell to 0 and its gear, rpm and speed followed the host's, no errors"
+ },
+ {
+  "id": "REDLINE-PHYS-FEEL",
+  "milestone": "2.0",
+  "description": "REDLINE driving feel on the phone: planted at speed, easy drifts with one thumb, nitro that thrills, a camera that shows speed without making you sick.",
+  "acceptance": "Owner drives the first and the fastest car as in MANUAL_TESTS.md#redline-physics and finds nothing to fix, or reports what to change.",
+  "test": "MANUAL_TESTS.md#redline-physics",
+  "verify": "manual",
+  "passes": "needs_manual_check",
+  "evidence": ""
  }
 ]

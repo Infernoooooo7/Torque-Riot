@@ -143,3 +143,21 @@ paste it into the message with your results. Nothing is sent by the game. "Show 
 the same text in a box (screenshot it if pasting is awkward). Skies: the Textures line should read
 "skies N/N loaded" (every sky loads). Photo gallery: after a Photo capture the Photos line counts it and says whether
 it also reached the phone's Pictures folder.
+
+## redline-physics
+(REDLINE-PHYS-FEEL) Start a REDLINE race in the first car (Brisk RS), then again in the fastest one you
+can pick. In each:
+1. Straight road, full gas: small thumb movements make small corrections, the car never twitches.
+2. Hold the stick fully over in a bend you enter fast: the car runs wide instead of spinning. Brake
+   earlier: it holds the line.
+3. Steer and tap Drift: the tail steps out and stays out while you steer into the bend; more stick =
+   more angle. Let the stick go: the car straightens by itself. Hold Drift and flick the stick across:
+   it swings into the other drift. Also try hard braking while steering.
+4. Hold Fire (nitro): a clear kick, the view widens, the speed fades gently afterwards. With the tank
+   above half, let go and press again at once: a stronger push (surge).
+5. Brush a barrier at a shallow angle: you slide along it. Hit one head-on: you stop, and gas plus steer
+   (or reverse) gets you away. Lean on a rival: both move, nobody spins or flies.
+6. Settings: Screen shake 0 removes the shake, Reduced motion calms the lens; try chase, far and hood.
+Report: which car, too nervous or too lazy steering, drift too easy or too hard to hold, nitro too weak
+or too strong, camera too near, far, low or shaky, any moment you felt sick or lost the road. (Values:
+data/redline/handling.tres.) Then tap Settings > Copy phone report and paste it.
