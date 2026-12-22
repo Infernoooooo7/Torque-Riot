@@ -324,3 +324,10 @@ allows. Owner picked a Cup of circuits (each race on one themed track) and respa
   too. A bump arrives as a correction, about one round trip late.
 - Snapshots are read on the physics tick, never between ticks: moving a body in between loses a step.
 - Kart modes keep their interpolation. data/redline/net.tres `enabled` switches REDLINE back to it.
+
+## 2026-12-22 — Exports lost packed arrays (found before 2.0 shipped)
+- Godot 4.7.2 exports `@export var x: Packed*Array = []` as EMPTY, whatever the .tres says. REDLINE's
+  circuits had no road in an exported build; kart circuits had lost boost pads and crate rows in every
+  phone build since 0.12. Rule: no literal default on packed exports (test_export_presets).
+- The export cache (.godot/exported) hides the fix, so scripts/export.sh clears it every time, and
+  scripts/check_export_data.sh compares every data array in the finished build with the source.

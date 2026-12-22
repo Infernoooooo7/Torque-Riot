@@ -8,6 +8,9 @@ GODOT="${GODOT:-$ROOT/tools/godot/Godot_v4.7.2-stable_linux.x86_64}"
 TARGET="${1:-android-debug}"
 mkdir -p "$ROOT/builds/android" "$ROOT/builds/linux"
 LOG="$(mktemp)"
+# The exporter caches converted resources by the .tres file alone: a changed script default leaves stale,
+# even empty, data in the build. Seconds to rebuild, so never trust it.
+rm -rf "$ROOT/.godot/exported"
 case "$TARGET" in
   android-debug)
     OUT="$ROOT/builds/android/torque_riot-debug.apk"
@@ -35,4 +38,5 @@ case "$TARGET" in
 esac
 if grep -E "^(ERROR|SCRIPT ERROR)" "$LOG"; then cat "$LOG"; exit 1; fi
 [ -f "$OUT" ] || { cat "$LOG"; echo "no build produced"; exit 1; }
+"$ROOT/scripts/check_export_data.sh" "$OUT"  # every data array in the build = the source (2.0)
 echo "[export] $OUT ($(du -h "$OUT" | cut -f1))"
