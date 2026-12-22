@@ -2,6 +2,8 @@ class_name RedlineTraffic
 extends RefCounted
 ## Where every car is along and across the road this tick, worked out once and read by all rivals.
 
+const LOST := 60.0  ## m from the road: look for the nearest road again
+
 var line: RedlineRaceLine
 var cars: Array[RedlineCar] = []
 var ids: PackedInt32Array = []
@@ -30,6 +32,8 @@ func update(session: MatchSession, tick: int) -> void:
 	for k in cars.size():
 		var p := cars[k].get_kart_position()
 		var i := path.closest(p, idx[k])
+		if idx[k] >= 0 and path.positions[i].distance_squared_to(p) > LOST * LOST:
+			i = path.closest(p)  # set down somewhere else entirely
 		idx[k] = i
 		var d := path.dirs[i]
 		var r := path.right_at(i)
