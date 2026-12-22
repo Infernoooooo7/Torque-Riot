@@ -67,7 +67,8 @@ surface (layer 1) and barriers that slide cars along instead of stopping them.
 ### Rivals and rules (redline_driver.gd, redline_mode.gd, data/redline/rivals.tres)
 `RedlineDriver.think(kart, tick) -> InputFrame` only; no cheating with physics. `RedlineMode` adds
 results data: `result_for(kart_id) -> {"place", "time", "best_lap", "top_speed", "drift_m", "near_misses",
-"air_s", "nitro_uses"}` through events so clients have it too.
+"air_s", "nitro_uses", "clean", "finished", "wall_hits", "resets"}` through events so clients have it too
+(`top_speed` in **km/h**, `time` 0 when not finished; clients get {} until the car is home).
 
 ### Career, garage, admin (src/redline/ui/, src/redline/career/, data/redline/events*.tres)
 `RedlineProfile` (static, user://redline.cfg): `credits, owned, levels(car), paint(car), selected`,

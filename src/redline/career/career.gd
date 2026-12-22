@@ -97,7 +97,7 @@ static func goal_met(e: RedlineEvent, r: Dictionary) -> bool:
 		"clean":
 			return bool(r.get("clean", false))
 		"top_speed":
-			return float(r.get("top_speed", 0.0)) * KMH >= e.goal_value
+			return float(r.get("top_speed", 0.0)) >= e.goal_value  # km/h, as RedlineMode.result_for() measures it
 	return false
 
 static func goal_time(e: RedlineEvent) -> float:

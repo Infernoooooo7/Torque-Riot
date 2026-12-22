@@ -5,6 +5,7 @@ extends Resource
 
 @export_group("Start")
 @export var launch_speed: float  ## m/s everybody on the gas rolls away with at GO
+@export var launch_clear: float  ## m of free road a rival needs in front for it
 @export var perfect_nitro: float  ## tank a perfect start is worth
 @export_group("Back on the road")
 @export var reset_speed: float  ## m/s

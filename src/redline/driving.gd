@@ -76,6 +76,8 @@ extends Resource
 @export var gap: float  ## m between centres kept behind a car
 @export var gap_human: float  ## m more behind a player
 @export var follow_rate: float  ## 1/s speed difference per m of gap
+@export var creep: float  ## m/s it always may do to get round a car that stands in the way
+@export var dodge_look: float  ## m it aims ahead while doing so
 @export var tow_pull: float  ## how much a tow draws a driver behind a car
 @export var defend_gap: float  ## m behind
 @export var defend_shift: float  ## m moved over, times aggression

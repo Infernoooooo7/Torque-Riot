@@ -16,12 +16,14 @@ const GRIP_STEP := 0.02  ## change of grip (rain) worth new speeds
 const BAND_TICKS := 30
 const LANES_COST := 0.35  ## per m off the line
 const MOVE_COST := 0.2  ## per m to move
+const CHANGE_MIND_COST := 1.5  ## for going round the other side after all
 const BLOCK_COST := 6.0  ## per share of speed lost behind a car in that lane
 const BESIDE_COST := 60.0  ## a lane somebody is in
 const TOW_MIN := 6.0  ## m
 const TOW_MAX := 30.0  ## m
 const TAP_TICKS := 4  ## nitro released this long for a surge
 const FAR := 10000.0
+const NOSE_GAP := 0.3  ## m: nearer than this behind a bumper there is no steering round it
 const LAST_LAP_FROM := 0.75  ## share of the last lap from which nothing is saved
 const WANDER_HZ := 0.13
 const HOLD_BUTTON_STEER := -0.4  ## a held drift button and more opposite lock than this would flick it
@@ -46,7 +48,10 @@ var _lo: float = -FAR  ## cars alongside: stay right of this...
 var _hi: float = FAR  ## ...and left of this
 var _cap: float = FAR  ## m/s: not faster than this, somebody is in front
 var _towing: bool = false
+var _dodging: bool = false  ## steering round a car that stands in the way
 var _crowded: bool = false  ## somebody is alongside or about to be
+var _passing: int = -1  ## traffic slot of the car we are going round, and on which side
+var _pass_side: float = 0.0
 var _pace: float = 0.0
 var _band: float = 0.0  ## -1 far behind the best human .. 1 far ahead
 var _misjudge: float = 1.0
@@ -145,9 +150,11 @@ func _plan(car: RedlineCar, me: int) -> void:
 	_cap = FAR
 	_towing = false
 	_crowded = false
+	_dodging = false
 	var ahead_i := line.at(t.idx[me] + int(v * 0.8 / line.step))
 	var fast := line.offsets[ahead_i]
 	var half := line.half[ahead_i]
+	var nose := RedlineCar.HANDLING.hull_length + NOSE_GAP
 	var near: Array[int] = []
 	var gaps := PackedFloat32Array()
 	var lanes := PackedFloat32Array([fast])
@@ -157,10 +164,12 @@ func _plan(car: RedlineCar, me: int) -> void:
 		var gap := t.ahead(me, k)
 		var closing := v - t.speed[k]
 		var wide := room + (d.room_slide if t.cars[k].is_drifting() or car.is_drifting() else 0.0)
-		# Beside us now, or about to be.
-		if absf(gap) < d.beside or absf(gap - closing * d.beside_time) < d.beside or gap * (gap - closing * d.beside_time) < 0.0:
+		# Beside us now, or about to be: that side is taken. (Straight ahead both sides are still open.)
+		var now := gap > -d.beside and gap < nose and (gap < nose * 0.7 or absf(t.lat[k] - here) > RedlineCar.HANDLING.hull_width)
+		var soon := gap - closing * d.beside_time
+		if now or absf(soon) < d.beside or gap * soon < 0.0:
 			_crowded = true
-			if absf(gap) < d.beside or absf(t.lat[k] - here) > d.room:
+			if now or absf(t.lat[k] - here) > d.room * 0.8:
 				if t.lat[k] > here:
 					_hi = minf(_hi, t.lat[k] - wide)
 				else:
@@ -175,8 +184,13 @@ func _plan(car: RedlineCar, me: int) -> void:
 				and absf(line.curve[ahead_i]) < RedlineRaceLine.BEND and absf(t.lat[k] - here) > 1.0:
 			lanes[0] = clampf(fast + signf(t.lat[k] - here) * d.defend_shift * aggression, -half, half)  # cover that side a little
 	if near.is_empty():
+		_passing = -1
 		_lane = lanes[0] if lanes[0] != fast else NAN
 		return
+	var first := near[0]
+	for n in near.size():
+		if gaps[n] < t.ahead(me, first):
+			first = near[n]
 	var best := 0
 	var best_cost := INF
 	var want := minf(car.stats.top_speed, _v_line[ahead_i] * _pace)
@@ -187,6 +201,8 @@ func _plan(car: RedlineCar, me: int) -> void:
 		var cost := absf(x - fast) * LANES_COST + absf(x - here) * MOVE_COST
 		if x > _hi or x < _lo:
 			cost += BESIDE_COST
+		if first == _passing and signf(x - t.lat[first]) != _pass_side:
+			cost += CHANGE_MIND_COST
 		for n in near.size():
 			var k := near[n]
 			var over := 1.0 - absf(x - t.lat[k]) / room
@@ -201,6 +217,8 @@ func _plan(car: RedlineCar, me: int) -> void:
 			best_cost = cost
 			best = l
 	_lane = lanes[best] if best_cost < INF else NAN
+	_passing = first
+	_pass_side = signf(lanes[best] - t.lat[first])
 	# Whoever is still in front of where we are, or of where we are going, sets our speed.
 	var goal := _lane if not is_nan(_lane) else fast
 	for n in near.size():
@@ -211,8 +229,11 @@ func _plan(car: RedlineCar, me: int) -> void:
 			continue
 		if absf(x - goal) < 1.0:
 			_towing = true
+		if t.speed[k] < d.creep * 0.5 and v < d.creep * 1.5:
+			_dodging = true
 		var keep := d.gap + (d.gap_human if t.human[k] == 1 else 0.0)
-		_cap = minf(_cap, maxf(0.0, t.speed[k] + (gaps[n] - keep) * d.follow_rate))
+		var least := d.creep if absf(goal - x) > room * 0.75 and gaps[n] > nose else 0.0  # round a standing car
+		_cap = minf(_cap, maxf(least, t.speed[k] + (gaps[n] - keep) * d.follow_rate))
 
 # ---------------------------------------------------------------- one tick
 
@@ -226,7 +247,7 @@ func _drive(car: RedlineCar, me: int, f: InputFrame, done: bool, mode: RedlineMo
 	var v := Vector2(vel.x, vel.z).length()
 
 	# --- where to
-	var look := d.look_base + v * (d.look_time + d.lag)
+	var look := d.look_base + v * (d.look_time + d.lag) if not _dodging else d.dodge_look
 	var j := line.at(i + int(look / line.step))
 	var fast := line.offsets[j]
 	var half := line.half[j]
@@ -235,6 +256,8 @@ func _drive(car: RedlineCar, me: int, f: InputFrame, done: bool, mode: RedlineMo
 	goal = clampf(goal, -half, half)
 	var settle := lerpf(d.grid_lane_rate, d.lane_rate, clampf(_go_ticks * DT / d.grid_s, 0.0, 1.0))
 	var real := traffic.lat[me] - line.offsets[i]  # knocked or run wide: come back in from there, not at once
+	if _dodging:
+		_shift = goal - fast
 	_shift = move_toward(clampf(_shift, real - d.shift_lead, real + d.shift_lead), goal - fast, settle * DT)
 	var aim := path.positions[j] + path.right_at(j) * clampf(fast + _shift, -half, half)
 	var fwd := car.forward_dir()
@@ -375,11 +398,11 @@ func _get_going(car: RedlineCar, f: InputFrame, facing: bool) -> void:
 		f.drift = false
 		f.fire = false
 		return
-	if absf(car.get_speed()) < DRIVING.stuck_speed and f.throttle > 0.0 and _go_ticks > NetConstants.TICK_RATE:
+	if absf(car.get_speed()) < DRIVING.stuck_speed and (f.throttle > 0.0 or _cap < DRIVING.creep) and _go_ticks > NetConstants.TICK_RATE:
 		_stuck += 1
 		if _stuck > DRIVING.stuck_ticks:
 			_stuck = 0
-			_reverse = DRIVING.back_ticks
+			_reverse = DRIVING.back_ticks * (2 if _cap <= DRIVING.creep else 1)  # room to steer round whoever stands there
 	else:
 		_stuck = 0
 	if not facing:  # spun: slow and round

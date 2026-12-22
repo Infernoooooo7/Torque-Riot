@@ -88,12 +88,33 @@ func drafting(kart_id: int) -> bool:
 # ------------------------------------------------------------------ the start
 
 ## Everybody on the gas leaves rolling; the timed ones (RaceMode's rocket rule) faster and with nitro.
+## A rival behind a player who hasn't pressed yet doesn't leap into their boot.
 func _judge_starts() -> void:
+	traffic.update(session, session.tick)
+	var asleep: Array[int] = []
+	for id: int in session.karts:
+		if session.owners.get(id, MatchSession.BOT_OWNER) != MatchSession.BOT_OWNER and not _press_left.has(id):
+			asleep.append(id)
 	for id: int in session.karts:
 		var bot: bool = session.owners.get(id, MatchSession.BOT_OWNER) == MatchSession.BOT_OWNER
-		if bot or (_press_left.has(id) and float(_press_left[id]) <= def.race_rocket_window):
+		if bot and _behind_any(id, asleep) or asleep.has(id):
+			continue
+		if bot and session.bot_rockets(id) or not bot and float(_press_left[id]) <= def.race_rocket_window:
+			session.emit_event("race_rocket", [id])
+		elif bot:
 			session.emit_event("car_launch", [id, RULES.launch_speed])
-	super._judge_starts()
+		else:
+			session.emit_event("race_wheelspin", [id])
+	_press_left.clear()
+
+func _behind_any(id: int, others: Array[int]) -> bool:
+	var me := traffic.slot(id)
+	for o in others:
+		var k := traffic.slot(o)
+		var gap := traffic.ahead(me, k)
+		if gap > 0.0 and gap < RULES.launch_clear and absf(traffic.lat[k] - traffic.lat[me]) < RedlineCar.HANDLING.hull_width:
+			return true
+	return false
 
 ## Bring a car up to this speed where it is simulated: on the host, and for the player's own car also
 ## on their phone, so the picture doesn't wait for the host's.

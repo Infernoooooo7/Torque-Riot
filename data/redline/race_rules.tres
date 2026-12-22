@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1")
 launch_speed = 8.0
+launch_clear = 14.0
 perfect_nitro = 0.3
 reset_speed = 28.0
 reset_back = 6.0

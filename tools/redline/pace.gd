@@ -1,7 +1,7 @@
 extends Node
 ## Rival pace on a circuit, no screen: a full field races and the result is printed.
 ##   godot --headless --path . --fixed-fps 60 res://tools/redline/pace.tscn -- --track=neon_bay --laps=2
-##     [--difficulty=easy,normal,hard] [--bots=8] [--seed=11] [--car=<id>|mixed] [--level=0..5] [--set=use_max:1.0,room:3] [--seeds=N] [--brief] [--trace] [--watch=<kart id> --from=<s> --to=<s>] [--why]
+##     [--difficulty=easy,normal,hard] [--bots=8] [--seed=11] [--car=<id>|mixed] [--level=0..5] [--set=use_max:1.0,room:3] [--seeds=N] [--brief] [--parked] [--trace] [--watch=<kart id> --from=<s> --to=<s>] [--why]
 
 const TIMED_EVERY := 60  ## ticks between timings of the rivals' thinking
 
@@ -25,6 +25,8 @@ func _ready() -> void:
 			for id in RedlineUpgrades.RULES.ids:
 				levels[id] = int(o.get("level", 0))
 			settings["redline_field"] = [{"car": str(o["car"]), "levels": levels}]
+		if o.has("parked"):  # somebody who never presses the gas, in pole position
+			settings["players"] = {1: {"name": "Parked"}}
 		p.log_hits = o.has("why")
 		p.start(settings)
 		var think := 0.0
@@ -62,6 +64,6 @@ func _watch(p: RedlinePace, id: int) -> void:
 	var b := p.session._bots[id] as RedlineDriver
 	var i := t.idx[k]
 	var f := c.get_input()
-	print("%6.2f s %4.0f x %5.1f side %5.1f v %4.1f plan %4.1f line %5.1f shift %4.1f | steer %5.2f gas %5.2f %s%s| drift %d slip %4.0f air %.2f | curve %6.4f left %5.2f" % [p.mode.race_time, t.s[k],
+	print("%s " % [[snappedf(b._lane, 0.1), snappedf(b._lo, 0.1), snappedf(b._hi, 0.1), snappedf(b._cap, 0.1), b._reverse, snappedf(rad_to_deg(c.heading - t.line.path.heading_at(t.s[k])), 1.0)]], "%6.2f s %4.0f x %5.1f side %5.1f v %4.1f plan %4.1f line %5.1f shift %4.1f | steer %5.2f gas %5.2f %s%s| drift %d slip %4.0f air %.2f | curve %6.4f left %5.2f" % [p.mode.race_time, t.s[k],
 		t.lat[k], t.side[k], t.speed[k], b._v_line[i], t.line.offsets[i], b._shift, f.steer, f.throttle, "D" if f.drift else " ", "N" if f.fire else " ",
 		c.drift_dir, rad_to_deg(c.slip), c.air_time, t.line.curve[i], t.line.bend_left[i]])
