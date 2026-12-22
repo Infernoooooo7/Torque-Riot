@@ -14,8 +14,7 @@ var hard_hits: int = 0
 var car_hits: int = 0
 var scrape: Dictionary = {}  ## kart_id -> s against a wall
 var resets: Array = []  ## [kart_id, reason, race time, track m]
-var too_fast: float = 0.0  ## worst share over the bend's limit speed while on the road
-var think_ms: float = 0.0  ## ms per tick for the whole field
+var log_hits: bool = false  ## print every hit of 3 m/s or more and who was near
 var ticks: int = 0
 var _order: Array = []
 
@@ -40,9 +39,28 @@ func _watch(id: int) -> void:
 	car.wall_hit.connect(func(v: float) -> void:
 		if v >= 3.0:
 			wall_hits[id] += 1
+			_say("wall", id, v)
 		if v >= RedlineMode.RULES.hard_wall:
 			hard_hits += 1)
-	car.car_hit.connect(func(_o: RedlineCar, v: float) -> void: car_hits += 1 if v > 2.0 else 0)
+	car.car_hit.connect(func(_o: RedlineCar, v: float) -> void:
+		if v > 2.0:
+			car_hits += 1
+			_say("car", id, v))
+
+func _say(what: String, id: int, v: float) -> void:
+	if not log_hits:
+		return
+	var t := mode.traffic
+	var me := t.slot(id)
+	var out := "%6.2f %s %d at %.1f m/s: s %.0f x %.1f (half %.1f) v %.0f drift %d" % [mode.race_time, what, id, v, t.s[me], t.lat[me],
+		t.line.half[t.idx[me]], t.speed[me], t.cars[me].drift_dir]
+	var b := session._bots.get(id) as RedlineDriver
+	if b != null:
+		out += " lane %.1f line %.1f lo %.1f hi %.1f plan %.0f" % [b._lane, t.line.offsets[t.idx[me]], b._lo, b._hi, b._v_line[t.idx[me]]]
+	for k in t.ids.size():
+		if k != me and absf(t.ahead(me, k)) < 15.0:
+			out += " | %d %+.1f x %.1f v %.0f d%d" % [t.ids[k], t.ahead(me, k), t.lat[k], t.speed[k], t.cars[k].drift_dir]
+	print(out)
 
 func _on_event(kind: String, a: Array) -> void:
 	match kind:

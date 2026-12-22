@@ -21,8 +21,13 @@ extends Resource
 @export_group("Line and steering")
 @export var look_base: float  ## m
 @export var look_time: float  ## s of travel looked ahead
+@export var lag: float  ## s from the stick to the car turning
+@export var slip_follow: float  ## share of a slide's angle the travel still turns by when the tyres bite
 @export var car_room: float  ## m from a car's centre to the edge of the road it keeps
 @export var lane_rate: float  ## m/s it moves across the road
+@export var shift_lead: float  ## m the wanted place across the road may be ahead of the real one
+@export var grid_lane_rate: float  ## m/s it may move across just after the start...
+@export var grid_s: float  ## s until everybody has found a place
 @export var wander: float  ## m the line of the worst driver drifts about
 @export var off_line: float  ## m off the line from which a bend counts as the road's own radius
 
@@ -32,6 +37,8 @@ extends Resource
 @export var brake_band: float  ## m/s too fast that means full brakes
 @export var gas_band: float  ## m/s too slow that means full gas
 @export var hold_gas: float  ## gas that roughly holds speed in a bend
+@export var use_max: float  ## share of the grip limit a correction may ask for before slowing down
+@export var limit_pedal: float  ## most brake while asking for all the grip
 @export var turn_pedal: float  ## most brake while steering hard (more would throw the tail out)
 
 @export_group("Drift")
@@ -41,16 +48,20 @@ extends Resource
 @export var drift_from: float  ## m/s
 @export var drift_to: float  ## m/s
 @export var drift_ahead: float  ## s before the bend it is started
+@export var drift_catch: float  ## s ahead: caught once the nose points where the road goes there
 @export var drift_out: float  ## rad of bend left when it is caught
 @export var drift_pace: float  ## a sliding car turns tighter: bend speed times this
 @export var drift_room: float  ## m sideways to other cars
+@export var drift_clear: float  ## m along the road to other cars
 
 @export_group("Nitro")
 @export var nitro_straight: float  ## share of the grip in use that still counts as straight
+@export var nitro_let_go: float  ## ...and the share at which a burn is ended
 @export var nitro_view: float  ## s of road ahead that must allow more speed
 @export var nitro_spare: float  ## m/s it must allow
 @export var nitro_save: float  ## tank a driver who saves waits for
 @export var nitro_spend: float  ## tank one who doesn't
+@export var nitro_rest_ticks: int  ## ticks between two burns
 @export var surge_skill: float  ## drivers at least this good double-tap for the surge
 
 @export_group("Other cars")
@@ -58,8 +69,10 @@ extends Resource
 @export var scan_time: float  ## s of closing speed looked ahead
 @export var scan_min: float  ## m
 @export var beside: float  ## m along the road that is still side by side
+@export var beside_time: float  ## s ahead that a car we close in on already counts
 @export var room: float  ## m between centres when passing
 @export var room_shy: float  ## m more for the least aggressive
+@export var room_slide: float  ## m more when either car is sideways
 @export var gap: float  ## m between centres kept behind a car
 @export var gap_human: float  ## m more behind a player
 @export var follow_rate: float  ## 1/s speed difference per m of gap

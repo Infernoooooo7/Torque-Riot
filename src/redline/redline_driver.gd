@@ -46,6 +46,7 @@ var _lo: float = -FAR  ## cars alongside: stay right of this...
 var _hi: float = FAR  ## ...and left of this
 var _cap: float = FAR  ## m/s: not faster than this, somebody is in front
 var _towing: bool = false
+var _crowded: bool = false  ## somebody is alongside or about to be
 var _pace: float = 0.0
 var _band: float = 0.0  ## -1 far behind the best human .. 1 far ahead
 var _misjudge: float = 1.0
@@ -53,6 +54,7 @@ var _in_bend: bool = false
 var _wants_drift: bool = false
 var _burning: bool = false
 var _tap: int = 0
+var _rest: int = 0  ## ticks before the nitro is lit again
 var _go_ticks: int = 0
 var _react: int = 0
 var _phase: float = 0.0
@@ -142,6 +144,7 @@ func _plan(car: RedlineCar, me: int) -> void:
 	_hi = FAR
 	_cap = FAR
 	_towing = false
+	_crowded = false
 	var ahead_i := line.at(t.idx[me] + int(v * 0.8 / line.step))
 	var fast := line.offsets[ahead_i]
 	var half := line.half[ahead_i]
@@ -152,18 +155,22 @@ func _plan(car: RedlineCar, me: int) -> void:
 		if k == me or t.cars[k].disabled or t.cars[k].ghost:
 			continue
 		var gap := t.ahead(me, k)
-		if absf(gap) < d.beside:
-			if t.lat[k] > here:
-				_hi = minf(_hi, t.lat[k] - room)
-			else:
-				_lo = maxf(_lo, t.lat[k] + room)
 		var closing := v - t.speed[k]
+		var wide := room + (d.room_slide if t.cars[k].is_drifting() or car.is_drifting() else 0.0)
+		# Beside us now, or about to be.
+		if absf(gap) < d.beside or absf(gap - closing * d.beside_time) < d.beside or gap * (gap - closing * d.beside_time) < 0.0:
+			_crowded = true
+			if absf(gap) < d.beside or absf(t.lat[k] - here) > d.room:
+				if t.lat[k] > here:
+					_hi = minf(_hi, t.lat[k] - wide)
+				else:
+					_lo = maxf(_lo, t.lat[k] + wide)
 		if gap > 0.0 and gap < d.scan_min + maxf(0.0, closing) * d.scan_time + v * 0.12:
 			near.append(k)
 			gaps.append(gap)
 			var at := t.lat[k] + t.side[k] * 0.4
-			lanes.append(at - room)
-			lanes.append(at + room)
+			lanes.append(at - wide)
+			lanes.append(at + wide)
 		elif gap < 0.0 and gap > -d.defend_gap and gap < -d.beside and closing < -1.0 and aggression > 0.6 \
 				and absf(line.curve[ahead_i]) < RedlineRaceLine.BEND and absf(t.lat[k] - here) > 1.0:
 			lanes[0] = clampf(fast + signf(t.lat[k] - here) * d.defend_shift * aggression, -half, half)  # cover that side a little
@@ -219,18 +226,24 @@ func _drive(car: RedlineCar, me: int, f: InputFrame, done: bool, mode: RedlineMo
 	var v := Vector2(vel.x, vel.z).length()
 
 	# --- where to
-	var look := d.look_base + v * d.look_time
+	var look := d.look_base + v * (d.look_time + d.lag)
 	var j := line.at(i + int(look / line.step))
 	var fast := line.offsets[j]
 	var half := line.half[j]
 	var goal := _lane if not is_nan(_lane) else fast + sin(_phase + _go_ticks * DT * TAU * WANDER_HZ) * d.wander * (1.0 - skill)
 	goal = clampf(goal, _lo, _hi) if _lo <= _hi else (_lo + _hi) * 0.5
 	goal = clampf(goal, -half, half)
-	_shift = move_toward(_shift, goal - fast, d.lane_rate * minf(1.0, v / 20.0 + 0.3) * DT)
+	var settle := lerpf(d.grid_lane_rate, d.lane_rate, clampf(_go_ticks * DT / d.grid_s, 0.0, 1.0))
+	var real := traffic.lat[me] - line.offsets[i]  # knocked or run wide: come back in from there, not at once
+	_shift = move_toward(clampf(_shift, real - d.shift_lead, real + d.shift_lead), goal - fast, settle * DT)
 	var aim := path.positions[j] + path.right_at(j) * clampf(fast + _shift, -half, half)
-	var to := Vector2(aim.x - pos.x, aim.z - pos.z)
 	var fwd := car.forward_dir()
 	var travel := Vector2(vel.x, vel.z) if v > SPEED_ALPHA and vel.dot(fwd) > 0.0 else Vector2(fwd.x, fwd.z)
+	# Steering takes a moment to act: judge it from where the car will be by then.
+	travel = travel.rotated(-car.yaw_rate * d.lag)
+	if not car.is_drifting():  # out of a slide the car still swings to where the nose points
+		travel = travel.rotated(-car.slip * d.slip_follow)
+	var to := Vector2(aim.x - pos.x - vel.x * d.lag, aim.z - pos.z - vel.z * d.lag)
 	var bend := 2.0 * sin(clampf(travel.angle_to(to), -PI * 0.5, PI * 0.5)) / maxf(1.0, to.length())  # 1/m, + = right
 	if travel.dot(to) < 0.0:
 		bend = signf(bend if bend != 0.0 else 1.0) / h.min_radius
@@ -260,6 +273,8 @@ func _drive(car: RedlineCar, me: int, f: InputFrame, done: bool, mode: RedlineMo
 	if d.straight[_level] < 1.0 or done or _band > 0.0:
 		ok = minf(ok, top if not car.nitro_active else FAR)
 	ok = minf(ok, _cap)
+	if use > d.use_max and not car.is_drifting():  # running wide: the bend we need is sharper than this speed allows
+		ok = minf(ok, v * sqrt(d.use_max / use))
 	var over := v - ok
 	if over > 0.0:
 		f.throttle = -clampf(over / d.brake_band, 0.0, 1.0) if over > 0.6 else 0.0
@@ -267,6 +282,8 @@ func _drive(car: RedlineCar, me: int, f: InputFrame, done: bool, mode: RedlineMo
 		f.throttle = lerpf(d.hold_gas, 1.0, clampf(-over / d.gas_band, 0.0, 1.0))
 	if absf(f.steer) > h.drift_brake_steer - 0.1 and not _wants_drift:
 		f.throttle = maxf(f.throttle, -d.turn_pedal)
+	if use > d.use_max:  # brakes cost grip exactly where there is none to spare
+		f.throttle = maxf(f.throttle, -d.limit_pedal)
 
 	_slide(car, me, f, i, v, limit, use, done)
 	_boost(car, f, i, v, use, pace, done, mode)
@@ -281,7 +298,10 @@ func _slide(car: RedlineCar, me: int, f: InputFrame, i: int, v: float, limit: fl
 	var dir := signf(left)
 	if car.is_drifting():
 		var still := line.bend_left[i] * car.drift_dir
-		_wants_drift = _wants_drift and still > d.drift_out and v > RedlineCar.HANDLING.drift_min_speed and not done
+		var road := line.path.dirs[line.at(i + int(v * d.drift_catch / line.step))]
+		var vel := car.get_velocity()
+		var to_go := Vector2(vel.x, vel.z).angle_to(Vector2(road.x, road.z)) * car.drift_dir
+		_wants_drift = _wants_drift and to_go > absf(car.slip) * d.slip_follow and not _crowded and still > d.drift_out and f.steer * car.drift_dir > HOLD_BUTTON_STEER and v > RedlineCar.HANDLING.drift_min_speed and not done
 		if _wants_drift:
 			f.drift = true
 			f.steer = car.drift_dir * maxf(f.steer * car.drift_dir, HOLD_BUTTON_STEER)
@@ -295,29 +315,33 @@ func _slide(car: RedlineCar, me: int, f: InputFrame, i: int, v: float, limit: fl
 		return
 	if absf(line.curve[b]) * v * v / limit < d.drift_use or use < 0.35 or f.steer * dir < 0.0:
 		return
-	for k in traffic.ids.size():  # a slide needs room
-		if k != me and absf(traffic.ahead(me, k)) < d.beside * 1.5 and absf(traffic.lat[k] - traffic.lat[me]) < d.drift_room:
-			return
+	if _crowded or not _room_to_slide(me):
+		return
 	_wants_drift = true
 	f.drift = true
 	f.steer = dir * maxf(absf(f.steer), RedlineCar.HANDLING.drift_steer + 0.1)
+
+func _room_to_slide(me: int) -> bool:
+	for k in traffic.ids.size():
+		if k != me and absf(traffic.ahead(me, k)) < DRIVING.drift_clear and absf(traffic.lat[k] - traffic.lat[me]) < DRIVING.drift_room:
+			return false
+	return true
 
 # ---------------------------------------------------------------- nitro
 
 func _boost(car: RedlineCar, f: InputFrame, i: int, v: float, use: float, pace: float, done: bool, mode: RedlineMode) -> void:
 	var d := DRIVING
-	if done or f.throttle < 0.5 or car.is_drifting() or use > d.nitro_straight or v < 10.0:
-		_burning = false
-		_tap = 0
-		return
+	_rest = maxi(0, _rest - 1)
+	var ready := not done and not car.is_drifting() and not f.drift and v > 10.0
 	var far := line.at(i + int(v * d.nitro_view / line.step))
 	var mid := line.at(i + int(v * d.nitro_view * 0.5 / line.step))
 	var free := minf(_v_line[far], _v_line[mid]) * pace
-	var blocked := _cap < v + d.nitro_spare
 	if _burning:
-		if car.nitro <= 0.0 or free < v + 1.0 or blocked:
+		if not ready or f.throttle < 0.0 or use > d.nitro_let_go or free < v or _cap < v - 1.0 or (car.nitro <= 0.0 and _tap <= 0):
 			_burning = false
-	elif free > v + d.nitro_spare and not blocked:
+			_tap = 0
+			_rest = d.nitro_rest_ticks
+	elif ready and _rest <= 0 and f.throttle > 0.5 and use < d.nitro_straight and free > v + d.nitro_spare and _cap > v + d.nitro_spare:
 		var last := mode != null and int(mode.state(kart_id).get("laps", 0)) >= mode.laps_total() - 1 \
 			and line.path.dists[i] > line.path.length * LAST_LAP_FROM
 		var need := maxf(lerpf(d.nitro_save, d.nitro_spend, nitro_habit), d.tank_floor[_level])
@@ -328,11 +352,14 @@ func _boost(car: RedlineCar, f: InputFrame, i: int, v: float, use: float, pace: 
 		if car.nitro >= need:
 			_burning = true
 			_tap = TAP_TICKS * 3 if skill >= d.surge_skill and car.nitro > RedlineCar.HANDLING.surge_tank + 0.08 and _level > 0 else 0
+	if not _burning:
+		return
 	if _tap > 0:  # press, let go, press again: the surge
 		_tap -= 1
 		f.fire = _tap >= TAP_TICKS * 2 or _tap < TAP_TICKS
 	else:
-		f.fire = _burning
+		f.fire = true
+	f.throttle = maxf(f.throttle, 0.0)
 
 # ---------------------------------------------------------------- trouble
 
