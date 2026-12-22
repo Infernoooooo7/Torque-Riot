@@ -57,7 +57,14 @@ static func ensure_bus() -> int:
 		AudioServer.set_bus_effect_enabled(i, 0, false)
 	return i
 
-## The effects and the music, made in the background (the hub may call this early).
+## Menus call this early, so the first race has its sounds and music from the first second. No-op on
+## headless hosts and tests.
+static func warm() -> void:
+	if DisplayServer.get_name() != "headless":
+		request_all()
+		for c in RedlineCars.cars():
+			RedlineEngineSound.request(load("res://data/engines/%s.tres" % c.engine_voice))
+
 static func request_all() -> void:
 	for kind in RedlineSynth.CLIPS:
 		RedlineSoundBank.ask(kind, RedlineSynth.clip.bind(kind))

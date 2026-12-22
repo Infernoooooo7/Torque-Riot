@@ -28,10 +28,10 @@ extends Resource
 @export var smoke_rate: float = 46.0  ## puffs/s per wheel at a full slide
 @export var smoke_life: float = 1.5
 @export var smoke_color: Color = Color(0.82, 0.83, 0.86, 0.42)
-@export var spray_rate: float = 30.0  ## /s per rear wheel at full speed on a wet road
+@export var spray_rate: float = 55.0  ## /s per rear wheel at full speed on a wet road
 @export var spray_wetness: float = 0.5
 @export var spray_life: float = 0.75
-@export var spray_color: Color = Color(0.74, 0.8, 0.88, 0.2)
+@export var spray_color: Color = Color(0.8, 0.85, 0.9, 0.3)
 @export var dust_rate: float = 26.0
 @export var dust_life: float = 1.1
 @export var dust_color: Color = Color(0.55, 0.46, 0.35, 0.4)

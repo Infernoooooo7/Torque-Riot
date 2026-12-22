@@ -198,11 +198,15 @@ func _layout() -> void:
 	nitro_bar.visible = not on
 	nitro_bar.position = s.position + Vector2(8, -RedlineHudLayout.BAR_H - 8)
 	nitro_bar.size = Vector2(s.size.x - 16, RedlineHudLayout.BAR_H)
-	_put(callout_view, lay["callouts"])
 	var n: Rect2 = lay["notice"]
 	_put(notice, n)
-	_put(warn, Rect2(n.position + Vector2(0, -70), n.size))
-	_put(hint, Rect2(n.position + Vector2(0, n.size.y + 120), n.size))
+	var co: Rect2 = lay["callouts"]
+	if popup_left > 0.0:
+		co.position.y = n.end.y  # a notice pushes the callouts down a row
+	_put(callout_view, co)
+	var w: Rect2 = lay["warn"]
+	_put(warn, w)
+	_put(hint, Rect2(w.position + Vector2(0, safe.size.y * 0.24), w.size))
 	_put(feed_label, lay["feed"])
 	_put(count_label, Rect2(Vector2(n.position.x, safe.position.y + safe.size.y * 0.2), Vector2(n.size.x, 230)))
 	count_label.pivot_offset = count_label.size * 0.5

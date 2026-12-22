@@ -45,7 +45,8 @@ static func compute(safe: Rect2, touch: Dictionary, left_handed: bool) -> Dictio
 	speed.position = speed.position.clamp(o + Vector2(EDGE, 0), e - SPEED)
 	out["speed"] = speed
 	out["callouts"] = Rect2(Vector2(cx - CALLOUTS.x * 0.5, o.y + safe.size.y * 0.17), CALLOUTS)
-	out["notice"] = Rect2(Vector2(cx - NOTICE.x * 0.5, o.y + safe.size.y * 0.4), NOTICE)
+	out["notice"] = Rect2(Vector2(cx - NOTICE.x * 0.5, o.y + safe.size.y * 0.16), NOTICE)  # the road stays clear
+	out["warn"] = Rect2(Vector2(cx - NOTICE.x * 0.5, o.y + safe.size.y * 0.34), NOTICE)
 	out["feed"] = Rect2(Vector2(cx - FEED.x * 0.5, e.y - FEED.y - 8), FEED)
 	if left_handed:
 		for key: String in out:

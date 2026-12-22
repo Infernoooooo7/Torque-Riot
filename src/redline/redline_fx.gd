@@ -23,6 +23,7 @@ const MARK_UP := 0.035
 const TELEPORT := 12.0  ## m in a tick: a respawn, not driving
 const SCRAPE_SPEED := 8.0
 const GRAVITY := -9.8
+const RAIN_ALPHA := 0.4
 
 signal local_hit(speed: float)  ## the player's car hit something this hard (sound, haptics)
 
@@ -364,14 +365,16 @@ func _nitro_lit(c: RedlineCarFx) -> void:
 func _feel(me: RedlineCarFx, delta: float) -> void:
 	var want := 0.0
 	var speed := 0.0
-	var watching := camera == null or camera.view != "tv"  # chase or hood, not the finish cameras
+	var watching := (camera == null or camera.view != "tv") and (finish == null or not finish.orbiting)  # chase or hood, not the finish cameras
 	if me != null and not me.car.disabled and watching and (intro == null or not intro.running):
 		speed = me.drive.speed
 		want = clampf(inverse_lerp(TUNING.fast_from_kmh, TUNING.fast_full_kmh, me.drive.kmh), 0.0, 1.0) + TUNING.nitro_push * me.burn
 	feel = move_toward(feel, want, (TUNING.feel_rise if want > feel else TUNING.feel_fall) * delta)
+	if not watching:
+		feel = 0.0  # a cut: the new camera isn't the one that was speeding
 	overlay.show_speed(feel, me.burn if me != null else 0.0, speed, budget, TUNING, delta)
 	var raining := session.arena != null and session.arena.is_raining()
-	var a := maxf(feel * 0.4, 0.3 if raining and speed > 0.0 else 0.0) * (1.0 if budget.wind > 0.0 else 0.0)
+	var a := maxf(feel * 0.4, RAIN_ALPHA if raining and speed > 0.0 else 0.0) * (1.0 if budget.wind > 0.0 else 0.0)
 	wind.visible = a > 0.02
 	if not wind.visible:
 		return
@@ -402,10 +405,10 @@ func buzz(ms: int) -> void:
 	last_haptic_ms = m
 	Input.vibrate_handheld(m)
 
-func confetti_burst(at: Vector3) -> void:
-	for i in paper.capacity() / 2:
-		var v := Vector3(_rng.randf_range(-7, 7), _rng.randf_range(3, 11), _rng.randf_range(-7, 7))
-		paper.emit(at + v * 0.2, v, _rng.randf_range(3.0, 5.5), Vector2(0.16, 0.0), -1.5, 1.3, CONFETTI_COLORS[_rng.randi() % CONFETTI_COLORS.size()])
+func confetti_burst(at: Vector3, count: int, carry: Vector3 = Vector3.ZERO) -> void:
+	for i in count:
+		var v := Vector3(_rng.randf_range(-7, 7), _rng.randf_range(1, 8), _rng.randf_range(-7, 7))
+		paper.emit(at + v * 0.5, v + carry, _rng.randf_range(2.5, 4.5), Vector2(0.16, 0.0), -1.5, 1.3, CONFETTI_COLORS[_rng.randi() % CONFETTI_COLORS.size()])
 
 func _on_event(kind: String, a: Array) -> void:
 	if kind == "race_rocket" and cars.has(int(a[0])):

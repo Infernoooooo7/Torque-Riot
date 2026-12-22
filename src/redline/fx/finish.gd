@@ -5,6 +5,9 @@ extends Node3D
 ## Local presentation only.
 
 const RAMP := 3.0  ## /s, real time, back to full speed
+const PAPER_S := 1.6  ## s the confetti keeps coming, over and ahead of the moving car
+const PAPER_EVERY := 0.05
+const PAPER_COUNT := 5
 const MIN_CLEAR := 0.6
 const PODIUM := 3
 const FOV := 48.0
@@ -18,6 +21,8 @@ var cam: Camera3D
 var _left: float = 0.0
 var _slow_left: float = 0.0
 var _angle: float = 0.0
+var _paper_left: float = 0.0
+var _paper_due: float = 0.0
 
 func setup(p_session: MatchSession, p_fx: RedlineFx) -> void:
 	name = "Finish"
@@ -38,7 +43,9 @@ func start(place: int) -> void:
 	if me == null:
 		return
 	if place <= PODIUM:
-		fx.confetti_burst(me.last_xform.origin + me.car.forward_dir() * 14.0 + Vector3.UP * 3.0)
+		_paper_left = PAPER_S
+		_paper_due = 0.0
+		_throw_paper(me, fx.paper.capacity() / 3)
 	if fx.budget.slowmo and Net.state == Net.State.OFFLINE:
 		slow = true
 		_slow_left = fx.TUNING.slowmo_s
@@ -64,9 +71,15 @@ func _process(delta: float) -> void:
 		if _slow_left <= 0.0:
 			Engine.time_scale = move_toward(Engine.time_scale, 1.0, RAMP * real)
 			slow = Engine.time_scale < 1.0
+	var me := fx.my_car()
+	if _paper_left > 0.0 and me != null:
+		_paper_left -= delta
+		_paper_due -= delta
+		if _paper_due <= 0.0:
+			_paper_due = PAPER_EVERY
+			_throw_paper(me, PAPER_COUNT)
 	if not orbiting:
 		return
-	var me := fx.my_car()
 	if me == null:
 		_to_tv()
 		return
@@ -75,6 +88,10 @@ func _process(delta: float) -> void:
 	_left -= real
 	if _left <= 0.0:
 		_to_tv()
+
+func _throw_paper(me: RedlineCarFx, count: int) -> void:
+	var v := me.car.get_velocity()
+	fx.confetti_burst(me.last_xform.origin + v * 0.35 + Vector3.UP * 3.5, count, v * 0.75)
 
 func _place(me: RedlineCarFx) -> void:
 	var x := me.car.visual.get_global_transform_interpolated()
