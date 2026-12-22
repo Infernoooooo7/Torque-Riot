@@ -186,7 +186,7 @@ func want(me: RedlineCarFx, delta: float) -> void:
 		slide = maxf(slide, 0.45)
 	slide *= clampf(d.speed / 12.0, 0.0, 1.0)
 	slide = maxf(slide, d.wheelspin * 0.6)
-	var is_wet := fx.wet()
+	var is_wet := fx.wet() and not fx.covered(me)
 	var on_ground := d.grounded and not off
 	_follow("squeal", slide * (0.35 if is_wet else 1.0) if on_ground else 0.0, k)
 	_follow("spray", clampf(d.speed / 50.0, 0.0, 1.0) if on_ground and is_wet else 0.0, k)

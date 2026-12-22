@@ -131,6 +131,15 @@ func track() -> RaceTrack:
 func wet() -> bool:
 	return session.arena != null and session.arena.wetness > TUNING.spray_wetness
 
+## Rain here is snow (Glacier Pass): white powder off the tyres, no streaks of water.
+func snowy() -> bool:
+	return session.arena != null and session.arena.theme != null and not session.arena.theme.wet_weather
+
+## Dry road under a roof, whatever the weather.
+func covered(c: RedlineCarFx) -> bool:
+	var rt := session.arena as RedlineTrack
+	return rt != null and c.hint >= 0 and rt.covered_at(c.hint)
+
 # ---------------------------------------------------------------- 60 Hz: what the cars throw
 
 func _physics_process(delta: float) -> void:
@@ -168,7 +177,7 @@ func _throw(c: RedlineCarFx, t: RaceTrack, delta: float) -> void:
 		c.last_mark[0] = Vector3.INF
 		c.last_mark[1] = Vector3.INF
 		return
-	var is_wet := wet()
+	var is_wet := wet() and not covered(c)
 	var off := t != null and c.hint >= 0 and t.surface_at(c.last_xform.origin, c.hint) == RaceTrack.SURFACE_OFF
 	var slide := clampf(inverse_lerp(TUNING.smoke_slip, TUNING.smoke_slip_full, d.slip), 0.0, 1.0) if d.speed > TUNING.smoke_min_speed else 0.0
 	if d.drifting:
@@ -192,7 +201,7 @@ func _throw(c: RedlineCarFx, t: RaceTrack, delta: float) -> void:
 		c.spray_due += TUNING.spray_rate * budget.particles * delta * 2.0 * pace
 		while c.spray_due >= 1.0:
 			c.spray_due -= 1.0
-			var col := TUNING.spray_color
+			var col := TUNING.spray_color if not snowy() else TUNING.snow_color
 			col.a *= pace
 			_puff(c, v * SPRAY_CARRY, TUNING.spray_life * _rng.randf_range(0.7, 1.3), SPRAY_SIZE, -1.2, 1.2, col, 1.5 + 2.2 * pace)
 	_mark(c, slide if not off and not is_wet else 0.0)
@@ -354,6 +363,8 @@ func _process(delta: float) -> void:
 		if _last_gear > 0 and me.drive.gear > _last_gear:
 			buzz(TUNING.haptic_shift)
 		_last_gear = me.drive.gear
+	if me != null and me.lights != null:
+		me.lights.update(track(), budget.car_wash, TUNING, delta)
 	_feel(me, delta)
 	_shake(delta)
 
@@ -374,7 +385,7 @@ func _feel(me: RedlineCarFx, delta: float) -> void:
 	if not watching:
 		feel = 0.0  # a cut: the new camera isn't the one that was speeding
 	overlay.show_speed(feel, me.burn if me != null else 0.0, speed, budget, TUNING, delta)
-	var raining := session.arena != null and session.arena.is_raining()
+	var raining := session.arena != null and session.arena.is_raining() and not snowy() and (me == null or not covered(me))
 	var a := maxf(feel * 0.4, RAIN_ALPHA if raining and speed > 0.0 else 0.0) * (1.0 if budget.wind > 0.0 else 0.0)
 	wind.visible = a > 0.02
 	if not wind.visible:

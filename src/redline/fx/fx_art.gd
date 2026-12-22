@@ -65,6 +65,18 @@ static func floor_quad() -> ArrayMesh:
 		_meshes["floor"] = st.commit()
 	return _meshes["floor"]
 
+## A flat grid with nothing but UVs that matter: the beam's shader places it.
+static func strip(across: int, along: int) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for y in along:
+		for x in across:
+			for p: Array in [[0, 0], [1, 0], [0, 1], [0, 1], [1, 0], [1, 1]]:
+				var uv := Vector2(float(x + int(p[0])) / across, float(y + int(p[1])) / along)
+				st.set_uv(uv)
+				st.add_vertex(Vector3(uv.x - 0.5, 0.0, -uv.y))
+	return st.commit()
+
 ## Two ribbons `half` m either side of the middle, `segments` long; the shader stretches and bends them.
 static func trail(half: float, width: float, segments: int) -> ArrayMesh:
 	var st := SurfaceTool.new()

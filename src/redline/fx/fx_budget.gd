@@ -12,6 +12,7 @@ var nitro_light: bool = false
 var trails: bool = true
 var wind: float = 1.0
 var disc_glow: bool = true
+var car_wash: bool = true  ## the street's light drawn over your own car (its meshes once more)
 var kick: float = 1.0  ## lens jolt on hits (the shake setting)
 var slowmo: bool = true
 
@@ -25,6 +26,7 @@ static func make(p: GraphicsPreset, reduced_motion: bool, shake: float, t: Redli
 	b.streaks = 0.0 if low else (1.0 if p.speed_lines else t.streak_medium)
 	b.trails = not low
 	b.disc_glow = not low
+	b.car_wash = not low
 	b.wind = 0.5 if low else 1.0
 	b.kick = shake
 	if reduced_motion:

@@ -115,6 +115,32 @@ func test_nitro_lights_the_exhaust_and_buzzes() -> void:
 	assert_false(c.flames[0].visible, "out: no draw call left")
 	s.queue_free()
 
+func test_own_headlights_at_night_only() -> void:
+	var s := _session({"track": "neon_bay"})
+	var fx := s.redline_fx
+	var c := fx.my_car()
+	c.hint = 0
+	for i in 60:
+		fx._process(1.0 / 60.0)
+	assert_true(c.lights.beam.visible, "night: a pool on the road")
+	assert_true((fx.cars[1] as RedlineCarFx).lights == null, "nobody else has one")
+	s.queue_free()
+	s = _session({"track": "costa_alta"})
+	fx = s.redline_fx
+	c = fx.my_car()
+	c.hint = 0
+	for i in 60:
+		fx._process(1.0 / 60.0)
+	assert_false(c.lights.beam.visible, "daylight: off")
+	var t := s.arena as RedlineTrack
+	c.hint = t.path.index_at(700.0)
+	for i in 60:
+		fx._process(1.0 / 60.0)
+	assert_true(c.lights.beam.visible, "on in the tunnel")
+	s.arena.wetness = 1.0
+	assert_true(fx.covered(c), "and the road is dry in there")
+	s.queue_free()
+
 func test_haptics_follow_the_setting() -> void:
 	var s := _session()
 	var fx := s.redline_fx
