@@ -75,9 +75,19 @@ results data: `result_for(kart_id) -> {"place", "time", "best_lap", "top_speed",
 login; when signed in every car is owned and every upgrade is free. Hub scene
 `res://src/redline/ui/hub.tscn` (event list, showroom, upgrades, admin).
 
-### Show (redline_hud.gd, redline_fx.gd, src/redline/fx/, src/redline/audio/)
-Everything you see and hear on top: HUD, speed/nitro effects, camera effects layer, engine/wind/tunnel
-sound, music, start fly-by, finish sequence, results. Reads the state above, never changes it.
+### Show (redline_hud.gd, redline_touch.gd, redline_fx.gd, src/redline/hud/, fx/, audio/)
+Everything you see and hear on top: HUD, thumbs, speed/nitro effects, engine/wind/tunnel sound, music,
+start fly-by, finish sequence. Reads the state above, never changes it. Numbers: `data/redline/show.tres`.
+- It uses, when they exist: `RedlineCar`'s signals and state, `visual.exhaust_points()`, nodes `Wheel_*`,
+  `Brake_*`, `Taillight_R`; `arena.in_tunnel(p)`, `arena.tv_points()`, `surface_at`, `wall_gap`, `wetness`,
+  `is_raining()`; `mode.result_for(id)`. Stand-ins cover whatever is missing.
+- `RedlineHud`: `card_closed(result)` when the finish card is dismissed, then the rewards screen opens with
+  `result` set. Offline, dismissing the card ends the race at once (`RaceMode.host_end()`).
+- `RedlineSound.warm()`: call from menus; builds the clips in the background. Music is cached in user://.
+- Session setting `redline_intro` = false: no fly-by (it adds `intro_s` to the host's countdown, only with a
+  camera). `RedlineFxBudget` maps a graphics preset to effects.
+- Renders: `SCENE=res://tools/redline/show_shot.tscn scripts/screenshot.sh tmp 9000 -- --mode=redline --touch
+  --dpi=267 --size=1600x720 --shots=nitro,drift` (writes screenshots/redline/show_<shot>.png).
 
 ## Working rules for every module
 - CLAUDE.md applies: static typing, tests first, tests drive cars through InputFrames, no magic numbers
