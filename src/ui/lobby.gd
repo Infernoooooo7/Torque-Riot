@@ -5,7 +5,9 @@ extends Screen
 
 const MODES := [["scrap_brawl", "Scrap Brawl"], ["crew_brawl", "Crew Brawl"], ["beacon_hold", "Beacon Hold"],
 	["bolt_rush", "Bolt Rush"], ["last_engine", "Last Engine Running"], ["upgrade_ladder", "Upgrade Ladder"],
-	["tick_tock", "Tick Tock"], ["race", "Race"]]
+	["tick_tock", "Tick Tock"], ["race", "Race"], [Redline.MODE, "Redline"]]
+
+const REDLINE_ROWS: Array[String] = ["RedlineTrackRow", "RedlineEqual"]  ## shown only for Redline
 
 var players_box: VBoxContainer
 var info: Label
@@ -59,6 +61,7 @@ func _host_controls(v: VBoxContainer) -> Array:
 		mode.add_item(m[1])
 	mode.select(maxi(0, MODES.map(func(m: Array) -> String: return m[0]).find(str(Net.settings.get("mode", "scrap_brawl")))))
 	mode.item_selected.connect(func(i: int) -> void:
+		_track_for_mode(MODES[i][0])
 		Net.set_setting("mode", MODES[i][0])
 		var sl := find_child("ScoreLimit", true, false) as SpinBox
 		if sl != null:
@@ -83,12 +86,13 @@ func _host_controls(v: VBoxContainer) -> Array:
 			limits[str(Net.settings.get("mode", "scrap_brawl"))] = int(x)
 			Net.set_setting("score_limits", limits)))
 	out.append(_race_event(v))
-	out.append(_spin(v, "Laps", "Laps (Race):", 1, 9, int(Net.settings.get("race_laps", 3)),
+	out.append_array(_redline_rules(v))
+	out.append(_spin(v, "Laps", "Laps (Race, Redline):", 1, 9, int(Net.settings.get("race_laps", 3)),
 		func(x: float) -> void: Net.set_setting("race_laps", int(x))))
 	var weather := UiKit.options(RaceMode.WEATHER_NAMES, maxi(0, RaceMode.WEATHERS.find(RaceMode.weather_of(Net.settings))),
 		func(i: int) -> void: Net.set_setting("weather", RaceMode.WEATHERS[i]))
 	weather.name = "RaceWeather"
-	UiKit.row(v, "Weather (Race):", weather, "RaceWeatherRow")
+	UiKit.row(v, "Weather (Race, Redline):", weather, "RaceWeatherRow")
 	out.append(weather)
 	out.append(_spin(v, "Lives", "Lives (0 = unlimited):", 0, 9, int(Net.settings.get("lives", 0)),
 		func(x: float) -> void: Net.set_setting("lives", int(x))))
@@ -219,6 +223,11 @@ func _refresh() -> void:
 	var team_row := find_child("TeamRow", true, false) as Control
 	if team_row != null:
 		team_row.visible = str(Net.settings.get("mode", "")) == "crew_brawl"
+	var is_redline := str(Net.settings.get("mode", "")) == Redline.MODE
+	for id: String in REDLINE_ROWS:
+		var r := find_child(id, true, false) as Control
+		if r != null:
+			r.visible = is_redline
 	var start := find_child("Start", true, false) as Button
 	if start != null:
 		var guests := Net.players.size() - (1 if Net.players.has(1) else 0)
@@ -274,3 +283,28 @@ func _race_event(v: VBoxContainer) -> OptionButton:
 	opt.name = "RaceEvent"
 	UiKit.row(v, "Race event:", opt, "RaceEventRow")
 	return opt
+
+## REDLINE (2.0): its own circuits, and Equal cars (everybody drives the same car at the same level).
+func _redline_rules(v: VBoxContainer) -> Array:
+	var tracks := RedlineCareer.playable_tracks()
+	var opt := UiKit.options(tracks.map(func(t: RedlineTrackDef) -> String: return t.display_name),
+		maxi(0, tracks.map(func(t: RedlineTrackDef) -> String: return str(t.id)).find(str(Net.settings.get("track", "")))),
+		func(i: int) -> void: Net.set_setting("track", str(tracks[i].id)))
+	opt.name = "RedlineTrack"
+	UiKit.row(v, "Redline track:", opt, "RedlineTrackRow")
+	return [opt, _check(v, "RedlineEqual", "Equal cars: everybody drives the same car, upgrades don't count", bool(Net.settings.get("redline_equal", false)),
+		func(on: bool) -> void: Net.set_setting("redline_equal", on))]
+
+## Race and Redline share the "track" setting but not their circuits.
+func _track_for_mode(mode_id: String) -> void:
+	var id := str(Net.settings.get("track", ""))
+	if mode_id == Redline.MODE:
+		Net.set_setting("cup", "")
+		if RedlineCareer.playable_tracks().all(func(t: RedlineTrackDef) -> bool: return str(t.id) != id):
+			var opt := find_child("RedlineTrack", true, false) as OptionButton
+			Net.set_setting("track", str(RedlineCareer.playable_tracks()[maxi(0, opt.selected if opt != null else 0)].id))
+	elif not id.is_empty() and not ResourceLoader.exists("res://data/tracks/%s.tres" % id):
+		var ev := find_child("RaceEvent", true, false) as OptionButton
+		Net.settings.erase("track")
+		if ev != null:
+			ev.item_selected.emit(ev.selected)  # back to the event the Race picker shows

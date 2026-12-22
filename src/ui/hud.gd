@@ -10,6 +10,7 @@ signal leave_requested  ## Pause > Leave match
 signal lobby_requested  ## Results > Back to lobby (LAN host)
 
 const RESULTS_SCENE := "res://src/ui/results_screen.tscn"
+const REDLINE_REWARDS := "res://src/redline/ui/rewards.tscn"  ## 2.0: place, credits, stars, what next
 const PAUSE_SCENE := "res://src/ui/pause_menu.tscn"
 
 const POPUP_SECONDS := 1.4
@@ -402,7 +403,7 @@ func _process(delta: float) -> void:
 func _on_round_end(standings: Array, awards: Dictionary) -> void:
 	if pause_menu != null and is_instance_valid(pause_menu):
 		pause_menu.queue_free()
-	var r: Screen = load(RESULTS_SCENE).instantiate()
+	var r: Screen = load(REDLINE_REWARDS if session.redline() else RESULTS_SCENE).instantiate()
 	r.name = "Results"
 	r.set("standings", standings)
 	r.set("awards", awards)
