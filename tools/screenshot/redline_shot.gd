@@ -1,7 +1,7 @@
 extends Node3D
 ## Renders of a REDLINE circuit from the chase camera's height (no cars, no HUD), all in one process:
 ##   --track=neon_bay --at=60,400,1200 [--out=screenshots/tmp/x] [--size=960x540] [--preset=MEDIUM]
-##   [--weather=storm] [--car=<file.glb>: stands on the racing line] [--view=x,y,z,tx,ty,tz] [--every=N m] ; prints build time and draw counts.
+##   [--weather=storm] [--car=<file.glb> or --model=<car id>: stands on the racing line] [--view=x,y,z,tx,ty,tz] [--every=N m] ; prints build time and draw counts.
 
 const BACK := 6.2
 const UP := 2.1
@@ -34,6 +34,12 @@ func _ready() -> void:
 	add_child(cam)
 	cam.current = true
 	var car: Node3D = null
+	if _arg("model", "") != "":  # a REDLINE car as the game shows it (id from data/redline/cars)
+		var v := RedlineCarVisual.new()
+		car = v
+		track.add_child(v)
+		v.setup_preview()
+		v.apply_look({"car": _arg("model", "")}, 0)
 	if _arg("car", "") != "":
 		var doc := GLTFDocument.new()
 		var state := GLTFState.new()
