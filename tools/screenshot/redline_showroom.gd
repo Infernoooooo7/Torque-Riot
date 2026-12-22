@@ -13,7 +13,7 @@ const VIEWS := {  # camera, target, fov
 	"high": [Vector3(-3.4, 2.9, -4.8), Vector3(0, 0.4, 0), 36.0],
 	"chase": [Vector3(0, 2.1, 6.2), Vector3(0, 0.8, 0), 52.0],
 }
-const COLUMN := 2.9
+const COLUMN := 3.3
 const ROW := 5.6
 
 func _arg(key: String, fallback: String) -> String:
@@ -52,8 +52,8 @@ func _ready() -> void:
 	add_child(cam)
 	cam.current = true
 	if show.size() > 1:
-		cam.fov = 38.0
-		cam.look_at_from_position(Vector3(0, 4.3, -13.5), Vector3(0, 0.0, 1.6))
+		cam.fov = 24.0
+		cam.look_at_from_position(Vector3(0, 5.2, -16.5), Vector3(0, 0.25, 1.7))
 		return
 	var view: Array = VIEWS[_arg("view", "front")]
 	cam.fov = view[2]
