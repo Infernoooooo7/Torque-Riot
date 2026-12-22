@@ -37,7 +37,7 @@ static func noise() -> ImageTexture:
 		_noise = ImageTexture.create_from_image(img)
 	return _noise
 
-## Three cards crossed along +Z, 1 m long, UV.y from tip (0) to end (1).
+## Three cards crossed along +Z, 1 m long, UV.y from tip (0) to end (1), and the tip's own glow.
 static func flame(width: float) -> ArrayMesh:
 	var key := "flame%.2f" % width
 	if _meshes.has(key):
@@ -47,7 +47,12 @@ static func flame(width: float) -> ArrayMesh:
 	for k in 3:
 		var a := PI * k / 3.0
 		var side := Vector3(cos(a), sin(a), 0.0) * width * 0.5
+		st.set_normal(Vector3(-sin(a), cos(a), 0.0))
+		st.set_uv2(Vector2.ZERO)
 		_quad(st, -side, side, -side + Vector3(0, 0, 1), side + Vector3(0, 0, 1))
+	st.set_normal(Vector3.BACK)
+	st.set_uv2(Vector2.ONE)  # a glow at the tip that always faces the camera
+	_quad(st, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO)
 	_meshes[key] = st.commit()
 	return _meshes[key]
 

@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, blend_mix, depth_draw_never, shadows_disabled;
+render_mode unshaded, blend_mix, depth_draw_never, shadows_disabled, fog_disabled;
 // Rubber laid on the road: soft at the sides, broken up along its length.
 
 

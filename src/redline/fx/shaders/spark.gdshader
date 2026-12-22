@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, cull_disabled, skip_vertex_transform, shadows_disabled;
+render_mode unshaded, blend_add, depth_draw_never, cull_disabled, skip_vertex_transform, shadows_disabled, fog_disabled;
 // Sparks: streaks along their flight that fall, bounce once on the road and cool from white to red.
 // Instance data as puff.gdshader; INSTANCE_CUSTOM.y = height of the start above the road.
 

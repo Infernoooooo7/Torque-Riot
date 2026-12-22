@@ -21,8 +21,8 @@ const LIT_RISE := 9.0  ## /s
 const LIT_FALL := 5.0
 const POP_POWER := 0.38  ## a backfire's flame
 const POP_FALL := 6.0
-const ROAD_POOL := Vector2(3.4, 5.2)
-const POOL_POWER := 0.45
+const ROAD_POOL := Vector2(3.0, 3.8)
+const POOL_POWER := 0.28
 const POOL_Y := 0.05
 const NITRO_COLOR := Color(0.1, 0.42, 1.0)
 const LAMP_COLOR := Color(1.0, 0.05, 0.02)
@@ -76,6 +76,7 @@ func setup(p_id: int, p_car: Kart, p_local: bool) -> void:
 	for i in tips.size():
 		var f := _mesh(RedlineFxArt.flame(FLAME_WIDTH), _material("flame"), "Flame%d" % i)
 		f.position = tips[i]
+		f.custom_aabb = AABB(Vector3(-0.6, -0.6, -0.4), Vector3(1.2, 1.2, 1.6))
 		f.set_instance_shader_parameter(&"seed", float(id * 3 + i) * 1.7)
 		flames.append(f)
 	pools = _mesh(RedlineFxArt.floor_quad(), _material("glow"), "RoadGlow")

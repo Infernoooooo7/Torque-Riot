@@ -25,9 +25,9 @@ extends Resource
 @export var smoke_slip: float = 0.14  ## rad of slide where the tyres start to smoke
 @export var smoke_slip_full: float = 0.6
 @export var smoke_min_speed: float = 8.0  ## m/s
-@export var smoke_rate: float = 34.0  ## puffs/s per wheel at a full slide
+@export var smoke_rate: float = 46.0  ## puffs/s per wheel at a full slide
 @export var smoke_life: float = 1.5
-@export var smoke_color: Color = Color(0.82, 0.83, 0.86, 0.34)
+@export var smoke_color: Color = Color(0.82, 0.83, 0.86, 0.42)
 @export var spray_rate: float = 30.0  ## /s per rear wheel at full speed on a wet road
 @export var spray_wetness: float = 0.5
 @export var spray_life: float = 0.75

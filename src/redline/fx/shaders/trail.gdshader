@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled;
+render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 // Tail-light trails: two ribbons behind the car, bent along the path it is turning on (no history kept).
 // UV.y = 0 at the lamp .. 1 at the end; COLOR.r = which side.
 

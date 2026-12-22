@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled;
+render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 // A soft pool of light on the road (nitro) or a hot brake disc: no real light needed.
 
 instance uniform vec4 tint : source_color = vec4(0.1, 0.45, 1.0, 1.0);
