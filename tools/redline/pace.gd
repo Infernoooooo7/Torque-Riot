@@ -1,0 +1,44 @@
+extends Node
+## Rival pace on a circuit, no screen: a full field races and the result is printed.
+##   godot --headless --path . --fixed-fps 60 res://tools/redline/pace.tscn -- --track=neon_bay --laps=2
+##     [--difficulty=easy,normal,hard] [--bots=8] [--seed=11] [--car=<id>|mixed] [--level=0..5] [--trace]
+
+const TIMED_EVERY := 60  ## ticks between timings of the rivals' thinking
+
+func _ready() -> void:
+	var o := LanTestAgent.parse_args(OS.get_cmdline_user_args())
+	for d: String in str(o.get("difficulty", "easy,normal,hard")).split(","):
+		var p := RedlinePace.new()
+		add_child(p)
+		var settings := {"track": str(o.get("track", "proving_ground")), "race_laps": int(o.get("laps", 2)), "bot_difficulty": d,
+			"bots": int(o.get("bots", 8)), "seed": int(o.get("seed", 11))}
+		if str(o.get("car", "mixed")) != "mixed":
+			var levels := {}
+			for id in RedlineUpgrades.RULES.ids:
+				levels[id] = int(o.get("level", 0))
+			settings["redline_field"] = [{"car": str(o["car"]), "levels": levels}]
+		p.start(settings)
+		var think := 0.0
+		var timed := 0
+		var t0 := Time.get_ticks_msec()
+		while not p.finished():
+			await get_tree().physics_frame
+			if o.has("trace") and p.mode.go and p.session.tick % 30 == 0:
+				_trace(p)
+			if p.mode.go and p.session.tick % TIMED_EVERY == 0:
+				think += p.time_thinking()
+				timed += 1
+		print("=== %s, %s, %d laps: mean lap %.2f s, %d overtakes, %d car hits, %d wall hits (%d hard), %.1f s on walls, %d resets, thinking %.3f ms/tick, run took %.0f s"
+			% [settings["track"], d, settings["race_laps"], p.mean_lap(), p.overtakes, p.car_hits, int(p.total(p.wall_hits)), p.hard_hits,
+			p.total(p.scrape), p.resets.size(), think / maxi(1, timed), (Time.get_ticks_msec() - t0) / 1000.0])
+		print(p.table(), "resets: ", p.resets)
+		p.queue_free()
+		await get_tree().physics_frame
+	get_tree().quit()
+
+func _trace(p: RedlinePace) -> void:
+	var t := p.mode.traffic
+	var out := "%5.1f " % p.mode.race_time
+	for k in t.ids.size():
+		out += "| %d s%4.0f x%5.1f v%3.0f d%d n%.2f " % [t.ids[k], t.s[k], t.lat[k], t.speed[k], t.cars[k].drift_dir, t.cars[k].nitro]
+	print(out)

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="RedlineRivals" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/redline/rivals.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+names = Array[String](["Juno Vale", "Dex Okoro", "Mika Tanaru", "Rafa Solis", "Ingrid Frost", "Cole Barrow", "Priya Sethi", "Otto Grimm", "Lena Marsh", "Kaz Imoto", "Bianca Rowe", "Silas Creed", "Nadia Volkova", "Theo Lark"])
+cars = Array[String](["brisk_rs", "brisk_rs", "tanuki_s", "tanuki_s", "halden_gt", "roadhammer_440", "kitsura_r", "halden_gt", "falcata_v10", "tanuki_s", "falcata_v10", "nocturne_x", "solenne_w16", "roadhammer_440"])
+paints = Array[String](["1fb6a6", "e2571e", "f2f2f5", "d9145c", "9fc6e0", "7a0f12", "5b2bb0", "2f3b2f", "f4b400", "39d353", "c2185b", "111318", "0b3a8c", "d8c9a3"])
+skill = Array[float]([0.55, 0.4, 0.7, 0.6, 0.8, 0.35, 0.75, 0.5, 0.85, 0.65, 0.6, 1.0, 0.9, 0.3])
+aggression = Array[float]([0.4, 0.9, 0.3, 0.7, 0.2, 1.0, 0.5, 0.6, 0.5, 0.8, 0.9, 0.7, 0.4, 0.1])
+nitro = Array[float]([0.6, 1.0, 0.5, 0.8, 0.2, 0.9, 0.4, 0.3, 0.5, 0.9, 0.7, 0.4, 0.1, 0.6])
+drift = Array[float]([0.4, 0.5, 1.0, 0.9, 0.1, 0.8, 0.3, 0.2, 0.35, 1.0, 0.6, 0.45, 0.15, 0.3])

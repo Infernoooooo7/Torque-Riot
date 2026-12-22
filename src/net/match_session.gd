@@ -179,18 +179,20 @@ func _host_spawn_all(p_settings: Dictionary, players: Dictionary) -> void:
 	var bots := clampi(int(p_settings.get("bots", 0)), 0, NetConstants.MAX_KARTS - kart_id)
 	var rivals := RivalRoster.get_roster()
 	var field := rivals.pick(bots, int(p_settings.get("seed", 0)))  # 1.0.16: named rivals in their own cars
+	var racers := Redline.pick_rivals(self, bots) if redline() else ([] as Array[Dictionary])
 	for i in bots:
+		if redline():
+			var l: Dictionary = Prefs.GARAGE.sanitize({RedlineCars.LOOK_KEY: racers[i]["look"]})
+			l["rival"] = racers[i]["rival"]  # who drives (host only)
+			_host_spawn(kart_id, BOT_OWNER, str(racers[i]["name"]), spawns[kart_id % spawns.size()],
+				arena.spawn_heading(kart_id % spawns.size()), l)
+			_bots[kart_id] = _make_bot(kart_id, 0)
+			kart_id += 1
+			continue
 		_host_spawn(kart_id, BOT_OWNER, rivals.names[field[i]], spawns[kart_id % spawns.size()],
-			arena.spawn_heading(kart_id % spawns.size()), _bot_look(rivals, field[i], i))
+			arena.spawn_heading(kart_id % spawns.size()), rivals.look(field[i]))
 		_bots[kart_id] = _make_bot(kart_id, 0 if arena is RaceTrack else 4 + i)  # racers start at the line
 		kart_id += 1
-
-func _bot_look(rivals: RivalRoster, rival: int, i: int) -> Dictionary:
-	var l := rivals.look(rival)
-	var field: Array = settings.get("redline_field", [])  # REDLINE: the hub matches rivals' cars to yours
-	if redline() and not field.is_empty():
-		l[RedlineCars.LOOK_KEY] = RedlineCars.sanitize_look(field[i % field.size()])
-	return l
 
 ## Whether a bot times its race start (1.0.21): Hard bots do.
 func bot_rockets(kart_id: int) -> bool:
