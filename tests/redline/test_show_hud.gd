@@ -133,6 +133,33 @@ func test_layout_never_overlaps_the_thumbs() -> void:
 				for c: String in ["place", "lap", "map", "clock", "gaps", "pause", "speed"]:
 					assert_true(a == c or not (lay[a] as Rect2).intersects(lay[c]), "%s and %s apart (%s)" % [a, c, spec])
 
+func test_pause_works_and_gives_the_race_back() -> void:
+	var s := _session()
+	var h := _hud(s, true)
+	s.on_event("race_go", [])
+	await physics_frames(2)
+	h.pause_button.pressed.emit()
+	await get_tree().process_frame
+	assert_true(h.pause_menu != null and h.pause_menu.is_visible_in_tree(), "the II button opens Pause")
+	assert_true(get_tree().paused, "offline it pauses")
+	var left := [false]
+	h.leave_requested.connect(func() -> void: left[0] = true)
+	(h.pause_menu.find_child("HowTo", true, false) as Button).pressed.emit()
+	await get_tree().process_frame
+	var how := h.find_children("Tip0", "Label", true, false)
+	assert_true(how.size() == 1 and (how[0] as Label).text == RedlineHud.TIPS[0], "How to play explains REDLINE")
+	(how[0].owner if how[0].owner != null else h.get_child(h.get_child_count() - 1)).call("close")
+	(h.pause_menu as Screen).go_back()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_false(get_tree().paused, "Resume: the race runs on")
+	h.open_pause()
+	await get_tree().process_frame
+	h.pause_menu.emit_signal("leave_requested")
+	assert_true(left[0], "Leave reaches the scene")
+	get_tree().paused = false
+	s.queue_free()
+
 func test_photo_mode_has_a_clean_picture() -> void:
 	var s := _session()
 	var h := _hud(s)
@@ -180,7 +207,10 @@ func test_card_then_results() -> void:
 	assert_eq((h.card.values["drift_m"] as Label).text, "321 m")
 	assert_true(h.results == null, "results wait for it")
 	h.card.continue_button.pressed.emit()
-	assert_true(h.results != null, "offline the race ends and the results open")
+	assert_true(h.results is RedlineRewardsScreen, "offline the race ends and the rewards open")
+	assert_near(float((h.results as RedlineRewardsScreen).result.get("drift_m", 0.0)), 321.0, 0.1, "with the numbers I drove")
+	assert_eq(int((h.results as RedlineRewardsScreen).race_rows.size()), 4, "and the whole field")
+	assert_true(h.card == null and not h.pause_button.visible, "nothing left over it")
 	assert_near(float(got.get("time", 0.0)), 101.5, 0.01, "the card's numbers go on to the rewards")
 	var asked := [false]
 	h.rematch_requested.connect(func() -> void: asked[0] = true)

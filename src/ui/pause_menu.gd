@@ -8,6 +8,7 @@ signal photo_requested  ## Photo mode takes over the pause (offline only)
 const SETTINGS := "res://src/ui/settings.tscn"
 
 var lan: bool = false
+var how_tips: PackedStringArray = []  ## the mode's own How to play lines (REDLINE); empty = kart battle's
 var _handed_off: bool = false  ## photo mode holds the pause now: leaving doesn't resume
 
 func _init() -> void:
@@ -25,6 +26,8 @@ func build() -> void:
 	UiKit.button(body, "How to play", func() -> void:
 		var h: Screen = load("res://src/ui/how_to_play.tscn").instantiate()
 		h.set("pauses", false)  # this menu already holds the pause
+		if not how_tips.is_empty():
+			h.set("tips", how_tips)
 		get_parent().add_child.call_deferred(h), "HowTo")
 	UiKit.button(body, "Leave match", func() -> void:
 		_unpause()

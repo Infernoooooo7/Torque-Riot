@@ -159,6 +159,11 @@ const TIPS: PackedStringArray = [
 	"BRAKE only for the tightest corners. Perfect start: hold NITRO when the last light comes on.",
 ]
 
+func open_pause() -> void:
+	super.open_pause()
+	if pause_menu != null and is_instance_valid(pause_menu):
+		pause_menu.set("how_tips", TIPS)
+
 func open_how_to_play() -> void:
 	if how_to != null and is_instance_valid(how_to):
 		return
