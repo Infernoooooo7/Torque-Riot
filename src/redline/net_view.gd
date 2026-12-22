@@ -50,6 +50,7 @@ var snaps: int = 0  ## times our own car was set to the host's place
 var _seq: int = 0  ## last input sent
 var _acked: int = 0
 var _past: Array[Moment] = []
+var _inbox: Array[Snapshot] = []
 var _wait: int = 0  ## snapshots to ignore for our own car (after a respawn, until it is answered)
 var _drift_off: int = 0
 var _nitro_off: int = 0
@@ -72,7 +73,12 @@ func _driving(car: RedlineCar) -> bool:
 
 # ---------------------------------------------------------------- from the host
 
+## Snapshots arrive between physics steps, when the bodies still stand where the step before last left
+## them (moving one then would lose a step): they wait for the next tick.
 func on_snapshot(s: Snapshot) -> void:
+	_inbox.append(s)
+
+func _read(s: Snapshot) -> void:
 	newest = s.tick
 	for k in s.karts:
 		if not session.karts.has(k.id):
@@ -94,12 +100,12 @@ func on_snapshot(s: Snapshot) -> void:
 	else:
 		shown += (want - shown) * TUNING.clock_gain
 
-## Ticks between the newest snapshot and the input being sent now. The host's state is the one before
-## it used its newest input, hence the + 1.
+## Ticks between the newest snapshot and the input about to be sent (_seq + 1). The host's state is the
+## one before it used its newest input: one more.
 func _lead() -> float:
 	if own() == null or _acked <= 0:
 		return LONE_LEAD
-	return clampf(float(_seq - _acked) + 1.0, TUNING.lead_min, TUNING.lead_max)
+	return clampf(float(_seq + 1 - _acked) + 1.0, TUNING.lead_min, TUNING.lead_max)
 
 func _observe(k: Snapshot.KartState, tick: int) -> void:
 	var r: Seen = seen.get(k.id)
@@ -162,6 +168,11 @@ func forget(kart_id: int) -> void:
 func tick(frame: InputFrame) -> void:
 	shown += 1.0 if shown >= 0.0 else 0.0
 	var mine := own()
+	if mine != null:
+		_remember(mine)
+	for s in _inbox:
+		_read(s)
+	_inbox.clear()
 	if mine != null and frame != null:
 		_drive(mine, frame)
 	if shown < 0.0:
@@ -179,16 +190,20 @@ func tick(frame: InputFrame) -> void:
 		car.apply_remote_state(at.origin + r.off, Basis(Vector3.UP, r.turn * t) * r.vel,
 			(Basis(Vector3.UP, r.off_yaw) * at.basis).get_rotation_quaternion(), r.flags)
 
+## The physics step of the last input is done: remember where it took us.
+func _remember(car: RedlineCar) -> void:
+	if not car.predicted:
+		return
+	var m := _past[_seq % HISTORY]
+	m.seq = _seq
+	m.pos = car.get_kart_position()
+	m.vel = car.predicted_velocity()
+	m.heading = car.heading
+	m.drift = car.drift_dir
+	m.nitro = car.nitro_active
+	m.tank = car.nitro
+
 func _drive(car: RedlineCar, frame: InputFrame) -> void:
-	if car.predicted:  # the physics step of the last input is done: remember where it took us
-		var m := _past[_seq % HISTORY]
-		m.seq = _seq
-		m.pos = car.get_kart_position()
-		m.vel = car.predicted_velocity()
-		m.heading = car.heading
-		m.drift = car.drift_dir
-		m.nitro = car.nitro_active
-		m.tank = car.nitro
 	_seq = frame.seq
 	var drive := _driving(car) and shown >= 0.0
 	if drive != car.predicted:
