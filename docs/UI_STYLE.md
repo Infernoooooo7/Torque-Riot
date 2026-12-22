@@ -18,6 +18,10 @@
 | pickup | #3DDC6A | crate/weapon info |
 | team_1..4 | #E69F00 #56B4E9 #009E73 #CC79A7 (Okabe–Ito) | crews |
 
+REDLINE hub and rewards (2.0): `redline` #E11D2E (the one main action, selected tab/card), `redline_text`
+#FF5A67 (small headings), `credits` #FFD166 (credits, stars, OWNER tag), glass panels #080A10 @ 85%.
+Type variations start with `Rl`. Stat previews: gains in `pickup` green.
+
 ## Spacing (dp)
 4 · 8 · 12 · 16 · 24 · 32 · 48. Touch targets ≥ 48 dp; HUD margins 20 dp inside the safe area.
 
