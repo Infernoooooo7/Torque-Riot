@@ -1792,5 +1792,85 @@
   "verify": "manual",
   "passes": "needs_manual_check",
   "evidence": ""
+ },
+ {
+  "id": "REDLINE-SHOW-TOUCH",
+  "milestone": "2.0",
+  "description": "REDLINE's thumbs: stick or tilt steers, automatic gas (Settings > Controls, on by default), NITRO with the tank round it, DRIFT and BRAKE; own saved layout in the editor, left-handed mirror; InputFrames only.",
+  "acceptance": "Buttons at least 48 dp, apart and inside the safe area on 4 screens and 3 scales; gas only after the lights go out; NITRO on the grid holds the gas; brake (button, key or stick back) beats the gas; quick nitro taps survive; tilt ignores the stick; kart battle's saved layout untouched.",
+  "test": "tests/redline/test_show_touch.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-22 tests/run_tests.tscn -- --filter=test_show_touch: 9 passed, 0 failed"
+ },
+ {
+  "id": "REDLINE-SHOW-HUD",
+  "milestone": "2.0",
+  "description": "Race HUD: place with animated changes, lap, clock with best-lap delta, gaps to the cars ahead and behind, speed / gear / revs, nitro tank with SURGE prompt, height-aware minimap, 3-2-1-GO, wrong way and respawn notices, finish card, then rewards or results.",
+  "acceptance": "Labels and gauges show the race state's numbers; no kart battle pieces; no HUD block overlaps another or a thumb button on 3 screens, both hands; best laps saved; the card shows place, time, best lap, top speed and drift metres and hands them on before the results open.",
+  "test": "tests/redline/test_show_hud.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-22 tests/run_tests.tscn -- --filter=test_show_hud: 9 passed, 0 failed; renders looked at: screenshots/redline/show_*.png"
+ },
+ {
+  "id": "REDLINE-SHOW-CALLOUTS",
+  "milestone": "2.0",
+  "description": "Callouts for drift, near miss, air, slipstream, clean pass and surge that merge into one combo stack with the nitro earned.",
+  "acceptance": "More of a kind counts up in one row, at most 3 rows, a drift under way is never pushed out, the chain ends when quiet; drift metres and air time measured from the car; a pass right after contact is not clean.",
+  "test": "tests/redline/test_show_callouts.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-22 tests/run_tests.tscn -- --filter=test_show_callouts: 6 passed, 0 failed"
+ },
+ {
+  "id": "REDLINE-SHOW-FX",
+  "milestone": "2.0",
+  "description": "Speed effects: edge streaks and (HIGH) radial blur, wind lines, nitro flames with light on the road and heat shimmer, tail-light trails, tyre smoke, skid marks, sparks, spray, dust, landing puffs, hot discs, confetti, haptics; budget per preset.",
+  "acceptance": "LOW has no overlay, trails or screen reads, MEDIUM reads nothing back, HIGH has everything; Reduced motion switches off streaks, blur, wind, shake and slow motion; particle rings never grow and stop drawing when empty; vibration follows its setting (0 = none).",
+  "test": "tests/redline/test_show_fx.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-22 tests/run_tests.tscn -- --filter=test_show_fx: 10 passed, 0 failed"
+ },
+ {
+  "id": "REDLINE-SHOW-SOUND",
+  "milestone": "2.0",
+  "description": "Synthesised sound: every car's engine from its own voice, revs, gear and load, wind, tyres, nitro, passing whoosh, walls, impacts, tunnel echo; original drum-and-bass / synthwave music in four stacked layers; everything built on worker threads.",
+  "acceptance": "Every clip peaks under 0.99, has no DC and no seam click; engines are pitched on their firing order; revs raise the pitch, shifts cut the ignition, silent loops pause; music layers are equally long, follow the race and stay under full scale together.",
+  "test": "tests/redline/test_show_sound.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-22 tests/run_tests.tscn -- --filter=test_show_sound: 8 passed, 0 failed; measured only (peaks, spectrum, seams), nobody has listened to it yet"
+ },
+ {
+  "id": "REDLINE-SHOW-START-FINISH",
+  "milestone": "2.0",
+  "description": "Fly-by of the grid with name plates before the lights (any press skips), and a finish with a beat of slow motion (offline only), an orbit camera, TV cameras and confetti.",
+  "acceptance": "The host's countdown is longer only where someone watches; the lights end the fly-by; skipping starts 3-2-1 at once offline; time scale always returns to 1, also when leaving mid-way; no slow motion with Reduced motion.",
+  "test": "tests/redline/test_show_start_finish.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-22 tests/run_tests.tscn -- --filter=test_show_start_finish: 6 passed, 0 failed"
+ },
+ {
+  "id": "REDLINE-SHOW-COST",
+  "milestone": "2.0",
+  "description": "The show is cheap on the CPU.",
+  "acceptance": "8 cars at speed, all smoking and on nitro: HUD, effects, engines and sound under 3 ms of script per frame headless; no objects pile up.",
+  "test": "tests/redline/test_show_cost.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-22 tests/run_tests.tscn -- --filter=test_show_cost: 1 passed, 0 failed; 0.5-0.8 ms per frame on the 4-core container"
+ },
+ {
+  "id": "REDLINE-SHOW-FEEL",
+  "milestone": "2.0",
+  "description": "On the phone: the HUD reads at speed, the thumbs fall on the buttons, speed feels fast, sound and music are good and nothing stutters.",
+  "acceptance": "MANUAL_TESTS.md#redline-show",
+  "test": "MANUAL_TESTS.md#redline-show",
+  "verify": "manual",
+  "passes": "needs_manual_check",
+  "evidence": ""
  }
 ]
