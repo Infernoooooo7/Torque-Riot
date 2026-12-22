@@ -1794,6 +1794,86 @@
   "evidence": ""
  },
  {
+  "id": "REDLINE-CAREER-SAVE",
+  "milestone": "2.0",
+  "description": "REDLINE progress on the device: credits, owned cars, upgrade levels and paint per car, selected car, event stars (RedlineProfile, user://redline.cfg).",
+  "acceptance": "The first car is owned from the start; buying and upgrading take credits and survive a restart; junk, binary, truncated and out-of-range files never crash or give anything and are set aside as .bad; a half-written temporary file does not lose the save; the look goes out with Prefs.look() under RedlineCars.LOOK_KEY.",
+  "test": "tests/redline/test_career_profile.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-22 --filter=test_career_: SUMMARY passed=61 failed=0"
+ },
+ {
+  "id": "REDLINE-CAREER-ECONOMY",
+  "milestone": "2.0",
+  "description": "25 events in 5 chapters with three star goals each, rewards by place plus bonuses, tuned in data/redline/economy.tres and events.tres.",
+  "acceptance": "12 simulated average drivers: median second car after 4-6 races, first S car after 45-110 races, longest wait for an upgrade at most 5 races, the whole career can be finished; a repeat win pays less; every event has an allowed car under its rating cap.",
+  "test": "tests/redline/test_career_economy.gd, tests/redline/test_career_profile.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-22 --filter=test_career_: SUMMARY passed=61 failed=0; median second car after 5 races, first S car after 75 (range 69-86), longest wait for an upgrade 2-3 races"
+ },
+ {
+  "id": "REDLINE-CAREER-RIVALS",
+  "milestone": "2.0",
+  "description": "Rivals matched to the player's rating, deterministic from the seed, for events, Quick Race and LAN.",
+  "acceptance": "Each rival within 12% and the field within 4% of the wanted rating (860-2000); at least three different cars; tier limits kept; same seed = same field; an upgrade always leaves the player relatively stronger.",
+  "test": "tests/redline/test_career_rivals.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-22 --filter=test_career_: SUMMARY passed=61 failed=0"
+ },
+ {
+  "id": "REDLINE-CAREER-HUB",
+  "milestone": "2.0",
+  "description": "REDLINE button on the main menu and the hub: live 3D showroom with Career, Quick Race, Garage, Upgrades, Paint and Owner pages.",
+  "acceptance": "The menu keeps every button, does not scroll, and nothing overlaps; every page fits 1152x648 and 1426x648 UI units with controls at least 48 high and text at least 18; buy, drive, upgrade (previewed first), paint, start an event or a Quick Race through button presses; Back, shoulder buttons, drag and focus chain work.",
+  "test": "tests/redline/test_career_hub.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-22 --filter=test_career_: SUMMARY passed=61 failed=0; renders looked at: screenshots/redline/ui_hub.png, ui_garage.png, ui_garage_phone.png (2800x1272), ui_upgrades.png, ui_paint.png, ui_quick.png, ui_menu.png (stand-in car body until the REDLINE models land)"
+ },
+ {
+  "id": "REDLINE-CAREER-REWARDS",
+  "milestone": "2.0",
+  "description": "After a REDLINE race: place, credits counted up line by line, stars, next event, upgrade and next-car hints.",
+  "acceptance": "Paid exactly once, also when leaving before the screen opens; Next starts the next open event, Race again uses the car as it is now, Upgrade opens that hub page; the screen builds from a plain dictionary.",
+  "test": "tests/redline/test_career_flow.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-22 --filter=test_career_: SUMMARY passed=61 failed=0; screenshots/redline/ui_rewards.png"
+ },
+ {
+  "id": "REDLINE-CAREER-LAN",
+  "milestone": "2.0",
+  "description": "Redline in the LAN lobby with its own track list, laps and an Equal cars option.",
+  "acceptance": "Choosing Redline sets a REDLINE track and clears the kart Cup, going back to Race restores a kart event; Equal cars gives players and rivals the same car and levels with their own paint; otherwise everybody drives their own and rivals match the average.",
+  "test": "tests/redline/test_career_flow.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-22 --filter=test_career_: SUMMARY passed=61 failed=0; scripts/run_lan_test.sh --scenario basic: PASS 18 ok (kart mode; no REDLINE LAN scenario with separate processes yet)"
+ },
+ {
+  "id": "REDLINE-ADMIN",
+  "milestone": "2.0",
+  "description": "Owner page (Hub > Owner): login set up with the owner key, then login name and password; every car and event open, any upgrade level free, credits, reset career.",
+  "acceptance": "Key check ignores dashes, case and spaces; PBKDF2 matches the published vectors; nothing typed is stored readable, logged or in the phone report; five wrong tries wait 30 s, also after a restart; change and forgotten password work; signing out leaves the career file byte for byte as earned; password fields are hidden and use the password keyboard.",
+  "test": "tests/redline/test_career_admin.gd, tests/redline/test_career_owner.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-22 --filter=test_career_: SUMMARY passed=61 failed=0; screenshots/redline/ui_owner.png, ui_owner_tools.png; 100,000 rounds take 176 ms on the test machine"
+ },
+ {
+  "id": "REDLINE-ADMIN-PHONE",
+  "milestone": "2.0",
+  "description": "The owner page on the phone: the real owner key, the Android keyboard and the time a password check takes.",
+  "acceptance": "REDLINE > Owner: set up with the owner key; the field being typed in stays above the keyboard; the check takes well under a second; Sign out, sign in, Forgot password.",
+  "test": "MANUAL_TESTS.md#redline-owner",
+  "verify": "manual",
+  "passes": "needs_manual_check",
+  "evidence": ""
+ },
+ {
   "id": "REDLINE-SHOW-TOUCH",
   "milestone": "2.0",
   "description": "REDLINE's thumbs: stick or tilt steers, automatic gas (Settings > Controls, on by default), NITRO with the tank round it, DRIFT and BRAKE; own saved layout in the editor, left-handed mirror; InputFrames only.",

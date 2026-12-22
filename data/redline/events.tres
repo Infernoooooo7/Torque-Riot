@@ -1,0 +1,376 @@
+[gd_resource type="Resource" script_class="RedlineCareerDef" format=3]
+
+[ext_resource type="Script" path="res://src/redline/career/event_def.gd" id="1_ynh5j"]
+[ext_resource type="Script" path="res://src/redline/career/career_def.gd" id="2_g08ca"]
+
+[sub_resource type="Resource" id="Resource_tnc1b"]
+script = ExtResource("1_ynh5j")
+id = "c1_1"
+title = "First Lights"
+track = "neon_bay"
+laps = 1
+difficulty = "easy"
+bots = 3
+max_tier = "D"
+prize = 2400
+goal_kind = "drift"
+goal_value = 80.0
+rating_cap = 830
+
+[sub_resource type="Resource" id="Resource_t24kv"]
+script = ExtResource("1_ynh5j")
+id = "c1_2"
+title = "Sea Breeze"
+track = "costa_alta"
+laps = 1
+difficulty = "easy"
+bots = 4
+max_tier = "D"
+rating = 815
+prize = 2500
+goal_kind = "near_miss"
+goal_value = 3.0
+rating_cap = 850
+
+[sub_resource type="Resource" id="Resource_rmg4i"]
+script = ExtResource("1_ynh5j")
+id = "c1_3"
+title = "Wet Paint"
+track = "neon_bay"
+weather = "storm"
+difficulty = "easy"
+bots = 4
+max_tier = "D"
+rating = 830
+prize = 2700
+goal_kind = "clean"
+rating_cap = 870
+
+[sub_resource type="Resource" id="Resource_7b0ue"]
+script = ExtResource("1_ynh5j")
+id = "c1_4"
+title = "Pine Line"
+track = "glacier_pass"
+laps = 1
+max_tier = "D"
+rating = 860
+prize = 2900
+goal_value = 125.0
+rating_cap = 900
+
+[sub_resource type="Resource" id="Resource_3ymg5"]
+script = ExtResource("1_ynh5j")
+id = "c1_5"
+title = "Licence Test"
+track = "costa_alta"
+max_tier = "D"
+rating = 900
+prize = 3400
+goal_kind = "top_speed"
+goal_value = 225.0
+rating_cap = 930
+
+[sub_resource type="Resource" id="Resource_8rbhv"]
+script = ExtResource("1_ynh5j")
+id = "c2_1"
+title = "Dock Shift"
+chapter = 1
+track = "neon_bay"
+max_tier = "C"
+rating = 940
+prize = 4600
+goal_kind = "drift"
+goal_value = 250.0
+rating_cap = 960
+
+[sub_resource type="Resource" id="Resource_xdtp1"]
+script = ExtResource("1_ynh5j")
+id = "c2_2"
+title = "Fog Horn"
+chapter = 1
+track = "costa_alta"
+weather = "fog"
+max_tier = "C"
+rating = 980
+prize = 5000
+goal_kind = "near_miss"
+goal_value = 5.0
+rating_cap = 1000
+
+[sub_resource type="Resource" id="Resource_143ib"]
+script = ExtResource("1_ynh5j")
+id = "c2_3"
+title = "Black Ice"
+chapter = 1
+track = "glacier_pass"
+max_tier = "C"
+rating = 1020
+prize = 5400
+goal_kind = "clean"
+rating_cap = 1040
+
+[sub_resource type="Resource" id="Resource_l0kj8"]
+script = ExtResource("1_ynh5j")
+id = "c2_4"
+title = "Neon Rain"
+chapter = 1
+track = "neon_bay"
+weather = "storm"
+bots = 6
+max_tier = "C"
+rating = 1070
+prize = 5900
+goal_value = 145.0
+rating_cap = 1090
+
+[sub_resource type="Resource" id="Resource_e6lst"]
+script = ExtResource("1_ynh5j")
+id = "c2_5"
+title = "Harbour Master"
+chapter = 1
+track = "neon_bay"
+laps = 3
+bots = 6
+max_tier = "C"
+rating = 1120
+prize = 7000
+goal_kind = "top_speed"
+goal_value = 265.0
+rating_cap = 1150
+
+[sub_resource type="Resource" id="Resource_n28k1"]
+script = ExtResource("1_ynh5j")
+id = "c3_1"
+title = "Cliff Edge"
+chapter = 2
+track = "costa_alta"
+bots = 6
+max_tier = "B"
+rating = 1150
+prize = 9000
+goal_value = 160.0
+rating_cap = 1170
+
+[sub_resource type="Resource" id="Resource_f5u22"]
+script = ExtResource("1_ynh5j")
+id = "c3_2"
+title = "Tunnel Vision"
+chapter = 2
+track = "neon_bay"
+bots = 6
+max_tier = "B"
+rating = 1190
+prize = 9700
+goal_kind = "drift"
+goal_value = 350.0
+rating_cap = 1210
+
+[sub_resource type="Resource" id="Resource_dvbba"]
+script = ExtResource("1_ynh5j")
+id = "c3_3"
+title = "White Road"
+chapter = 2
+track = "glacier_pass"
+weather = "storm"
+bots = 6
+max_tier = "B"
+rating = 1230
+prize = 10500
+goal_kind = "clean"
+rating_cap = 1250
+
+[sub_resource type="Resource" id="Resource_2s1v3"]
+script = ExtResource("1_ynh5j")
+id = "c3_4"
+title = "Village Square"
+chapter = 2
+track = "costa_alta"
+laps = 3
+weather = "changing"
+bots = 6
+max_tier = "B"
+rating = 1270
+prize = 11400
+goal_kind = "near_miss"
+goal_value = 7.0
+rating_cap = 1290
+
+[sub_resource type="Resource" id="Resource_7udp6"]
+script = ExtResource("1_ynh5j")
+id = "c3_5"
+title = "Coast to Coast"
+chapter = 2
+track = "costa_alta"
+laps = 3
+difficulty = "hard"
+bots = 7
+max_tier = "B"
+rating = 1310
+prize = 13500
+goal_kind = "top_speed"
+goal_value = 300.0
+rating_cap = 1340
+
+[sub_resource type="Resource" id="Resource_5ibsu"]
+script = ExtResource("1_ynh5j")
+id = "c4_1"
+title = "Dam Buster"
+chapter = 3
+track = "glacier_pass"
+bots = 7
+max_tier = "A"
+rating = 1340
+prize = 17000
+goal_value = 175.0
+rating_cap = 1370
+
+[sub_resource type="Resource" id="Resource_0n7n0"]
+script = ExtResource("1_ynh5j")
+id = "c4_2"
+title = "Night Freight"
+chapter = 3
+track = "neon_bay"
+laps = 3
+weather = "fog"
+bots = 7
+max_tier = "A"
+rating = 1380
+prize = 18500
+goal_kind = "near_miss"
+goal_value = 8.0
+rating_cap = 1410
+
+[sub_resource type="Resource" id="Resource_bksky"]
+script = ExtResource("1_ynh5j")
+id = "c4_3"
+title = "Hairpin School"
+chapter = 3
+track = "glacier_pass"
+laps = 3
+bots = 7
+max_tier = "A"
+rating = 1420
+prize = 20000
+goal_kind = "drift"
+goal_value = 500.0
+rating_cap = 1450
+
+[sub_resource type="Resource" id="Resource_nuck7"]
+script = ExtResource("1_ynh5j")
+id = "c4_4"
+title = "Storm Coast"
+chapter = 3
+track = "costa_alta"
+laps = 3
+weather = "storm"
+difficulty = "hard"
+bots = 7
+max_tier = "A"
+rating = 1460
+prize = 22000
+goal_kind = "clean"
+rating_cap = 1490
+
+[sub_resource type="Resource" id="Resource_lbqdp"]
+script = ExtResource("1_ynh5j")
+id = "c4_5"
+title = "Summit"
+chapter = 3
+track = "glacier_pass"
+laps = 3
+weather = "changing"
+difficulty = "hard"
+bots = 7
+max_tier = "A"
+rating = 1510
+prize = 26000
+goal_kind = "top_speed"
+goal_value = 335.0
+rating_cap = 1540
+
+[sub_resource type="Resource" id="Resource_16ndo"]
+script = ExtResource("1_ynh5j")
+id = "c5_1"
+title = "Glass City"
+chapter = 4
+track = "neon_bay"
+laps = 3
+difficulty = "hard"
+bots = 7
+rating = 1560
+prize = 32000
+goal_kind = "drift"
+goal_value = 600.0
+rating_cap = 1590
+
+[sub_resource type="Resource" id="Resource_hwo2n"]
+script = ExtResource("1_ynh5j")
+id = "c5_2"
+title = "Golden Hour"
+chapter = 4
+track = "costa_alta"
+laps = 3
+difficulty = "hard"
+bots = 7
+rating = 1620
+prize = 35000
+goal_value = 195.0
+rating_cap = 1650
+
+[sub_resource type="Resource" id="Resource_n5rln"]
+script = ExtResource("1_ynh5j")
+id = "c5_3"
+title = "Avalanche"
+chapter = 4
+track = "glacier_pass"
+laps = 3
+weather = "storm"
+difficulty = "hard"
+bots = 7
+rating = 1690
+prize = 38000
+goal_kind = "near_miss"
+goal_value = 10.0
+rating_cap = 1720
+
+[sub_resource type="Resource" id="Resource_clnc6"]
+script = ExtResource("1_ynh5j")
+id = "c5_4"
+title = "Four Hundred"
+chapter = 4
+track = "neon_bay"
+laps = 3
+difficulty = "hard"
+bots = 7
+rating = 1770
+prize = 42000
+goal_kind = "top_speed"
+goal_value = 400.0
+rating_cap = 1800
+
+[sub_resource type="Resource" id="Resource_7mty4"]
+script = ExtResource("1_ynh5j")
+id = "c5_5"
+title = "The Redline"
+chapter = 4
+track = "costa_alta"
+laps = 4
+weather = "changing"
+difficulty = "hard"
+bots = 7
+rating = 1860
+prize = 52000
+goal_kind = "clean"
+rating_cap = 1890
+
+[resource]
+script = ExtResource("2_g08ca")
+chapter_names = Array[String](["Street Licence", "Harbour Nights", "Coast Run", "High Country", "Redline"])
+chapter_blurbs = Array[String](["Small cars, short races, big plans", "More power and wetter roads", "All-wheel drive and long corners", "Thin air, thick snow, supercars", "The fastest cars there are"])
+chapter_stars = Array[int]([0, 5, 11, 18, 26])
+events = Array[ExtResource("1_ynh5j")]([SubResource("Resource_tnc1b"), SubResource("Resource_t24kv"), SubResource("Resource_rmg4i"), SubResource("Resource_7b0ue"), SubResource("Resource_3ymg5"), SubResource("Resource_8rbhv"), SubResource("Resource_xdtp1"), SubResource("Resource_143ib"), SubResource("Resource_l0kj8"), SubResource("Resource_e6lst"), SubResource("Resource_n28k1"), SubResource("Resource_f5u22"), SubResource("Resource_dvbba"), SubResource("Resource_2s1v3"), SubResource("Resource_7udp6"), SubResource("Resource_5ibsu"), SubResource("Resource_0n7n0"), SubResource("Resource_bksky"), SubResource("Resource_nuck7"), SubResource("Resource_lbqdp"), SubResource("Resource_16ndo"), SubResource("Resource_hwo2n"), SubResource("Resource_n5rln"), SubResource("Resource_clnc6"), SubResource("Resource_7mty4")])
+difficulty_ids = Array[String](["easy", "normal", "hard"])
+difficulty_shift = Array[float]([-0.08, 0.0, 0.06])
+paints = Array[Color]([Color(0.78431374, 0.0627451, 0.18039216, 1), Color(0.9490196, 0.9490196, 0.9372549, 1), Color(0.06666667, 0.07450981, 0.09411765, 1), Color(0.09019608, 0.27450982, 0.63529414, 1), Color(0.9529412, 0.7137255, 0.12156863, 1), Color(0.18431373, 0.49019608, 0.30980393, 1), Color(0.47843137, 0.49803922, 0.5294118, 1), Color(0.9098039, 0.34901962, 0.047058824, 1), Color(0.41568628, 0.17254902, 0.5686275, 1), Color(0.05882353, 0.6392157, 0.69411767, 1), Color(0.54901963, 0.10980392, 0.22745098, 1), Color(0.72156864, 0.7529412, 0.78431374, 1)])
+equal_car = "kitsura_r"
+equal_level = 2

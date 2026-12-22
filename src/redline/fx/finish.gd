@@ -8,7 +8,8 @@ const RAMP := 3.0  ## /s, real time, back to full speed
 const PAPER_S := 1.6  ## s the confetti keeps coming, over and ahead of the moving car
 const PAPER_EVERY := 0.05
 const PAPER_COUNT := 5
-const MIN_CLEAR := 0.6
+const MIN_CLEAR := 4.0  ## m to the car: nearer than this a wall is in the way...
+const LIFTS: Array[float] = [0.0, 1.6, 3.4]  ## ...so look over it from this much higher
 const PODIUM := 3
 const FOV := 48.0
 const ARC_FROM := 0.55  ## rad off the tail where the swing starts
@@ -21,6 +22,7 @@ var cam: Camera3D
 var _left: float = 0.0
 var _slow_left: float = 0.0
 var _angle: float = 0.0
+var _lift: float = 0.0  ## camera height, eased between lifts
 var _paper_left: float = 0.0
 var _paper_due: float = 0.0
 
@@ -97,14 +99,16 @@ func _place(me: RedlineCarFx) -> void:
 	var x := me.car.visual.get_global_transform_interpolated()
 	var at := x.origin + Vector3.UP * 0.6
 	var dir := Vector3(sin(me.car.heading + _angle), 0.0, cos(me.car.heading + _angle))
-	var want := at + dir * fx.TUNING.orbit_radius + Vector3.UP * fx.TUNING.orbit_height
-	var q := PhysicsRayQueryParameters3D.create(at, want, KartCamera.WORLD_MASK)  # stay on this side of the wall
-	var hit := get_world_3d().direct_space_state.intersect_ray(q)
-	if not hit.is_empty():
-		want = at + (hit["position"] - at) * 0.9
-		if want.distance_to(at) < MIN_CLEAR:
+	for up in LIFTS:
+		var want := at + dir * fx.TUNING.orbit_radius + Vector3.UP * (fx.TUNING.orbit_height + up)
+		var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at, want, KartCamera.WORLD_MASK))
+		if not hit.is_empty():
+			want = at + (hit["position"] - at) * 0.9  # stay on this side of the wall
+		if hit.is_empty() or want.distance_to(at) >= MIN_CLEAR:
+			_lift = lerpf(_lift, want.y - at.y, 0.12) if _lift > 0.0 else want.y - at.y
+			want.y = at.y + _lift
+			cam.look_at_from_position(want, at, Vector3.UP)
 			return
-	cam.look_at_from_position(want, at, Vector3.UP)
 
 func tv_points() -> PackedVector3Array:
 	var t := fx.track()

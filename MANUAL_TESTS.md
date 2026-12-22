@@ -177,3 +177,11 @@ data/redline/handling.tres.) Then tap Settings > Copy phone report and paste it.
 7. Settings: LOW, MEDIUM and HIGH; Reduced motion; Vibration 0; accelerate automatically off; the
    layout editor with "Buttons for: REDLINE"; left-handed.
 Report: what you couldn't read, which sound is too loud, too quiet or ugly, and the phone report.
+
+## redline-owner
+(REDLINE-ADMIN-PHONE) Main menu > REDLINE > Owner. Type the owner key (dashes and capitals don't matter), a login
+name and a password of at least 8 characters, twice; tap Save and sign in. Pass if: the field you type in is never
+hidden behind the keyboard, "Checking…" lasts well under a second, and the yellow OWNER tag shows. Garage: every
+car says Yours. Upgrades: every part says FREE. Owner: move a slider, tap Max all. Then Sign out: your own cars and
+credits are back. Sign in again with name and password (no key). Try "Forgot password" once: it asks for the key.
+Never paste the key or the password into a message or a screenshot.

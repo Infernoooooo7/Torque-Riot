@@ -18,14 +18,15 @@ var values: Dictionary = {}  ## row name -> Label (tests read them)
 
 func _ready() -> void:
 	name = "FinishCard"
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)  # already in the tree
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center)
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = SIZE
+	panel.theme_type_variation = "RlGlassPanel"
 	center.add_child(panel)
 	var col := UiKit.vbox(panel)
 	var top := UiKit.hbox(col)
@@ -43,7 +44,7 @@ func _ready() -> void:
 	_row(grid, "Best lap", RedlineHudModel.clock(best) if best > 0.0 else "—", "best_lap")
 	_row(grid, "Top speed", "%d km/h" % roundi(float(result.get("top_speed", 0.0)) * KMH), "top_speed")
 	_row(grid, "Drifted", "%d m" % roundi(float(result.get("drift_m", 0.0))), "drift_m")
-	continue_button = UiKit.button(col, "Continue", close, "Continue", "PrimaryButton")
+	continue_button = UiKit.button(col, "Continue", close, "Continue", "RlPrimaryButton")
 	continue_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_focus.call_deferred()
 	modulate.a = 0.0
