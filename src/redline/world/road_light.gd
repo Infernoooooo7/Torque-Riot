@@ -52,6 +52,22 @@ func pool(s: float, v: float, reach: float, reach_v: float, c: Color) -> void:
 			_l[i + 1] += c.g * k
 			_l[i + 2] += c.b * k
 
+## Something between the sun and the road: a soft dark spot (the shadow of a tree crown).
+func dim(s: float, v: float, reach: float, reach_v: float, amount: float) -> void:
+	var px := length / W
+	var n := int(ceil(reach / px))
+	var at_px := int(round(s / px))
+	for y in H:
+		var fy := ((y + 0.5) / H - v) / reach_v
+		if absf(fy) >= 1.0:
+			continue
+		for o in range(-n, n + 1):
+			var fx := o * px / reach
+			var d := fx * fx + fy * fy
+			if d < 1.0:
+				var i := (y * W + posmod(at_px + o, W)) * 4 + 3
+				_l[i] = maxf(0.5, _l[i] * (1.0 - amount * (1.0 - d)))
+
 ## Sun and sky reaching the road between two distances (1 = open, 0 = none), eased over `ease` m.
 func shade(from: float, to: float, amount: float, ease_m: float = 8.0, v0: float = 0.0, v1: float = 1.0) -> void:
 	var px := length / W

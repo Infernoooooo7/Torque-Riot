@@ -59,7 +59,7 @@ void fragment() {
 	vec4 stain = texture(noise_tex, wpos.xz * 0.0135);
 	vec4 mid = texture(noise_tex, wpos.xz * 0.083 + 0.2);
 	vec3 col = fine * mix(0.72, 1.3, broad.g * 2.2) * mix(0.74, 1.22, stain.r) * tint * gain;
-	float rough = mix(0.72, 0.98, texture(rough_tex, uv).g);
+	float rough = mix(0.55, 0.86, texture(rough_tex, uv).g);
 
 	// Paving lanes, repair patches with tar edges, and cracks.
 	float lane_w = hw * 2.0 / float(lanes);
@@ -79,7 +79,7 @@ void fragment() {
 	float seam = band(mod(x + hw, lane_w), lane_w, 0.03, aax) * 0.6;
 	float dark = max(max(tar, crack * 0.4), seam);
 	col *= 1.0 - dark * 0.55;
-	rough = mix(rough, 0.45, dark * 0.7);
+	rough = mix(rough, 0.5, tar * 0.6);
 
 	// Rubber along the racing line: two tyre tracks, smooth and dark.
 	float dl = abs(x - UV2.y);
@@ -154,7 +154,7 @@ void fragment() {
 	EMISSION = col * l.rgb * lamp_gain * 2.2 + mirrored;
 	ROUGHNESS = rough;
 	SPECULAR = mix(0.4, 0.6, damp) * mix(0.15, 1.0, l.a);
-	AO = mix(0.25, 1.0, l.a);
+	AO = mix(0.2, 1.0, smoothstep(0.0, 0.5, l.a));
 	NORMAL_MAP = nm;
 	NORMAL_MAP_DEPTH = depth;
 }

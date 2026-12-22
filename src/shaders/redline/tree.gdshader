@@ -1,0 +1,34 @@
+// Tree cards: crossed pictures of real trees (assets/textures/redline/trees.png), lit as one round
+// crown and letting low sun through. Instance colour tints; `snow` whitens what faces up.
+shader_type spatial;
+render_mode cull_disabled;
+uniform sampler2D atlas : source_color, filter_linear_mipmap;
+uniform sampler2D noise_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform float gain = 1.0;
+uniform float snow = 0.0;
+uniform float glow_through = 0.35;
+varying vec3 wpos;
+
+void vertex() {
+	vec3 lp = VERTEX;
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	VERTEX.xz += vec2(sin(TIME * 1.3 + wpos.x * 0.2), cos(TIME * 1.1 + wpos.z * 0.2)) * 0.018 * max(lp.y, 0.0) * step(0.2, lp.y);
+	NORMAL = normalize(vec3(lp.x * 1.6, 0.55, lp.z * 1.6) + vec3(0.0, lp.y * 0.02, 0.0));
+}
+
+void fragment() {
+	vec4 c = texture(atlas, UV);
+	ALPHA = c.a;
+	ALPHA_SCISSOR_THRESHOLD = 0.42;
+	vec3 col = c.rgb * COLOR.rgb * gain;
+	float lum = dot(c.rgb, vec3(0.33));
+	float n = texture(noise_tex, wpos.xy * 0.23 + wpos.z * 0.17).a;
+	col = mix(col, vec3(0.84, 0.9, 1.0), snow * smoothstep(0.42, 0.62, n * 0.7 + lum * 1.4));
+	ALBEDO = col;
+	ROUGHNESS = 0.9;
+	SPECULAR = 0.15;
+	BACKLIGHT = col * glow_through;
+	if (!FRONT_FACING) {
+		NORMAL = -NORMAL;
+	}
+}

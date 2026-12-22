@@ -11,6 +11,11 @@ static func material(theme: MapTheme) -> Material:
 		m.set_shader_parameter("energy", theme.sky_energy)
 		m.set_shader_parameter("turn", theme.get("sky_turn"))
 		m.set_shader_parameter("haze", theme.fog_color)
+		var look := theme as RedlineWorldLook
+		if look != null:
+			m.set_shader_parameter("tint", look.sky_tint)
+			m.set_shader_parameter("bloom", look.sun_bloom)
+			m.set_shader_parameter("haze_amount", look.haze)
 		return m
 	var n := ShaderMaterial.new()
 	n.shader = load("res://src/shaders/redline/sky_%s.gdshader" % theme.sky_mode)
