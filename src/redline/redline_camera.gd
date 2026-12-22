@@ -6,7 +6,6 @@ extends KartCamera
 ## the road up and down. Settings: screen shake scales the shake, Reduced motion calms the rest.
 
 const H: RedlineHandling = RedlineCar.HANDLING
-const GRAZE := 0.35  ## m the lens keeps from the road
 
 var _pull: float = 0.0
 var _pitch_now: float = 0.0

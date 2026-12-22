@@ -34,6 +34,11 @@ const SWEEP_LIFT := 0.15  ## m the hull is raised while looking for walls, off t
 const KEEP_SPEED_COS := 0.9  ## changes of slope gentler than this turn the speed, not eat it
 const WALL_STEER := 0.15  ## share of the steering left towards a wall being touched
 const HULL_ARC := 3  ## segments per hull corner
+const ACCEL_FOLLOW := 8.0  ## 1/s smoothing of accel_long
+const TANK_FOLLOW := 15.0  ## 1/s a client's tank gauge closes in on the host's
+const REVERSE_STEER := 0.6  ## share of the steering when backing up
+const CLIMB_MIN := 4.0  ## m/s the road may always lift a slow car
+const DRIFT_BUILD_MIN := 0.3  ## share of the drift's turn from the first moment
 
 var spec: RedlineCarSpec
 var stats: RedlineStats
@@ -116,7 +121,6 @@ func _exit_tree() -> void:
 func _ready() -> void:
 	if stats == null:
 		setup_car({})
-	_gravity = G
 	heading = global_rotation.y
 	($Ball/Shape as CollisionShape3D).shape = _hull_shape()
 	ball.mass = stats.mass
@@ -286,7 +290,7 @@ func _physics_process(delta: float) -> void:
 	_follow_road(pos, vt, vn, delta)
 
 	var forward_now := vt.dot(_forward(_up))
-	accel_long = lerpf(accel_long, (forward_now - before) / delta, minf(1.0, delta * 8.0))
+	accel_long = lerpf(accel_long, (forward_now - before) / delta, minf(1.0, delta * ACCEL_FOLLOW))
 	_after(forward_now, inp.throttle, delta)
 
 ## The body's velocity since the last tick, with what the contact solver did to it made safe: other
@@ -345,7 +349,7 @@ func _drive(inp: InputFrame, vf: float, vr: float, delta: float) -> Vector2:
 		var angle := deg_to_rad(lerpf(h.drift_angle_min, h.drift_angle_max + h.drift_angle_bonus * stats.drift, into)) * share
 		var now := -slip * drift_dir
 		var spring := lerpf(h.drift_spring_planted, h.drift_spring_loose, stats.drift)
-		var built := clampf(now / maxf(angle, 0.01), 0.3, 1.0)
+		var built := clampf(now / maxf(angle, 0.01), DRIFT_BUILD_MIN, 1.0)
 		turn = -drift_dir * limit / maxf(speed, SLOW) * lerpf(h.drift_turn_min, h.drift_turn_max, into) * built * control
 		# Critically damped: the nose swings out and settles on the angle the stick asks for.
 		var swing := (yaw_rate - turn) * -drift_dir
@@ -406,7 +410,7 @@ func _creep(inp: InputFrame, gas: float, want: float, vf: float, vr: float, limi
 		delta: float) -> Vector2:
 	var h := HANDLING
 	slip = 0.0
-	yaw_rate = lerpf(yaw_rate, -want * vf / h.min_radius * 0.6, 1.0 - exp(-h.yaw_response * delta))
+	yaw_rate = lerpf(yaw_rate, -want * vf / h.min_radius * REVERSE_STEER, 1.0 - exp(-h.yaw_response * delta))
 	heading = wrapf(heading + yaw_rate * delta - _wall_turn(delta), -PI, PI)
 	if not grounded:
 		return Vector2(vf, vr)
@@ -673,7 +677,7 @@ func _follow_road(pos: Vector3, vt: Vector3, vn: float, delta: float) -> void:
 	var touching := false
 	if count > 0:
 		gap /= count
-		var need := minf(-gap / delta, vt.length() * WALL_DOT + 4.0)
+		var need := minf(-gap / delta, vt.length() * WALL_DOT + CLIMB_MIN)
 		touching = fall <= need
 		if touching:
 			vn = need
@@ -746,9 +750,9 @@ func _remote_tick(delta: float) -> void:
 	var h := HANDLING
 	var v := get_velocity()
 	var speed := get_speed()
-	accel_long = lerpf(accel_long, (speed - _last_speed) / delta, minf(1.0, delta * 8.0))
+	accel_long = lerpf(accel_long, (speed - _last_speed) / delta, minf(1.0, delta * ACCEL_FOLLOW))
 	_last_speed = speed
-	nitro = lerpf(nitro, _tank_seen, minf(1.0, delta * 15.0))
+	nitro = lerpf(nitro, _tank_seen, minf(1.0, delta * TANK_FOLLOW))
 	var r := v.dot(_forward(_up).cross(_up))
 	slip = atan2(r, speed) if speed > 2.0 else 0.0
 	braking = 1.0 if accel_long < -h.handbrake else 0.0
