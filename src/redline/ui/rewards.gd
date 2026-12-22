@@ -60,7 +60,7 @@ func _place_panel(parent: Node) -> void:
 	RedlineTab.text(v, e.title if e != null else ("LAN race" if lan else "Quick Race"), "RlKickerLabel", "RaceName")
 	var finished := bool(receipt.get("finished", true))
 	var place := int(receipt.get("place", 0))
-	RedlineTab.text(v, RedlineRewards.ordinal(place) if finished and place > 0 else "DNF", "RlPlaceLabel", "Place")
+	RedlineTab.text(v, RedlineRewards.ordinal(place) if finished and place > 0 else "DNF", "RlWinLabel" if finished and place == 1 else "RlPlaceLabel", "Place")
 	var stats := GridContainer.new()
 	stats.name = "Numbers"
 	stats.columns = 2
@@ -95,7 +95,7 @@ func _table(v: VBoxContainer) -> void:
 func _money_panel(parent: Node) -> void:
 	var v := _panel(parent, "MoneyPanel", 0.0)
 	RedlineTab.text(v, "Credits earned", "RlKickerLabel")
-	var list := RedlineTab.column(v, true)
+	var list := RedlineTab.column(v)
 	list.name = "Lines"
 	for l: Array in receipt.get("lines", []):
 		var h := RedlineTab.row(list)

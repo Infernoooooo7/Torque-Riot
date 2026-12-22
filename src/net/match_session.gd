@@ -169,12 +169,16 @@ func _host_spawn_all(p_settings: Dictionary, players: Dictionary) -> void:
 	peers.sort()
 	var spawns := arena.get_spawn_points()
 	var kart_id := 0
+	if redline():  # 2.0: rivals matched to the players' cars; Equal cars
+		settings = settings.duplicate()  # not the lobby's copy: the next match picks new rivals
+		settings["redline_field"] = RedlineField.for_host(settings, peers.map(func(p: int) -> Dictionary:
+			return Prefs.GARAGE.sanitize(players[p].get("look", {})).get(RedlineCars.LOOK_KEY, {})))
 	for peer: int in peers:
 		if kart_id >= NetConstants.MAX_KARTS:
 			break
 		_host_spawn(kart_id, peer, str(players[peer]["name"]), spawns[kart_id % spawns.size()],
 			arena.spawn_heading(kart_id % spawns.size()),
-			Prefs.GARAGE.sanitize(players[peer].get("look", {})))
+			RedlineField.race_look(settings, Prefs.GARAGE.sanitize(players[peer].get("look", {}))))
 		kart_id += 1
 	var bots := clampi(int(p_settings.get("bots", 0)), 0, NetConstants.MAX_KARTS - kart_id)
 	var rivals := RivalRoster.get_roster()

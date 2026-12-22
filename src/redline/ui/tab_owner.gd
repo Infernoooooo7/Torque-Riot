@@ -206,7 +206,8 @@ func _tools() -> void:
 	_credits = SpinBox.new()
 	_credits.name = "CreditsBox"
 	_credits.max_value = RedlineSave.CREDITS_MAX
-	_credits.step = CREDIT_STEP
+	_credits.step = 1.0
+	_credits.custom_arrow_step = CREDIT_STEP
 	_credits.rounded = true
 	_credits.allow_greater = false
 	_credits.value = RedlineProfile.credits

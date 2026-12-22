@@ -81,6 +81,12 @@ static func equal_look(look: Dictionary) -> Dictionary:
 		levels[id] = d.equal_level
 	return {"car": d.equal_car, "paint": RedlineCars.sanitize_look(look)["paint"], "levels": levels}
 
+## A player's (sanitized) look as the host spawns it.
+static func race_look(settings: Dictionary, look: Dictionary) -> Dictionary:
+	if bool(settings.get("redline_equal", false)):
+		look[RedlineCars.LOOK_KEY] = equal_look(look.get(RedlineCars.LOOK_KEY, {}))
+	return look
+
 ## Host, before the grid is built: rivals matched to the players' cars when the hub gave no field,
 ## and Equal cars. `looks` = the human players' REDLINE looks. Returns the rivals' looks.
 static func for_host(settings: Dictionary, looks: Array) -> Array:

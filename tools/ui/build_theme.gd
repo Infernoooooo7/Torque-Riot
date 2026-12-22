@@ -264,6 +264,7 @@ func _redline_hub(t: Theme) -> void:
 	_label_variation(t, "RlTitleLabel", display, 34, TEXT)
 	_label_variation(t, "RlCarLabel", display, 38, TEXT)
 	_label_variation(t, "RlPlaceLabel", display, 104, TEXT)
+	_label_variation(t, "RlWinLabel", display, 104, RL_GOLD)
 	_label_variation(t, "RlBigLabel", num, 34, TEXT)
 	_label_variation(t, "RlValueLabel", num, 22, TEXT)
 	_label_variation(t, "RlTextLabel", ui, 20, TEXT)

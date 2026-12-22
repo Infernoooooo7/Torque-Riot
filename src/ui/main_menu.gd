@@ -123,7 +123,11 @@ func _redline_button() -> void:
 	var b := RedlineTab.button(frame, "", "Redline", func() -> void:
 		Audio.play_ui("ui_confirm")
 		UiKit.go(self, RedlineHub.SCENE), "RlPrimaryButton", REDLINE_CELL)
-	b.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE)
+	b.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	b.offset_left = -REDLINE_CELL.x
+	b.offset_top = -REDLINE_CELL.y
+	b.offset_right = 0.0
+	b.offset_bottom = 0.0
 	var box := RedlineTab.inside(b, true)
 	RedlineTab.text(box, "REDLINE", "RlCarLabel")
 	RedlineTab.text(box, "Real cars, nitro and upgrades", "RlTextLabel")

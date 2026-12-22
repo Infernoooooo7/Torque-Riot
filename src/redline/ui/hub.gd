@@ -144,7 +144,7 @@ func refresh() -> void:
 		c.queue_free()
 	var spec := RedlineCars.car(RedlineProfile.selected)
 	RedlineGlyph.tier(car_box, spec.tier, Vector2(30, 24))
-	for part: Array in [[spec.display_name, "RlValueLabel"], [str(RedlineProfile.stats(RedlineProfile.selected).rating), "RlDimLabel"]]:
+	for part: Array in [[spec.display_name, "RlValueLabel"], ["Rating %d" % RedlineProfile.stats(RedlineProfile.selected).rating, "RlDimLabel"]]:
 		RedlineTab.text(car_box, part[0], part[1]).vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	var to := RedlineProfile.credits
 	if _count != null:

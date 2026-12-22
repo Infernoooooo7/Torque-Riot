@@ -40,6 +40,7 @@ func test_the_main_menu_opens_the_hub_and_still_fits() -> void:
 	await get_tree().process_frame
 	var b := m.find_child("Redline", true, false) as Button
 	assert_true(b != null and b.is_visible_in_tree(), "a REDLINE button")
+	assert_true(m.get_viewport_rect().encloses(b.get_global_rect()), "on the screen: %s" % b.get_global_rect())
 	for id: String in ["Practice", "PracticeRace", "TimeTrial", "DailyChallenge", "Multiplayer", "Garage", "Settings", "Credits", "Quit", "PracticeMap", "PracticeBots", "PracticeCup", "PracticeWeather", "PracticeTrack"]:
 		var other := m.find_child(id, true, false) as Control
 		assert_true(other != null, id + " is still there")
