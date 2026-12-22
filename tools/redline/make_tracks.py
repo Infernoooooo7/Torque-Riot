@@ -46,12 +46,13 @@ TRACKS = {
     "glacier_pass": {
         "name": "Glacier Pass", "order": 2, "env": "glacier_pass", "laps": 2,
         "blurb": "Over the dam, up the hairpins and flat out down through the pines",
-        "corners": [(300, 330, 170), (-60, 372, 420), (-370, 300, 140), (-430, 60, 150), (-250, -40, 48), (-440, -190, 52),
-                    (-250, -330, 120), (0, -250, 200), (210, -390, 130), (430, -290, 130), (400, -40, 170), (520, 150, 140)],
+        "corners": [(300, 330, 220), (-60, 372, 420), (-370, 300, 175), (-440, 60, 170), (-240, -30, 40), (-450, -180, 42),
+                    (-250, -335, 140), (0, -250, 240), (210, -390, 165), (440, -290, 150), (405, -40, 230), (520, 150, 170)],
+        "bank_max": 7.5,
         "start": 1.2, "scale": 1.0,
         "heights": [(0, 20), (1, 20), (2, 24), (3, 36), (4, 50), (5, 66), (6, 82), (7, 86), (8, 76), (9, 60), (10, 42), (11, 27)],
         "widths": [(0, 18), (1, 18), (3, 17), (4, 18), (5, 18), (6, 16), (9, 17), (11, 18)],
-        "pieces": [("dam", 0.35, 1.7, {}), ("gallery", 6.15, 7.35, {"open_side": -1}), ("gallery", 9.5, 10.1, {"open_side": -1}),
+        "pieces": [("dam", 0.45, 1.62, {}), ("gallery", 6.15, 7.35, {"open_side": -1}), ("gallery", 9.5, 10.1, {"open_side": -1}),
                    ("forest", 2.2, 5.6, {}), ("bridge_arch", 7.5, 8.05, {})],
     },
 }
@@ -145,7 +146,7 @@ def build(tid, t):
     curve = (np.roll(lin, -2) - np.roll(lin, 2))
     curve = (curve + math.pi) % (2 * math.pi) - math.pi
     curve = curve / (4 * step) + turn / n / step
-    bank = smooth(np.clip(curve * BANK_DEG_PER_CURVE, -BANK_MAX, BANK_MAX), 18, step)
+    bank = smooth(np.clip(curve * BANK_DEG_PER_CURVE, -t.get("bank_max", BANK_MAX), t.get("bank_max", BANK_MAX)), 20, step)
     p[:, 1] += np.abs(np.sin(np.radians(bank))) * (w / 2 + 1.6)  # bends tilt about their low edge, which stays on the ground
     slope = (np.roll(p[:, 1], -2) - np.roll(p[:, 1], 2)) / (4 * step)
     vert = (np.roll(slope, -4) - np.roll(slope, 4)) / (8 * step)

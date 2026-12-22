@@ -112,7 +112,7 @@ func cast_shade(p: Vector3, high: float, wide: float) -> void:
 			continue
 		var lat := path.lateral(q, i)
 		if absf(lat) < t.wall_line(i) + wide:
-			light.dim(path.dists[i], 0.5 + 0.5 * lat / t.wall_line(i), maxf(wide, 2.6), maxf(wide, 2.2) / (t.wall_line(i) * 2.0), 0.55 * rng.randf_range(0.6, 1.0))
+			light.dim(path.dists[i], 0.5 + 0.5 * lat / t.wall_line(i), maxf(wide, 2.6), maxf(wide, 2.2) / (t.wall_line(i) * 2.0), 0.45 * rng.randf_range(0.6, 1.0))
 
 func near_sample(p: Vector3) -> int:
 	var best := -1
@@ -198,7 +198,11 @@ func gallery(q: Dictionary, skin: Color, light_col: Color, lamps: Color) -> void
 		var i := path.index_at(s1)
 		xf.append(Transform3D(facing(i) * Basis.from_scale(Vector3(open, 1, 1)), edge(i, open)))
 		var mid := path.index_at(s1 + BAY * 0.5)
-		if to_sun.dot(path.right_at(mid) * open) > 0.12 and s1 + BAY < to:
+		var sunny := to_sun.dot(path.right_at(mid) * open) > 0.12
+		if not sunny:  # a shaded arcade is lit by the sky and the snow outside
+			light.pool(s1 + BAY * 0.5, 0.5 + open * 0.55, 9.0, 1.5, light_col * 2.0)
+			light.pool(s1 + BAY * 0.5, 0.5 + open * 0.5, 4.0, 0.5, light_col * 1.6)
+		if sunny and s1 + BAY < to:
 			# where the low sun lands: a bright patch thrown across the road from every arch
 			var side := path.right_at(mid) * open
 			var along := to_sun.dot(path.dirs[mid]) / maxf(0.15, to_sun.dot(side))

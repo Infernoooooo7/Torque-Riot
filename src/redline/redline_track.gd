@@ -341,13 +341,14 @@ func _build_probes3() -> void:
 	for s: float in world.probe_spots():
 		var i := path.index_at(s)
 		var roof := covered_at(i)
+		var closed := roof and not def3.pieces("tunnel").is_empty() and str(def3.piece("tunnel").get("style", "")) == "strobe"
 		var p := ReflectionProbe.new()
 		p.name = "RoadProbe%d" % _road_probes.size()
 		p.size = PROBE_BOX if not roof else Vector3(26, 12, 90)
 		p.position = path.positions[i] + Vector3.UP * (3.0 if roof else 5.0)
 		p.rotation.y = path.heading_at(path.dists[i])
 		p.box_projection = roof
-		p.interior = roof
+		p.interior = closed  # galleries open to one side keep the sky's light
 		p.max_distance = 260.0
 		p.update_mode = ReflectionProbe.UPDATE_ONCE
 		add_child(p)

@@ -297,7 +297,7 @@ const CLOTHES: Array[Color] = [Color(0.04, 0.045, 0.06), Color(0.5, 0.5, 0.52), 
 	Color(0.14, 0.13, 0.12), Color(0.5, 0.36, 0.1), Color(0.05, 0.17, 0.16), Color(0.25, 0.27, 0.3)]
 
 ## A covered stand full of people beside the road from distance `s` on.
-func grandstand(s: float, side: float, out: float = 3.0) -> void:
+func grandstand(s: float, side: float, out: float = 3.0, deep: float = 0.0) -> void:
 	var a := edge(path.index_at(s), side, out)
 	var b := edge(path.index_at(s + STAND.x), side, out)
 	var x_axis := (b - a).normalized() * side
@@ -313,6 +313,10 @@ func grandstand(s: float, side: float, out: float = 3.0) -> void:
 	for k in TIERS:
 		var h := STAND.y * (k + 1) + 1.2
 		parts.append([RedlineKit.box(Vector3(STAND.x, h, STAND.z)), RedlineKit.at(0, h * 0.5, STAND.z * (k + 0.5)), con])
+	if deep > 0.0:  # stands on piers over water or a drop
+		parts.append([RedlineKit.box(Vector3(STAND.x + 1.0, 1.2, depth + 4.0)), RedlineKit.at(0, -0.2, depth * 0.5 - 1.6), con])
+		for k in 4:
+			parts.append([RedlineKit.box(Vector3(1.4, deep, 1.4)), RedlineKit.at(STAND.x * (k / 3.0 - 0.5) * 0.9, -deep * 0.5, depth - 0.8), con.darkened(0.2)])
 	parts.append([RedlineKit.box(Vector3(STAND.x + 1.5, 0.22, depth + 3.0)), RedlineKit.at(0, top + 3.6, depth * 0.5 - 0.6, Basis(Vector3.RIGHT, -0.07)), steel, 0.0, 0.5])
 	parts.append([RedlineKit.box(Vector3(STAND.x + 1.5, 0.3, 0.12)), RedlineKit.at(0, top + 3.22, -2.15), Color(1.0, 0.08, 0.08, 0.4), 2.2 if look.night else 0.25])
 	parts.append([RedlineKit.box(Vector3(STAND.x, 0.9, 0.12)), RedlineKit.at(0, 0.75, -0.1), Color(0.5, 0.03, 0.04, 0.5)])

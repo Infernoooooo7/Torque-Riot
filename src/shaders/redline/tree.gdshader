@@ -22,7 +22,7 @@ void fragment() {
 	ALPHA_SCISSOR_THRESHOLD = 0.42;
 	vec3 col = c.rgb * COLOR.rgb * gain;
 	float lum = dot(c.rgb, vec3(0.33));
-	float n = texture(noise_tex, wpos.xy * 0.23 + wpos.z * 0.17).a;
+	float n = texture(noise_tex, UV * vec2(9.0, 5.0) + wpos.xz * 0.013).a;
 	col = mix(col, vec3(0.84, 0.9, 1.0), snow * smoothstep(0.42, 0.62, n * 0.7 + lum * 1.4));
 	ALBEDO = col;
 	ROUGHNESS = 0.9;
