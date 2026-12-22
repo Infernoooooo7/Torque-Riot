@@ -987,3 +987,11 @@ Far-away rival cars drawn as one merged mesh (CarLod, HLOD via visibility_parent
 
 ## 1.0.36 (2026-12-17)
 Owner phone report (OnePlus 15R): 60 Hz lock + 31 fps. Swappy frame pacing off; DisplayRate is the only refresh vote (+ View.setRequestedFrameRate), re-asked on resume; counter says when the phone keeps a lower rate. Heat guard reads real thermal status (NONE). ASTC HDR supported, skies 7/7. 636 tests pass, LAN race + basic pass.
+
+## 2.0.0 REDLINE (2026-12-22)
+Owner asked for a real car-racing mode, upgrades, detailed cars and an owner login. Built by six worktree
+agents against docs/redline/CONTRACT.md, integrated here: physics/nitro/camera, 8 Blender-made cars
+(tools/blender/README.md; 5 draws each), 3 circuits, career/hub/upgrades/owner login (hash of a private
+owner key only), HUD/FX/synth audio, rivals/rules/LAN with client prediction. Exports used to lose packed
+arrays (see DECISIONS): every export is now compared with the source.
+Open: phone checks (look, sound, frame rate, LAN), event goal numbers, Agensi skills parked.
