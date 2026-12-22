@@ -10,6 +10,8 @@ const RULES: RedlineVisualRules = preload("res://data/redline/car_visual.tres")
 ## Dark, saturated and light paints all need some metal; whites and yellows go milky with much of it.
 const METAL_LIGHT := 0.10
 const METAL_DARK := 0.35
+const PIGMENT_LIGHT := 0.6  ## light paints would bleach in full sun
+const PIGMENT_DARK := 1.0
 
 static var _shared: Dictionary = {}
 
@@ -22,7 +24,17 @@ static func paint(color: Color) -> ShaderMaterial:
 
 static func set_paint(m: ShaderMaterial, color: Color) -> void:
 	m.set_shader_parameter(&"paint", color)
-	m.set_shader_parameter(&"metal", lerpf(METAL_DARK, METAL_LIGHT, clampf(color.get_luminance() * 1.4, 0.0, 1.0)))
+	var light := clampf(color.get_luminance() * 1.4, 0.0, 1.0)
+	m.set_shader_parameter(&"metal", lerpf(METAL_DARK, METAL_LIGHT, light))
+	m.set_shader_parameter(&"pigment", lerpf(PIGMENT_DARK, PIGMENT_LIGHT, light))
+
+## The contract's name of a surface. The importer numbers repeated names ("rim2"), but "paint2" is a name of
+## its own: the model's material says which it is.
+static func kind_of(mesh: Mesh, surface: int) -> String:
+	var own := mesh.surface_get_material(surface)
+	if own != null and own.resource_name.begins_with("paint2"):
+		return "paint2"
+	return mesh.surface_get_name(surface).rstrip("0123456789")
 
 ## The shared material of surface `kind`; null for paint and unknown names.
 static func shared(kind: String) -> Material:
@@ -41,7 +53,7 @@ static func shared(kind: String) -> Material:
 		"grille":
 			m = _pattern(0, Color(0.16, 0.16, 0.165), Color(0.015, 0.015, 0.015), 0.024, 0.0, 0.5, 0.0)
 		"disc":
-			m = _pattern(2, Color(0.6, 0.6, 0.61), Color(0.08, 0.08, 0.08), 0.0, 0.8, 0.34, 0.0)
+			m = _pattern(2, Color(0.36, 0.36, 0.37), Color(0.05, 0.05, 0.05), 0.0, 0.7, 0.4, 0.0)
 		"trim":
 			m = _flat(Color(0.07, 0.07, 0.073), 0.0, 0.5, 0.3)
 		"interior":

@@ -48,14 +48,12 @@ func test_every_finished_model_has_the_contract_nodes_and_surfaces() -> void:
 			assert_true(m.has_node("Wheel_" + w) and m.has_node("Brake_" + w), "%s: wheel and brake %s" % [s.id, w])
 		for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
 			for i in mi.mesh.get_surface_count():
-				var kind := KartVisual.surface_kind(mi.mesh.surface_get_name(i))
-				if kind == "paint" and mi.mesh.surface_get_name(i) == "paint2":
-					kind = "paint2"
+				var kind := RedlineMaterials.kind_of(mi.mesh, i)
 				assert_true(SURFACES.has(kind), "%s %s: surface '%s' is in the contract" % [s.id, mi.name, kind])
 		var body := m.get_node("Body") as MeshInstance3D
 		var kinds: Array[String] = []
 		for i in body.mesh.get_surface_count():
-			kinds.append(body.mesh.surface_get_name(i))
+			kinds.append(RedlineMaterials.kind_of(body.mesh, i))
 		for k: String in ["paint", "glass", "light_tail", "light_head", "interior", "trim"]:
 			assert_true(kinds.has(k), "%s: the body has %s" % [s.id, k])
 		m.queue_free()
@@ -95,21 +93,26 @@ func test_cars_are_full_size_and_stand_on_their_wheels() -> void:
 		m.queue_free()
 
 func test_paint_changes_only_the_paint() -> void:
-	var v := _shown(str(_made()[0].id))
-	var body := v.lod_body(0)
-	var before: Array[Material] = []
-	for i in body.mesh.get_surface_count():
-		before.append(body.get_surface_override_material(i))
-	v.set_paint(Color(0.1, 0.2, 0.9))
-	assert_near(v.body_color().b, 0.9, 0.01, "the new colour")
-	for i in body.mesh.get_surface_count():
-		assert_true(body.get_surface_override_material(i) == before[i], "no material swapped")
-		var painted := body.get_surface_override_material(i) == v.paint_material()
-		assert_eq(painted, body.mesh.surface_get_name(i) == "paint", "%s: only the paint surface wears it" % body.mesh.surface_get_name(i))
-	var other := _shown(str(_made()[0].id), {}, "00ff00")
-	assert_near(v.body_color().b, 0.9, 0.01, "each car has its own paint")
-	v.queue_free()
-	other.queue_free()
+	for s in _made():
+		var v := _shown(str(s.id))
+		for level in 3:
+			var body := v.lod_body(level)
+			var before: Array[Material] = []
+			for i in body.mesh.get_surface_count():
+				before.append(body.get_surface_override_material(i))
+			v.set_paint(Color(0.1, 0.2, 0.9))
+			assert_near(v.body_color().b, 0.9, 0.01, "the new colour")
+			for i in body.mesh.get_surface_count():
+				var kind := body.mesh.surface_get_material(i).resource_name
+				assert_true(body.get_surface_override_material(i) == before[i], "no material swapped")
+				assert_eq(body.get_surface_override_material(i) == v.paint_material(), kind == "paint", "%s LOD%d %s: only the paint surface wears it" % [s.id, level, kind])
+		v.queue_free()
+	var a := _shown(str(_made()[0].id), {}, "0000ff")
+	var b := _shown(str(_made()[0].id), {}, "00ff00")
+	assert_near(a.body_color().b, 1.0, 0.01, "each car has its own paint")
+	assert_near(b.body_color().b, 0.0, 0.01)
+	a.queue_free()
+	b.queue_free()
 
 func test_upgrades_show() -> void:
 	for s in _made():

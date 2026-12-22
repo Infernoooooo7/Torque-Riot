@@ -339,6 +339,8 @@ def projector(c, r=0.032, mat="light_head", look=(0, 0.02, -1)):
             q.f, q.n = q.f[:, ::-1], -q.n
         q.v = q.v @ basis + np.array(c, float)
         q.n = q.n @ basis
+        if np.linalg.det(basis) < 0:
+            q.f = q.f[:, ::-1]
         out.add(q)
     return out
 
@@ -479,3 +481,31 @@ def rear_wing(span, y, z, chord, stand_x, foot_y, angle=-9, ends=True, mat="carb
         if ends:
             w.add(plate([(z - 0.04, y - 0.06), (z + chord + 0.03, y - 0.03), (z + chord + 0.04, y + 0.07), (z - 0.02, y + 0.04)], "x", s * span / 2, 0.010, mat))
     return w
+
+
+def pair(m):
+    """A right-side part and its mirror image."""
+    return m.copy().add(m.mirrored())
+
+
+def handle(car, y, z0, z1, mat="trim"):
+    return pair(tube([(car.surface_x(y, z) + 0.008, y, z) for z in np.linspace(z0, z1, 4)], 0.011, mat, seg=5))
+
+
+def rim_line(car, outline, r, mat, out=0.0, every=2):
+    """A bar that follows a front-view outline [(x, y)] on the nose (a chrome grille surround)."""
+    p = outline.p[::every]
+    p = np.vstack([p, p[:1]])
+    return tube([(x, y, float(car.front(np.float64(abs(x)), np.float64(y))) - out) for x, y in p], r, mat, seg=5, caps=False)
+
+
+def shut_lines(car, m, door=None, hood=None, boot=None, hood_y=0.60, hood_z=0.0, boot_y=0.75, boot_z=1.0, fuel=None):
+    """The usual panel gaps. door: outline in (z, y); hood, boot: outlines in (x, z)."""
+    if door is not None:
+        gap(m, lambda x, y, z: door(z, y), where=lambda x, y, z: 0.45 - x)
+    if hood is not None:
+        gap(m, lambda x, y, z: hood(x, z), where=lambda x, y, z: np.maximum(hood_y - y, z - hood_z))
+    if boot is not None:
+        gap(m, lambda x, y, z: boot(x, z), where=lambda x, y, z: np.maximum(boot_y - y, boot_z - z))
+    if fuel is not None:
+        gap(m, lambda x, y, z: np.hypot(z - fuel[0], y - fuel[1]) - 0.062, where=lambda x, y, z: 0.6 - x)

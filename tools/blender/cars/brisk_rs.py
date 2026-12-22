@@ -16,7 +16,7 @@ class Brisk(BodyDef):
         self.arch_r, self.arch_in = (0.375, 0.375), (0.53, 0.53)
         self.rim_r, self.disc_r = (0.243, 0.243), (0.175, 0.16)
         self.rims = (dict(n=8, kind="twin", dish=0.026, spoke=0.021, open=0.034),) * 2
-        self.rim_color = (0.22, 0.22, 0.23)
+        self.rim_color = (0.10, 0.10, 0.105)
         self.clear = 0.145
         self.hc = Curve([(-2.15, 0.735), (-1.85, 0.835), (-1.4, 0.905), (-1.0, 0.965), (-0.6, 0.985), (0.5, 0.97), (1.4, 0.98), (2.05, 0.985)], 0.09)
         self.hf = Curve([(-2.15, 0.745), (-1.85, 0.855), (-1.31, 0.935), (-0.8, 0.945), (0.0, 0.935), (0.8, 0.965), (1.31, 1.0), (1.7, 1.0), (2.05, 0.985)], 0.10)
@@ -122,7 +122,7 @@ class Brisk(BodyDef):
         src = P.patch(m, lambda x, y, z: (z < -1.4) & (y > 0.55) & (y < 0.90) & (x > 0.3))
         cover = P.pod(m, self.lamp, (-0.008, -0.006, 0.055))
         extra.append(cover)
-        extra.append(P.strip(m, self.lamp, -0.019, -0.007, 0.006, "light_drl", where=lambda x, y, z: np.minimum(y - 0.690, np.maximum(0.70 - x, y - 0.745)) if False else 0.690 - y + 0.10 * np.maximum(x - 0.5, 0), src=src))
+        extra.append(P.strip(m, self.lamp, -0.019, -0.007, 0.006, "light_drl", where=lambda x, y, z: 0.690 - y + 0.10 * np.maximum(x - 0.5, 0), src=src))
         for x in (0.555, 0.655, 0.755):
             y = 0.690 + 0.10 * (x - 0.555)
             extra.append(P.led((x, y, self.surface_z(x, y) + 0.034), (0.034, 0.016), look=(0.22, 0.04, -1), roll=6))

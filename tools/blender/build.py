@@ -206,7 +206,9 @@ def car_wheel_ao(nodes):
             q = np.hypot(m.v[:, 1], m.v[:, 2])
             face = np.clip((out + 0.02) / 0.10, 0.0, 1.0)
             rimv = q < q.max() * 0.8
-            m.col[:, :3] = np.where(rimv, 0.25 + 0.75 * face, 1.0)[:, None]
+            m.col[:, :3] = np.where(rimv, 0.12 + 0.88 * face ** 1.5, 1.0)[:, None]
+        else:
+            m.col[:, :3] = 0.55  # brakes sit in the shade of the rim
 
 
 if __name__ == "__main__":

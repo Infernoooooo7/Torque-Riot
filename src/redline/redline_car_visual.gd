@@ -209,7 +209,7 @@ func _dress(mi: MeshInstance3D) -> void:
 	if mi.name.begins_with(UPGRADE_PREFIX):
 		_ups.append(mi)
 	for i in mi.mesh.get_surface_count():
-		var kind := surface_kind(mi.mesh.surface_get_name(i))
+		var kind := RedlineMaterials.kind_of(mi.mesh, i)
 		match kind:
 			"paint":
 				mi.set_surface_override_material(i, _paint)
