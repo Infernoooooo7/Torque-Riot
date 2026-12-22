@@ -16,7 +16,7 @@ var _cards: Dictionary = {}
 var _strip: ScrollContainer
 
 func view() -> Array:
-	return [-38.0, 8.0, 9.2, Vector2(0.32, 0.17)]
+	return [-38.0, 8.0, 9.2, Vector2(0.32, -0.08)]  # above the row of cars
 
 func build() -> void:
 	shown = RedlineProfile.selected

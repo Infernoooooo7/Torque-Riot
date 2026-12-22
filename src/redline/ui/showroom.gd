@@ -22,8 +22,8 @@ const WALL_HEIGHT := 7.5
 const NUMBER := 6
 ## Lights: [kind, position, colour, energy, range / angle]
 const LIGHTS: Array = [
-	[Vector3(-3.5, 5.0, -4.0), Color(1.0, 0.96, 0.9), 26.0, 38.0], [Vector3(4.5, 3.6, 3.5), Color(0.65, 0.78, 1.0), 16.0, 40.0],
-	[Vector3(-4.8, 1.4, 3.6), Color(1.0, 0.13, 0.17), 20.0, 42.0], [Vector3(0.0, 6.0, 0.5), Color(1, 1, 1), 10.0, 45.0]]
+	[Vector3(-3.5, 5.0, -4.0), Color(1.0, 0.96, 0.9), 8.0, 38.0], [Vector3(4.5, 3.6, 3.5), Color(0.65, 0.78, 1.0), 5.0, 40.0],
+	[Vector3(-4.8, 1.4, 3.6), Color(1.0, 0.13, 0.17), 5.0, 42.0], [Vector3(0.0, 6.0, 0.5), Color(1, 1, 1), 3.0, 45.0]]
 
 var yaw: float = -38.0  ## deg, where the camera stands
 var pitch: float = 10.0
@@ -193,10 +193,11 @@ func _build_environment(vp: SubViewport) -> void:
 	_env.ambient_light_energy = 0.55
 	_env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	_env.tonemap_mode = Environment.TONE_MAPPER_AGX
-	_env.tonemap_exposure = 1.15
+	_env.tonemap_exposure = 1.0
 	_env.glow_enabled = true
-	_env.glow_intensity = 0.7
-	_env.glow_bloom = 0.04
+	_env.glow_intensity = 0.4
+	_env.glow_bloom = 0.0
+	_env.glow_hdr_threshold = 1.4  # lamps and light strips glow, paint never does
 	_env.adjustment_enabled = true
 	_env.adjustment_contrast = 1.08
 	_env.adjustment_saturation = 1.12
