@@ -93,7 +93,8 @@ func look() -> Dictionary:
 	return {"paint": int(get_value("profile", "paint")), "decal": int(get_value("profile", "decal")),
 		"horn": int(get_value("profile", "horn")), "car": int(get_value("profile", "car")),
 		"finish": int(get_value("profile", "finish")),
-		"rim": int(get_value("profile", "rim")), "caliper": int(get_value("profile", "caliper"))}
+		"rim": int(get_value("profile", "rim")), "caliper": int(get_value("profile", "caliper")),
+		RedlineCars.LOOK_KEY: RedlineProfile.player_look()}  # 2.0: the REDLINE car, paint and upgrades
 
 func team_colors() -> PackedColorArray:
 	return PALETTES.colors(str(get_value("access", "palette")))
