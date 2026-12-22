@@ -389,6 +389,8 @@ func _begin_session(as_host: bool) -> void:
 	get_tree().root.add_child(session)
 	session.setup(as_host, settings)
 	if DisplayServer.get_name() != "headless":
+		if session.redline():
+			RedlineRaceFlow.attach(session)
 		var hud := session.create_presentation(TouchControls.wanted())
 		hud.rematch_requested.connect(next_match)
 		var to_menu := func() -> void:

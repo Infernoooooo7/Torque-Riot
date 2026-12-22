@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="RedlineEconomy" format=3]
+
+[ext_resource type="Script" path="res://src/redline/career/economy.gd" id="1_0a7tg"]
+
+[resource]
+script = ExtResource("1_0a7tg")
+start_credits = 500
+place_share = Array[float]([1.0, 0.75, 0.6, 0.45, 0.38, 0.32, 0.28, 0.25])
+clean_share = 0.1
+drift_share_per_100m = 0.02
+drift_share_max = 0.15
+near_miss_share = 0.01
+near_miss_share_max = 0.1
+first_win_share = 0.3
+star_share = 0.15
+repeat_share = 0.75
+quick_prize = 1800.0
+quick_power = 2.7
+difficulty_ids = Array[String](["easy", "normal", "hard"])
+difficulty_factor = Array[float]([0.8, 1.0, 1.25])

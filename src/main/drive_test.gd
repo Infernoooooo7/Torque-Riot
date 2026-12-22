@@ -90,17 +90,19 @@ func _ready() -> void:
 		look["car"] = int(settings["daily_car"])
 	session.setup(true, settings, {1: {"name": Net.local_name, "look": look}})
 	DailyChallenge.watch(session)
+	if session.redline():
+		RedlineRaceFlow.attach(session)
 	var hud := session.create_presentation(args.has("--touch") or TouchControls.wanted())
 	hud.rematch_requested.connect(_rematch)
 	hud.menu_requested.connect(func() -> void:
 		RaceMode.practice_next = {}
 		DailyChallenge.pending = {}
-		UiKit.go(self, MENU))
+		UiKit.go(self, _home()))
 	hud.leave_requested.connect(func() -> void:
 		RaceMode.practice_next = {}
-		UiKit.go(self, MENU))
+		UiKit.go(self, _home()))
 	# First two Practice runs: explain the controls before the first crate goes missing.
-	if not args.has("--autodrive") and int(Prefs.get_value("profile", "howto_seen")) < HOWTO_RUNS:
+	if not session.redline() and not args.has("--autodrive") and int(Prefs.get_value("profile", "howto_seen")) < HOWTO_RUNS:
 		Prefs.set_value("profile", "howto_seen", int(Prefs.get_value("profile", "howto_seen")) + 1)
 		hud.open_how_to_play()
 	if args.has("--tv"):  # renders (1.0.22): the victory lap's TV cameras, 2 s after GO
@@ -124,11 +126,16 @@ func _ready() -> void:
 					print("PHOTO saved %s" % ProjectSettings.globalize_path(p)))
 				hud.photo.capture())
 
+## Where leaving goes: a REDLINE race back to its hub, the rest to the main menu.
+func _home() -> String:
+	return RedlineHub.SCENE if session.redline() else MENU
+
 ## Results > Rematch: the next Cup race, the same Daily Challenge again, or the same match.
 func _rematch() -> void:
 	var date := str(session.settings.get("daily_date", ""))
 	if session.redline():
-		Redline.pending = _redline_race
+		if Redline.pending.is_empty():  # Rewards > Next has already set the next event
+			Redline.pending = RedlineRaceFlow.again(_redline_race)
 	elif not date.is_empty():
 		DailyChallenge.pending = DailyChallenge.pick(date)
 	elif session.mode is RaceMode:
