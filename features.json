@@ -1911,7 +1911,7 @@
   "test": "tests/redline/test_track_budget.gd",
   "verify": "auto",
   "passes": true,
-  "evidence": "2026-12-22 (worktree) run_tests --filter=test_track_: worst MEDIUM 130/155/144 draws, 242k/220k/224k triangles; dressed 0.5-0.7 s headless."
+  "evidence": "2026-12-22 (worktree) run_tests --filter=test_track_: worst MEDIUM 131/155/142 draws, 171k/154k/160k triangles (Neon Bay / Costa Alta / Glacier Pass); dressed 0.5-1.1 s headless, 1.6-4 s in the software renderer on a busy machine."
  },
  {
   "id": "REDLINE-TRACK-LOOK",
