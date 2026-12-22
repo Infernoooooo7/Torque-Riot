@@ -2120,8 +2120,8 @@
   "acceptance": "scripts/publish_apk.sh makes GitHub publish release v<version>; the updater code of 2.0.0 finds it, downloads torque_riot.apk and its SHA-256 matches.",
   "test": "docs/UPDATES.md; .github/workflows/publish.yml",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-22 scripts/publish_apk.sh -> Publish run 51187207567 success, release v2.0.1; the updater files of 2.0.0 (eb46800), run on a PC, found v2.0.1 and downloaded it; SHA-256 68f2d3f2... equals the built APK. Install on the phone: MENUS-PHONE."
  },
  {
   "id": "MENUS-PHONE",

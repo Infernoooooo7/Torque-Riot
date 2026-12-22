@@ -1002,3 +1002,5 @@ the keyboard on the owner login. New launch screen, two homes, every page rebuil
 (docs/UI_STYLE.md "Menus"), keyboard handled once in Screen, sounds built on a worker, menu 3D follows the preset.
 Measured headless (tools/perf/hitches.tscn): longest freeze after the first menu 158 -> 8 ms. Look at pages with
 tools/screenshot/pages.tscn. Frame rate on the phone is still unconfirmed.
+Shipped: v2.0.1 published by scripts/publish_apk.sh; 2.0.0's updater code found and downloaded it (hash equal).
+864 tests and all 8 LAN scenarios pass (basic needs the machine to itself: three scenarios at once starve its snapshots).
