@@ -16,6 +16,10 @@ func _ready() -> void:
 	# Tests never read or write the player's real preferences: start from defaults in a scratch file.
 	Prefs.save_path = TEST_PREFS
 	DirAccess.remove_absolute(TEST_PREFS)
+	RedlineProfile.use_paths("user://test_redline.cfg", "user://test_redline_owner.cfg")
+	RedlineAdmin.path = "user://test_redline_login.cfg"
+	for f: String in ["user://test_redline.cfg", "user://test_redline_owner.cfg", RedlineAdmin.path]:
+		DirAccess.remove_absolute(f)
 	Prefs.load_prefs()
 	Prefs.apply_all()
 	var opts := _parse_args(OS.get_cmdline_user_args())

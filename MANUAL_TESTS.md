@@ -161,3 +161,10 @@ can pick. In each:
 Report: which car, too nervous or too lazy steering, drift too easy or too hard to hold, nitro too weak
 or too strong, camera too near, far, low or shaky, any moment you felt sick or lost the road. (Values:
 data/redline/handling.tres.) Then tap Settings > Copy phone report and paste it.
+## redline-owner
+(REDLINE-ADMIN-PHONE) Main menu > REDLINE > Owner. Type the owner key (dashes and capitals don't matter), a login
+name and a password of at least 8 characters, twice; tap Save and sign in. Pass if: the field you type in is never
+hidden behind the keyboard, "Checking…" lasts well under a second, and the yellow OWNER tag shows. Garage: every
+car says Yours. Upgrades: every part says FREE. Owner: move a slider, tap Max all. Then Sign out: your own cars and
+credits are back. Sign in again with name and password (no key). Try "Forgot password" once: it asks for the key.
+Never paste the key or the password into a message or a screenshot.
