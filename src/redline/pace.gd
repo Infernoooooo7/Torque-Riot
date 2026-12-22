@@ -86,8 +86,10 @@ func _physics_process(delta: float) -> void:
 		if car.wall_side != 0.0:
 			scrape[id] += delta
 
-## Time the rivals' thinking on its own (called between ticks; the frames are thrown away).
+## Time the rivals' thinking on its own, finding every car on the road included (called between ticks;
+## the frames are thrown away).
 func time_thinking() -> float:
+	mode.traffic.forget_tick()
 	var t0 := Time.get_ticks_usec()
 	for id: int in session._bots:
 		(session._bots[id] as BotDriver).think(session.karts[id], session.tick)

@@ -259,7 +259,7 @@ func _drive(car: RedlineCar, me: int, f: InputFrame, done: bool, mode: RedlineMo
 	if _dodging:
 		_shift = goal - fast
 	_shift = move_toward(clampf(_shift, real - d.shift_lead, real + d.shift_lead), goal - fast, settle * DT)
-	var aim := path.positions[j] + path.right_at(j) * clampf(fast + _shift, -half, half)
+	var aim := path.positions[j] + line.rights[j] * clampf(fast + _shift, -half, half)
 	var fwd := car.forward_dir()
 	var travel := Vector2(vel.x, vel.z) if v > SPEED_ALPHA and vel.dot(fwd) > 0.0 else Vector2(fwd.x, fwd.z)
 	# Steering takes a moment to act: judge it from where the car will be by then.

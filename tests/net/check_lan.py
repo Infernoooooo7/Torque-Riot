@@ -280,8 +280,10 @@ class Checker:
             if not ok:
                 self.check(False, f"a sane result ({r})")
         for n in ("clientA", "clientB"):
-            avg, secs = snaps_per_second(self.r[n])
-            self.check(avg >= 25, f"{n} snapshots/s avg {avg:.1f} (>= 25)")
+            b = self.r[n].get("snap_ticks_by_second", {})  # while racing: the first seconds load the circuit
+            secs = [b.get(str(s), 0) for s in range(10, 40)]
+            avg = sum(secs) / len(secs)
+            self.check(avg >= 28, f"{n} snapshots/s avg {avg:.1f}, worst second {min(secs)} (>= 28 while racing)")
             self.redline_picture(n)
         self.logs_clean()
 
