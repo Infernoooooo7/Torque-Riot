@@ -308,3 +308,15 @@ allows. Owner picked a Cup of circuits (each race on one themed track) and respa
 - Showroom floor: the Mobile renderer has no screen-space reflections, so the reflection is a second,
   mirrored car lit by mirrored lights on their own layer, blurred in the floor shader. The moving light
   on the paint is Environment.sky_rotation turning a radiance map that is rendered once.
+
+## 2026-12-22 — REDLINE LAN picture: own car predicted, others carried forward
+- The kart modes show the past (own car 50 ms, others 100 ms). At 100 m/s that is 5 and 10 m, by different
+  amounts, so racing side by side would be drawn wrong. In REDLINE every car is shown at the host tick our
+  next input will be used in: others carried along their arc from the newest snapshot, ours simulated here.
+- No rewind and replay: the host's car is compared with our remembered one after the same input and the
+  difference is worked in over a few snapshots. RedlineCar computes its own motion, so host and client agree
+  to centimetres and small corrections are enough; replaying would run the whole car up to 15 times a snapshot.
+- Client cars don't collide with each other: contact with a car shown at a guessed place would be a guess
+  too. A bump arrives as a correction, about one round trip late.
+- Snapshots are read on the physics tick, never between ticks: moving a body in between loses a step.
+- Kart modes keep their interpolation. data/redline/net.tres `enabled` switches REDLINE back to it.

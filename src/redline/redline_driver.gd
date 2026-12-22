@@ -47,7 +47,6 @@ var _lane: float = NAN  ## m right of the centre wanted by the traffic plan (NAN
 var _lo: float = -FAR  ## cars alongside: stay right of this...
 var _hi: float = FAR  ## ...and left of this
 var _cap: float = FAR  ## m/s: not faster than this, somebody is in front
-var _towing: bool = false
 var _dodging: bool = false  ## steering round a car that stands in the way
 var _crowded: bool = false  ## somebody is alongside or about to be
 var _passing: int = -1  ## traffic slot of the car we are going round, and on which side
@@ -148,7 +147,6 @@ func _plan(car: RedlineCar, me: int) -> void:
 	_lo = -FAR
 	_hi = FAR
 	_cap = FAR
-	_towing = false
 	_crowded = false
 	_dodging = false
 	var ahead_i := line.at(t.idx[me] + int(v * 0.8 / line.step))
@@ -227,8 +225,6 @@ func _plan(car: RedlineCar, me: int) -> void:
 		var in_way := absf(x - here) < RedlineCar.HANDLING.hull_width + 0.25 or (absf(x - goal) < room * 0.75 and gaps[n] < d.scan_min)
 		if not in_way:
 			continue
-		if absf(x - goal) < 1.0:
-			_towing = true
 		if t.speed[k] < d.creep * 0.5 and v < d.creep * 1.5:
 			_dodging = true
 		var keep := d.gap + (d.gap_human if t.human[k] == 1 else 0.0)

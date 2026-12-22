@@ -1922,5 +1922,75 @@
   "verify": "manual",
   "passes": "needs_manual_check",
   "evidence": "Container renders only (lavapipe); not yet seen on a phone."
+ },
+ {
+  "id": "REDLINE-RIVALS-CAST",
+  "milestone": "2.0",
+  "description": "14 original REDLINE rivals with a favourite car, paint, skill, aggression, nitro habit and love of drifting; a race draws its field from its seed and puts them in the cars the career chose.",
+  "acceptance": "Every rival is complete and uses a real car; same seed = same field, nobody twice; a given field is driven as given (junk made safe); without one the cars are within 25% of the player's rating.",
+  "test": "tests/redline/test_rivals_roster.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-22 run_tests --filter=test_rivals_roster: 4 passed, 0 failed"
+ },
+ {
+  "id": "REDLINE-RIVALS-RACE",
+  "milestone": "2.0",
+  "description": "Eight rivals race every circuit on InputFrames alone: racing line, braking points, slides, nitro, slipstream, passing with room, jumps judged by where they land.",
+  "acceptance": "8 equal cars on Neon Bay, Costa Alta and Glacier Pass: all finish, nobody set back, under 4 s on walls and 25 bumps for the whole field, mean speed over 45 m/s from a standing start, overtakes happen.",
+  "test": "tests/redline/test_rivals_race.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-22 run_tests --filter=test_rivals_race: 1 passed; 60.7 / 50.1 / 54.1 s mean laps, 0 wall hits, 1-5 bumps, 22 overtakes"
+ },
+ {
+  "id": "REDLINE-RIVALS-PACE",
+  "milestone": "2.0",
+  "description": "Difficulty, upgrades and fairness: easy/normal/hard change the pace, upgrades are worth lap time, the give and take with the best human is small, done with the pedals only, and off on Hard; cheap to run.",
+  "acceptance": "Easy slower than normal slower than hard (over 2% each, under 30% in all); a maxed car over 5% faster than stock; bends within 8% of what tyres and brakes allow; the pace given up equals the data; rivals get round a car that never starts without a hit over 8 m/s; 8 rivals think under 0.6 ms per tick on a busy machine (0.4 aimed at).",
+  "test": "tests/redline/test_rivals_pace.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-22 run_tests --filter=test_rivals_pace: 6 passed; Glacier Pass 59.6 / 55.1 / 53.7 s, Halden GT 56.5 -> 48.2 s upgraded, worst bend 1.04 of the limit, thinking 0.32-0.42 ms per tick with 10 processes sharing 4 cores"
+ },
+ {
+  "id": "REDLINE-RULES-RACE",
+  "milestone": "2.0",
+  "description": "Race rules at full speed: timed start with nitro, cars put back on the road rolling and untouchable when out, stuck, flipped, flying or on request, wrong-way call, slipstream worth 4% once.",
+  "acceptance": "A timed start beats one at GO by 5 m/s and fills 0.3 of the tank, too early is slower; a car outside is back within 4 ticks, on the road, at about 100 km/h the right way, a ghost for 2 s; stuck cars freed after 3.5 s; reset button held 0.5 s, once per 4 s; wrong way called and called off.",
+  "test": "tests/redline/test_rivals_rules.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-22 run_tests --filter=test_rivals_rules: 6 passed, 0 failed"
+ },
+ {
+  "id": "REDLINE-RULES-RESULTS",
+  "milestone": "2.0",
+  "description": "Results measured by the host and sent to everybody: place, time, best lap, top speed (km/h), drift, near misses, air, nitro uses, clean race; racing awards; a sensible wait for the others.",
+  "acceptance": "A whole race driven by InputFrames from the lights to the rewards screen: time, top speed and drift match the test's own measurements, everybody has a result, the race ends within 16 s of the last player finishing, and the rewards show and pay for those numbers.",
+  "test": "tests/redline/test_rivals_flow.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-22 run_tests --filter=test_rivals_flow: 1 passed (1st in 47.4 s, 315 km/h, 334 m of drift)"
+ },
+ {
+  "id": "REDLINE-LAN",
+  "milestone": "2.0",
+  "description": "REDLINE over LAN: same cars, upgrades, paints, order and results on every phone; every car shown at one moment; the player's own car answers at once and is corrected by the host.",
+  "acceptance": "Host and 2 clients as separate processes race Neon Bay: looks, finish order, standings and results equal; 28+ snapshots/s while racing; other cars within 1.5 m and own car within 1 m sideways of the host's (95%), even movement, tank and nitro seen. In one process with 84-134 ms each way and 5% loss: others 0.35 m off on average, own car never thrown back.",
+  "test": "scripts/run_lan_test.sh --scenario redline; tests/redline/test_rivals_net.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-22 run_lan_test.sh --scenario redline: PASS (37 ok, 0 failed) direct, and PASS with LAN_DELAY_MS=20 LAN_JITTER_MS=10 LAN_LOSS=1 (others 0.13 m off at 95%, own car 0.02 m sideways, 416 km/h); the kart modes' picture on that link shows inputs 117 ms old. run_tests --filter=test_rivals_net: 3 passed"
+ },
+ {
+  "id": "REDLINE-LAN-PHONE",
+  "milestone": "2.0",
+  "description": "REDLINE between real phones on Wi-Fi.",
+  "acceptance": "Owner races a friend's phone as in MANUAL_TESTS.md#redline-lan: steering answers at once, the other car moves smoothly beside you, same result on both.",
+  "test": "MANUAL_TESTS.md#redline-lan",
+  "verify": "manual",
+  "passes": "needs_manual_check",
+  "evidence": ""
  }
 ]

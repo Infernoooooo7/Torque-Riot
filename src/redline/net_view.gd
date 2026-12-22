@@ -61,7 +61,8 @@ func _init(p_session: MatchSession) -> void:
 		_past.append(Moment.new())
 
 static func on() -> bool:
-	return TUNING.enabled
+	var t := TUNING  # through a variable: GDScript reads a constant's members when it compiles
+	return t.enabled
 
 func own() -> RedlineCar:
 	return session.karts.get(session.local_kart_id) as RedlineCar
