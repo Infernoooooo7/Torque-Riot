@@ -105,8 +105,10 @@ var probe: ReflectionProbe  ## null when headless (no dressing)
 
 ## Preset-driven parts of the yard (SPEC §8.2).
 func _on_graphics(p: GraphicsPreset) -> void:
-	if p == null:
-		return
+	if p != null:
+		apply_preset(p)
+
+func apply_preset(p: GraphicsPreset) -> void:
 	_cones_enabled = p.light_cones
 	for c in _cones:
 		c.visible = p.light_cones and floodlights_on()

@@ -185,3 +185,11 @@ hidden behind the keyboard, "Checking…" lasts well under a second, and the yel
 car says Yours. Upgrades: every part says FREE. Owner: move a slider, tap Max all. Then Sign out: your own cars and
 credits are back. Sign in again with name and password (no key). Try "Forgot password" once: it asks for the key.
 Never paste the key or the password into a message or a screenshot.
+
+## redline-tracks
+(REDLINE-TRACK-LOOK) On the phone, MEDIUM: one race each on Neon Bay, Costa Alta and Glacier Pass, clear and storm.
+1. Loading a circuit takes under about 4 s; no long freeze in the first seconds after the start.
+2. Nothing pops in close by; no holes between road, verge and barriers; no flickering surfaces.
+3. The road feels smooth at top speed; the car takes off over the Costa Alta crest just before the start straight and lands cleanly.
+4. Neon Bay's wet road mirrors the signs; the tunnel strobes; no rain falls under roofs.
+5. The frame rate holds 60 on MEDIUM all the way round (Copy phone report after a race).
