@@ -308,3 +308,8 @@ allows. Owner picked a Cup of circuits (each race on one themed track) and respa
 - Showroom floor: the Mobile renderer has no screen-space reflections, so the reflection is a second,
   mirrored car lit by mirrored lights on their own layer, blurred in the floor shader. The moving light
   on the paint is Environment.sky_rotation turning a radiance map that is rendered once.
+
+## 2026-12-22 — REDLINE (2.0): APK budget raised by the integrator
+- Imported assets 135 -> 165 MB, APK 165 -> 200 MB: the owner's new mode adds eight detailed cars
+  (~12 MB) and three circuits (~7 MB) on top of everything kart battle ships. The contract allows
+  the mode +45 MB; measured growth is about 20 MB.
