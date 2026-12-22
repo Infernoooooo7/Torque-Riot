@@ -31,10 +31,9 @@ func _ready() -> void:
 	var col := UiKit.vbox(panel)
 	var top := UiKit.hbox(col)
 	top.alignment = BoxContainer.ALIGNMENT_CENTER
-	_label(top, str(int(result.get("place", 0))) if finished else "DNF", "RacePlaceLabel", "place")
+	_label(top, RacePanel.ordinal(int(result.get("place", 0))).to_upper() if finished else "DNF", "RacePlaceLabel", "place")
 	if finished:
-		_label(top, "%s of %d" % [RacePanel.ordinal(int(result.get("place", 0))).trim_prefix(str(int(result.get("place", 0)))), total],
-			"RaceTotalLabel", "of").size_flags_vertical = Control.SIZE_SHRINK_END
+		_label(top, "of %d" % total, "RaceTotalLabel", "of").size_flags_vertical = Control.SIZE_SHRINK_END
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER

@@ -174,7 +174,7 @@ func test_card_then_results() -> void:
 	for i in 200:
 		h._process(1.0 / 60.0)
 	assert_true(h.card != null, "the card comes after a moment")
-	assert_eq((h.card.values["place"] as Label).text, "1")
+	assert_eq((h.card.values["place"] as Label).text, "1ST")
 	assert_eq((h.card.values["time"] as Label).text, "1:41.50")
 	assert_eq((h.card.values["top_speed"] as Label).text, "216 km/h")
 	assert_eq((h.card.values["drift_m"] as Label).text, "321 m")

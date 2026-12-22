@@ -22,6 +22,7 @@ var cam: Camera3D
 var _left: float = 0.0
 var _slow_left: float = 0.0
 var _angle: float = 0.0
+var _turn: float = 1.0
 var _lift: float = 0.0  ## camera height, eased between lifts
 var _paper_left: float = 0.0
 var _paper_due: float = 0.0
@@ -62,7 +63,11 @@ func start(place: int) -> void:
 		add_child(cam)
 	orbiting = true
 	_left = fx.TUNING.orbit_s
-	_angle = ARC_FROM
+	_turn = 1.0  # swing round on the side of the open road, not into the nearer barrier
+	if fx.track() != null and me.hint >= 0 and fx.track().path.lateral(me.last_xform.origin, me.hint) > 0.0:
+		_turn = -1.0
+	_angle = ARC_FROM * _turn
+	_lift = 0.0
 	_place(me)
 	cam.current = true
 
@@ -85,7 +90,7 @@ func _process(delta: float) -> void:
 	if me == null:
 		_to_tv()
 		return
-	_angle += fx.TUNING.orbit_speed * real
+	_angle += fx.TUNING.orbit_speed * _turn * real
 	_place(me)
 	_left -= real
 	if _left <= 0.0:
@@ -93,7 +98,7 @@ func _process(delta: float) -> void:
 
 func _throw_paper(me: RedlineCarFx, count: int) -> void:
 	var v := me.car.get_velocity()
-	fx.confetti_burst(me.last_xform.origin + v * 0.35 + Vector3.UP * 3.5, count, v * 0.75)
+	fx.confetti_burst(me.last_xform.origin + v * 0.12 + Vector3.UP * 1.8, count, v)
 
 func _place(me: RedlineCarFx) -> void:
 	var x := me.car.visual.get_global_transform_interpolated()

@@ -15,7 +15,8 @@ const SPARK_COLOR := Color(1.0, 0.85, 0.6, 1.0)
 const REAR := 2  ## first rear wheel in RedlineCarFx.wheels
 const HALF_WIDTH := 1.0  ## m from the car's middle to its flank
 const SMOKE_SIZE := Vector2(0.5, 3.1)
-const SPRAY_SIZE := Vector2(0.35, 2.3)
+const SPRAY_SIZE := Vector2(0.6, 2.6)
+const SPRAY_CARRY := 0.82  ## the wake drags the mist along: it hangs behind the car, not in the air it left
 const DUST_SIZE := Vector2(0.45, 2.7)
 const LAND_SIZE := Vector2(0.4, 2.6)
 const SPARK_SIZE := Vector2(0.035, 0.035)  ## m wide, s of flight a streak covers
@@ -193,7 +194,7 @@ func _throw(c: RedlineCarFx, t: RaceTrack, delta: float) -> void:
 			c.spray_due -= 1.0
 			var col := TUNING.spray_color
 			col.a *= pace
-			_puff(c, v * 0.42, TUNING.spray_life * _rng.randf_range(0.7, 1.3), SPRAY_SIZE, -1.2, 1.8, col, 1.5 + 2.2 * pace)
+			_puff(c, v * SPRAY_CARRY, TUNING.spray_life * _rng.randf_range(0.7, 1.3), SPRAY_SIZE, -1.2, 1.2, col, 1.5 + 2.2 * pace)
 	_mark(c, slide if not off and not is_wet else 0.0)
 	_scrape(c, v, delta)
 
@@ -413,8 +414,8 @@ func buzz(ms: int) -> void:
 
 func confetti_burst(at: Vector3, count: int, carry: Vector3 = Vector3.ZERO) -> void:
 	for i in count:
-		var v := Vector3(_rng.randf_range(-7, 7), _rng.randf_range(1, 8), _rng.randf_range(-7, 7))
-		paper.emit(at + v * 0.5, v + carry, _rng.randf_range(2.5, 4.5), Vector2(0.16, 0.0), -1.5, 1.3, CONFETTI_COLORS[_rng.randi() % CONFETTI_COLORS.size()])
+		var v := Vector3(_rng.randf_range(-7, 7), _rng.randf_range(-1, 3.5), _rng.randf_range(-7, 7))
+		paper.emit(at + v * 0.5, v + carry, _rng.randf_range(2.5, 4.5), Vector2(0.16, 0.0), -0.9, 0.7, CONFETTI_COLORS[_rng.randi() % CONFETTI_COLORS.size()])
 
 func _on_event(kind: String, a: Array) -> void:
 	if kind == "race_rocket" and cars.has(int(a[0])):

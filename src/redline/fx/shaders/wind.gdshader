@@ -17,7 +17,7 @@ void vertex() {
 	p.xy += normalize(p.xy + vec2(0.001)) * max(0.0, hole - length(p.xy)) ;
 	float z = mod(s.z * box.z + travel * (0.85 + 0.3 * s.w), box.z);
 	p.z = z - box.z;
-	float wide = mix(0.012, 0.007, rain);
+	float wide = mix(0.012, 0.011, rain);
 	float len = stretch * (0.6 + 0.8 * s.w);
 	vec3 a = p;
 	vec3 b = p + vec3(0.0, rain * len * 0.35, -len);
