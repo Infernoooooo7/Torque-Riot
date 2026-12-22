@@ -82,7 +82,9 @@ func _drive(_tick: int) -> InputFrame:
 		f.drift = left < 200 and car.get_speed() > 25.0
 		if f.drift and not car.is_drifting():
 			f.steer = 1.0 if err > 0.0 else -1.0
-	if now in ["nitro", "wet"]:
+	if now == "wet" and car.get_speed() > 58.0:
+		f.throttle = 0.2  # slow enough to hold the road, or there is only gravel to see
+	if now == "nitro":
 		car.nitro = maxf(car.nitro, 0.7)
 		f.fire = true
 	return f

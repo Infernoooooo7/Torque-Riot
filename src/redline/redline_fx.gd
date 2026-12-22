@@ -182,7 +182,7 @@ func _throw(c: RedlineCarFx, t: RaceTrack, delta: float) -> void:
 			var col := TUNING.smoke_color
 			col.a *= (0.45 + 0.55 * slide) * (0.35 if is_wet else 1.0)
 			_puff(c, v * 0.32, TUNING.smoke_life * _rng.randf_range(0.7, 1.15), SMOKE_SIZE, 0.7, 1.6, col, 0.7)
-	if off and d.speed > TUNING.smoke_min_speed:
+	if off and not is_wet and d.speed > TUNING.smoke_min_speed:
 		c.spray_due += TUNING.dust_rate * budget.particles * delta * 2.0 * clampf(d.speed / 30.0, 0.3, 1.0)
 		while c.spray_due >= 1.0:
 			c.spray_due -= 1.0
