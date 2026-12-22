@@ -414,3 +414,68 @@ def far_wheel(r, w, rim_r, n):
     face.col[:, :3] = 0.10
     return m.add(face)
 
+
+
+# ---------------------------------------------------------------- jobs most cars share
+
+def glaze(car, m, panes, band=0.022, black=None):
+    """Cut the windows: a black frit round every pane (`panes`: fields, negative inside), glass within.
+    `black`: another field for black pillars."""
+    def frit(x, y, z):
+        f = panes[0](x, y, z) - band
+        for p in panes[1:]:
+            f = np.minimum(f, p(x, y, z) - band)
+        return f if black is None else smin(f, black(x, y, z), 0.01)
+    region(m, frit, "trim")
+    for p in panes:
+        region(m, p, "glass", only=("trim",), where=lambda x, y, z: car.on_canopy(x, y, z) < 0)
+
+
+def pod(m, field, push, mat="trim", wall="trim", clear=0.10, only=("paint",)):
+    """A lamp housing: the skin inside `field` becomes a clear cover over a sunk bucket."""
+    sel = region(m, field, "pod", only=only)
+    cover = lift(m, sel, 0.0, mat, wall, push=push)
+    cover.col[:, 3] = clear
+    cover.v -= cover.n * 0.0008
+    return cover
+
+
+def patch(m, where, mats=("paint",)):
+    """A copy of the skin where `where(x, y, z)` (bool), to cut light guides from before it is sunk."""
+    c = mid(m)
+    return m.copy().select(where(c[:, 0], c[:, 1], c[:, 2]) & np.isin(m.mat, mats))
+
+
+def halo(c, r, look=(0, 0.02, -1), thick=0.006, mat="light_drl", seg=18):
+    """A glowing ring round a lamp."""
+    d = np.array(look, float)
+    d /= np.linalg.norm(d)
+    u = np.cross([0, 1.0, 0], d)
+    u /= np.linalg.norm(u)
+    w = np.cross(d, u)
+    p = [np.array(c) + r * (np.cos(a) * u + np.sin(a) * w) for a in np.linspace(0, 2 * np.pi, seg + 1)]
+    return tube(p, thick, mat, seg=5, caps=False)
+
+
+def skirt(car, y, z0, z1, out=0.03, inner=0.60, thick=0.02, mat="carbon", n=13):
+    """Side sill blades that follow the body, both sides."""
+    m = Mesh()
+    for s in (-1, 1):
+        zs = np.linspace(z0, z1, n)
+        o = [(s * (car.surface_x(y + 0.025, z) + out), z) for z in zs] + [(s * inner, z1), (s * inner, z0)]
+        m.add(plate(o, "y", y, thick, mat))
+    return m
+
+
+def splitter(car, y, spread=64, grow=0.035, centre=-1.2, depth=0.30, thick=0.016, mat="carbon", n=33):
+    front = car.plan(max(y + 0.03, car.clear + 0.02), -spread, spread, n, centre=centre, grow=grow)
+    return plate(front + [(x * 0.86, z + depth) for x, z in front[::-1]], "y", y, thick, mat)
+
+
+def rear_wing(span, y, z, chord, stand_x, foot_y, angle=-9, ends=True, mat="carbon"):
+    w = wing(span, y, z, chord, angle=angle, thick=0.11, sweep=-0.02, k=9, mat=mat)
+    for s in (-1, 1):
+        w.add(plate([(z + 0.02, foot_y), (z + 0.16, foot_y), (z + 0.20, y), (z + 0.07, y)], "x", s * stand_x, 0.014, mat))
+        if ends:
+            w.add(plate([(z - 0.04, y - 0.06), (z + chord + 0.03, y - 0.03), (z + chord + 0.04, y + 0.07), (z - 0.02, y + 0.04)], "x", s * span / 2, 0.010, mat))
+    return w

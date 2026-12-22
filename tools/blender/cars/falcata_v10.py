@@ -129,7 +129,7 @@ class Falcata(BodyDef):
         ax = lambda f: (lambda x, y, z: f(np.abs(x), y, z))  # noqa: E731
         # glass, black pillars and header (one visor)
         visor = lambda x, y, z: np.minimum(self.screen(x, y, z) - 0.022, self.sidewin(x, y, z) - 0.020)  # noqa: E731
-        front_pillar = lambda x, y, z: smax_all(0.02, np.abs(self.pillar(x, y, z)) - 0.05, self.on_canopy(x, y, z) + 0.004, z + 0.17)  # noqa: E731
+        front_pillar = lambda x, y, z: smax_all(0.02, np.abs(self.pillar(x, y, z)) - 0.05 * (1 - step(z, -0.55, -0.17)), self.on_canopy(x, y, z) + 0.004, z + 0.17)  # noqa: E731
         P.region(m, lambda x, y, z: smin(visor(x, y, z), front_pillar(x, y, z), 0.01), "trim")
         P.region(m, self.screen, "glass", only=("trim",), where=lambda x, y, z: self.on_canopy(x, y, z) < 0)
         P.region(m, self.sidewin, "glass", only=("trim",), where=lambda x, y, z: self.on_canopy(x, y, z) < 0)

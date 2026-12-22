@@ -119,6 +119,16 @@ func body_aabb() -> AABB:
 func lod_body(level: int) -> MeshInstance3D:
 	return _bodies[level]
 
+func _tail_look() -> Material:
+	return RedlineMaterials.shared("light_brake" if braking else "light_tail")
+
+func set_braking(on: bool) -> void:
+	if on == braking:
+		return
+	braking = on
+	for t: Array in _tail_surfaces:
+		(t[0] as MeshInstance3D).set_surface_override_material(int(t[1]), _tail_look())
+
 func paint_material() -> Material:
 	return _paint
 
@@ -204,7 +214,7 @@ func _dress(mi: MeshInstance3D) -> void:
 			"paint":
 				mi.set_surface_override_material(i, _paint)
 			"light_tail":
-				mi.set_surface_override_material(i, brake_material() if braking else taillight_material())
+				mi.set_surface_override_material(i, _tail_look())
 				_tail_surfaces.append([mi, i])
 			"rim":
 				var own := mi.mesh.surface_get_material(i) as BaseMaterial3D

@@ -23,6 +23,8 @@ func _arg(key: String, fallback: String) -> String:
 	return fallback
 
 func _ready() -> void:
+	get_viewport().msaa_3d = Viewport.MSAA_4X
+	get_viewport().scaling_3d_scale = 1.0
 	var args := OS.get_cmdline_user_args()
 	_light(_arg("sky", "industrial_sunset_puresky_2k"))
 	var only := _arg("car", "")
@@ -93,8 +95,8 @@ func _light(sky_name: String) -> void:
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(120, 120)
 	var fm := StandardMaterial3D.new()
-	fm.albedo_color = Color(0.09, 0.09, 0.1)
-	fm.roughness = 0.42
+	fm.albedo_color = Color(0.13, 0.13, 0.135)
+	fm.roughness = 0.75
 	pm.material = fm
 	ground.mesh = pm
 	add_child(ground)

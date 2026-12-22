@@ -1,15 +1,21 @@
 shader_type spatial;
-// REDLINE car paint: metallic base that deepens towards grazing angles, fine flakes, clear coat.
-// COLOR.r = ambient occlusion baked per vertex (tools/blender/build.py).
+// REDLINE car paint: a deep base colour under one sharp lacquer reflection. The lacquer is the surface's
+// own specular layer (F0 about 0.1, almost no roughness), so there is no separate clear-coat lobe to
+// pay for; the metal of the base shows as a colour that deepens towards grazing angles and as fine
+// flakes that sparkle only up close. COLOR.r = ambient occlusion baked per vertex (tools/blender/build.py).
 render_mode cull_back, depth_draw_opaque, diffuse_burley, specular_schlick_ggx;
+#include "res://src/redline/cars/horizon.gdshaderinc"
 
 uniform vec3 paint : source_color = vec3(0.7, 0.05, 0.04);
-uniform float metal : hint_range(0.0, 1.0) = 0.45;
-uniform float rough : hint_range(0.0, 1.0) = 0.36;
-uniform float edge_dark : hint_range(0.0, 1.0) = 0.55;  // how much deeper the colour gets at the edges
-uniform float flake : hint_range(0.0, 1.0) = 0.35;
-uniform float flake_cell = 0.0016;  // m
-uniform float flake_far = 7.0;  // m: flakes fade out here (they would only shimmer)
+uniform float metal : hint_range(0.0, 1.0) = 0.2;
+uniform float gloss_rough : hint_range(0.0, 1.0) = 0.05;
+uniform float lacquer : hint_range(0.0, 1.0) = 0.8;  // specular: F0 = 0.16 * lacquer^2
+uniform float depth : hint_range(0.0, 1.0) = 0.6;  // how much deeper the colour gets at the edges
+uniform float rich : hint_range(1.0, 2.0) = 1.12;  // pigment: >1 deepens and saturates
+uniform float pigment : hint_range(0.0, 1.0) = 0.6;  // share of light the base gives back (lacquered paint is dark)
+uniform float flake : hint_range(0.0, 1.0) = 0.22;
+uniform float flake_cell = 0.0014;  // m
+uniform float flake_far = 3.5;  // m: flakes fade out here (they would only shimmer)
 
 varying vec3 v_pos;
 
@@ -25,20 +31,21 @@ float hash(vec3 p) {
 
 void fragment() {
 	float ndv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-	float grazing = 1.0 - ndv;
-	vec3 base = paint * mix(1.0, 1.0 - edge_dark, grazing * grazing);
+	float g = 1.0 - ndv;
+	float peak = max(paint.r, max(paint.g, max(paint.b, 0.001)));
+	vec3 base = peak * pow(paint / peak, vec3(rich));
+	base *= mix(1.0, 1.0 - depth, g * g);
 	float near = flake * clamp(1.0 - length(VERTEX) / flake_far, 0.0, 1.0);
 	if (near > 0.0) {
 		float h = hash(floor(v_pos / flake_cell) + 64.0);
 		base *= 1.0 + near * (h * h * h * 2.4 - 0.55);
 	}
 	float ao = COLOR.r;
-	ALBEDO = base * mix(0.55, 1.0, ao);
+	ALBEDO = base * pigment * mix(0.6, 1.0, ao);
+	RADIANCE = road_in_mirror(NORMAL, VIEW, INV_VIEW_MATRIX, 0.02);
 	METALLIC = metal;
-	ROUGHNESS = rough;
-	SPECULAR = 0.5;
-	CLEARCOAT = 1.0;
-	CLEARCOAT_ROUGHNESS = 0.05;
+	ROUGHNESS = gloss_rough;
+	SPECULAR = lacquer * mix(0.4, 1.0, ao);
 	AO = ao;
-	AO_LIGHT_AFFECT = 0.45;
+	AO_LIGHT_AFFECT = 0.4;
 }

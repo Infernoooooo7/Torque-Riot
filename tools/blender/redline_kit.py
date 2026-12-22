@@ -462,13 +462,14 @@ def tube(path, r, mat, seg=6, caps=True):
     """Round bar along a 3D path."""
     p = np.array(path, float)
     t = np.gradient(p, axis=0)
-    t /= np.linalg.norm(t, axis=1, keepdims=True)
-    up = np.array([0.0, 1.0, 0.0]) if abs(t[0][1]) < 0.9 else np.array([1.0, 0, 0])
+    t /= np.maximum(np.linalg.norm(t, axis=1, keepdims=True), 1e-9)
+    side = np.cross(t[0], [0.0, 1.0, 0.0] if abs(t[0][1]) < 0.9 else [1.0, 0, 0])
     rings = []
     rr = np.broadcast_to(r, len(p))
     for i in range(len(p)):
-        a = np.cross(t[i], up)
-        a /= np.linalg.norm(a)
+        a = side - t[i] * (side @ t[i])  # carried along the path, so the bar never twists or collapses
+        a /= max(np.linalg.norm(a), 1e-9)
+        side = a
         b = np.cross(a, t[i])
         rings.append([p[i] + rr[i] * (np.cos(q) * a + np.sin(q) * b) for q in np.linspace(0, 2 * np.pi, seg, endpoint=False)])
     return orient_out(loft(rings, mat, caps=caps, smooth=70.0))

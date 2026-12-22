@@ -4,11 +4,12 @@ class_name RedlineMaterials
 
 const PAINT := preload("res://src/redline/cars/paint.gdshader")
 const GLASS := preload("res://src/redline/cars/glass.gdshader")
+const SOLID := preload("res://src/redline/cars/solid.gdshader")
 const PATTERN := preload("res://src/redline/cars/mesh_pattern.gdshader")
 const RULES: RedlineVisualRules = preload("res://data/redline/car_visual.tres")
 ## Dark, saturated and light paints all need some metal; whites and yellows go milky with much of it.
-const METAL_LIGHT := 0.18
-const METAL_DARK := 0.55
+const METAL_LIGHT := 0.10
+const METAL_DARK := 0.35
 
 static var _shared: Dictionary = {}
 
@@ -34,60 +35,66 @@ static func shared(kind: String) -> Material:
 			g.shader = GLASS
 			m = g
 		"paint2":
-			m = _flat(Color(0.012, 0.012, 0.014), 0.0, 0.22)
+			m = _flat(Color(0.05, 0.05, 0.055), 0.0, 0.2, 0.6)
 		"carbon":
-			m = _pattern(1, Color(0.075, 0.075, 0.08), Color(0.008, 0.008, 0.009), 0.022, 0.0, 0.42, 1.0)
+			m = _pattern(1, Color(0.17, 0.17, 0.18), Color(0.05, 0.05, 0.053), 0.022, 0.0, 0.42, 0.6)
 		"grille":
-			m = _pattern(0, Color(0.05, 0.05, 0.053), Color(0.002, 0.002, 0.002), 0.024, 0.0, 0.5, 0.0)
+			m = _pattern(0, Color(0.16, 0.16, 0.165), Color(0.015, 0.015, 0.015), 0.024, 0.0, 0.5, 0.0)
 		"disc":
-			m = _pattern(2, Color(0.42, 0.42, 0.43), Color(0.02, 0.02, 0.02), 0.0, 0.8, 0.34, 0.0)
+			m = _pattern(2, Color(0.6, 0.6, 0.61), Color(0.08, 0.08, 0.08), 0.0, 0.8, 0.34, 0.0)
 		"trim":
-			m = _flat(Color(0.02, 0.02, 0.021), 0.0, 0.5)
+			m = _flat(Color(0.07, 0.07, 0.073), 0.0, 0.5, 0.3)
 		"interior":
-			m = _flat(Color(0.045, 0.045, 0.05), 0.0, 0.8)
+			m = _flat(Color(0.16, 0.16, 0.17), 0.0, 0.8, 0.25)
 		"tyre":
-			m = _flat(Color(0.022, 0.022, 0.023), 0.0, 0.82)
+			m = _flat(Color(0.10, 0.10, 0.102), 0.0, 0.85, 0.25)
 		"chrome":
 			m = _flat(Color(0.75, 0.75, 0.77), 1.0, 0.14)
 		"plate":
 			m = _flat(Color(0.55, 0.55, 0.53), 0.0, 0.45)
 		"light_head":
 			m = _lamp(Color(0.85, 0.93, 1.0), RULES.head_energy)
+		"light_tail":
+			m = _lamp(Color(0.35, 0.004, 0.006), RULES.tail_energy, Color(1.0, 0.0, 0.012))
+		"light_brake":
+			m = _lamp(Color(0.9, 0.02, 0.02), RULES.brake_energy, Color(1.0, 0.01, 0.015))
 		"light_drl":
 			m = _lamp(Color(0.85, 0.94, 1.0), RULES.drl_energy)
 		"far":  # LOD2's trim surface: the vertices carry the colours
 			m = _flat(Color.WHITE, 0.0, 0.45)
+			(m as ShaderMaterial).set_shader_parameter(&"vertex_color", true)
 	if m != null:
 		m.resource_name = kind
 	_shared[kind] = m
 	return m
 
 ## Rims and calipers, one per colour.
-static func rim(c: Color) -> StandardMaterial3D:
-	return _cached("rim" + c.to_html(false), c, 0.9, 0.3)
+static func rim(c: Color) -> ShaderMaterial:
+	return _cached("rim" + c.to_html(false), c, 0.6, 0.32)
 
-static func caliper(c: Color) -> StandardMaterial3D:
+static func caliper(c: Color) -> ShaderMaterial:
 	return _cached("caliper" + c.to_html(false), c, 0.0, 0.3)
 
-static func _cached(key: String, c: Color, metallic: float, roughness: float) -> StandardMaterial3D:
+static func _cached(key: String, c: Color, metallic: float, roughness: float) -> ShaderMaterial:
 	if not _shared.has(key):
 		_shared[key] = _flat(c, metallic, roughness)
 	return _shared[key]
 
-static func _flat(c: Color, metallic: float, roughness: float) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = c
-	m.metallic = metallic
-	m.roughness = roughness
-	m.vertex_color_use_as_albedo = true  # baked occlusion
+static func _flat(c: Color, metallic: float, roughness: float, spec: float = 0.4) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = SOLID
+	m.set_shader_parameter(&"albedo", c)
+	m.set_shader_parameter(&"metal", metallic)
+	m.set_shader_parameter(&"rough", roughness)
+	m.set_shader_parameter(&"spec", spec)
 	return m
 
-static func _lamp(c: Color, energy: float) -> StandardMaterial3D:
+static func _lamp(c: Color, energy: float, glow: Color = Color.WHITE) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = c
 	m.roughness = 0.2
 	m.emission_enabled = true
-	m.emission = c
+	m.emission = glow
 	m.emission_energy_multiplier = energy
 	return m
 

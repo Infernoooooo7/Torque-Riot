@@ -20,6 +20,8 @@ extends Resource
 @export_group("Lights")
 @export var head_energy: float = 3.0  ## emission of the lamps
 @export var drl_energy: float = 4.0
+@export var tail_energy: float = 0.9
+@export var brake_energy: float = 5.0
 @export var beam_energy: float = 6.0
 @export var beam_range: float = 60.0  ## m
 @export var beam_angle: float = 28.0  ## deg

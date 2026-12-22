@@ -36,46 +36,66 @@ MATERIALS = {
 }
 
 
-def bake_ao(targets, blockers, dist=0.45, samples=48):
-    """Ambient occlusion into the vertex colours (rgb), by Cycles. Glass doesn't cast."""
+def bake_ao(targets, others, dist=0.45, samples=128):
+    """Ambient occlusion into the vertex colours (rgb), by Cycles. A target shades itself and is shaded by
+    `others`; glass doesn't cast. Two passes over the surface take the sampling noise out."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
     sc.cycles.samples = samples
     sc.render.threads_mode = "FIXED"
     sc.render.threads = 2
-    w = bpy.data.worlds.new("w")
-    sc.world = w
-    w.light_settings.distance = dist
+    sc.world = bpy.data.worlds.new("w")
+    sc.world.light_settings.distance = dist
 
-    def obj(name, m, sel=None):
+    def obj(name, v, f):
         me = bpy.data.meshes.new(name)
-        f = m.f if sel is None else m.f[sel]
-        me.from_pydata(m.v.tolist(), [], f.tolist())
+        me.from_pydata(v.tolist(), [], f.tolist())
         ob = bpy.data.objects.new(name, me)
         sc.collection.objects.link(ob)
         return ob, me
-    for i, m in enumerate(blockers):
-        obj(f"b{i}", m, m.mat != "glass")
+    for i, m in enumerate(others):
+        obj(f"b{i}", m.v, m.f[m.mat != "glass"])
     g = 6.0
-    obj("ground", Mesh([[-g, 0, -g], [g, 0, -g], [g, 0, g], [-g, 0, g]], None, [[0, 2, 1], [0, 3, 2]], "trim"))
-    for i, m in enumerate(targets):
-        ob, me = obj(f"t{i}", m)
-        me.normals_split_custom_set_from_vertices(m.n.tolist())
-        at = me.color_attributes.new("ao", "FLOAT_COLOR", "POINT")
-        me.color_attributes.active_color = at
-        mat = bpy.data.materials.new("m")
-        me.materials.append(mat)
-        bpy.ops.object.select_all(action="DESELECT")
-        ob.select_set(True)
-        bpy.context.view_layer.objects.active = ob
-        bpy.ops.object.bake(type="AO", target="VERTEX_COLORS")
-        c = np.zeros(len(me.vertices) * 4)
-        at.data.foreach_get("color", c)
-        c = c.reshape(-1, 4)[:, :3].mean(1)
-        c = np.clip(c, 0, 1) ** 0.85
-        m.col[:, :3] *= (0.12 + 0.88 * c)[:, None]
-        bpy.data.objects.remove(ob)
+    obj("ground", np.array([[-g, 0, -g], [g, 0, -g], [g, 0, g], [-g, 0, g]]), np.array([[0, 2, 1], [0, 3, 2]]))
+    mat = bpy.data.materials.new("m")
+    for m in targets:
+        clear = m.mat == "glass"
+        solid = None
+        for sel in (~clear, clear):  # the solid part first; then the panes, over the solid part
+            if not sel.any():
+                continue
+            used, inv = np.unique(m.f[sel], return_inverse=True)
+            ob, me = obj("t", m.v[used], inv.reshape(-1, 3))
+            me.normals_split_custom_set_from_vertices(m.n[used].tolist())
+            at = me.color_attributes.new("ao", "FLOAT_COLOR", "POINT")
+            me.color_attributes.active_color = at
+            me.materials.append(mat)
+            bpy.ops.object.select_all(action="DESELECT")
+            ob.select_set(True)
+            bpy.context.view_layer.objects.active = ob
+            bpy.ops.object.bake(type="AO", target="VERTEX_COLORS")
+            c = np.zeros(len(used) * 4)
+            at.data.foreach_get("color", c)
+            c = np.clip(c.reshape(-1, 4)[:, :3].mean(1), 0, 1)
+            e = np.vstack([me_edges(inv.reshape(-1, 3))])
+            for _ in range(2):
+                acc, n = c * 2.0, np.full(len(c), 2.0)
+                for a, b in ((0, 1), (1, 0)):
+                    np.add.at(acc, e[:, a], c[e[:, b]])
+                    np.add.at(n, e[:, a], 1.0)
+                c = acc / n
+            m.col[used, :3] *= (0.10 + 0.90 * c ** 0.8)[:, None]
+            if solid is None and not clear[sel].any():
+                solid = ob
+            else:
+                bpy.data.objects.remove(ob)
+        if solid is not None:
+            bpy.data.objects.remove(solid)
+
+
+def me_edges(f):
+    return np.unique(np.sort(np.vstack([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), 1), axis=0)
 
 
 def trimmed(e):
@@ -126,7 +146,8 @@ def build(name, out_dir):
     ups = [(n, e) for n, e in car.upgrades()]
     placed = [n["mesh"].moved(n["pos"]) for n in nodes]
     if "noao" not in ARGS:
-        bake_ao([lod0] + [e for _, e in ups], [lod0] + placed)
+        bake_ao([lod0], placed)
+        bake_ao([e for _, e in ups], placed + [lod0], samples=64)
         car_wheel_ao(nodes)
         print(f"  ao {time.time() - t0:.1f}s")
     # LOD1: the same shell, coarser, no cabin; LOD2: one paint, one trim, one lamp surface, wheels baked in
@@ -156,7 +177,8 @@ def build(name, out_dir):
         lod2.add(q)
     lod2.compact()
     if "noao" not in ARGS:
-        bake_ao([lod1, lod2], [lod1] + placed, samples=24)
+        bake_ao([lod1], placed, samples=64)
+        bake_ao([lod2], [], samples=64)
     print(f"  lod1 {lod1.tris()} lod2 {lod2.tris()} {time.time() - t0:.1f}s")
     nodes = [{"name": "Body", "mesh": lod0}, {"name": "Body_LOD1", "mesh": lod1}, {"name": "Body_LOD2", "mesh": lod2}] + nodes
     nodes += [{"name": n, "mesh": e.compact()} for n, e in ups]
@@ -167,7 +189,9 @@ def build(name, out_dir):
     for n in nodes:
         if n.get("mesh") is not None:
             used |= set(n["mesh"].mat.astype(str))
-    write_glb(path, nodes, {k: v for k, v in MATERIALS.items() if k in used})
+    mats = {k: dict(v) for k, v in MATERIALS.items() if k in used}
+    mats["rim"] = _m(car.rim_color, 1.0, 0.3)
+    write_glb(path, nodes, mats)
     tw = sum(n["mesh"].tris() for n in nodes if n["name"][:5] in ("Wheel", "Brake"))
     print(f"{name}: LOD0 {lod0.tris() + tw} (wheels {tw}) surfaces {','.join(sorted(set(map(str, lod0.mat))))} size {lod0.v.min(0).round(3)} {lod0.v.max(0).round(3)} "
           f"{os.path.getsize(path) / 1e6:.2f} MB {time.time() - t0:.0f}s", flush=True)

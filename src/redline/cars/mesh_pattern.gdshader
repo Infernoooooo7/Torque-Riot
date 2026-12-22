@@ -2,6 +2,7 @@ shader_type spatial;
 // Fine car patterns drawn in the mesh's own space, no textures: honeycomb grille, carbon twill,
 // drilled brake disc. They melt into their mean colour when a cell gets close to a pixel.
 render_mode cull_back, depth_draw_opaque, diffuse_burley, specular_schlick_ggx;
+#include "res://src/redline/cars/horizon.gdshaderinc"
 
 uniform int kind = 0;  // 0 honeycomb, 1 twill, 2 disc
 uniform vec3 bright : source_color = vec3(0.12, 0.12, 0.125);
@@ -54,9 +55,12 @@ void fragment() {
 	float px = max(fwidth(v_pos.x), max(fwidth(v_pos.y), fwidth(v_pos.z))) / size;
 	amount = mix(amount, mean, smoothstep(0.35, 0.9, px));
 	ALBEDO = mix(dark, bright, amount) * ao;
+	RADIANCE = road_in_mirror(NORMAL, VIEW, INV_VIEW_MATRIX, rough * 0.6);
 	METALLIC = metal;
 	ROUGHNESS = rough;
-	CLEARCOAT = coat;
+	CLEARCOAT = coat * ao;
 	CLEARCOAT_ROUGHNESS = 0.08;
-	AO = ao;
+	SPECULAR = 0.4 * ao;
+	AO = ao * ao;
+	AO_LIGHT_AFFECT = 0.5;
 }

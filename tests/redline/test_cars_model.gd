@@ -143,7 +143,7 @@ func test_brake_lamps_light_up() -> void:
 	v.set_braking(true)
 	assert_gt(v.taillight_materials().size(), 0, "tail lamps found")
 	for m in v.taillight_materials():
-		assert_true(m == KartVisual.brake_material(), "bright while braking")
+		assert_true(m == RedlineMaterials.shared("light_brake"), "bright while braking")
 	v.queue_free()
 
 func test_in_a_race_the_car_has_no_kart_parts_and_its_wheels_turn() -> void:
