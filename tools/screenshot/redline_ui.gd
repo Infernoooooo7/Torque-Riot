@@ -19,6 +19,7 @@ func _ready() -> void:
 			car = a.substr(6)
 		if a.begins_with("--part="):
 			part = a.substr(7)
+	DisplayServer.window_set_position(Vector2i.ZERO)  # a window partly off the virtual screen shrinks the safe area
 	Prefs.set_value("access", "reduced_motion", true, false)  # everything in its final place at once
 	var more := page.split(",")
 	page = more[0]
@@ -50,8 +51,8 @@ func _ready() -> void:
 		add_child(r)
 		return
 	if page == "tools":
-		var key := "AAAAABBBBBCCCCCDDDDDEEEEE"  # a stand-in for this render only: the real key is not in the source
-		RedlineAdmin.key_hash = (RedlineAdmin.KEY_PREFIX + key).sha256_text()
+		var key := Crypto.new().generate_random_bytes(13).hex_encode().left(RedlineAdmin.KEY_LENGTH)  # made up for this render
+		RedlineAdmin.key_hash = (RedlineAdmin.KEY_PREFIX + key.to_upper()).sha256_text()
 		RedlineAdmin.iterations = 1
 		var once := Crypto.new().generate_random_bytes(8).hex_encode()
 		await RedlineAdmin.set_up(key, "render", once, once)

@@ -30,7 +30,7 @@ func build() -> void:
 	chapter = event.chapter
 	var v := side_panel(LEFT_W)
 	var head := row(v)
-	button(head, "‹", "PrevChapter", _turn.bind(-1), "RlButton", Vector2(56, 56))
+	button(head, "‹", "PrevChapter", _turn.bind(-1), "RlArrowButton", Vector2(56, 56))
 	var names := column(head, true)
 	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	names.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -38,7 +38,7 @@ func build() -> void:
 	_chapter_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_chapter_note = text(names, "", "RlDimLabel", "ChapterNote")
 	_chapter_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	button(head, "›", "NextChapter", _turn.bind(1), "RlButton", Vector2(56, 56))
+	button(head, "›", "NextChapter", _turn.bind(1), "RlArrowButton", Vector2(56, 56))
 	_list = column(v)
 	_list.name = "Events"
 	_list.size_flags_vertical = Control.SIZE_EXPAND_FILL

@@ -97,7 +97,7 @@ static func stepper(parent: Node, label: String, node_name: String, items: Array
 		value.text = str(items[i])
 		Audio.play_ui("ui_tick")
 		on_change.call(i)
-	button(h, "‹", "Prev", move.bind(-1), "RlButton", Vector2(ROW_H, ROW_H))
+	button(h, "‹", "Prev", move.bind(-1), "RlArrowButton", Vector2(ROW_H, ROW_H))
 	value.name = "Value"
 	value.text = str(items[index])
 	value.theme_type_variation = "RlValueLabel"
@@ -105,7 +105,7 @@ static func stepper(parent: Node, label: String, node_name: String, items: Array
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	value.clip_text = true
 	h.add_child(value)
-	button(h, "›", "Next", move.bind(1), "RlButton", Vector2(ROW_H, ROW_H))
+	button(h, "›", "Next", move.bind(1), "RlArrowButton", Vector2(ROW_H, ROW_H))
 	return h
 
 ## An on/off button: red with a tick while on.

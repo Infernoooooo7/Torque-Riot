@@ -3,7 +3,7 @@ extends RedlineTab
 ## Garage: every car in a strip to flick through, its class and numbers, and Buy or Drive.
 
 const PANEL_W := 380.0
-const CARD := Vector2(168, 84)
+const CARD := Vector2(186, 84)
 
 var shown: String = ""  ## the car on the floor
 var bars: RedlineStatBars
@@ -42,11 +42,9 @@ func build() -> void:
 		var id := str(c.id)
 		var b := card(line, "Car_" + id, CARD, id == shown, pick.bind(id))
 		var box := inside(b, true)
-		var top_row := row(box)
-		RedlineGlyph.tier(top_row, c.tier, Vector2(30, 24))
-		text(top_row, c.display_name, "RlValueLabel").clip_text = true
-		(top_row.get_child(1) as Label).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		text(box, c.display_name, "RlValueLabel").clip_text = true
 		var state := row(box, "State")
+		RedlineGlyph.tier(state, c.tier, Vector2(30, 24))
 		RedlineGlyph.make(state, "lock", Vector2(20, 20))
 		text(state, "", "RlDimLabel", "Price")
 		_cards[id] = b
@@ -90,9 +88,9 @@ func refresh() -> void:
 		b.set_pressed_no_signal(id == shown)
 		var state := b.find_child("State", true, false)
 		var owned_car := RedlineProfile.owns(id)
-		(state.get_child(0) as RedlineGlyph).kind = "check" if owned_car else "lock"
-		(state.get_child(0) as RedlineGlyph).tint = Color("3ddc6a") if owned_car else Color("a7aebd")
-		(state.get_child(1) as Label).text = ("Driving" if id == RedlineProfile.selected else "Yours") if owned_car else RedlineRewards.money(RedlineCars.car(id).price)
+		(state.get_child(1) as RedlineGlyph).kind = "check" if owned_car else "lock"
+		(state.get_child(1) as RedlineGlyph).tint = Color("3ddc6a") if owned_car else Color("a7aebd")
+		(state.get_child(2) as Label).text = ("Driving" if id == RedlineProfile.selected else "Yours") if owned_car else RedlineRewards.money(RedlineCars.car(id).price)
 
 func _act() -> void:
 	var ok := RedlineProfile.select(shown) if RedlineProfile.owns(shown) else RedlineProfile.buy(shown)

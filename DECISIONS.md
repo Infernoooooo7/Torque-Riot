@@ -283,3 +283,28 @@ allows. Owner picked a Cup of circuits (each race on one themed track) and respa
   counter says when the phone kept a lower rate and points to the phone's own refresh settings
   (ColorOS: Display > Screen refresh rate, and the Games app can cap games).
 - Replaces the 1.0.25 test expectation "Swappy mode 0"; owner told in the 1.0.36 summary.
+
+## 2026-12-22 — REDLINE career, economy and the owner's admin page
+- Save: user://redline.cfg is JSON (parsing it can never build objects; no engine errors on junk),
+  versioned, cleaned field by field on load, written to a temporary file and renamed. An unreadable
+  file is kept as .bad and the career starts fresh.
+- Economy (data/redline/economy.tres, events.tres): every bonus is a share of the event's prize.
+  tests/redline/test_career_economy.gd plays 12 simulated average drivers: second car after about 5
+  races, an upgrade at least every 3 races, the first S car after about 75. Change the numbers there
+  and that test says what it does to the pace. No real money, timers or ads.
+- Rivals: RedlineField.build(rating, count, seed) is pure, so every device gets the same field. An
+  event's rivals move half way towards the player's rating, at most 12%, so upgrades always help.
+- Owner page: the repository is public and the APK can be unpacked, so neither holds a password or
+  the owner key, only the SHA-256 of the key. With 25 random characters nobody can search for the key behind the
+  hash; a key made of words would be weaker. Setting up a phone needs the key once; login name + password are then stored on that phone
+  as a random 16-byte salt and PBKDF2-HMAC-SHA256 (100,000 rounds, about 0.2 s on a worker thread).
+  Compared in constant time; five wrong tries wait 30 s, counted before the check and kept on disk.
+  Signed in lasts until Sign out or the app closes.
+- What this does not protect against: the check runs on the player's own phone, so someone who changes
+  the game's code or edits files on a rooted phone can unlock their own copy. It keeps ordinary players
+  out; it cannot protect a shared secret or other people's games (LAN hosts have "Equal cars").
+- Owner mode works on its own save (user://redline_owner_save.cfg). The earned career is not read or
+  written while signed in, except by "Reset career", so signing out returns exactly what was earned.
+- Showroom floor: the Mobile renderer has no screen-space reflections, so the reflection is a second,
+  mirrored car lit by mirrored lights on their own layer, blurred in the floor shader. The moving light
+  on the paint is Environment.sky_rotation turning a radiance map that is rendered once.

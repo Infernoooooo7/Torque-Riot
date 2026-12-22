@@ -143,3 +143,11 @@ paste it into the message with your results. Nothing is sent by the game. "Show 
 the same text in a box (screenshot it if pasting is awkward). Skies: the Textures line should read
 "skies N/N loaded" (every sky loads). Photo gallery: after a Photo capture the Photos line counts it and says whether
 it also reached the phone's Pictures folder.
+
+## redline-owner
+(REDLINE-ADMIN-PHONE) Main menu > REDLINE > Owner. Type the owner key (dashes and capitals don't matter), a login
+name and a password of at least 8 characters, twice; tap Save and sign in. Pass if: the field you type in is never
+hidden behind the keyboard, "Checking…" lasts well under a second, and the yellow OWNER tag shows. Garage: every
+car says Yours. Upgrades: every part says FREE. Owner: move a slider, tap Max all. Then Sign out: your own cars and
+credits are back. Sign in again with name and password (no key). Try "Forgot password" once: it asks for the key.
+Never paste the key or the password into a message or a screenshot.

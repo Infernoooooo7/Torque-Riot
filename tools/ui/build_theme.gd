@@ -283,7 +283,7 @@ func _redline_hub(t: Theme) -> void:
 		t.set_stylebox("panel", p[0], plate(p[1], p[2], 1, p[3], p[4]))
 	# [type, normal, hover border, pressed fill, pressed border, text when pressed, font size]
 	for b: Array in [["RlTabButton", RL_GLASS, RL_RED, RL_RED, RL_RED, TEXT, 21], ["RlCardButton", Color("10141dd9"), Color(1, 1, 1, 0.4), Color("3a0f18f2"), RL_RED, TEXT, 20],
-			["RlButton", Color("1a1f2be6"), RL_RED, RL_RED, RL_RED, TEXT, 21]]:
+			["RlButton", Color("1a1f2be6"), RL_RED, RL_RED, RL_RED, TEXT, 21], ["RlArrowButton", Color("1a1f2be6"), RL_RED, RL_RED, RL_RED, TEXT, 40]]:
 		t.set_type_variation(b[0], "Button")
 		t.set_stylebox("normal", b[0], plate(b[1], Color(1, 1, 1, 0.12), 1, 12, 6))
 		t.set_stylebox("hover", b[0], plate(Color(b[1]).lightened(0.06), b[2], 1, 12, 6))
@@ -295,6 +295,10 @@ func _redline_hub(t: Theme) -> void:
 		t.set_color("font_pressed_color", b[0], b[5])
 		t.set_color("font_hover_pressed_color", b[0], b[5])
 		t.set_color("font_disabled_color", b[0], TEXT_DIM)
+	for st: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:  # the big ‹ › sit in the middle
+		var box := (t.get_stylebox(st, "RlArrowButton") as StyleBoxFlat)
+		box.content_margin_top = 0
+		box.content_margin_bottom = 8
 	t.set_type_variation("RlPrimaryButton", "Button")
 	t.set_stylebox("normal", "RlPrimaryButton", plate(RL_RED, Color(RL_RED).lightened(0.25), 1, 20, 8))
 	t.set_stylebox("hover", "RlPrimaryButton", plate(Color(RL_RED).lightened(0.1), Color.WHITE, 1, 20, 8))
