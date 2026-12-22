@@ -193,3 +193,9 @@ Never paste the key or the password into a message or a screenshot.
 3. The road feels smooth at top speed; the car takes off over the Costa Alta crest just before the start straight and lands cleanly.
 4. Neon Bay's wet road mirrors the signs; the tunnel strobes; no rain falls under roofs.
 5. The frame rate holds 60 on MEDIUM all the way round (Copy phone report after a race).
+
+## redline-lan
+(REDLINE-LAN-PHONE) Two phones on the same Wi-Fi, LAN game, mode Redline, 2 laps, 3 bots. Drive side by side with the
+other player for a while. Your car must answer the stick at once; the other car must glide, not twitch or jump; when you
+touch, the bump may come a moment late but nobody should be thrown about. Hold the reset button (or K) for half a second:
+you are set back rolling. At the end both phones show the same order and times.

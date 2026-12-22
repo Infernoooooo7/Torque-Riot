@@ -58,6 +58,8 @@ var accel_long: float = 0.0  ## m/s², smoothed: + speeding up (camera, body pit
 var yaw_rate: float = 0.0  ## rad/s, + = left
 var wall_side: float = 0.0  ## +1 a wall on the right, -1 left, 0 none (scrape sparks and sound)
 
+var predicted: bool = false  ## a client's own car: simulated here, corrected by the host (RedlineNetView)
+
 static var _all: Array[RedlineCar] = []
 static var _roster_version: int = 0
 
@@ -78,6 +80,7 @@ var _brake_steer_time: float = 0.0
 var _flick_time: float = 0.0
 var _pending: Dictionary = {}  ## reason -> tank gained but not yet reported
 var _clock: float = 0.0
+var _jolt_at: float = -INF
 var _touching: Dictionary = {}  ## cars in contact
 var _touch_at: Dictionary = {}  ## car -> time of the last contact
 var _hit_at: Dictionary = {}  ## car -> time of the last car_hit
@@ -192,6 +195,70 @@ func corner_speed(radius: float) -> float:
 func set_disabled(value: bool) -> void:
 	super.set_disabled(value)
 	_reset_motion()
+	_client_body()
+
+func set_ghost(value: bool) -> void:
+	super.set_ghost(value)
+	_client_body()
+
+# ---------------------------------------------------------------- the player's car on a client
+
+## Simulate this client car (true) or show what the host sends (false).
+func set_predicted(value: bool) -> void:
+	var v := get_velocity()
+	predicted = value
+	remote = not value
+	ball.freeze = remote or disabled
+	_reset_motion()
+	_sent = v
+	_last_velocity = v
+	ball.linear_velocity = v if value else Vector3.ZERO
+	_remote_velocity = v
+	_seen_roster = -1
+	_client_body()
+
+## A predicted car meets the world only: other cars are where the host says, bumps come from there too.
+func _client_body() -> void:
+	if predicted:
+		ball.collision_layer = 0
+		ball.collision_mask = WORLD_MASK
+
+func predicted_velocity() -> Vector3:
+	return _sent - _carry
+
+func correct(dp: Vector3, dv: Vector3, turn: float) -> void:
+	heading = wrapf(heading + turn, -PI, PI)
+	_sent += dv
+	_last_velocity += dv
+	ball.linear_velocity += dv
+	ball.global_position += dp
+
+func agree_drift(dir: int) -> void:
+	if dir == 0:
+		_end_car_drift()
+	elif dir != drift_dir:
+		drift_dir = dir
+		drift_time = 0.0
+		drift_started.emit(dir)
+
+func agree_nitro(on: bool) -> void:
+	if not on:
+		_stop_nitro()
+	elif not nitro_active and nitro > 0.0:
+		nitro_active = true
+		nitro_started.emit()
+
+## The host's velocity broke away from ours sideways: somebody hit us there.
+func feel_jolt(speed: float) -> void:
+	if speed < HANDLING.remote_hit or _clock - _jolt_at < HANDLING.car_report_every:
+		return
+	for c in _all:
+		if c != self and not c.disabled and c.get_parent() == get_parent() \
+				and c.get_kart_position().distance_to(get_kart_position()) < HANDLING.hull_length * 1.5:
+			_jolt_at = _clock
+			_touch_at[c] = _clock
+			car_hit.emit(c, speed)
+			return
 
 func respawn_at(pos: Vector3, p_heading: float) -> void:
 	heading = p_heading

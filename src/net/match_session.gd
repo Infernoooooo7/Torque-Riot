@@ -56,6 +56,7 @@ var _bots: Dictionary = {}  ## kart_id -> BotDriver
 var _inputs: Dictionary = {}  ## kart_id -> {"frame": InputFrame, "tick": int}
 var _last_seq: Dictionary = {}  ## kart_id -> int
 var _interps: Dictionary = {}  ## kart_id -> SnapshotInterpolator
+var net_view: RedlineNetView  ## REDLINE clients: every car at one moment, our own predicted (null elsewhere)
 var _receiver := SnapshotReceiver.new()
 var _clock_offset_ms: float = 0.0
 var _clock_synced: bool = false
@@ -157,6 +158,8 @@ func setup(as_host: bool, p_settings: Dictionary, players: Dictionary = {}) -> v
 		shifts.set_weather(RaceMode.weather_of(settings))
 	if is_host:
 		_host_spawn_all(settings, players if not players.is_empty() else Net.players)
+	elif redline() and RedlineNetView.on():
+		net_view = RedlineNetView.new(self)
 
 ## REDLINE (2.0): full-size cars, their own track, driver, camera, HUD and effects (src/redline/).
 func redline() -> bool:
@@ -183,18 +186,20 @@ func _host_spawn_all(p_settings: Dictionary, players: Dictionary) -> void:
 	var bots := clampi(int(p_settings.get("bots", 0)), 0, NetConstants.MAX_KARTS - kart_id)
 	var rivals := RivalRoster.get_roster()
 	var field := rivals.pick(bots, int(p_settings.get("seed", 0)))  # 1.0.16: named rivals in their own cars
+	var racers := Redline.pick_rivals(self, bots) if redline() else ([] as Array[Dictionary])
 	for i in bots:
+		if redline():
+			var l: Dictionary = Prefs.GARAGE.sanitize({RedlineCars.LOOK_KEY: racers[i]["look"]})
+			l["rival"] = racers[i]["rival"]  # who drives (host only)
+			_host_spawn(kart_id, BOT_OWNER, str(racers[i]["name"]), spawns[kart_id % spawns.size()],
+				arena.spawn_heading(kart_id % spawns.size()), l)
+			_bots[kart_id] = _make_bot(kart_id, 0)
+			kart_id += 1
+			continue
 		_host_spawn(kart_id, BOT_OWNER, rivals.names[field[i]], spawns[kart_id % spawns.size()],
-			arena.spawn_heading(kart_id % spawns.size()), _bot_look(rivals, field[i], i))
+			arena.spawn_heading(kart_id % spawns.size()), rivals.look(field[i]))
 		_bots[kart_id] = _make_bot(kart_id, 0 if arena is RaceTrack else 4 + i)  # racers start at the line
 		kart_id += 1
-
-func _bot_look(rivals: RivalRoster, rival: int, i: int) -> Dictionary:
-	var l := rivals.look(rival)
-	var field: Array = settings.get("redline_field", [])  # REDLINE: the hub matches rivals' cars to yours
-	if redline() and not field.is_empty():
-		l[RedlineCars.LOOK_KEY] = RedlineCars.sanitize_look(field[i % field.size()])
-	return l
 
 ## Whether a bot times its race start (1.0.21): Hard bots do.
 func bot_rockets(kart_id: int) -> bool:
@@ -394,6 +399,8 @@ func on_event(kind: String, args: Array) -> void:
 
 ## A kart jumped (respawn): restart its interpolation so it doesn't glide across the map.
 func on_kart_teleported(kart_id: int) -> void:
+	if net_view != null:
+		net_view.teleported(kart_id)
 	if _interps.has(kart_id):
 		_interps[kart_id] = SnapshotInterpolator.new()
 
@@ -440,6 +447,10 @@ func client_snapshot(data: PackedByteArray) -> void:
 		_clock_synced = true
 	else:
 		_clock_offset_ms = lerpf(_clock_offset_ms, sample, CLOCK_SMOOTHING)
+	if net_view != null:
+		net_view.on_snapshot(s)
+		snapshot_received.emit(s.tick)
+		return
 	for k in s.karts:
 		if _interps.has(k.id):
 			(_interps[k.id] as SnapshotInterpolator).push(host_ms, k.position, k.velocity, k.rotation, k.flags)
@@ -470,14 +481,18 @@ func _client_tick() -> void:
 	elif Time.get_ticks_msec() - _last_snapshot_ms > NetConstants.HOST_SILENT_DROP_MS:
 		Net.host_timed_out()
 		return
+	var frame: InputFrame
 	if local_kart_id != -1:
-		var frame: InputFrame = apply_fire_latch(input_source.call(tick))
+		frame = apply_fire_latch(input_source.call(tick))
 		Net.send_input(local_kart_id, frame)
 		if karts.has(local_kart_id):
 			# Remote karts don't simulate; this only feeds the camera (look-back) and wheel visuals.
 			(karts[local_kart_id] as Kart).set_input(frame)
 	if mode != null:
 		mode.client_tick(1.0 / NetConstants.TICK_RATE)
+	if net_view != null:
+		net_view.tick(frame)
+		return
 	if not _clock_synced:
 		return
 	var now := Time.get_ticks_msec() + _clock_offset_ms
@@ -564,6 +579,8 @@ func _remove_kart(kart_id: int) -> void:
 	owners.erase(kart_id)
 	names.erase(kart_id)
 	_interps.erase(kart_id)
+	if net_view != null:
+		net_view.forget(kart_id)
 	_inputs.erase(kart_id)
 	_bots.erase(kart_id)
 	combat.unregister_kart(kart_id)

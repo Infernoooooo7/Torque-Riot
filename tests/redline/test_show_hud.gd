@@ -203,16 +203,38 @@ func test_countdown_shows_three_lights_only() -> void:
 	assert_eq(h.count_label.text, "GO!")
 	s.queue_free()
 
+func test_back_to_road_button_when_stopped() -> void:
+	var s := _session()
+	var h := _hud(s, true)
+	h._process(1.0 / 60.0)
+	assert_false(h.reset_button.visible, "not on the grid")
+	s.on_event("race_go", [])
+	for i in 60:
+		h._process(1.0 / 60.0)
+	assert_false(h.reset_button.visible, "not while pulling away")
+	for i in 60:
+		h._process(1.0 / 60.0)
+	assert_true(h.reset_button.visible, "stopped for a while: offered")
+	h.reset_button.pressed.emit()
+	var held := 0
+	for i in 60:
+		var f := InputFrame.new()
+		(h.touch as RedlineTouch).merge_into(f)
+		held += 1 if f.rear_modifier else 0
+	assert_gt(float(held) / 60.0, (load("res://data/redline/race_rules.tres") as Resource).get("hold_s"), "held long enough for the rules")
+	assert_lt(held, 60.0, "then let go")
+	s.queue_free()
+
 func test_card_then_results() -> void:
 	var s := _session()
 	var h := _hud(s)
 	var got := {}
 	h.card_closed.connect(func(r: Dictionary) -> void: got.merge(r))
 	s.on_event("race_go", [])
-	h.watch.top_speed = 60.0
-	h.watch.drift_m = 321.0
 	s.on_event("race_lap", [0, 1, 50.0])
 	s.on_event("race_finish", [0, 1, 101.5])
+	s.on_event("race_result", [0, {"place": 1, "finished": true, "time": 101.5, "best_lap": 50.0, "top_speed": 216.0,
+		"drift_m": 321.0, "near_misses": 0, "air_s": 0.0, "nitro_uses": 2, "clean": true}])
 	for i in 200:
 		h._process(1.0 / 60.0)
 	assert_true(h.card != null, "the card comes after a moment")

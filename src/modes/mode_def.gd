@@ -45,7 +45,7 @@ extends Resource
 @export var race_countdown: float = 3.0  ## s of red lights before GO (inputs held)
 @export var race_laps: int = 3  ## lobby setting "race_laps" overrides
 @export var race_finish_grace: float = 20.0  ## s the others get after the winner crosses the line
-@export var race_points: PackedInt32Array = [10, 8, 6, 5, 4, 3, 2, 1]  ## by finishing place
+@export var race_points: PackedInt32Array = PackedInt32Array([10, 8, 6, 5, 4, 3, 2, 1])  ## by finishing place
 @export var race_positions_every: float = 0.5  ## s between live position updates (host event)
 @export var race_gate_window: float = 30.0  ## m: a gate counts if crossed within this step
 @export var race_respawn_lane: float = 3.0

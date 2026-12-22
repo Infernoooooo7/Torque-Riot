@@ -97,7 +97,7 @@
   "test": "tests/unit/test_kart_tuning.gd",
   "verify": "auto",
   "passes": true,
-  "evidence": "scripts/run_tests.sh -> SUMMARY passed=91 failed=0 (2026-12-12, after M1 review fixes); test_kart_tuning.gd 2/2 PASS (all fields present; tiers 0.8/1.6/2.4, extra_gravity 2.5, drift yaw 22\u00b0, boosts 0.6/1.0/1.4 s, time_to_90 2.0)"
+  "evidence": "scripts/run_tests.sh -> SUMMARY passed=91 failed=0 (2026-12-12, after M1 review fixes); test_kart_tuning.gd 2/2 PASS (all fields present; tiers 0.8/1.6/2.4, extra_gravity 2.5, drift yaw 22°, boosts 0.6/1.0/1.4 s, time_to_90 2.0)"
  },
  {
   "id": "M1-02",
@@ -147,7 +147,7 @@
   "test": "tests/integration/test_kart_drift.gd",
   "verify": "auto",
   "passes": true,
-  "evidence": "scripts/run_tests.sh -> SUMMARY passed=91 failed=0 (2026-12-12, after M1 review fixes); test_kart_drift.gd::test_tier2_release_boosts_above_max_for_half_second PASS (>=30 ticks above max); drift retuned after review: slip angle < 35\u00b0 (test_drift_slip_angle_bounded), knockback keeps its upward push (test_knockback_lifts_kart)"
+  "evidence": "scripts/run_tests.sh -> SUMMARY passed=91 failed=0 (2026-12-12, after M1 review fixes); test_kart_drift.gd::test_tier2_release_boosts_above_max_for_half_second PASS (>=30 ticks above max); drift retuned after review: slip angle < 35° (test_drift_slip_angle_bounded), knockback keeps its upward push (test_knockback_lifts_kart)"
  },
  {
   "id": "M1-07",
@@ -157,7 +157,7 @@
   "test": "tests/integration/test_kart_drift.gd",
   "verify": "auto",
   "passes": true,
-  "evidence": "scripts/run_tests.sh -> SUMMARY passed=91 failed=0 (2026-12-12, after M1 review fixes); test_kart_drift.gd tiers within \u00b12 ticks of 48/96/144, direction lock, no drift below min speed or straight PASS"
+  "evidence": "scripts/run_tests.sh -> SUMMARY passed=91 failed=0 (2026-12-12, after M1 review fixes); test_kart_drift.gd tiers within ±2 ticks of 48/96/144, direction lock, no drift below min speed or straight PASS"
  },
  {
   "id": "M1-08",
@@ -197,7 +197,7 @@
   "test": "tests/integration/test_kart_visual.gd",
   "verify": "auto",
   "passes": true,
-  "evidence": "scripts/run_tests.sh -> SUMMARY passed=91 failed=0 (2026-12-12, after M1 review fixes); test_kart_visual.gd PASS: up within 5\u00b0 of 20\u00b0 ramp normal after 0.5 s, holds on slope, lands upright after a ramp jump"
+  "evidence": "scripts/run_tests.sh -> SUMMARY passed=91 failed=0 (2026-12-12, after M1 review fixes); test_kart_visual.gd PASS: up within 5° of 20° ramp normal after 0.5 s, holds on slope, lands upright after a ramp jump"
  },
  {
   "id": "M1-12",
@@ -367,7 +367,7 @@
   "test": "tests/net/test_host_quit.gd (multi-process)",
   "verify": "auto",
   "passes": true,
-  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=99 failed=0; tests/net/test_host_quit.gd PASS (spawns a real host process, joins, kills it: host_left within 4 s, state OFFLINE, message 'The host left the match\u2026'); scripts/run_lan_test.sh --scenario all -> basic/dedicated/disconnect/hostquit/full/latejoin all PASS (2 consecutive clean runs); hostquit: client noticed < 3.5 s"
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=99 failed=0; tests/net/test_host_quit.gd PASS (spawns a real host process, joins, kills it: host_left within 4 s, state OFFLINE, message 'The host left the match…'); scripts/run_lan_test.sh --scenario all -> basic/dedicated/disconnect/hostquit/full/latejoin all PASS (2 consecutive clean runs); hostquit: client noticed < 3.5 s"
  },
  {
   "id": "M2-12",
@@ -537,7 +537,7 @@
   "test": "tests/integration/test_hull.gd",
   "verify": "auto",
   "passes": true,
-  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=138 failed=0; test_hull.gd::test_knockback_direction_away_from_hit PASS (impulse and victim velocity within 15\u00b0 of away, upward part, stun set)"
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=138 failed=0; test_hull.gd::test_knockback_direction_away_from_hit PASS (impulse and victim velocity within 15° of away, upward part, stun set)"
  },
  {
   "id": "M3-10",
@@ -557,7 +557,7 @@
   "test": "tests/integration/test_scrap_brawl.gd",
   "verify": "auto",
   "passes": true,
-  "evidence": "2026-12-13 (after M3 review): test_scrap_brawl.gd 4/4 PASS \u2014 scoring rules exercised with host hit events (time limit, score limit + winner + awards, Best Revenge counted once, play frozen at round end); input-driven smashes in test_weapons/test_hull/test_full_match; test_client_state: nothing scores after the whistle"
+  "evidence": "2026-12-13 (after M3 review): test_scrap_brawl.gd 4/4 PASS — scoring rules exercised with host hit events (time limit, score limit + winner + awards, Best Revenge counted once, play frozen at round end); input-driven smashes in test_weapons/test_hull/test_full_match; test_client_state: nothing scores after the whistle"
  },
  {
   "id": "M3-12",
@@ -567,7 +567,7 @@
   "test": "tests/integration/test_hud_events.gd",
   "verify": "auto",
   "passes": true,
-  "evidence": "2026-12-13: test_hud_events.gd 3/3 PASS \u2014 the local kart fires a rocket via InputFrames, kill feed 'Pavan smashed Rusty', popup 'SMASHED RUSTY!', feed trims to 5, results podium; test_client_state: client HUD timers count down"
+  "evidence": "2026-12-13: test_hud_events.gd 3/3 PASS — the local kart fires a rocket via InputFrames, kill feed 'Pavan smashed Rusty', popup 'SMASHED RUSTY!', feed trims to 5, results podium; test_client_state: client HUD timers count down"
  },
  {
   "id": "M3-13",
@@ -677,7 +677,7 @@
   "test": "tests/integration/test_wreck_echo.gd",
   "verify": "auto",
   "passes": true,
-  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=172 failed=0; test_wreck_echo.gd 3/3 PASS (ghost drives into killer: exactly one steal, killer -1 / ghost +1; ghosts can't be hit/take crates; world smash has nothing to steal); after M4 review: tests/integration/test_m4_review.gd 11/11 PASS (crewmate-safe rams/Tick Charge, last standing wins, beacon drop sync, per-mode limits, crates off, shift cadence, steals need a point, spectate) \u2014 suite 187/187"
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=172 failed=0; test_wreck_echo.gd 3/3 PASS (ghost drives into killer: exactly one steal, killer -1 / ghost +1; ghosts can't be hit/take crates; world smash has nothing to steal); after M4 review: tests/integration/test_m4_review.gd 11/11 PASS (crewmate-safe rams/Tick Charge, last standing wins, beacon drop sync, per-mode limits, crates off, shift cadence, steals need a point, spectate) — suite 187/187"
  },
  {
   "id": "M4-06",
@@ -707,7 +707,7 @@
   "test": "tests/integration/test_harbor_shifts.gd",
   "verify": "auto",
   "passes": true,
-  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=172 failed=0; test_harbor_shifts.gd 5/5 PASS (each shift announced 5.0 s ahead; rain grip x0.75 + rain + wetness then revert; blackout lights off 12 s, headlights on, back on; fog x8 then cleared; crane drop smashes a kart in a marked zone, props cleared; disabled shifts never fire); HUD banner + captions; after M4 review: tests/integration/test_m4_review.gd 11/11 PASS (crewmate-safe rams/Tick Charge, last standing wins, beacon drop sync, per-mode limits, crates off, shift cadence, steals need a point, spectate) \u2014 suite 187/187"
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=172 failed=0; test_harbor_shifts.gd 5/5 PASS (each shift announced 5.0 s ahead; rain grip x0.75 + rain + wetness then revert; blackout lights off 12 s, headlights on, back on; fog x8 then cleared; crane drop smashes a kart in a marked zone, props cleared; disabled shifts never fire); HUD banner + captions; after M4 review: tests/integration/test_m4_review.gd 11/11 PASS (crewmate-safe rams/Tick Charge, last standing wins, beacon drop sync, per-mode limits, crates off, shift cadence, steals need a point, spectate) — suite 187/187"
  },
  {
   "id": "M4-09",
@@ -717,7 +717,7 @@
   "test": "tests/integration/test_crew_brawl.gd",
   "verify": "auto",
   "passes": true,
-  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=172 failed=0; test_crew_brawl.gd PASS (crews, friendly fire off, team score, Winning Crew award, Okabe-Ito team colour on kart); LAN crew scenario PASS; after M4 review: tests/integration/test_m4_review.gd 11/11 PASS (crewmate-safe rams/Tick Charge, last standing wins, beacon drop sync, per-mode limits, crates off, shift cadence, steals need a point, spectate) \u2014 suite 187/187"
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=172 failed=0; test_crew_brawl.gd PASS (crews, friendly fire off, team score, Winning Crew award, Okabe-Ito team colour on kart); LAN crew scenario PASS; after M4 review: tests/integration/test_m4_review.gd 11/11 PASS (crewmate-safe rams/Tick Charge, last standing wins, beacon drop sync, per-mode limits, crates off, shift cadence, steals need a point, spectate) — suite 187/187"
  },
  {
   "id": "M4-10",
@@ -727,7 +727,7 @@
   "test": "tests/integration/test_beacon_hold.gd",
   "verify": "auto",
   "passes": true,
-  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=172 failed=0; test_beacon_hold.gd 3/3 PASS (pickup by driving, marked holder, countdown only while holding, 15% slower + capped, any hit drops it with 1 s re-grab cooldown, first to zero wins, lowest at time-up wins); after M4 review: tests/integration/test_m4_review.gd 11/11 PASS (crewmate-safe rams/Tick Charge, last standing wins, beacon drop sync, per-mode limits, crates off, shift cadence, steals need a point, spectate) \u2014 suite 187/187"
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=172 failed=0; test_beacon_hold.gd 3/3 PASS (pickup by driving, marked holder, countdown only while holding, 15% slower + capped, any hit drops it with 1 s re-grab cooldown, first to zero wins, lowest at time-up wins); after M4 review: tests/integration/test_m4_review.gd 11/11 PASS (crewmate-safe rams/Tick Charge, last standing wins, beacon drop sync, per-mode limits, crates off, shift cadence, steals need a point, spectate) — suite 187/187"
  },
  {
   "id": "M4-11",
@@ -737,7 +737,7 @@
   "test": "tests/integration/test_lobby_config.gd",
   "verify": "auto",
   "passes": true,
-  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=172 failed=0; test_lobby_config.gd 5/5 PASS (lobby controls write mode/lives/Glass Hull/weapons/shifts; weapon toggles limit rolls; lives eliminate + last standing ends early; bot count); scripts/run_lan_test.sh --scenario all -> 11/11 PASS; latejoin shows settings synced to clients; after M4 review: tests/integration/test_m4_review.gd 11/11 PASS (crewmate-safe rams/Tick Charge, last standing wins, beacon drop sync, per-mode limits, crates off, shift cadence, steals need a point, spectate) \u2014 suite 187/187"
+  "evidence": "2026-12-13: scripts/run_tests.sh -> passed=172 failed=0; test_lobby_config.gd 5/5 PASS (lobby controls write mode/lives/Glass Hull/weapons/shifts; weapon toggles limit rolls; lives eliminate + last standing ends early; bot count); scripts/run_lan_test.sh --scenario all -> 11/11 PASS; latejoin shows settings synced to clients; after M4 review: tests/integration/test_m4_review.gd 11/11 PASS (crewmate-safe rams/Tick Charge, last standing wins, beacon drop sync, per-mode limits, crates off, shift cadence, steals need a point, spectate) — suite 187/187"
  },
  {
   "id": "M4-12",
@@ -773,7 +773,7 @@
   "id": "M5-02",
   "milestone": "M5",
   "description": "Mobile renderer feature audit",
-  "acceptance": "DECISIONS.md has a 'Mobile renderer audit' section listing each SPEC \u00a78.1 effect with supported/replacement",
+  "acceptance": "DECISIONS.md has a 'Mobile renderer audit' section listing each SPEC §8.1 effect with supported/replacement",
   "test": "tests/unit/test_repo_hygiene.gd",
   "verify": "auto",
   "passes": true,
@@ -937,7 +937,7 @@
   "test": "tests/integration/test_accessibility.gd",
   "verify": "auto",
   "passes": true,
-  "evidence": "2026-12-13: test_accessibility.gd 8/8 PASS (palette changes crew colours on karts and stays distinct; UI scale sets content_scale_factor; shake 0 = no camera movement, with a shake-1 control; flash 0 = no flash lights; captions toggle; drift hold vs toggle via InputFrames; rear hold vs toggle on touch; reduced motion fades without sliding) + test_m6_review::test_vibration_strength (SPEC \u00a73 vibration setting). Colour-blind safety relies on the Okabe-Ito data; the test checks distinctness only"
+  "evidence": "2026-12-13: test_accessibility.gd 8/8 PASS (palette changes crew colours on karts and stays distinct; UI scale sets content_scale_factor; shake 0 = no camera movement, with a shake-1 control; flash 0 = no flash lights; captions toggle; drift hold vs toggle via InputFrames; rear hold vs toggle on touch; reduced motion fades without sliding) + test_m6_review::test_vibration_strength (SPEC §3 vibration setting). Colour-blind safety relies on the Okabe-Ito data; the test checks distinctness only"
  },
  {
   "id": "M6-05",
@@ -1307,7 +1307,7 @@
   "id": "REAL-05b",
   "milestone": "REALISM",
   "description": "Cinematic build frame rate on the phone",
-  "acceptance": "Owner runs Settings \u2192 Benchmark in the Cinematic app (CINEMATIC) and the normal app (ULTRA) on the OnePlus 15R and reports avg / 1% low; adoption per preset decided from those numbers",
+  "acceptance": "Owner runs Settings → Benchmark in the Cinematic app (CINEMATIC) and the normal app (ULTRA) on the OnePlus 15R and reports avg / 1% low; adoption per preset decided from those numbers",
   "test": "MANUAL_TESTS.md",
   "verify": "manual",
   "passes": "needs_manual_check",
@@ -1657,7 +1657,7 @@
   "id": "HEAT-GUARD",
   "milestone": "post-1.0",
   "description": "Heat guard: a thermal-aware frame cap. On Android (API 29+) the game reads PowerManager.getCurrentThermalStatus() every few seconds and lowers the frame rate cap in use while the phone is hot, without changing the player's saved choice.",
-  "acceptance": "Pure rule: NONE/LIGHT = chosen cap; MODERATE = at most 90 (nearest panel rate <= 90, never below 60); SEVERE or hotter = 60 and adaptive resolution may use its floor; a lower chosen cap is kept. Hysteresis: hotter applies at the next reading, cooler only after it has lasted the cool-down (data/thermal_rules.tres). GraphicsSettings applies the effective cap (Engine.max_fps, DisplayRate.request) and the saved fps_cap is unchanged. Settings > Graphics has a Heat guard switch (default on) with a hint; off = the chosen cap always. The FPS counter appends 'heat: limited to N' while limiting. The HUD feed says 'Phone is hot \u2014 frame rate limited to N' once per match. Desktop/headless (status -1) = no-op.",
+  "acceptance": "Pure rule: NONE/LIGHT = chosen cap; MODERATE = at most 90 (nearest panel rate <= 90, never below 60); SEVERE or hotter = 60 and adaptive resolution may use its floor; a lower chosen cap is kept. Hysteresis: hotter applies at the next reading, cooler only after it has lasted the cool-down (data/thermal_rules.tres). GraphicsSettings applies the effective cap (Engine.max_fps, DisplayRate.request) and the saved fps_cap is unchanged. Settings > Graphics has a Heat guard switch (default on) with a hint; off = the chosen cap always. The FPS counter appends 'heat: limited to N' while limiting. The HUD feed says 'Phone is hot — frame rate limited to N' once per match. Desktop/headless (status -1) = no-op.",
   "test": "tests/unit/test_thermal_guard.gd, tests/integration/test_heat_guard.gd",
   "verify": "auto",
   "passes": true,
@@ -1697,7 +1697,7 @@
   "id": "TILT-STEERING",
   "milestone": "post-1.0",
   "description": "Optional tilt steering (Settings > Controls > Steering: Stick / Tilt, default Stick): the phone's roll in landscape (gravity sensor, accelerometer fallback) relative to a calibrated neutral steers; dead zone, full-lock angle, smoothing and sensitivity range in data/tilt_tuning.tres. The touch stick then only drives and brakes and shows 'Tilt to steer'; buttons, keyboard, gamepad, bots and the network protocol are unchanged (only InputFrames).",
-  "acceptance": "Pure rules: roll from a gravity reading is independent of how far the phone is reclined; inside the dead zone = 0, full lock at full_lock_deg / sensitivity, clamped to -1..1, linear between; calibration offset subtracts the stored neutral; a 180\u00b0-turned landscape (sensor frame turned) still steers right when the right edge goes down; smoothing gives the same value for one 1/30 s step as two 1/60 s steps. Integration with an injected gravity source: with Tilt, rolling right makes the local kart's InputFrame steer > 0.5 and the kart turn clockwise while the stick is held hard left; level = straight; stick pulled back still brakes; a held key still wins. With Stick (default) a tilted phone never steers and the stick steers as before. Settings > Controls: Steering option saves access.steering, Tilt sensitivity saves access.tilt_sensitivity, Calibrate stores the current roll as access.tilt_neutral; one-line hint. Android sensors enabled in project.godot (accelerometer, gravity).",
+  "acceptance": "Pure rules: roll from a gravity reading is independent of how far the phone is reclined; inside the dead zone = 0, full lock at full_lock_deg / sensitivity, clamped to -1..1, linear between; calibration offset subtracts the stored neutral; a 180°-turned landscape (sensor frame turned) still steers right when the right edge goes down; smoothing gives the same value for one 1/30 s step as two 1/60 s steps. Integration with an injected gravity source: with Tilt, rolling right makes the local kart's InputFrame steer > 0.5 and the kart turn clockwise while the stick is held hard left; level = straight; stick pulled back still brakes; a held key still wins. With Stick (default) a tilted phone never steers and the stick steers as before. Settings > Controls: Steering option saves access.steering, Tilt sensitivity saves access.tilt_sensitivity, Calibrate stores the current roll as access.tilt_neutral; one-line hint. Android sensors enabled in project.godot (accelerometer, gravity).",
   "test": "tests/unit/test_tilt_steer.gd, tests/integration/test_tilt_steering.gd, tests/unit/test_project_settings.gd",
   "verify": "auto",
   "passes": true,
@@ -1707,7 +1707,7 @@
   "id": "TILT-STEERING-PHONE",
   "milestone": "post-1.0",
   "description": "Tilt steering on the phone: turning the phone like a wheel steers the kart in both landscape orientations, calibration and sensitivity feel right.",
-  "acceptance": "Settings > Controls: Steering Tilt, Calibrate while holding the phone as you play. In a race: level = straight, right edge down = right, left edge down = left; still correct after turning the phone 180\u00b0 (screen flips); the stick only drives/brakes and shows 'Tilt to steer'; sensitivity changes how far to tilt; Steering Stick restores the old controls.",
+  "acceptance": "Settings > Controls: Steering Tilt, Calibrate while holding the phone as you play. In a race: level = straight, right edge down = right, left edge down = left; still correct after turning the phone 180° (screen flips); the stick only drives/brakes and shows 'Tilt to steer'; sensitivity changes how far to tilt; Steering Stick restores the old controls.",
   "test": "MANUAL_TESTS.md#tilt-steering",
   "verify": "manual",
   "passes": "needs_manual_check",
@@ -1716,7 +1716,7 @@
  {
   "id": "PHONE-REPORT",
   "milestone": "post-1.0",
-  "description": "Settings > Graphics > Copy phone report: owner diagnostics, offline (nothing is sent). A short plain-text report (game + Godot version; device model, OS, CPU cores; GPU name/vendor/API/renderer; screen size, refresh rate, panel rates, DisplayRate current Hz and status; frame-rate cap chosen/in use, Engine.max_fps, measured FPS, heat guard and raw/applied thermal status; preset, render scale, adaptive scale; ETC2/ASTC/ASTC HDR support and sky panoramas loaded; steering mode, tilt sensitivity/neutral and gravity with tilt on; photo count and whether the last capture reached Pictures) goes to the clipboard with 'Copied \u2014 paste it to the developer', and 'Show the report' displays it in a read-only, theme-styled text box. No player name, IPs or file paths.",
+  "description": "Settings > Graphics > Copy phone report: owner diagnostics, offline (nothing is sent). A short plain-text report (game + Godot version; device model, OS, CPU cores; GPU name/vendor/API/renderer; screen size, refresh rate, panel rates, DisplayRate current Hz and status; frame-rate cap chosen/in use, Engine.max_fps, measured FPS, heat guard and raw/applied thermal status; preset, render scale, adaptive scale; ETC2/ASTC/ASTC HDR support and sky panoramas loaded; steering mode, tilt sensitivity/neutral and gravity with tilt on; photo count and whether the last capture reached Pictures) goes to the clipboard with 'Copied — paste it to the developer', and 'Show the report' displays it in a read-only, theme-styled text box. No player name, IPs or file paths.",
   "acceptance": "PhoneReport.build from a fixed snapshot has every line (Game, Device, GPU, Screen, Frame rate, Heat guard, Graphics, Textures, Steering, Photos) with the snapshot's values; missing values read n/a and thermal -1 reads UNAVAILABLE (-1); PhoneReport.collect returns every key headless without errors and every sky loads; gravity only with Tilt; the report never contains the player's name or user:// / res:// / user-data paths. Settings > Graphics: Copy phone report puts the report on the clipboard (PhoneReport.last_copied headless) and shows the confirmation; Show reveals a read-only TextEdit styled by ui/theme.tres. PhotoMode records the last capture (and its Pictures copy).",
   "test": "tests/unit/test_phone_report.gd, tests/integration/test_settings.gd, tests/integration/test_photo_mode.gd",
   "verify": "auto",
@@ -1999,6 +1999,76 @@
   "description": "On the phone: the HUD reads at speed, the thumbs fall on the buttons, speed feels fast, sound and music are good and nothing stutters.",
   "acceptance": "MANUAL_TESTS.md#redline-show",
   "test": "MANUAL_TESTS.md#redline-show",
+  "verify": "manual",
+  "passes": "needs_manual_check",
+  "evidence": ""
+ },
+ {
+  "id": "REDLINE-RIVALS-CAST",
+  "milestone": "2.0",
+  "description": "14 original REDLINE rivals with a favourite car, paint, skill, aggression, nitro habit and love of drifting; a race draws its field from its seed and puts them in the cars the career chose.",
+  "acceptance": "Every rival is complete and uses a real car; same seed = same field, nobody twice; a given field is driven as given (junk made safe); without one the cars are within 25% of the player's rating.",
+  "test": "tests/redline/test_rivals_roster.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-22 run_tests --filter=test_rivals_roster: 4 passed, 0 failed"
+ },
+ {
+  "id": "REDLINE-RIVALS-RACE",
+  "milestone": "2.0",
+  "description": "Eight rivals race every circuit on InputFrames alone: racing line, braking points, slides, nitro, slipstream, passing with room, jumps judged by where they land.",
+  "acceptance": "8 equal cars on Neon Bay, Costa Alta and Glacier Pass: all finish, nobody set back, under 4 s on walls and 25 bumps for the whole field, mean speed over 45 m/s from a standing start, overtakes happen.",
+  "test": "tests/redline/test_rivals_race.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-22 run_tests --filter=test_rivals_race: 1 passed; 60.7 / 50.1 / 54.1 s mean laps, 0 wall hits, 1-5 bumps, 22 overtakes"
+ },
+ {
+  "id": "REDLINE-RIVALS-PACE",
+  "milestone": "2.0",
+  "description": "Difficulty, upgrades and fairness: easy/normal/hard change the pace, upgrades are worth lap time, the give and take with the best human is small, done with the pedals only, and off on Hard; cheap to run.",
+  "acceptance": "Easy slower than normal slower than hard (over 2% each, under 30% in all); a maxed car over 5% faster than stock; bends within 8% of what tyres and brakes allow; the pace given up equals the data; rivals get round a car that never starts without a hit over 8 m/s; 8 rivals think under 0.6 ms per tick on a busy machine (0.4 aimed at).",
+  "test": "tests/redline/test_rivals_pace.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-22 run_tests --filter=test_rivals_pace: 6 passed; Glacier Pass 59.6 / 55.1 / 53.7 s, Halden GT 56.5 -> 48.2 s upgraded, worst bend 1.04 of the limit, thinking 0.32-0.42 ms per tick with 10 processes sharing 4 cores"
+ },
+ {
+  "id": "REDLINE-RULES-RACE",
+  "milestone": "2.0",
+  "description": "Race rules at full speed: timed start with nitro, cars put back on the road rolling and untouchable when out, stuck, flipped, flying or on request, wrong-way call, slipstream worth 4% once.",
+  "acceptance": "A timed start beats one at GO by 5 m/s and fills 0.3 of the tank, too early is slower; a car outside is back within 4 ticks, on the road, at about 100 km/h the right way, a ghost for 2 s; stuck cars freed after 3.5 s; reset button held 0.5 s, once per 4 s; wrong way called and called off.",
+  "test": "tests/redline/test_rivals_rules.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-22 run_tests --filter=test_rivals_rules: 6 passed, 0 failed"
+ },
+ {
+  "id": "REDLINE-RULES-RESULTS",
+  "milestone": "2.0",
+  "description": "Results measured by the host and sent to everybody: place, time, best lap, top speed (km/h), drift, near misses, air, nitro uses, clean race; racing awards; a sensible wait for the others.",
+  "acceptance": "A whole race driven by InputFrames from the lights to the rewards screen: time, top speed and drift match the test's own measurements, everybody has a result, the race ends within 16 s of the last player finishing, and the rewards show and pay for those numbers.",
+  "test": "tests/redline/test_rivals_flow.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-22 run_tests --filter=test_rivals_flow: 1 passed (1st in 47.4 s, 315 km/h, 334 m of drift)"
+ },
+ {
+  "id": "REDLINE-LAN",
+  "milestone": "2.0",
+  "description": "REDLINE over LAN: same cars, upgrades, paints, order and results on every phone; every car shown at one moment; the player's own car answers at once and is corrected by the host.",
+  "acceptance": "Host and 2 clients as separate processes race Neon Bay: looks, finish order, standings and results equal; 28+ snapshots/s while racing; other cars within 1.5 m and own car within 1 m sideways of the host's (95%), even movement, tank and nitro seen. In one process with 84-134 ms each way and 5% loss: others 0.35 m off on average, own car never thrown back.",
+  "test": "scripts/run_lan_test.sh --scenario redline; tests/redline/test_rivals_net.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-22 run_lan_test.sh --scenario redline: PASS (37 ok, 0 failed) direct, and PASS with LAN_DELAY_MS=20 LAN_JITTER_MS=10 LAN_LOSS=1 (others 0.13 m off at 95%, own car 0.02 m sideways, 416 km/h); the kart modes' picture on that link shows inputs 117 ms old. run_tests --filter=test_rivals_net: 3 passed"
+ },
+ {
+  "id": "REDLINE-LAN-PHONE",
+  "milestone": "2.0",
+  "description": "REDLINE between real phones on Wi-Fi.",
+  "acceptance": "Owner races a friend's phone as in MANUAL_TESTS.md#redline-lan: steering answers at once, the other car moves smoothly beside you, same result on both.",
+  "test": "MANUAL_TESTS.md#redline-lan",
   "verify": "manual",
   "passes": "needs_manual_check",
   "evidence": ""

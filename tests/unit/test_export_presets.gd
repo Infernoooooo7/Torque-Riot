@@ -38,6 +38,17 @@ func test_no_packed_string_or_color_array_exports() -> void:
 			offenders.append(path)
 	assert_eq(offenders, PackedStringArray())
 
+## 2.0: the wider rule, found by comparing an export with the source (tools/export_data_probe.gd): ANY
+## Packed*Array export with an array literal as its default comes back empty. Kart circuits lost their
+## boost pads and crate rows that way, REDLINE circuits their whole road. Leave the default out.
+func test_no_packed_exports_with_a_literal_default() -> void:
+	var re := RegEx.create_from_string("@export var \\w+: Packed\\w+Array\\s*:?=\\s*\\[")
+	var offenders: Array[String] = []
+	for path in _gd_files("res://src"):
+		for m in re.search_all(FileAccess.get_file_as_string(path)):
+			offenders.append("%s %s" % [path, m.get_string()])
+	assert_eq(offenders, [] as Array[String])
+
 func test_linux_server_preset_for_lan_tests() -> void:
 	var cfg := ConfigFile.new()
 	cfg.load("res://export_presets.cfg")

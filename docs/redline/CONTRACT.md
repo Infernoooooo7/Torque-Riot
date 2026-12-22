@@ -69,7 +69,15 @@ surface (layer 1) and barriers that slide cars along instead of stopping them.
 ### Rivals and rules (redline_driver.gd, redline_mode.gd, data/redline/rivals.tres)
 `RedlineDriver.think(kart, tick) -> InputFrame` only; no cheating with physics. `RedlineMode` adds
 results data: `result_for(kart_id) -> {"place", "time", "best_lap", "top_speed", "drift_m", "near_misses",
-"air_s", "nitro_uses"}` through events so clients have it too.
+"air_s", "nitro_uses", "clean", "finished", "wall_hits", "resets"}` through events so clients have it too
+(`top_speed` in **km/h**, `time` 0 when not finished; clients get {} until the car is home).
+
+Events for HUD, effects and sound (`session.event_applied`): `car_launch` [id, m/s], `car_reset` [id, reason]
+(out, stuck, flipped, air, wrong_way, asked), `car_ghost` [id, on], `wrong_way` [id, on], `race_result` [id, result].
+Reset button: hold `InputFrame.rear_modifier` for 0.5 s. Pace check: `tools/redline/pace.tscn`.
+On a client `MatchSession.net_view` (RedlineNetView) shows every car at one moment, a little ahead of the newest
+snapshot; the player's own car is simulated there (`RedlineCar.predicted`, `remote` = false) and corrected by the
+host, so it emits its own signals. Never decide anything from a client's car.
 
 ### Career, garage, admin (src/redline/ui/, src/redline/career/, data/redline/events*.tres)
 `RedlineProfile` (static, user://redline.cfg): `credits, owned, levels(car), paint(car), selected`,

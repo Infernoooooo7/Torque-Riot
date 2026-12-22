@@ -67,7 +67,7 @@ func _place_panel(parent: Node) -> void:
 	v.add_child(stats)
 	for r: Array in [["Time", RedlineCareer.clock(float(receipt.get("time", 0.0))), float(receipt.get("time", 0.0)) > 0.0],
 			["Best lap", RedlineCareer.clock(float(receipt.get("best_lap", 0.0))), float(receipt.get("best_lap", 0.0)) > 0.0],
-			["Top speed", "%d km/h" % roundi(float(receipt.get("top_speed", 0.0)) * RedlineCareer.KMH), float(receipt.get("top_speed", 0.0)) > 0.0]]:
+			["Top speed", "%d km/h" % roundi(float(receipt.get("top_speed", 0.0))), float(receipt.get("top_speed", 0.0)) > 0.0]]:
 		if r[2]:
 			RedlineTab.text(stats, r[0], "RlDimLabel").size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			RedlineTab.text(stats, r[1], "RlValueLabel")

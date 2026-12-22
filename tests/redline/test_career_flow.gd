@@ -85,7 +85,7 @@ func test_leaving_before_the_rewards_still_pays() -> void:
 
 func test_rewards_screen_from_a_plain_receipt() -> void:
 	var r := (load("res://src/redline/ui/rewards.tscn") as PackedScene).instantiate() as RedlineRewardsScreen
-	r.receipt = {"event": "c1_1", "place": 1, "finished": true, "time": 75.25, "best_lap": 36.1, "top_speed": 60.0, "lines": [["1st place", 2400], ["Clean race", 240]],
+	r.receipt = {"event": "c1_1", "place": 1, "finished": true, "time": 75.25, "best_lap": 36.1, "top_speed": 216.0, "lines": [["1st place", 2400], ["Clean race", 240]],
 		"total": 2640, "credits_before": 0, "credits_after": 2640, "stars": 3, "new_stars": 2, "next_event": "c1_2", "opened_event": true}
 	add_child(r)
 	await get_tree().process_frame

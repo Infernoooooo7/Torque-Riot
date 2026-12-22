@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Multi-process LAN test on 127.0.0.1: separate headless host and client processes.
-# Usage: scripts/run_lan_test.sh [--scenario basic|disconnect|full|latejoin|dedicated|hostquit|tolobby|all]
+# Usage: scripts/run_lan_test.sh [--scenario basic|disconnect|full|latejoin|dedicated|hostquit|tolobby|redline|all]
 #                                [--dedicated] [--binary path/to/exported_build]
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -75,6 +75,16 @@ run_one() {
       launch host "$dir" --lan-role=host --expect=3 --bots=5 --mode=race --race-laps=1 --map=desert --duration=80; pids+=($LAST_PID); sleep 1
       launch clientA "$dir" --lan-role=client --script=gas --duration=79; pids+=($LAST_PID)
       launch clientB "$dir" --lan-role=client --script=circle --duration=79; pids+=($LAST_PID) ;;
+    redline)  # REDLINE: a whole race; cars, upgrades, paints, tank, order, results and the picture at speed
+      # LAN_DELAY_MS / LAN_JITTER_MS / LAN_LOSS put a slow link in between; LAN_ARGS goes to both clients.
+      DEADLINE=170; local cport="$PORT" relay=""
+      if [ -n "${LAN_DELAY_MS:-}" ]; then
+        cport=$((PORT + 7)); python3 -I "$ROOT/tests/net/udp_relay.py" "$cport" "$PORT" "$LAN_DELAY_MS" "${LAN_JITTER_MS:-0}" "${LAN_LOSS:-0}" & relay=$!
+      fi
+      local common=(--probe=6:36 --duration=0 --matches=1 --timeout=60 --script=rival)
+      launch host "$dir" --lan-role=host --expect=3 --start-after=2 --bots=3 --mode=redline --track=neon_bay --race-laps=1 --race-grace=30 "${common[@]}" --redline-car=solenne_w16 --redline-level=2 --redline-paint=1f4fbf --rival=9; pids+=($LAST_PID); sleep 1
+      launch clientA "$dir" --lan-role=client --port="$cport" "${common[@]}" --redline-car=nocturne_x --redline-level=5 --redline-paint=ff2255 --rival=11 ${LAN_ARGS:-}; pids+=($LAST_PID)
+      launch clientB "$dir" --lan-role=client --port="$cport" "${common[@]}" --redline-car=falcata_v10 --redline-level=3 --redline-paint=22ff88 --rival=8 ${LAN_ARGS:-}; pids+=($LAST_PID) ;;
     cup)  # two Cup races back to back: everyone moves to race 2's circuit and venue with the same points
       DEADLINE=200
       launch host "$dir" --lan-role=host --expect=3 --bots=3 --mode=race --cup=riot_cup --race-laps=1 --race-grace=5 --next-race --matches=2 --duration=0; pids+=($LAST_PID); sleep 1
@@ -106,6 +116,7 @@ run_one() {
       sleep 0.2
     done
   done
+  [ -n "${relay:-}" ] && kill "$relay" 2>/dev/null
   python3 -I "$ROOT/tests/net/check_lan.py" "$scen" "$dir"
 }
 
@@ -113,7 +124,7 @@ STATUS=0
 if [ "$SCEN" = "modes" ]; then
   for s in smash crew beacon bolts ticktock race; do run_one "$s" || STATUS=1; done
 elif [ "$SCEN" = "all" ]; then
-  for s in basic dedicated disconnect hostquit full latejoin hoststall clientstall smash crew beacon bolts ticktock tolobby crewpick autofire race cup; do run_one "$s" || STATUS=1; done
+  for s in basic dedicated disconnect hostquit full latejoin hoststall clientstall smash crew beacon bolts ticktock tolobby crewpick autofire race cup redline; do run_one "$s" || STATUS=1; done
 else
   run_one "$SCEN" || STATUS=1
 fi

@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="RedlineRaceRules" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/redline/race_rules.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+launch_speed = 8.0
+launch_clear = 14.0
+perfect_nitro = 0.3
+reset_speed = 28.0
+reset_back = 6.0
+reset_lane = 3.6
+reset_clear = 9.0
+ghost_s = 2.0
+ghost_clear = 6.0
+ghost_max_s = 6.0
+below = 3.5
+outside = 2.0
+stuck_speed = 2.0
+stuck_s = 3.5
+over_up = 0.25
+over_s = 1.5
+air_max_s = 5.0
+hold_s = 0.5
+again_s = 4.0
+wrong_speed = 4.0
+wrong_s = 0.8
+wrong_bot_s = 4.0
+humans_done_grace = 15.0
+hard_wall = 6.0
+air_min = 0.18

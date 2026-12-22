@@ -308,3 +308,26 @@ allows. Owner picked a Cup of circuits (each race on one themed track) and respa
 - Showroom floor: the Mobile renderer has no screen-space reflections, so the reflection is a second,
   mirrored car lit by mirrored lights on their own layer, blurred in the floor shader. The moving light
   on the paint is Environment.sky_rotation turning a radiance map that is rendered once.
+
+## 2026-12-22 — REDLINE (2.0): APK budget raised by the integrator
+- Imported assets 135 -> 165 MB, APK 165 -> 200 MB: the owner's new mode adds eight detailed cars
+  (~12 MB) and three circuits (~7 MB) on top of everything kart battle ships. The contract allows
+  the mode +45 MB; measured growth is about 20 MB.
+## 2026-12-22 — REDLINE LAN picture: own car predicted, others carried forward
+- The kart modes show the past (own car 50 ms, others 100 ms). At 100 m/s that is 5 and 10 m, by different
+  amounts, so racing side by side would be drawn wrong. In REDLINE every car is shown at the host tick our
+  next input will be used in: others carried along their arc from the newest snapshot, ours simulated here.
+- No rewind and replay: the host's car is compared with our remembered one after the same input and the
+  difference is worked in over a few snapshots. RedlineCar computes its own motion, so host and client agree
+  to centimetres and small corrections are enough; replaying would run the whole car up to 15 times a snapshot.
+- Client cars don't collide with each other: contact with a car shown at a guessed place would be a guess
+  too. A bump arrives as a correction, about one round trip late.
+- Snapshots are read on the physics tick, never between ticks: moving a body in between loses a step.
+- Kart modes keep their interpolation. data/redline/net.tres `enabled` switches REDLINE back to it.
+
+## 2026-12-22 — Exports lost packed arrays (found before 2.0 shipped)
+- Godot 4.7.2 exports `@export var x: Packed*Array = []` as EMPTY, whatever the .tres says. REDLINE's
+  circuits had no road in an exported build; kart circuits had lost boost pads and crate rows in every
+  phone build since 0.12. Rule: no literal default on packed exports (test_export_presets).
+- The export cache (.godot/exported) hides the fix, so scripts/export.sh clears it every time, and
+  scripts/check_export_data.sh compares every data array in the finished build with the source.
