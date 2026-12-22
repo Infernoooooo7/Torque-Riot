@@ -5,7 +5,7 @@ render_mode blend_premul_alpha, cull_back, depth_draw_never, specular_schlick_gg
 #include "res://src/redline/cars/horizon.gdshaderinc"
 
 uniform vec3 tint : source_color = vec3(0.03, 0.045, 0.055);
-uniform float window_alpha : hint_range(0.0, 1.0) = 0.72;
+uniform float window_alpha : hint_range(0.0, 1.0) = 0.5;
 uniform float rough : hint_range(0.0, 1.0) = 0.03;
 
 void fragment() {

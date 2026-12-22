@@ -46,6 +46,8 @@ static func shared(kind: String) -> Material:
 			var g := ShaderMaterial.new()
 			g.shader = GLASS
 			m = g
+		"glass_far":  # LOD1 has no cabin to look into
+			m = _flat(Color(0.05, 0.06, 0.07), 0.0, 0.04, 0.7)
 		"paint2":
 			m = _flat(Color(0.05, 0.05, 0.055), 0.0, 0.2, 0.6)
 		"carbon":
@@ -57,7 +59,7 @@ static func shared(kind: String) -> Material:
 		"trim":
 			m = _flat(Color(0.07, 0.07, 0.073), 0.0, 0.5, 0.3)
 		"interior":
-			m = _flat(Color(0.16, 0.16, 0.17), 0.0, 0.8, 0.25)
+			m = _flat(Color(0.27, 0.27, 0.285), 0.0, 0.8, 0.25)
 		"tyre":
 			m = _flat(Color(0.10, 0.10, 0.102), 0.0, 0.85, 0.25)
 		"chrome":
@@ -73,7 +75,7 @@ static func shared(kind: String) -> Material:
 		"light_drl":
 			m = _lamp(Color(0.85, 0.94, 1.0), RULES.drl_energy)
 		"far":  # LOD2's trim surface: the vertices carry the colours
-			m = _flat(Color.WHITE, 0.0, 0.45)
+			m = _flat(Color.WHITE, 0.0, 0.45, 0.15)
 			(m as ShaderMaterial).set_shader_parameter(&"vertex_color", true)
 	if m != null:
 		m.resource_name = kind

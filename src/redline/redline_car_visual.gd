@@ -206,6 +206,7 @@ func show_car(s: RedlineCarSpec) -> void:
 
 func _dress(mi: MeshInstance3D) -> void:
 	var far := mi.name == &"Body_LOD2"
+	var mid := mi.name == &"Body_LOD1"
 	if mi.name.begins_with(UPGRADE_PREFIX):
 		_ups.append(mi)
 	for i in mi.mesh.get_surface_count():
@@ -223,7 +224,11 @@ func _dress(mi: MeshInstance3D) -> void:
 			"caliper":
 				_calipers.append([mi, i])
 			_:
-				mi.set_surface_override_material(i, RedlineMaterials.shared("far" if far and kind == "trim" else kind))
+				if far and kind == "trim":
+					kind = "far"
+				elif mid and kind == "glass":
+					kind = "glass_far"
+				mi.set_surface_override_material(i, RedlineMaterials.shared(kind))
 
 ## pivot (steers) -> spinner (rolls) -> wheel; the brake stays on the pivot.
 func _mount_wheel(which: String) -> void:

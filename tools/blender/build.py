@@ -17,7 +17,7 @@ ARGS = {a[2:].split("=")[0]: (a.split("=") + ["1"])[1] for a in sys.argv[1:] if 
 NAMES = [a for a in sys.argv[1:] if not a.startswith("--")]
 
 
-FAR_TINT = {"carbon": 0.03, "trim": 0.022, "grille": 0.012, "glass": 0.03, "chrome": 0.35, "interior": 0.02, "plate": 0.3, "paint2": 0.03, "light_head": 0.6}
+FAR_TINT = {"carbon": 0.03, "trim": 0.022, "grille": 0.012, "glass": 0.03, "chrome": 0.35, "interior": 0.02, "plate": 0.3, "paint2": 0.02, "light_head": 0.9, "light_drl": 0.9}
 
 
 def _m(rgb, metal=0.0, rough=0.5, **kw):
@@ -168,9 +168,8 @@ def build(name, out_dir):
     lod1.compact()
     lod2 = level(1700, ("light_tail", "light_drl"), 14)
     for k, c in FAR_TINT.items():  # LOD2's trim surface carries its colours in the vertices
-        lod2.col[np.unique(lod2.f[lod2.mat == k]), :3] = c
-    lod2.mat[np.isin(lod2.mat, ("carbon", "grille", "interior", "plate", "chrome", "paint2", "glass", "light_head"))] = "trim"
-    lod2.mat[lod2.mat == "light_drl"] = "light_tail"
+        lod2.col[np.unique(lod2.f[lod2.mat == k])] = (c, c, c, 0.0 if k.startswith("light") else 1.0)  # alpha 0: glows
+    lod2.mat[np.isin(lod2.mat, ("carbon", "grille", "interior", "plate", "chrome", "paint2", "glass", "light_head", "light_drl"))] = "trim"
     for w in lod_wheels:
         q = w.copy()
         q.mat[:] = "trim"

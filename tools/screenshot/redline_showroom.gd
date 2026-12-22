@@ -11,6 +11,7 @@ const VIEWS := {  # camera, target, fov
 	"tail": [Vector3(-1.5, 0.95, 4.3), Vector3(-0.3, 0.6, 1.6), 36.0],
 	"lamp": [Vector3(-1.9, 0.95, -4.0), Vector3(-0.55, 0.6, -1.7), 34.0],
 	"high": [Vector3(-3.4, 2.9, -4.8), Vector3(0, 0.4, 0), 36.0],
+	"cabin": [Vector3(-1.9, 1.9, -2.3), Vector3(-0.1, 0.8, 0.1), 38.0],
 	"chase": [Vector3(0, 2.1, 6.2), Vector3(0, 0.8, 0), 52.0],
 }
 const COLUMN := 3.3

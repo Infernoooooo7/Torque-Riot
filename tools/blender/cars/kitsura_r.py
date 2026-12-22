@@ -65,7 +65,7 @@ class Kitsura(BodyDef):
     def flank(y, z):
         a = step(z, -0.88, -0.60) * (1 - step(z, 0.62, 0.90))
         t = (0.565 + 0.13 * z) - y
-        return -0.034 * a * (step(t, 0.0, 0.035) - step(t, 0.10, 0.30))
+        return -0.030 * a * (step(t, 0.0, 0.065) - step(t, 0.12, 0.32))
 
     @staticmethod
     def bonnet(x, z):

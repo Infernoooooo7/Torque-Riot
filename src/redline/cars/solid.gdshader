@@ -8,7 +8,8 @@ uniform vec3 albedo : source_color = vec3(0.02);
 uniform float metal : hint_range(0.0, 1.0) = 0.0;
 uniform float rough : hint_range(0.0, 1.0) = 0.5;
 uniform float spec : hint_range(0.0, 1.0) = 0.4;
-uniform bool vertex_color = false;  // LOD2: the vertices carry colour and occlusion together
+uniform bool vertex_color = false;  // LOD2: the vertices carry colour and occlusion together; alpha 0 glows
+uniform float glow = 3.0;
 
 void fragment() {
 	float ao = vertex_color ? 1.0 : COLOR.r;
@@ -17,6 +18,7 @@ void fragment() {
 	METALLIC = metal;
 	ROUGHNESS = rough;
 	SPECULAR = spec * ao;
+	EMISSION = vertex_color ? COLOR.rgb * (1.0 - COLOR.a) * glow : vec3(0.0);
 	AO = ao * ao;
 	AO_LIGHT_AFFECT = 0.5;
 }
