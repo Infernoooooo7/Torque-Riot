@@ -439,6 +439,7 @@ func client_snapshot(data: PackedByteArray) -> void:
 	for k in s.karts:
 		if _interps.has(k.id):
 			(_interps[k.id] as SnapshotInterpolator).push(host_ms, k.position, k.velocity, k.rotation, k.flags)
+			(karts[k.id] as Kart).apply_snapshot_extra(k)
 	snapshot_received.emit(s.tick)
 
 ## Inputs travel unreliably: a Fire press is held for at least FIRE_LATCH_TICKS in total so one lost
