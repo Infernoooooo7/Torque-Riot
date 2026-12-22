@@ -153,6 +153,10 @@ func _controls() -> void:
 		Prefs.set_value("touch", "left_handed", on))
 	lh.name = "LeftHanded"
 	UiKit.row(content, "Left-handed (stick on the right)", lh)
+	var gas := UiKit.check(bool(Prefs.get_value("access", "auto_throttle")), func(on: bool) -> void:
+		Prefs.set_value("access", "auto_throttle", on))
+	gas.name = "AutoThrottle"
+	UiKit.row(content, "REDLINE: accelerate automatically", gas)
 	_tilt_controls()
 	var views := UiKit.options(PackedStringArray(["Chase", "Far chase", "Hood"]),
 		KartCamera.VIEWS.find(str(Prefs.get_value("access", "camera_view"))), func(i: int) -> void:

@@ -227,6 +227,7 @@ func _variations(t: Theme) -> void:
 		var rc: Color = Rarity.COLORS[rarity]
 		_label_variation(t, "PopupGun" + rarity.capitalize(), display, 54, rc, 8)
 		_label_variation(t, "HudGun" + rarity.capitalize(), num, 22, rc, 6)
+	_race_variations(t)
 	# Primary action: accent plate, dark text.
 	t.set_type_variation("PrimaryButton", "Button")
 	t.set_stylebox("normal", "PrimaryButton", plate(ACCENT, ACCENT))
@@ -252,6 +253,24 @@ func _variations(t: Theme) -> void:
 	t.set_stylebox("panel", "Backdrop", _flat(Color("0a0c12")))
 	t.set_type_variation("Scrim", "Panel")
 	t.set_stylebox("panel", "Scrim", _flat(Color(0.02, 0.025, 0.04, 0.82)))
+
+## REDLINE's race HUD (2.0): slanted condensed numbers with even widths, so a running clock stands still.
+func _race_variations(t: Theme) -> void:
+	var slant := FontVariation.new()
+	slant.base_font = num
+	slant.variation_transform = Transform2D(Vector2(1.0, 0.18), Vector2(0.0, 1.0), Vector2.ZERO)
+	slant.opentype_features = {TextServerManager.get_primary_interface().name_to_tag("tnum"): 1}
+	var ink := Color(INK, 0.75)
+	for v: Array in [["RaceBigLabel", 200, TEXT, 18], ["RacePlaceLabel", 112, TEXT, 12], ["RaceSpeedLabel", 92, TEXT, 12],
+			["RaceGearLabel", 44, ACCENT, 8], ["RaceTimeLabel", 40, TEXT, 8], ["RaceTotalLabel", 40, TEXT_DIM, 8],
+			["RaceNoticeLabel", 46, TEXT, 10], ["RaceWarnLabel", 52, Color("ff4a3a"), 10],
+			["RaceCalloutLabel", 38, TEXT, 9], ["RaceNitroLabel", 32, BOOST, 8],
+			["RaceSmallLabel", 25, TEXT, 7], ["RaceDimLabel", 25, TEXT_DIM, 7],
+			["RaceGoodLabel", 28, PICKUP, 7], ["RaceBadLabel", 28, Color("ff6a50"), 7],
+			["RaceCardLabel", 34, TEXT, 0], ["RaceCardDimLabel", 25, TEXT_DIM, 0]]:
+		_label_variation(t, v[0], slant, v[1], v[2], v[3])
+		if int(v[3]) > 0:
+			t.set_color("font_outline_color", v[0], ink)
 
 func _flat(c: Color) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
