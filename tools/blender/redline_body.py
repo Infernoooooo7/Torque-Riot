@@ -32,7 +32,6 @@ class BodyDef:
         self.belt, self.tumble, self.tumble2, self.can_crown = as_curve(0.78), as_curve(0.4), as_curve(0.35), as_curve(0.1)
         self.rims = (dict(n=5, kind="twin"),) * 2
         self.rim_r = (0.257, 0.265)
-        self.rim_color = (0.03, 0.03, 0.033)
         self.disc_r = (0.19, 0.185)
         self.tris = 26000  # LOD0 body, everything but the wheels
 

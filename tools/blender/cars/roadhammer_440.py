@@ -1,5 +1,5 @@
-"""Roadhammer 440: muscle coupe. Long flat bonnet with a power bulge, a pointed prow that splits the slatted
-grille in two, one big round lamp a side with a light slab next to it, fastback roof, short deck, wide hips."""
+"""Roadhammer 440: muscle coupe. Long flat bonnet with a power bulge and a face like a double-headed hammer: two
+square lamp blocks joined by one thin slot across a closed nose; the same sign behind. Fastback, short deck, wide hips."""
 import numpy as np
 
 import redline_parts as P
@@ -16,7 +16,6 @@ class Roadhammer(BodyDef):
         self.arch_r, self.arch_in = (0.40, 0.405), (0.50, 0.47)
         self.rim_r, self.disc_r = (0.258, 0.262), (0.185, 0.18)
         self.rims = (dict(n=5, kind="dish", dish=0.022, spoke=0.042), dict(n=5, kind="dish", dish=0.045, spoke=0.042))
-        self.rim_color = (0.085, 0.085, 0.09)
         self.clear = 0.135
         self.hc = Curve([(-2.4, 0.80), (-2.0, 0.865), (-1.4, 0.925), (-0.8, 0.965), (-0.4, 0.985), (0.6, 1.0), (1.5, 1.005), (2.0, 0.985), (2.4, 0.985)], 0.09)
         self.hf = Curve([(-2.4, 0.815), (-2.0, 0.885), (-1.38, 0.935), (-0.8, 0.925), (0.0, 0.92), (0.6, 0.955), (1.2, 1.015), (1.6, 1.015), (2.1, 0.985), (2.4, 0.965)], 0.10)
@@ -28,7 +27,7 @@ class Roadhammer(BodyDef):
         self.r_waist = 0.016
         self.k_top = Curve([(-2.4, 0.03), (-1.9, 0.05), (-1.3, 0.09), (0, 0.10), (1.3, 0.13), (1.9, 0.06), (2.4, 0.03)], 0.1)
         self.k_front, self.k_rear, self.k_bottom = 0.15, 0.16, 0.06
-        self.nose_x = Curve([(0, -2.415), (0.10, -2.395), (0.4, -2.36), (0.7, -2.31), (0.9, -2.215), (1.0, -2.10)], 0.05)
+        self.nose_x = Curve([(0, -2.385), (0.10, -2.383), (0.4, -2.36), (0.7, -2.31), (0.9, -2.215), (1.0, -2.10)], 0.05)
         self.nose_y = Curve([(0.05, 0.11), (0.18, 0.045), (0.32, 0.02), (0.50, 0.0), (0.56, 0.018), (0.74, -0.005), (0.82, -0.02), (1.0, 0.05)], 0.018)
         self.tail_x = Curve([(0, 2.385), (0.4, 2.375), (0.7, 2.335), (0.9, 2.25), (1.0, 2.16)], 0.06)
         self.tail_y = Curve([(0.05, -0.16), (0.2, -0.07), (0.40, 0.0), (0.56, 0.0), (0.61, -0.035), (0.86, -0.02), (0.98, 0.03), (1.05, 0.03)], 0.016)
@@ -45,7 +44,7 @@ class Roadhammer(BodyDef):
         self.top_mods.append(self.bulge)
         self.side_mods.append(self.flank)
         self.cuts = [
-            ("grille", self.grille, 0.012, "trim", ("grille", lambda x, y, z: -self.front(x, y) + z - 0.055)),
+            ("grille", self.grille, 0.012, "trim", ("trim", lambda x, y, z: -self.front(x, y) + z - 0.055)),
             ("chin", self.chin, 0.014, "trim", ("grille", lambda x, y, z: -2.10 - z)),
             ("scoop", self.scoop, 0.010, "trim", ("grille", lambda x, y, z: -1.43 - z)),
             ("duct", self.duct, 0.010, "trim"),
@@ -67,12 +66,21 @@ class Roadhammer(BodyDef):
         t = (0.665 + 0.04 * z) - y
         return -0.040 * a * (step(t, 0.0, 0.055) - step(t, 0.10, 0.36)) + 0.016 * bump(np.hypot(z - 1.38, y - 0.36) - 0.43, 0.05) + 0.014 * bump(np.hypot(z + 1.38, y - 0.355) - 0.425, 0.05)
 
-    _grille = Outline([(0.060, 0.545), (0.115, 0.735), (0.50, 0.750), (0.80, 0.755), (0.895, 0.690), (0.875, 0.585), (0.70, 0.530), (0.40, 0.520)], 0.03)
-    _chin = Outline([(-0.66, 0.205), (-0.58, 0.40), (0.58, 0.40), (0.66, 0.205)], 0.035)
+    _chin = Outline([(-0.70, 0.200), (-0.60, 0.455), (0.60, 0.455), (0.70, 0.200)], 0.035)
     _duct = Outline([(0.715, 0.225), (0.68, 0.40), (0.80, 0.40), (0.83, 0.24)], 0.025)
 
+    @staticmethod
+    def hammer(x, y, cy, tall, bar, inner, outer, k=0.02):
+        """The car's sign, seen from the front or the back: a block at each end of a thin bar."""
+        ax = np.abs(x)
+        block = smax(np.abs(y - cy) - tall, np.abs(ax - (inner + outer) / 2) - (outer - inner) / 2, k)
+        return np.minimum(block, smax(np.abs(y - cy) - bar, ax - inner - 0.02, 0.005))
+
+    def face(self, x, y):
+        return self.hammer(x, y, 0.648, 0.088, 0.017, 0.590, 0.885)
+
     def grille(self, x, y, z):
-        return np.maximum(self._grille(x, y), z - self.front(x, y) - 0.070)
+        return np.maximum(self.face(x, y), z - self.front(x, y) - 0.060)
 
     def chin(self, x, y, z):
         return np.maximum(self._chin(x, y), z + 2.08)
@@ -111,9 +119,8 @@ class Roadhammer(BodyDef):
         src = P.patch(m, lambda x, y, z: (z > 2.0) & (y > 0.5))
         sel = P.region(m, self.tail_panel, "trim")
         P.lift(m, sel, 0.0, "trim", "trim", push=(0, 0, -0.035))
-        for lo, hi in ((0.755, 0.805), (0.665, 0.715)):
-            bar = lambda x, y, z, lo=lo, hi=hi: smax_all(0.02, np.abs(y + 0.02 * x - (lo + hi) / 2) - (hi - lo) / 2, x - 0.875, 0.33 - x)  # noqa: E731
-            extra.append(P.strip(m, bar, -0.5, 0.0, 0.012, "light_tail", src=src))
+        sign = lambda x, y, z: self.hammer(x, y, 0.735, 0.066, 0.011, 0.560, 0.870)  # noqa: E731
+        extra.append(P.strip(m, sign, -0.5, 0.0, 0.012, "light_tail", src=src, where=lambda x, y, z: 0.026 - np.hypot(np.maximum(np.abs(x - 0.715) - 0.085, 0), np.maximum(np.abs(y - 0.735) - 0.014, 0))))
         P.region(m, lambda x, y, z: smax_all(0.02, y - 0.375, 2.0 - z), "trim")
         P.region(m, lambda x, y, z: y - 0.205, "trim")
         # shut lines
@@ -131,21 +138,20 @@ class Roadhammer(BodyDef):
     def parts(self):
         out = [P.splitter(self, 0.125, spread=52, grow=0.030, centre=-1.0, mat="trim", n=29), P.skirt(self, 0.150, -0.90, 0.90, mat="trim")]
         for s in (-1, 1):
-            z = float(self.front(np.float64(0.745), np.float64(0.645))) + 0.020
-            out.append(P.projector((s * 0.745, 0.642, z), 0.066))
-            out.append(P.halo((s * 0.745, 0.642, z - 0.018), 0.078, thick=0.007))
-            z = float(self.front(np.float64(0.60), np.float64(0.645))) + 0.030
-            out.append(P.led((s * 0.605, 0.642, z), (0.016, 0.070), look=(s * 0.12, 0.02, -1), mat="light_drl"))
+            z = lambda x: float(self.front(np.float64(x), np.float64(0.648)))  # noqa: E731
+            for yy in (0.608, 0.688):  # two slabs of light in each block, inside a square frame of light
+                out.append(P.led((s * 0.738, yy, z(0.738) + 0.030), (0.092, 0.024), look=(s * 0.18, 0.02, -1)))
+            sq = [(0.606, 0.570), (0.870, 0.570), (0.870, 0.726), (0.606, 0.726), (0.606, 0.570)]
+            out.append(P.tube([(s * a, b, z(a) + 0.014) for (a0, b0), (a1, b1) in zip(sq, sq[1:]) for a, b in [(a0 + (a1 - a0) * q, b0 + (b1 - b0) * q) for q in (0.04, 0.5, 0.96)]],
+                              0.0058, "light_drl", seg=5, caps=False))
             for x in (0.555, 0.665):
                 out.append(P.exhaust_tip(s * x, 0.285, 2.36, 0.045, 0.13, seg=16))
             mm = P.mirror((1.00, 1.055, -0.36), (0.105, 0.066, 0.065), arm_to=(0.86, 0.965, -0.38))
             out.append(mm if s > 0 else mm.mirrored())
             zs, yh = (0.36, 0.52), 0.775  # door handle
             out.append(P.tube([(s * (self.surface_x(yh, z) + 0.008), yh, z) for z in np.linspace(*zs, 4)], 0.011, "chrome", seg=5))
-        for s in (-1, 1):  # upright grille slats, following the plan of the nose
-            for x in np.linspace(0.135, 0.545, 9):
-                z = float(self.front(np.float64(x), np.float64(0.64))) + 0.030
-                out.append(P.box((s * x, 0.638, z), (0.0045, 0.098, 0.016), "chrome"))
+        for yy in (0.265, 0.330, 0.395):  # bars in the mouth
+            out.append(P.tube([(x, yy, float(self.front(np.float64(abs(x)), np.float64(yy))) + 0.045) for x in np.linspace(-0.60, 0.60, 9)], 0.009, "trim", seg=4))
         lip = P.wing(1.62, 1.015, 2.21, 0.17, angle=-14, thick=0.08, camber=-0.03, sweep=-0.05, droop=0.018, mat="trim", k=11)
         out.append(lip)
         for x in (-0.36, -0.12, 0.12, 0.36):

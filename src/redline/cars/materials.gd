@@ -1,11 +1,10 @@
 class_name RedlineMaterials
-## The materials of the REDLINE cars, by surface name (docs/redline/CONTRACT.md, "Car model"). One shared
-## instance each, except the paint (per car) and the rims and calipers (per colour).
+## The three materials of the REDLINE cars (docs/redline/CONTRACT.md, "Car model"): the paint (one per car),
+## the glass and the parts (shared by every car). The parts material looks each vertex's kind up in LOOKS.
 
 const PAINT := preload("res://src/redline/cars/paint.gdshader")
 const GLASS := preload("res://src/redline/cars/glass.gdshader")
-const SOLID := preload("res://src/redline/cars/solid.gdshader")
-const PATTERN := preload("res://src/redline/cars/mesh_pattern.gdshader")
+const PARTS := preload("res://src/redline/cars/parts.gdshader")
 const RULES: RedlineVisualRules = preload("res://data/redline/car_visual.tres")
 ## Dark, saturated and light paints all need some metal; whites and yellows go milky with much of it.
 const METAL_LIGHT := 0.10
@@ -13,7 +12,34 @@ const METAL_DARK := 0.35
 const PIGMENT_LIGHT := 0.6  ## light paints would bleach in full sun
 const PIGMENT_DARK := 1.0
 
-static var _shared: Dictionary = {}
+## Kinds of part, in the order of their index in the vertex colours: the same list as in
+## tools/blender/build.py, and parts.gdshader names three of them. Only ever add at the end.
+const KINDS: Array[String] = ["trim", "grille", "interior", "plate", "carbon", "chrome", "paint2", "light_head",
+	"light_drl", "light_tail", "tyre", "rim", "disc", "caliper", "glass_far"]
+const HONEYCOMB := 1.0
+const TWILL := 2.0
+const DRILLED := 3.0
+## kind: [colour, metal, roughness, specular, [pattern, cell (m), mean share of the colour, second colour]]
+const LOOKS := {
+	"trim": [Color(0.07, 0.07, 0.073), 0.0, 0.5, 0.3],
+	"grille": [Color(0.16, 0.16, 0.165), 0.0, 0.5, 0.4, [HONEYCOMB, 0.024, 0.4, Color(0.015, 0.015, 0.015)]],
+	"interior": [Color(0.27, 0.27, 0.285), 0.0, 0.8, 0.25],
+	"plate": [Color(0.55, 0.55, 0.53), 0.0, 0.45, 0.4],
+	"carbon": [Color(0.17, 0.17, 0.18), 0.0, 0.32, 0.5, [TWILL, 0.022, 0.4, Color(0.05, 0.05, 0.053)]],
+	"chrome": [Color(0.75, 0.75, 0.77), 1.0, 0.14, 0.5],
+	"paint2": [Color(0.05, 0.05, 0.055), 0.0, 0.2, 0.6],
+	"light_head": [Color(0.85, 0.93, 1.0), 0.0, 0.2, 0.5],
+	"light_drl": [Color(0.85, 0.94, 1.0), 0.0, 0.2, 0.5],
+	"light_tail": [Color(0.45, 0.008, 0.01), 0.0, 0.2, 0.5],
+	"tyre": [Color(0.10, 0.10, 0.102), 0.0, 0.85, 0.25],
+	"rim": [Color.WHITE, 0.6, 0.32, 0.4],
+	"disc": [Color(0.36, 0.36, 0.37), 0.7, 0.4, 0.4, [DRILLED, 0.017, 0.85, Color(0.05, 0.05, 0.05)]],
+	"caliper": [Color.WHITE, 0.0, 0.3, 0.4],
+	"glass_far": [Color(0.05, 0.06, 0.07), 0.0, 0.04, 0.7],  # LOD1 and 2 have no cabin to look into
+}
+
+static var _parts: ShaderMaterial
+static var _glass: ShaderMaterial
 
 static func paint(color: Color) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
@@ -28,99 +54,63 @@ static func set_paint(m: ShaderMaterial, color: Color) -> void:
 	m.set_shader_parameter(&"metal", lerpf(METAL_DARK, METAL_LIGHT, light))
 	m.set_shader_parameter(&"pigment", lerpf(PIGMENT_DARK, PIGMENT_LIGHT, light))
 
-## The contract's name of a surface. The importer numbers repeated names ("rim2"), but "paint2" is a name of
-## its own: the model's material says which it is.
-static func kind_of(mesh: Mesh, surface: int) -> String:
-	var own := mesh.surface_get_material(surface)
-	if own != null and own.resource_name.begins_with("paint2"):
-		return "paint2"
-	return mesh.surface_get_name(surface).rstrip("0123456789")
+static func glass() -> ShaderMaterial:
+	if _glass == null:
+		_glass = ShaderMaterial.new()
+		_glass.resource_name = "glass"
+		_glass.shader = GLASS
+	return _glass
 
-## The shared material of surface `kind`; null for paint and unknown names.
-static func shared(kind: String) -> Material:
-	if _shared.has(kind):
-		return _shared[kind]
-	var m: Material = null
+static func parts() -> ShaderMaterial:
+	if _parts != null:
+		return _parts
+	_parts = ShaderMaterial.new()
+	_parts.resource_name = "parts"
+	_parts.shader = PARTS
+	var color := PackedColorArray()
+	var dark := PackedColorArray()
+	var glow := PackedVector3Array()
+	var surface: Array[Vector4] = []
+	var pattern: Array[Vector4] = []
+	for kind in KINDS:
+		var l: Array = LOOKS[kind]
+		color.append(l[0])
+		surface.append(Vector4(l[1], l[2], l[3], 0.0))
+		var p: Array = l[4] if l.size() > 4 else [0.0, 1.0, 1.0, Color.BLACK]
+		pattern.append(Vector4(p[0], p[1], p[2], 0.0))
+		dark.append(p[3])
+		glow.append(_glow(kind))
+	_parts.set_shader_parameter(&"look_color", color)
+	_parts.set_shader_parameter(&"look_dark", dark)
+	_parts.set_shader_parameter(&"look_glow", glow)
+	_parts.set_shader_parameter(&"look_surface", _packed(surface))
+	_parts.set_shader_parameter(&"look_pattern", _packed(pattern))
+	_parts.set_shader_parameter(&"brake_glow", _light(RULES.brake_color, RULES.brake_energy))
+	return _parts
+
+static func _packed(v: Array[Vector4]) -> PackedVector4Array:
+	return PackedVector4Array(v)
+
+static func _glow(kind: String) -> Vector3:
 	match kind:
-		"glass":
-			var g := ShaderMaterial.new()
-			g.shader = GLASS
-			m = g
-		"glass_far":  # LOD1 has no cabin to look into
-			m = _flat(Color(0.05, 0.06, 0.07), 0.0, 0.04, 0.7)
-		"paint2":
-			m = _flat(Color(0.05, 0.05, 0.055), 0.0, 0.2, 0.6)
-		"carbon":
-			m = _pattern(1, Color(0.17, 0.17, 0.18), Color(0.05, 0.05, 0.053), 0.022, 0.0, 0.42, 0.2)
-		"grille":
-			m = _pattern(0, Color(0.16, 0.16, 0.165), Color(0.015, 0.015, 0.015), 0.024, 0.0, 0.5, 0.0)
-		"disc":
-			m = _pattern(2, Color(0.36, 0.36, 0.37), Color(0.05, 0.05, 0.05), 0.0, 0.7, 0.4, 0.0)
-		"trim":
-			m = _flat(Color(0.07, 0.07, 0.073), 0.0, 0.5, 0.3)
-		"interior":
-			m = _flat(Color(0.27, 0.27, 0.285), 0.0, 0.8, 0.25)
-		"tyre":
-			m = _flat(Color(0.10, 0.10, 0.102), 0.0, 0.85, 0.25)
-		"chrome":
-			m = _flat(Color(0.75, 0.75, 0.77), 1.0, 0.14)
-		"plate":
-			m = _flat(Color(0.55, 0.55, 0.53), 0.0, 0.45)
 		"light_head":
-			m = _lamp(Color(0.85, 0.93, 1.0), RULES.head_energy)
-		"light_tail":
-			m = _lamp(Color(0.35, 0.004, 0.006), RULES.tail_energy, Color(1.0, 0.0, 0.012))
-		"light_brake":
-			m = _lamp(Color(0.9, 0.02, 0.02), RULES.brake_energy, Color(1.0, 0.01, 0.015))
+			return _light(RULES.head_color, RULES.head_energy)
 		"light_drl":
-			m = _lamp(Color(0.85, 0.94, 1.0), RULES.drl_energy)
-		"far":  # LOD2's trim surface: the vertices carry the colours
-			m = _flat(Color.WHITE, 0.0, 0.45, 0.15)
-			(m as ShaderMaterial).set_shader_parameter(&"vertex_color", true)
-	if m != null:
-		m.resource_name = kind
-	_shared[kind] = m
-	return m
+			return _light(RULES.head_color, RULES.drl_energy)
+		"light_tail":
+			return _light(RULES.tail_color, RULES.tail_energy)
+	return Vector3.ZERO
 
-## Rims and calipers, one per colour.
-static func rim(c: Color) -> ShaderMaterial:
-	return _cached("rim" + c.to_html(false), c, 0.6, 0.32)
+static func _light(c: Color, energy: float) -> Vector3:
+	var l := c.srgb_to_linear()
+	return Vector3(l.r, l.g, l.b) * energy
 
-static func caliper(c: Color) -> ShaderMaterial:
-	return _cached("caliper" + c.to_html(false), c, 0.0, 0.3)
-
-static func _cached(key: String, c: Color, metallic: float, roughness: float) -> ShaderMaterial:
-	if not _shared.has(key):
-		_shared[key] = _flat(c, metallic, roughness)
-	return _shared[key]
-
-static func _flat(c: Color, metallic: float, roughness: float, spec: float = 0.4) -> ShaderMaterial:
-	var m := ShaderMaterial.new()
-	m.shader = SOLID
-	m.set_shader_parameter(&"albedo", c)
-	m.set_shader_parameter(&"metal", metallic)
-	m.set_shader_parameter(&"rough", roughness)
-	m.set_shader_parameter(&"spec", spec)
-	return m
-
-static func _lamp(c: Color, energy: float, glow: Color = Color.WHITE) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = c
-	m.roughness = 0.2
-	m.emission_enabled = true
-	m.emission = glow
-	m.emission_energy_multiplier = energy
-	return m
-
-static func _pattern(kind: int, bright: Color, dark: Color, cell: float, metal: float, rough: float, coat: float) -> ShaderMaterial:
-	var m := ShaderMaterial.new()
-	m.shader = PATTERN
-	m.set_shader_parameter(&"kind", kind)
-	m.set_shader_parameter(&"bright", bright)
-	m.set_shader_parameter(&"dark", dark)
-	if cell > 0.0:
-		m.set_shader_parameter(&"cell", cell)
-	m.set_shader_parameter(&"metal", metal)
-	m.set_shader_parameter(&"rough", rough)
-	m.set_shader_parameter(&"coat", coat)
-	return m
+## The kinds of part a "parts" surface holds (from its vertex colours).
+static func kinds_in(mesh: Mesh, surface: int) -> Array[String]:
+	var out: Array[String] = []
+	var seen := {}
+	for c: Color in mesh.surface_get_arrays(surface)[Mesh.ARRAY_COLOR]:
+		seen[c.g8] = true
+	for k: int in seen:
+		out.append(KINDS[k] if k < KINDS.size() else "?")
+	return out

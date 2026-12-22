@@ -20,7 +20,7 @@ Metres, seconds, forward = -Z at heading 0, +X right, Y up. Cars are full size (
 1.8-2.05 m wide). Speeds in code are m/s; the HUD shows km/h (x 3.6).
 
 ## Budgets (phone: OnePlus 15R, Adreno 829, Mobile renderer; must hold 60 fps on MEDIUM, 120 aimed at)
-- Car: LOD0 <= 45k triangles, <= 10 surfaces; LOD1 ~12k; LOD2 ~2.5k; far <= 3 draws. .glb <= 2.5 MB.
+- Car: LOD0 <= 45k triangles, <= 10 draws with every upgrade; LOD1 ~14k, <= 6 draws; LOD2 ~2.5k, 3 draws. .glb <= 2.5 MB.
 - Track in view: <= 220 draw calls and <= 450k triangles on MEDIUM; use MultiMesh, merged chunks and
   visibility ranges. No real-time lights per lamp: emissive + baked/fake pools; one shadowed sun/moon.
 - The whole mode adds <= 45 MB to the APK (data/apk_budget.tres is raised only by the integrator).
@@ -37,16 +37,18 @@ Metres, seconds, forward = -Z at heading 0, +X right, Y up. Cars are full size (
 ## Modules, their files, and what others may rely on
 
 ### Car model (assets/models/redline/*.glb, tools/blender/, src/redline/redline_car_visual.gd)
-One .glb per car, origin on the ground at the centre of the wheelbase, nose to -Z. Nodes:
-`Body` (LOD0), `Body_LOD1`, `Body_LOD2`, `Wheel_FL/FR/RL/RR` (pivot at the hub, spins about X; the right
-side mirrored), `Brake_FL...` (disc + caliper, does not spin), empties `Exhaust_0..n`, `Headlight_L/R`,
-`Taillight_L/R`, `Hood_Cam`, `Driver_Cam`, `Nitro_0..n`. Material (surface) names: `paint`, `paint2`
-(accent), `glass`, `carbon`, `trim` (black plastic), `chrome`, `rim`, `tyre`, `disc`, `caliper`,
-`interior`, `light_head`, `light_tail`, `light_drl`, `grille`, `plate`.
+One .glb per car, origin on the ground at the centre of the wheelbase, nose to -Z. Mesh nodes: `Body`,
+`Body_LOD1`, `Body_LOD2` (wheels baked in), `Wheels`, `Wheels_LOD1` (all four wheels, tyres and brakes in one
+mesh: `parts.gdshader` rolls and steers them), `Up_<Path><level>` (parts an upgrade adds). Marker nodes:
+`Wheel_FL/FR/RL/RR` and `Brake_FL...` at the hubs, `Exhaust_0..n`, `Headlight_L/R`, `Taillight_L/R`, `Hood_Cam`,
+`Driver_Cam`, `Nitro_0..n`. Surfaces: `paint`, `glass` and `parts` (everything else; each vertex carries its kind:
+`RedlineMaterials.KINDS`). Draws per car with its contact shadow: 5 near, 4 at LOD1, 3 far, plus 1 per upgrade part
+shown. Rivals leave LOD0 at 0.4 x the preset's `car_lod_distance` (14 m on MEDIUM); your own car never does.
 `RedlineCarVisual extends KartVisual` keeps KartVisual's public API (setup, setup_preview, apply_look,
 snap_to_kart, set_braking, is_local, car_index = spec.order) and adds:
 `set_paint(Color)`, `set_upgrades(levels)` (visible parts: wing, splitter, wheels, exhaust),
-`exhaust_points() -> Array[Node3D]`, `headlight_points()`, `hood_cam()`, `body_aabb()`.
+`exhaust_points() -> Array[Node3D]`, `nitro_points()`, `headlight_points()`, `taillight_points()`, `hood_cam()`,
+`driver_cam()`, `body_aabb()`, `wheel_radii()`, `wheel_turn()`, `draws(level)`.
 
 ### Car physics (src/redline/redline_car.gd, redline_camera.gd, data/redline/handling.tres)
 `RedlineCar extends Kart`; public state: `spec, stats, nitro (0..1), nitro_active, gear, rpm (0..1),

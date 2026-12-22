@@ -1,5 +1,5 @@
 """Solenne W16: luxury hypercar. Everything is one long drop: round shoulders, a bare-carbon teardrop that runs from
-the screen over the roof to the tail, slim lamps with four square lights, and one closed ring of light behind."""
+the screen over the roof to the tail, slim lamps with one long line and three leaning blades, and a smile of light behind."""
 import numpy as np
 
 import redline_parts as P
@@ -16,7 +16,6 @@ class Solenne(BodyDef):
         self.arch_r, self.arch_in = (0.393, 0.403), (0.52, 0.47)
         self.rim_r, self.disc_r = (0.262, 0.270), (0.20, 0.195)
         self.rims = (dict(n=9, kind="blade", dish=0.028, spoke=0.022), dict(n=9, kind="blade", dish=0.046, spoke=0.022))
-        self.rim_color = (0.24, 0.24, 0.25)
         self.clear = 0.115
         self.hc = Curve([(-2.40, 0.50), (-2.0, 0.645), (-1.6, 0.745), (-1.3, 0.805), (-1.0, 0.855), (-0.5, 0.90), (0.3, 0.915), (1.0, 0.915), (1.6, 0.895), (2.0, 0.875), (2.35, 0.865)], 0.11)
         self.hf = Curve([(-2.40, 0.50), (-2.0, 0.69), (-1.6, 0.845), (-1.36, 0.885), (-1.0, 0.865), (-0.4, 0.825), (0.3, 0.85), (0.9, 0.95), (1.36, 0.995), (1.8, 0.955), (2.35, 0.86)], 0.13)
@@ -57,7 +56,7 @@ class Solenne(BodyDef):
         a = step(z, -0.95, 0.45) * (1 - step(z, 0.66, 1.0))
         return -0.068 * a * bump(y - (0.53 + 0.05 * z), 0.15)
 
-    _mouth = Outline([(-0.46, 0.20), (-0.40, 0.375), (0.40, 0.375), (0.46, 0.20)], 0.07)
+    _mouth = Outline([(-0.40, 0.200), (-0.50, 0.265), (-0.42, 0.305), (0.42, 0.305), (0.50, 0.265), (0.40, 0.200)], 0.03)
     _duct = Outline([(0.58, 0.19), (0.56, 0.36), (0.72, 0.43), (0.865, 0.43), (0.87, 0.24), (0.80, 0.19)], 0.05)
     _intake = Outline([(0.42, 0.33), (0.555, 0.58), (0.76, 0.80), (0.875, 0.80), (0.815, 0.56), (0.845, 0.36), (0.78, 0.29), (0.52, 0.27)], 0.06)
     _lamp = Outline([(0.44, -2.165), (0.60, -2.045), (0.76, -1.90), (0.895, -1.70), (0.925, -1.76), (0.91, -1.93), (0.76, -2.055), (0.60, -2.14)], 0.035)
@@ -108,14 +107,14 @@ class Solenne(BodyDef):
         src = P.patch(m, lambda x, y, z: (z < -1.5) & (y > 0.38) & (x > 0.35))
         extra.append(P.pod(m, self.lamp, (-0.010, -0.045, 0.045)))
         extra.append(P.strip(m, self.lamp, -0.019, -0.008, 0.008, "light_drl", src=src, where=lambda x, y, z: np.maximum((z + 2.085) - (x - 0.58) * 0.95, x - 0.86)))
-        for k in range(4):
-            x, zz = 0.625 + 0.066 * k, -2.055 + 0.062 * k
-            extra.append(P.led((x, self.surface_y(x, zz) - 0.030, zz + 0.004), (0.019, 0.017), look=(0.22, 0.28, -1), roll=-10))
-        # tail: black oval with one closed ring of light
+        for k in range(3):  # blades that lean with the lamp
+            x, zz = 0.660 + 0.080 * k, -2.022 + 0.078 * k
+            extra.append(P.led((x, self.surface_y(x, zz) - 0.028, zz + 0.004), (0.031, 0.0085), look=(0.22, 0.28, -1), roll=-46))
+        # tail: black oval; the light runs along its lower edge and up both ends
         src = P.patch(m, lambda x, y, z: (z > 1.75) & (y > 0.5) & (y < 0.85))
         sel = P.region(m, self.ring, "grille")
         P.lift(m, sel, 0.0, "grille", "trim", push=(0, 0, -0.040))
-        extra.append(P.strip(m, self.ring, -0.026, -0.009, 0.010, "light_tail", src=src))
+        extra.append(P.strip(m, self.ring, -0.028, -0.009, 0.010, "light_tail", src=src, where=lambda x, y, z: (y - 0.690) - 6.0 * np.maximum(np.abs(x) - 0.745, 0)))
         P.region(m, lambda x, y, z: smax_all(0.06, np.abs(y - 0.450) - 0.085, np.abs(x) - 0.33, 1.9 - z), "trim")
         P.region(m, lambda x, y, z: smax_all(0.05, y - 0.33 - 0.05 * np.cos(2.2 * x), 1.85 - z), "carbon")
         P.region(m, lambda x, y, z: y - 0.175, "carbon")
@@ -125,10 +124,6 @@ class Solenne(BodyDef):
 
     def parts(self):
         out = [P.splitter(self, 0.105, spread=60, grow=0.022, centre=-1.2, n=31), P.skirt(self, 0.125, -0.88, 0.88, out=0.022)]
-        out.append(P.rim_line(self, self._mouth, 0.0075, "chrome", out=0.002, every=3))
-        z = lambda x, y: float(self.front(np.float64(abs(x)), np.float64(y)))  # noqa: E731
-        for yy in (0.245, 0.285, 0.325):
-            out.append(P.tube([(x, yy, z(x, yy) + 0.045) for x in np.linspace(-0.40, 0.40, 7)], 0.0055, "chrome", seg=4))
         for i in range(5):  # engine window bars
             zz = 0.70 + i * 0.165
             out.append(P.wing(2 * (0.30 - 0.10 * (zz - 0.6)), self.surface_y(0, zz) + 0.004, zz - 0.03, 0.055, angle=-10, thick=0.12, camber=0.0, k=5))

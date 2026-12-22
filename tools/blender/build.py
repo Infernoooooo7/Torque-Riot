@@ -17,7 +17,10 @@ ARGS = {a[2:].split("=")[0]: (a.split("=") + ["1"])[1] for a in sys.argv[1:] if 
 NAMES = [a for a in sys.argv[1:] if not a.startswith("--")]
 
 
-FAR_TINT = {"carbon": 0.03, "trim": 0.022, "grille": 0.012, "glass": 0.03, "chrome": 0.35, "interior": 0.02, "plate": 0.3, "paint2": 0.02, "light_head": 0.9, "light_drl": 0.9}
+# The parts surface: a vertex carries the index of its kind in COLOR.g and its hub in COLOR.b. The same list as
+# RedlineMaterials.KINDS (src/redline/cars/materials.gd); only ever add at the end.
+KINDS = ["trim", "grille", "interior", "plate", "carbon", "chrome", "paint2", "light_head", "light_drl", "light_tail", "tyre", "rim", "disc",
+         "caliper", "glass_far"]
 
 
 def _m(rgb, metal=0.0, rough=0.5, **kw):
@@ -27,6 +30,7 @@ def _m(rgb, metal=0.0, rough=0.5, **kw):
 
 
 MATERIALS = {
+    "parts": _m((0.05, 0.05, 0.05), 0.0, 0.5), "glass_far": _m((0.03, 0.04, 0.05), 0.0, 0.05),
     "paint": _m((0.7, 0.05, 0.04), 0.4, 0.3), "paint2": _m((0.02, 0.02, 0.022), 0.0, 0.25), "carbon": _m((0.02, 0.02, 0.022), 0.0, 0.35),
     "trim": _m((0.02, 0.02, 0.021), 0.0, 0.55), "grille": _m((0.012, 0.012, 0.013), 0.0, 0.6), "chrome": _m((0.8, 0.8, 0.82), 1.0, 0.12),
     "interior": _m((0.03, 0.03, 0.033), 0.0, 0.8), "light_head": _m((0.9, 0.95, 1.0), 0.0, 0.2, emissiveFactor=[0.9, 0.95, 1.0]),
@@ -98,6 +102,21 @@ def me_edges(f):
     return np.unique(np.sort(np.vstack([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), 1), axis=0)
 
 
+def fuse(m, hub=0):
+    """Everything but paint and glass becomes the one "parts" surface (its kinds go into the vertices).
+    --studio keeps the kinds apart as materials, for tools/blender/studio.py."""
+    m.compact()
+    if "studio" in ARGS:
+        return m
+    for i, k in enumerate(KINDS):
+        sel = m.mat == k
+        if sel.any():
+            used = np.unique(m.f[sel])
+            m.col[used, 1], m.col[used, 2] = i / 255.0, hub / 255.0
+            m.mat[sel] = "parts"
+    return m
+
+
 def trimmed(e):
     """A laid-on piece at its final density; its edge on the centre line stays put (its mirror meets it)."""
     return simplify(e, {"glass": 110}.get(e.mat[0], 260), 0.05, 0.02, lock=np.abs(e.v[:, 0]) < 1e-5)
@@ -125,30 +144,29 @@ def build(name, out_dir):
         lod0.add(e)
     lod0 = lod0.with_mirror().add(whole).add(cab).compact()
     print(f"  body {lod0.tris()} tris (shell {2 * body.tris()}, parts {whole.tris()}, cabin {cab.tris()}, laid on {2 * sum(e.tris() for e in covers)}) {time.time() - t0:.1f}s")
-    # wheels
-    nodes = []
-    wheels, lod_wheels = {}, []
-    same = car.wheel_r[0] == car.wheel_r[1] and car.wheel_w[0] == car.wheel_w[1]
+    # wheels and brakes: one mesh, each part tied to its hub; placed where they stand
+    gear, gear_far, lod_wheels, placed, hubs = Mesh(), Mesh(), [], [], []
     for i, ax in enumerate("FR"):
         r, w, rr = car.wheel_r[i], car.wheel_w[i], car.rim_r[i]
-        if i == 1 and same:
-            wm = wheels["F"]
-        else:
-            wm = P.rim(rr, w, car.rims[i]).add(P.tyre(r, w, rr))
-        wheels[ax] = wm
+        wm = wheel_ao(P.rim(rr, w, car.rims[i]).add(P.tyre(r, w, rr)))
         br = P.brake(rr, True, car.disc_r[i], rear=i == 1)
-        for sx, sn in ((-1, "L"), (1, "R")):
-            pos = (sx * car.wheel_x[i], r, car.axle[i])
-            nodes.append({"name": f"Wheel_{ax}{sn}", "mesh": wm if sx > 0 else wm.mirrored(), "pos": pos})
-            nodes.append({"name": f"Brake_{ax}{sn}", "mesh": br if sx > 0 else br.mirrored(), "pos": pos})
-            far = P.far_wheel(r, w, rr, car.rims[i]["n"])
-            lod_wheels.append((far if sx > 0 else far.mirrored()).moved(pos))
+        br.col[:, :3] = 0.55  # brakes sit in the shade of the rim
+        wf = simplify(wm.copy(), 1100, 0.10, 0.10)
+        star = P.far_wheel(r, w, rr, car.rims[i]["n"])
+        for side, (sx, sn) in enumerate(((-1, "L"), (1, "R"))):
+            pos, k = (sx * car.wheel_x[i], r, car.axle[i]), 2 * i + side + 1
+            hubs += [(f"Wheel_{ax}{sn}", pos), (f"Brake_{ax}{sn}", pos)]
+
+            def put(m):
+                return (m.copy() if sx > 0 else m.mirrored()).moved(pos)
+            placed += [put(wm), put(br)]
+            gear.add(fuse(put(wm), k)).add(fuse(put(br), k + 4))
+            gear_far.add(fuse(put(wf), k))
+            lod_wheels.append(put(star))
     ups = [(n, e) for n, e in car.upgrades()]
-    placed = [n["mesh"].moved(n["pos"]) for n in nodes]
     if "noao" not in ARGS:
         bake_ao([lod0], placed)
         bake_ao([e for _, e in ups], placed + [lod0], samples=64)
-        car_wheel_ao(nodes)
         print(f"  ao {time.time() - t0:.1f}s")
     # LOD1: the same shell, coarser, no cabin; LOD2: one paint, one trim, one lamp surface, wheels baked in
     def level(shell_tris, keep, minor):
@@ -163,25 +181,20 @@ def build(name, out_dir):
     for e in car.parts():
         if e.tris() and P.extent(e) > 0.35:
             lod1.add(simplify(e.copy(), max(40, e.tris() // 3), 0.1, 0.5))
-    lod1.mat[np.isin(lod1.mat, ("carbon", "grille", "interior", "plate", "chrome", "paint2"))] = "trim"
-    lod1.mat[np.isin(lod1.mat, ("light_drl",))] = "light_head"
-    lod1.compact()
     lod2 = level(1700, ("light_tail", "light_drl"), 14)
-    for k, c in FAR_TINT.items():  # LOD2's trim surface carries its colours in the vertices
-        lod2.col[np.unique(lod2.f[lod2.mat == k])] = (c, c, c, 0.0 if k.startswith("light") else 1.0)  # alpha 0: glows
-    lod2.mat[np.isin(lod2.mat, ("carbon", "grille", "interior", "plate", "chrome", "paint2", "glass", "light_head", "light_drl"))] = "trim"
-    for w in lod_wheels:
-        q = w.copy()
-        q.mat[:] = "trim"
-        lod2.add(q)
-    lod2.compact()
+    for m in (lod1, lod2):  # no cabin behind the far panes: they turn solid
+        m.mat[m.mat == "glass"] = "glass_far"
+        m.compact()
     if "noao" not in ARGS:
         bake_ao([lod1], placed, samples=64)
         bake_ao([lod2], [], samples=64)
+    for w in lod_wheels:
+        lod2.add(w)
     print(f"  lod1 {lod1.tris()} lod2 {lod2.tris()} {time.time() - t0:.1f}s")
-    nodes = [{"name": "Body", "mesh": lod0}, {"name": "Body_LOD1", "mesh": lod1}, {"name": "Body_LOD2", "mesh": lod2}] + nodes
-    nodes += [{"name": n, "mesh": e.compact()} for n, e in ups]
-    nodes += [{"name": n, "pos": p} for n, p in car.points()]
+    kinds = ",".join(sorted(set(map(str, lod0.mat))))
+    nodes = [{"name": n, "mesh": fuse(m)} for n, m in [("Body", lod0), ("Body_LOD1", lod1), ("Body_LOD2", lod2)] + ups]
+    nodes += [{"name": "Wheels", "mesh": gear}, {"name": "Wheels_LOD1", "mesh": gear_far}]
+    nodes += [{"name": n, "pos": p} for n, p in hubs + car.points()]
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, name + ".glb")
     used = set()
@@ -189,25 +202,17 @@ def build(name, out_dir):
         if n.get("mesh") is not None:
             used |= set(n["mesh"].mat.astype(str))
     mats = {k: dict(v) for k, v in MATERIALS.items() if k in used}
-    mats["rim"] = _m(car.rim_color, 1.0, 0.3)
     write_glb(path, nodes, mats)
-    tw = sum(n["mesh"].tris() for n in nodes if n["name"][:5] in ("Wheel", "Brake"))
-    print(f"{name}: LOD0 {lod0.tris() + tw} (wheels {tw}) surfaces {','.join(sorted(set(map(str, lod0.mat))))} size {lod0.v.min(0).round(3)} {lod0.v.max(0).round(3)} "
-          f"{os.path.getsize(path) / 1e6:.2f} MB {time.time() - t0:.0f}s", flush=True)
+    print(f"{name}: LOD0 {lod0.tris() + gear.tris()} (wheels {gear.tris()}) LOD1 {lod1.tris() + gear_far.tris()} LOD2 {lod2.tris()} kinds {kinds} "
+          f"size {lod0.v.min(0).round(3)} {lod0.v.max(0).round(3)} {os.path.getsize(path) / 1e6:.2f} MB {time.time() - t0:.0f}s", flush=True)
 
 
-def car_wheel_ao(nodes):
-    """Wheels turn, so their shading is radial only: dark in the barrel, light on the face."""
-    for n in nodes:
-        m = n["mesh"]
-        if n["name"].startswith("Wheel"):
-            out = np.abs(m.v[:, 0]) * np.sign(m.v[:, 0]) * (1 if n["name"].endswith("R") else -1)
-            q = np.hypot(m.v[:, 1], m.v[:, 2])
-            face = np.clip((out + 0.02) / 0.10, 0.0, 1.0)
-            rimv = q < q.max() * 0.8
-            m.col[:, :3] = np.where(rimv, 0.12 + 0.88 * face ** 1.5, 1.0)[:, None]
-        else:
-            m.col[:, :3] = 0.55  # brakes sit in the shade of the rim
+def wheel_ao(m):
+    """Wheels turn, so their shading is radial only: dark in the barrel, light on the face (right side, +x)."""
+    q = np.hypot(m.v[:, 1], m.v[:, 2])
+    face = np.clip((m.v[:, 0] + 0.02) / 0.10, 0.0, 1.0)
+    m.col[:, :3] = np.where(q < q.max() * 0.8, 0.12 + 0.88 * face ** 1.5, 1.0)[:, None]
+    return m
 
 
 if __name__ == "__main__":

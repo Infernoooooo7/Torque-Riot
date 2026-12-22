@@ -16,14 +16,15 @@ var levels: Dictionary = {}
 var _paint: ShaderMaterial
 var _chassis: Node3D  ## everything that leans on the springs: body, upgrades, lamps, markers
 var _bodies: Array[MeshInstance3D] = [null, null, null]  ## LOD0..2
-var _wheel_nodes: Array[Node3D] = []
-var _brakes: Array[MeshInstance3D] = []
+var _wheel_meshes: Array[MeshInstance3D] = [null, null]  ## all four wheels and brakes: near, far
 var _radii: PackedFloat32Array = []
 var _ups: Array[MeshInstance3D] = []
-var _rims: Array = []  ## [MeshInstance3D, surface]
-var _calipers: Array = []
-var _rim_stock: Color = Color(0.1, 0.1, 0.11)
+var _dressed: Array[MeshInstance3D] = []  ## everything that wears the shared parts material
+var _turn: Vector3 = Vector3.ZERO  ## steering, front roll, rear roll (rad), as the shader gets them
+var _rim: Color
+var _caliper: Color
 var _shadow: MeshInstance3D
+var _casters: Array[MeshInstance3D] = []  ## stand-ins that only cast the near car's sun shadow
 var _steer_shown: float = 0.0
 var _box: AABB
 
@@ -79,8 +80,17 @@ func set_upgrades(p_levels: Dictionary) -> void:
 		var n := String(mi.name).trim_prefix(UPGRADE_PREFIX)
 		var path := n.rstrip("0123456789")
 		mi.visible = int(levels.get(path.to_lower(), 0)) >= int(n.trim_prefix(path))
-	_colour(_rims, RedlineMaterials.rim(_step_color(int(levels.get("tyres", 0)), RULES.rim_levels, RULES.rim_colors, _rim_stock)))
-	_colour(_calipers, RedlineMaterials.caliper(_step_color(int(levels.get("brakes", 0)), RULES.caliper_levels, RULES.caliper_colors, RULES.caliper_stock)))
+	_rim = _step_color(int(levels.get("tyres", 0)), RULES.rim_levels, RULES.rim_colors, RULES.rim_stock.get(str(spec.id), RULES.rim_plain))
+	_caliper = _step_color(int(levels.get("brakes", 0)), RULES.caliper_levels, RULES.caliper_colors, RULES.caliper_stock)
+	for mi in _dressed:
+		mi.set_instance_shader_parameter(&"rim_color", _rim)
+		mi.set_instance_shader_parameter(&"caliper_color", _caliper)
+
+func rim_color() -> Color:
+	return _rim
+
+func caliper_color() -> Color:
+	return _caliper
 
 static func _step_color(level: int, steps: Array[int], colors: Array[Color], stock: Color) -> Color:
 	var c := stock
@@ -88,10 +98,6 @@ static func _step_color(level: int, steps: Array[int], colors: Array[Color], sto
 		if level >= steps[i]:
 			c = colors[i]
 	return c
-
-static func _colour(surfaces: Array, m: Material) -> void:
-	for s: Array in surfaces:
-		(s[0] as MeshInstance3D).set_surface_override_material(int(s[1]), m)
 
 func exhaust_points() -> Array[Node3D]:
 	return _markers("Exhaust_")
@@ -119,15 +125,12 @@ func body_aabb() -> AABB:
 func lod_body(level: int) -> MeshInstance3D:
 	return _bodies[level]
 
-func _tail_look() -> Material:
-	return RedlineMaterials.shared("light_brake" if braking else "light_tail")
-
 func set_braking(on: bool) -> void:
 	if on == braking:
 		return
 	braking = on
-	for t: Array in _tail_surfaces:
-		(t[0] as MeshInstance3D).set_surface_override_material(int(t[1]), _tail_look())
+	for mi in _dressed:
+		mi.set_instance_shader_parameter(&"braking", 1.0 if on else 0.0)
 
 func paint_material() -> Material:
 	return _paint
@@ -135,9 +138,22 @@ func paint_material() -> Material:
 func shown_upgrades() -> int:
 	return _ups.reduce(func(n: int, mi: MeshInstance3D) -> int: return n + int(mi.visible), 0)
 
-## How far wheel `i` (front-left, front-right, rear-left, rear-right) has turned.
-func wheel_basis(i: int) -> Basis:
-	return _wheels[i].basis
+## How far the wheels are turned (rad): steering (+ = left), front axle's roll, rear axle's roll.
+func wheel_turn() -> Vector3:
+	return _turn
+
+## Draw calls of the car at a level of detail (0..2), contact shadow and shown upgrades included.
+func draws(level: int) -> int:
+	var n := _surfaces(_bodies[level]) + _surfaces(_shadow)
+	if level < 2:
+		n += _surfaces(_wheel_meshes[level])
+		for u in _ups:
+			if u.visible and (level == 0 or _seen_far(u)):
+				n += _surfaces(u)
+	return n
+
+static func _surfaces(mi: MeshInstance3D) -> int:
+	return mi.mesh.get_surface_count()
 
 ## Wheel radius (m), front-left, front-right, rear-left, rear-right.
 func wheel_radii() -> PackedFloat32Array:
@@ -174,7 +190,7 @@ func show_car(s: RedlineCarSpec) -> void:
 	if _body != null:
 		remove_child(_body)
 		_body.queue_free()
-	for list: Array in [_wheels, _front_pivots, _wheel_nodes, _brakes, _ups, _rims, _calipers, _tail_surfaces]:
+	for list: Array in [_ups, _dressed, _casters]:
 		list.clear()
 	_radii.clear()
 	_body = Node3D.new()
@@ -194,8 +210,8 @@ func show_car(s: RedlineCarSpec) -> void:
 	for i in 3:
 		_bodies[i] = _chassis.get_node_or_null("Body" + ("" if i == 0 else "_LOD%d" % i)) as MeshInstance3D
 	_box = _bodies[0].transform * _bodies[0].get_aabb()
-	for w in WHEELS:
-		_mount_wheel(w)
+	_mount_wheels()
+	_add_casters()
 	_add_headlight()
 	_add_shadow()
 	set_upgrades(levels)
@@ -205,56 +221,48 @@ func show_car(s: RedlineCarSpec) -> void:
 	_on_graphics(GraphicsSettings.current)
 
 func _dress(mi: MeshInstance3D) -> void:
-	var far := mi.name == &"Body_LOD2"
-	var mid := mi.name == &"Body_LOD1"
 	if mi.name.begins_with(UPGRADE_PREFIX):
 		_ups.append(mi)
 	for i in mi.mesh.get_surface_count():
-		var kind := RedlineMaterials.kind_of(mi.mesh, i)
-		match kind:
+		match mi.mesh.surface_get_name(i).rstrip("0123456789"):
 			"paint":
 				mi.set_surface_override_material(i, _paint)
-			"light_tail":
-				mi.set_surface_override_material(i, _tail_look())
-				_tail_surfaces.append([mi, i])
-			"rim":
-				var own := mi.mesh.surface_get_material(i) as BaseMaterial3D
-				_rim_stock = own.albedo_color if own != null else _rim_stock
-				_rims.append([mi, i])
-			"caliper":
-				_calipers.append([mi, i])
+			"glass":
+				mi.set_surface_override_material(i, RedlineMaterials.glass())
 			_:
-				if far and kind == "trim":
-					kind = "far"
-				elif mid and kind == "glass":
-					kind = "glass_far"
-				mi.set_surface_override_material(i, RedlineMaterials.shared(kind))
+				mi.set_surface_override_material(i, RedlineMaterials.parts())
+				if not _dressed.has(mi):
+					_dressed.append(mi)
+	mi.set_instance_shader_parameter(&"braking", 1.0 if braking else 0.0)
 
-## pivot (steers) -> spinner (rolls) -> wheel; the brake stays on the pivot.
-func _mount_wheel(which: String) -> void:
-	var wheel := _chassis.get_node_or_null("Wheel_" + which) as MeshInstance3D
-	var brake := _chassis.get_node_or_null("Brake_" + which) as MeshInstance3D
-	if wheel == null:
-		return
-	var pivot := Node3D.new()
-	pivot.name = "Pivot_" + which
-	pivot.position = wheel.position
-	_body.add_child(pivot)
-	var spinner := Node3D.new()
-	pivot.add_child(spinner)
-	for mi: MeshInstance3D in [wheel, brake]:
-		if mi != null:
-			_chassis.remove_child(mi)
-			mi.position = Vector3.ZERO
-	spinner.add_child(wheel)
-	if brake != null:
-		pivot.add_child(brake)
-		_brakes.append(brake)
-	_wheels.append(spinner)
-	_wheel_nodes.append(wheel)
-	_radii.append(wheel.get_aabb().size.y * 0.5)
-	if which.begins_with("F"):
-		_front_pivots.append(pivot)
+## Wheels and brakes stay level while the body leans. They are one mesh: parts.gdshader rolls and steers it
+## about the hubs, which are also marker nodes (Wheel_FL.., Brake_FL..) for the effects.
+func _mount_wheels() -> void:
+	for n: String in ["Wheels", "Wheels_LOD1"]:
+		var mi := _chassis.get_node(n) as MeshInstance3D
+		_chassis.remove_child(mi)
+		_body.add_child(mi)
+		mi.extra_cull_margin = RULES.wheel_cull_margin
+		_wheel_meshes[0 if n == "Wheels" else 1] = mi
+	for w in WHEELS:
+		for prefix: String in ["Wheel_", "Brake_"]:
+			var hub := _chassis.get_node(prefix + w) as Node3D
+			_chassis.remove_child(hub)
+			_body.add_child(hub)
+			if prefix == "Wheel_":
+				_radii.append(hub.position.y)
+	for mi in _dressed:
+		mi.set_instance_shader_parameter(&"hub_front", (_body.get_node(^"Wheel_FR") as Node3D).position)
+		mi.set_instance_shader_parameter(&"hub_rear", (_body.get_node(^"Wheel_RR") as Node3D).position)
+	pose_wheels(Vector3.ZERO)
+
+## Steering, front roll, rear roll (rad).
+func pose_wheels(turn: Vector3) -> void:
+	_turn = turn
+	for mi in _wheel_meshes:
+		mi.set_instance_shader_parameter(&"wheel_turn", _turn)
+	for mi in _casters:
+		mi.set_instance_shader_parameter(&"wheel_turn", _turn)
 
 func _add_headlight() -> void:
 	var at := Vector3.ZERO
@@ -271,6 +279,20 @@ func _add_headlight() -> void:
 	_headlight.light_color = Color(0.93, 0.96, 1.0)
 	_headlight.visible = false
 	_chassis.add_child(_headlight)
+
+## The sun's shadow of the full-detail car comes from its LOD1 meshes: a third of the triangles in every shadow
+## pass, and solid panes, so no light falls through the cabin.
+func _add_casters() -> void:
+	for pair: Array in [[_bodies[0], _bodies[1]], [_wheel_meshes[0], _wheel_meshes[1]]]:
+		var near := pair[0] as MeshInstance3D
+		var stand_in := (pair[1] as MeshInstance3D).duplicate() as MeshInstance3D
+		stand_in.name = near.name + "_Shadow"
+		stand_in.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		near.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		near.get_parent().add_child(stand_in)
+		_casters.append(stand_in)
+		if near == _wheel_meshes[0]:
+			_dressed.append(stand_in)
 
 ## A soft dark patch on the road under the car: one blended quad, on every preset (the sun's shadow map is
 ## too coarse for the last few centimetres).
@@ -339,17 +361,12 @@ func _animate_wheels(delta: float) -> void:
 	_lean(delta)
 	var car := _kart as RedlineCar
 	var speed := _kart.get_speed()
-	for i in _wheels.size():
-		var tread := speed
-		if car != null and _driven(i):
-			tread += car.wheelspin * RULES.burnout_speed
-		_wheels[i].rotate_object_local(Vector3.RIGHT, -tread / _radii[i] * delta)
+	var slip_speed := car.wheelspin * RULES.burnout_speed if car != null else 0.0
+	_turn.y = wrapf(_turn.y - (speed + (slip_speed if spec.drive != "RWD" else 0.0)) / _radii[0] * delta, -PI, PI)
+	_turn.z = wrapf(_turn.z - (speed + (slip_speed if spec.drive != "FWD" else 0.0)) / _radii[2] * delta, -PI, PI)
 	_steer_shown = lerpf(_steer_shown, _kart.get_input().steer, minf(1.0, RULES.steer_rate * delta))
-	for p in _front_pivots:
-		p.rotation.y = -_steer_shown * deg_to_rad(RULES.steer_deg)
-
-func _driven(i: int) -> bool:
-	return spec.drive == "AWD" or (i < 2) == (spec.drive == "FWD")
+	_turn.x = -_steer_shown * deg_to_rad(RULES.steer_deg)
+	pose_wheels(_turn)
 
 func _update_lights(delta: float) -> void:
 	super._update_lights(delta)
@@ -381,12 +398,18 @@ func _apply_far_distance(p: GraphicsPreset) -> void:
 	if on:
 		_range(_bodies[1], d1, d2)
 		_range(_bodies[2], d2, 0.0)
-	for w: MeshInstance3D in _wheel_nodes:
-		_range(w, 0.0, d2)
+	_range(_wheel_meshes[0], 0.0, d1)
+	for c in _casters:
+		_range(c, 0.0, d1)
+	_wheel_meshes[1].visible = on
+	if on:
+		_range(_wheel_meshes[1], d1, d2)
 	for u in _ups:
-		_range(u, 0.0, d2)
-	for b in _brakes:
-		_range(b, 0.0, d1)
+		_range(u, 0.0, d2 if _seen_far(u) else d1)
+
+## Wings change the silhouette, so they stay to the end of LOD1; the small parts go with full detail.
+static func _seen_far(u: MeshInstance3D) -> bool:
+	return u.get_aabb().size.y > RULES.far_part_height
 
 static func _range(mi: GeometryInstance3D, from: float, to: float) -> void:
 	if mi == null:

@@ -1,4 +1,5 @@
-"""Kitsura R: all-wheel-drive coupe. Square-shouldered and blunt: a tall black V mouth, slashed lamps, vented
+"""Kitsura R: all-wheel-drive coupe. Square-shouldered and blunt: a closed nose over a mouth that widens
+downwards between two fangs, slashed lamps, vented
 bonnet, boxed arches that run into a hard shoulder line, notchback roof and a fixed wing."""
 import numpy as np
 
@@ -16,7 +17,6 @@ class Kitsura(BodyDef):
         self.arch_r, self.arch_in = (0.390, 0.390), (0.52, 0.50)
         self.rim_r, self.disc_r = (0.256, 0.256), (0.19, 0.185)
         self.rims = (dict(n=7, kind="y", dish=0.030, spoke=0.030), dict(n=7, kind="y", dish=0.038, spoke=0.030))
-        self.rim_color = (0.055, 0.055, 0.06)
         self.clear = 0.125
         self.hc = Curve([(-2.35, 0.745), (-2.0, 0.835), (-1.5, 0.905), (-1.0, 0.95), (-0.6, 0.975), (0.6, 0.985), (1.4, 0.985), (1.9, 0.985), (2.3, 0.985)], 0.08)
         self.hf = Curve([(-2.35, 0.75), (-2.0, 0.86), (-1.6, 0.935), (-1.38, 0.95), (-0.9, 0.94), (0.0, 0.93), (0.7, 0.955), (1.2, 1.005), (1.6, 1.01), (2.3, 0.965)], 0.08)
@@ -73,7 +73,7 @@ class Kitsura(BodyDef):
         e = 0.40 + 0.10 * (z + 1.4)
         return 0.024 * a * step(e - x, 0.0, 0.045) - 0.012 * a * step(0.13 - x, 0.0, 0.05)
 
-    _mouth = Outline([(-0.40, 0.20), (-0.62, 0.40), (-0.50, 0.685), (0.50, 0.685), (0.62, 0.40), (0.40, 0.20)], 0.03)
+    _mouth = Outline([(-0.64, 0.190), (-0.585, 0.33), (-0.36, 0.495), (0.36, 0.495), (0.585, 0.33), (0.64, 0.190)], 0.025)
     _cheek = Outline([(0.70, 0.225), (0.755, 0.46), (0.865, 0.50), (0.875, 0.25)], 0.02)
     _nostril = Outline([(0.17, -1.72), (0.33, -1.60), (0.33, -1.34), (0.17, -1.42)], 0.018)
     _fin = Outline([(-0.905, 0.42), (-0.885, 0.70), (-0.80, 0.72), (-0.815, 0.43)], 0.02)
@@ -144,8 +144,10 @@ class Kitsura(BodyDef):
     def parts(self):
         z = lambda x, y: float(self.front(np.float64(abs(x)), np.float64(y)))  # noqa: E731
         out = [P.splitter(self, 0.115, spread=56, grow=0.040, centre=-1.1, mat="trim", n=29), P.skirt(self, 0.145, -0.90, 0.90, out=0.035, mat="trim")]
-        out.append(P.tube([(x, 0.585, z(x, 0.585) + 0.045) for x in np.linspace(-0.55, 0.55, 7)], 0.013, "chrome", seg=5))
-        out.append(P.tube([(x, 0.365, z(x, 0.365) + 0.055) for x in np.linspace(-0.56, 0.56, 7)], 0.010, "trim", seg=5))
+        out.append(P.tube([(x, 0.300, z(x, 0.300) + 0.060) for x in np.linspace(-0.58, 0.58, 7)], 0.010, "trim", seg=5))
+        for s in (-1, 1):  # fangs
+            tooth = [[(s * x + s * dx, y, z(x, y) + dz) for dx, dz in ((-0.016, 0.03), (0.0, 0.004), (0.016, 0.03), (0.0, 0.07))] for x, y in ((0.300, 0.505), (0.335, 0.34), (0.360, 0.185))]
+            out.append(P.orient_out(P.loft(tooth, "paint", smooth=40)))
         for x in (0.43, 0.555):
             out.append(P.pair(P.exhaust_tip(x + 0.12, 0.275, 2.27, 0.050, 0.14, seg=18)))
         out.append(P.pair(P.mirror((1.00, 1.055, -0.38), (0.100, 0.064, 0.064), arm_to=(0.85, 0.975, -0.40))))

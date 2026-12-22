@@ -1,5 +1,6 @@
 """Brisk RS: three-door hot hatch. Short bonnet, tall glasshouse, black roof with a spoiler, boxy flared
-arches, a wide grinning lower grille and slim stepped lamps."""
+arches, a wide grinning lower grille,
+slim lamps with two nostrils between them, and glass that wraps right round to the hatch."""
 import numpy as np
 
 import redline_parts as P
@@ -16,7 +17,6 @@ class Brisk(BodyDef):
         self.arch_r, self.arch_in = (0.375, 0.375), (0.53, 0.53)
         self.rim_r, self.disc_r = (0.243, 0.243), (0.175, 0.16)
         self.rims = (dict(n=8, kind="twin", dish=0.026, spoke=0.021, open=0.034),) * 2
-        self.rim_color = (0.10, 0.10, 0.105)
         self.clear = 0.145
         self.hc = Curve([(-2.15, 0.735), (-1.85, 0.835), (-1.4, 0.905), (-1.0, 0.965), (-0.6, 0.985), (0.5, 0.97), (1.4, 0.98), (2.05, 0.985)], 0.09)
         self.hf = Curve([(-2.15, 0.745), (-1.85, 0.855), (-1.31, 0.935), (-0.8, 0.945), (0.0, 0.935), (0.8, 0.965), (1.31, 1.0), (1.7, 1.0), (2.05, 0.985)], 0.10)
@@ -114,6 +114,8 @@ class Brisk(BodyDef):
         extra = []
         # black roof first: from the screen to the spoiler, over the pillars
         P.region(m, lambda x, y, z: smax_all(0.01, self.pillar(x, y, z) - 0.022, self.on_canopy(x, y, z) + 0.004, 1.02 - y), "paint2")
+        # the glasshouse wraps round to the hatch: gloss black where a thick body-colour pillar would be
+        P.region(m, lambda x, y, z: smax_all(0.02, self.on_canopy(x, y, z) + 0.012, 0.955 + 0.030 * step(z, 0.0, 1.0) - y, 0.9 - z), "paint2")
         P.region(m, lambda x, y, z: np.minimum(np.minimum(self.screen(x, y, z), self.back(x, y, z)), self.sidewin(x, y, z)) - 0.020, "trim", only=("paint", "paint2"))
         for p in (self.screen, self.back, self.sidewin):
             P.region(m, p, "glass", only=("trim",), where=lambda x, y, z: self.canopy(x, y, z) < self.lower(x, y, z) + 0.02)
@@ -126,8 +128,8 @@ class Brisk(BodyDef):
         for x in (0.555, 0.655, 0.755):
             y = 0.690 + 0.10 * (x - 0.555)
             extra.append(P.led((x, y, self.surface_z(x, y) + 0.034), (0.034, 0.016), look=(0.22, 0.04, -1), roll=6))
-        # slot between the lamps
-        P.region(m, lambda x, y, z: smax_all(0.01, np.abs(y - 0.665) - 0.024, x - 0.375, z + 1.8), "trim")
+        # two slim nostrils
+        P.region(m, lambda x, y, z: smax_all(0.012, np.abs(y - 0.662 - 0.10 * (x - 0.2)) - 0.017, np.abs(x - 0.185) - 0.105, z + 1.8), "trim")
         # tail lamps
         src = P.patch(m, lambda x, y, z: (z > 1.5) & (y > 0.6) & (y < 0.95) & (x > 0.3))
         extra.append(P.pod(m, self.tail_lamp, (-0.010, 0, -0.030), clear=0.18))

@@ -412,8 +412,8 @@ def far_wheel(r, w, rim_r, n):
     face = orient_out(revolve([(0.001, h * 0.62), (rim_r * 0.5, h * 0.66), (rim_r, h * 0.9)], 14, "rim", smooth=60))
     if face.n[:, 0].sum() < 0:
         face.f, face.n = face.f[:, ::-1], -face.n
-    m.col[:, :3] = 0.016
-    face.col[:, :3] = 0.045
+    m.col[:, :3] = 0.8
+    face.col[:, :3] = 0.55
     return m.add(face)
 
 

@@ -1,16 +1,11 @@
-"""Halden GT: grand tourer. Very long bonnet, cabin far back, oval mouth with upright chrome bars, teardrop
-lamps with a full ring of light, vents behind the front wheels, full rear hips and a tapering tail."""
+"""Halden GT: grand tourer. Very long bonnet, cabin far back, a closed nose over one low full-width slot with a
+floating blade in body colour, slim level lamps of two stacked lines, gills behind the front wheels, full rear
+hips and a tapering tail."""
 import numpy as np
 
 import redline_parts as P
 from redline_body import BodyDef
 from redline_kit import Curve, Mesh, Outline, as_curve, bend, bump, smax, smax_all, smin, step
-
-
-def oval(cx, cy, a, b, p=2.6, n=44):
-    t = np.linspace(0, 2 * np.pi, n, endpoint=False)
-    c, s = np.cos(t), np.sin(t)
-    return Outline(np.stack([cx + a * np.sign(c) * np.abs(c) ** (2 / p), cy + b * np.sign(s) * np.abs(s) ** (2 / p)], 1), 0)
 
 
 class Halden(BodyDef):
@@ -22,7 +17,6 @@ class Halden(BodyDef):
         self.arch_r, self.arch_in = (0.393, 0.398), (0.51, 0.48)
         self.rim_r, self.disc_r = (0.262, 0.266), (0.19, 0.18)
         self.rims = (dict(n=10, kind="twin", dish=0.026, spoke=0.020, open=0.026), dict(n=10, kind="twin", dish=0.044, spoke=0.020, open=0.026))
-        self.rim_color = (0.30, 0.30, 0.31)
         self.clear = 0.13
         self.hc = Curve([(-2.45, 0.60), (-2.1, 0.735), (-1.7, 0.835), (-1.4, 0.875), (-0.9, 0.915), (-0.35, 0.94), (0.8, 0.94), (1.5, 0.925), (2.0, 0.895), (2.35, 0.88)], 0.11)
         self.hf = Curve([(-2.45, 0.60), (-2.1, 0.77), (-1.75, 0.885), (-1.4, 0.925), (-0.9, 0.90), (-0.1, 0.865), (0.55, 0.90), (1.15, 0.985), (1.45, 0.99), (1.9, 0.935), (2.35, 0.86)], 0.12)
@@ -51,7 +45,6 @@ class Halden(BodyDef):
         self.side_mods.append(self.flank)
         self.cuts = [
             ("mouth", self.mouth, 0.020, "trim", ("grille", lambda x, y, z: -self.front(x, y) + z - 0.075)),
-            ("ducts", self.ducts, 0.016, "trim", ("grille", lambda x, y, z: -2.02 - z)),
             ("gill", self.gill, 0.010, "trim"),
             ("vent", self.vent, 0.009, "trim", ("grille", lambda x, y, z: y - self.top(x, z) + 0.026)),
         ]
@@ -71,17 +64,13 @@ class Halden(BodyDef):
         t = (0.60 + 0.06 * z) - y
         return -0.040 * a * (step(t, 0.0, 0.075) - step(t, 0.10, 0.34))
 
-    _mouth = oval(0.0, 0.415, 0.50, 0.125)
-    _duct = Outline([(0.62, 0.225), (0.60, 0.33), (0.74, 0.38), (0.80, 0.27)], 0.04)
+    _mouth = Outline([(-0.74, 0.225), (-0.80, 0.30), (-0.70, 0.385), (-0.30, 0.420), (0.30, 0.420), (0.70, 0.385), (0.80, 0.30), (0.74, 0.225)], 0.045)
     _gill = Outline([(-0.945, 0.46), (-0.895, 0.765), (-0.80, 0.775), (-0.835, 0.47)], 0.03)
     _vent = Outline([(0.40, -1.36), (0.46, -1.36), (0.50, -0.86), (0.455, -0.86)], 0.015)
-    _lamp = Outline([(0.565, -2.165), (0.66, -2.02), (0.765, -1.79), (0.815, -1.645), (0.865, -1.70), (0.865, -1.88), (0.80, -2.02), (0.68, -2.145)], 0.05)
+    _lamp = Outline([(0.455, 0.560), (0.485, 0.602), (0.70, 0.628), (0.93, 0.668), (0.95, 0.622), (0.72, 0.572)], 0.014)
 
     def mouth(self, x, y, z):
         return np.maximum(self._mouth(x, y), z - self.front(x, y) - 0.095)
-
-    def ducts(self, x, y, z):
-        return np.maximum(self._duct(x, y), z + 1.99)
 
     def gill(self, x, y, z):
         return np.maximum(self._gill(z, y), self.side(y, z) - 0.035 - 0.5 * (z + 0.80) * -1 * 0.3 - x)
@@ -101,7 +90,7 @@ class Halden(BodyDef):
         return smax_all(0.05, 0.034 - q, self.on_canopy(x, y, z), 0.925 + 0.03 * step(z, 0.3, 1.2) - y, z - 1.22 + 0.4 * (y - 0.95))
 
     def lamp(self, x, y, z):
-        return np.maximum(self._lamp(np.abs(x), z), 0.42 - y)
+        return np.maximum(self._lamp(np.abs(x), y), z + 1.62)
 
     def tail_lamp(self, x, y, z):
         return smax_all(0.035, np.abs(y - 0.735 - 0.05 * (np.abs(x) - 0.6)) - 0.036, np.abs(x) - 0.845, 0.36 - np.abs(x), 1.7 - z)
@@ -110,11 +99,14 @@ class Halden(BodyDef):
         extra = []
         P.glaze(self, m, [self.screen, self.back, self.sidewin], band=0.016)
         P.region(m, lambda x, y, z: np.maximum(np.abs(z - 0.80 - 0.15 * (y - 0.9)) - 0.022, self.sidewin(x, y, z) - 0.012), "trim", only=("glass",))
-        src = P.patch(m, lambda x, y, z: (z < -1.5) & (y > 0.4) & (x > 0.45))
-        extra.append(P.pod(m, self.lamp, (-0.012, -0.045, 0.045)))
-        extra.append(P.strip(m, self.lamp, -0.022, -0.010, 0.010, "light_drl", src=src))
-        py = self.surface_y(0.735, -1.965)
-        extra.append(P.projector((0.735, py - 0.045, -1.955), 0.040, look=(0.10, 0.30, -1)))
+        src = P.patch(m, lambda x, y, z: (z < -1.5) & (y > 0.5) & (y < 0.72) & (x > 0.42))
+        extra.append(P.pod(m, self.lamp, (-0.006, -0.010, 0.048)))
+        mid = lambda x: 0.5835 + 0.225 * np.maximum(x - 0.47, 0) - 0.055 * np.maximum(x - 0.47, 0)  # noqa: E731
+        for off, thick, first in ((0.013, 0.0050, 0.50), (-0.013, 0.0038, 0.60)):
+            line = lambda x, y, z, off=off, thick=thick, first=first: smax_all(0.003, np.abs(y - mid(x) - off) - thick, first - x, x - 0.925)  # noqa: E731
+            extra.append(P.strip(m, line, -0.5, 0.0, 0.010, "light_drl", src=src))
+        for x in (0.70, 0.79):
+            extra.append(P.led((x, float(mid(np.float64(x))), self.surface_z(x, float(mid(np.float64(x)))) + 0.034), (0.030, 0.009), look=(0.20, 0.05, -1), roll=9))
         src = P.patch(m, lambda x, y, z: (z > 1.6) & (y > 0.6) & (y < 0.85))
         extra.append(P.pod(m, self.tail_lamp, (0, 0, -0.030), clear=0.2))
         extra.append(P.strip(m, self.tail_lamp, -0.020, -0.007, 0.006, "light_tail", src=src))
@@ -122,17 +114,22 @@ class Halden(BodyDef):
         P.region(m, lambda x, y, z: smax_all(0.05, y - 0.315 - 0.04 * np.cos(x * 3), 1.95 - z, x - 0.74), "trim")
         P.region(m, lambda x, y, z: y - 0.185, "trim")
         P.shut_lines(self, m, Outline([(-0.40, 0.23), (-0.50, 0.45), (-0.50, 0.78), (-0.38, 1.15), (0.84, 1.15), (0.84, 0.80), (0.80, 0.50), (0.68, 0.23)], 0.09),
-                     Outline([(-0.40, -2.13), (-0.60, -1.75), (-0.66, -0.20), (0.66, -0.20), (0.60, -1.75), (0.40, -2.13)], 0.12), Outline([(-0.40, 1.86), (-0.50, 2.6), (0.50, 2.6), (0.40, 1.86)], 0.06),
+                     Outline([(-0.46, -2.10), (-0.62, -1.75), (-0.66, -0.20), (0.66, -0.20), (0.62, -1.75), (0.46, -2.10)], 0.12), Outline([(-0.40, 1.86), (-0.50, 2.6), (0.50, 2.6), (0.40, 1.86)], 0.06),
                      hood_z=-0.26, hood_y=0.55, boot_y=0.80, fuel=(1.42, 0.905))
         return extra
 
     def parts(self):
         z = lambda x, y: float(self.front(np.float64(abs(x)), np.float64(y)))  # noqa: E731
         out = [P.splitter(self, 0.125, spread=52, grow=0.020, centre=-1.1, mat="trim", n=27), P.skirt(self, 0.140, -0.93, 0.93, out=0.020, mat="trim")]
-        out.append(P.rim_line(self, self._mouth, 0.0085, "chrome", out=0.004))
-        for x in np.linspace(-0.44, 0.44, 15):  # upright bars, bowed with the nose
-            h = 0.125 * (1 - abs(x / 0.50) ** 2.6) ** (1 / 2.6)
-            out.append(P.box((x, 0.415, z(x, 0.415) + 0.034), (0.005, h, 0.014), "chrome"))
+        # the blade: a slim wing in body colour right across the slot, with a bright leading edge
+        xs = np.linspace(-0.755, 0.755, 13)
+        ring = []
+        for x in xs:
+            h, zz = 0.024 * (1 - 0.45 * abs(x / 0.755) ** 2), z(x, 0.315) + 0.006
+            yy = 0.318 + 0.012 * abs(x / 0.755) ** 2
+            ring.append([(x, yy - h * 0.5, zz + 0.012), (x, yy, zz), (x, yy + h * 0.6, zz + 0.012), (x, yy + h * 0.5, zz + 0.085), (x, yy - h * 0.5, zz + 0.085)])
+        out.append(P.orient_out(P.loft(ring, "paint", smooth=50)))
+        out.append(P.tube([(x, 0.318 + 0.012 * abs(x / 0.755) ** 2, z(x, 0.315) + 0.004) for x in xs], 0.0045, "chrome", seg=5))
         for y0 in (0.55, 0.62, 0.69):  # strakes in the gills
             out.append(P.pair(P.tube([(self.surface_x(y0, -0.93 + 0.02) - 0.006, y0 - 0.010, -0.915), (self.surface_x(y0, -0.80) - 0.004, y0 + 0.006, -0.795)], 0.007, "chrome", seg=5)))
         out.append(P.pair(P.exhaust_tip(0.50, 0.255, 2.215, 0.052, 0.13, seg=20)))
@@ -149,7 +146,7 @@ class Halden(BodyDef):
 
     def points(self):
         out = [(f"{n}_{i}", (s * 0.50, 0.255, 2.22)) for n in ("Exhaust", "Nitro") for i, s in enumerate((-1, 1))]
-        return out + [("Headlight_L", (-0.72, 0.68, -2.0)), ("Headlight_R", (0.72, 0.68, -2.0)), ("Taillight_L", (-0.62, 0.74, 2.24)), ("Taillight_R", (0.62, 0.74, 2.24)),
+        return out + [("Headlight_L", (-0.72, 0.62, -2.2)), ("Headlight_R", (0.72, 0.62, -2.2)), ("Taillight_L", (-0.62, 0.74, 2.24)), ("Taillight_R", (0.62, 0.74, 2.24)),
                       ("Hood_Cam", (0, 1.08, -0.65)), ("Driver_Cam", (-0.35, 1.07, 0.48))]
 
 

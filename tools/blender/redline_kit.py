@@ -5,8 +5,8 @@ fields, which are joined with smooth min/max. That gives continuous curvature ev
 chosen radius, and arches/intakes with real depth. The solid is meshed finely, split exactly along the
 design curves (shut lines, glass, lamps), simplified, and its normals come from the field itself.
 
-Needs: Blender's bpy module plus `pip install scikit-image scipy meshoptimizer` (REDLINE_PYLIB = a
-`pip install --target` folder if they are not in the venv). Frame: metres, x right, y up, nose to -z.
+Setup: tools/blender/README.md (REDLINE_PYLIB = a
+`pip install --target` folder if the libraries are not in the venv). Frame: metres, x right, y up, nose to -z.
 """
 import ctypes
 import json
@@ -507,6 +507,9 @@ def write_glb(path, nodes, materials):
             g["translation"] = [float(c) for c in nd["pos"]]
         m = nd.get("mesh")
         if m is not None and m.tris():
+            lost = set(map(str, m.mat)) - set(mats)
+            if lost:
+                raise ValueError(f"{nd['name']}: no material for {sorted(lost)}")
             if id(m) not in cache:
                 prims = []
                 for name in [k for k in mats if (m.mat == k).any()]:

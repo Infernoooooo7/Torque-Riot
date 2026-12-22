@@ -16,7 +16,6 @@ class Tanuki(BodyDef):
         self.arch_r, self.arch_in = (0.362, 0.366), (0.53, 0.50)
         self.rim_r, self.disc_r = (0.232, 0.234), (0.165, 0.155)
         self.rims = (dict(n=6, kind="multi", dish=0.050, spoke=0.054, depth=0.034), dict(n=6, kind="multi", dish=0.080, spoke=0.054, depth=0.034))
-        self.rim_color = (0.42, 0.24, 0.09)
         self.clear = 0.12
         self.hc = Curve([(-2.25, 0.645), (-1.9, 0.745), (-1.4, 0.835), (-1.0, 0.885), (-0.7, 0.915), (0.6, 0.93), (1.3, 0.94), (1.75, 0.945), (1.98, 0.955), (2.2, 0.985)], 0.08)
         self.hf = Curve([(-2.25, 0.65), (-1.9, 0.765), (-1.31, 0.865), (-0.8, 0.87), (0.0, 0.865), (0.7, 0.895), (1.31, 0.94), (1.75, 0.945), (2.2, 0.965)], 0.09)
@@ -116,10 +115,10 @@ class Tanuki(BodyDef):
         lamp = lambda x, y, z: np.maximum(self.slot(x, y, z), 0.42 - x)  # noqa: E731
         extra.append(P.pod(m, lamp, (-0.004, 0, 0.045)))
         P.region(m, self.slot, "trim")
-        extra.append(P.strip(m, self.slot, -0.5, -0.0, 0.012, "light_drl", src=src, where=lambda x, y, z: np.maximum(np.abs(y - 0.584 - 0.022 * step(x, 0.40, 0.85)) - 0.0055, 0.43 - x)))
-        for x in (0.505, 0.605, 0.705):
-            y = 0.624 + 0.006 * (x - 0.5)
-            extra.append(P.led((x, y, self.surface_z(x, y) + 0.030), (0.038, 0.012), look=(0.12, 0.03, -1)))
+        for k in range(5):  # five slashes a side, thinner towards the middle
+            x0 = 0.800 - 0.078 * k
+            slash = lambda x, y, z, x0=x0, k=k: smax_all(0.004, np.abs(x - x0 - 0.75 * (y - 0.61)) - (0.0165 - 0.0022 * k), np.abs(y - 0.6185) - 0.031)  # noqa: E731
+            extra.append(P.strip(m, slash, -0.5, 0.0, 0.012, "light_head" if k % 2 else "light_drl", src=src))
         # tail: black panel, long lamps with a bright core
         src = P.patch(m, lambda x, y, z: (z > 1.75) & (np.abs(y - 0.745) < 0.12))
         sel = P.region(m, self.tail_panel, "trim")

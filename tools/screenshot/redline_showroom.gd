@@ -2,7 +2,8 @@ extends Node3D
 ## Review scene for the REDLINE cars in the real renderer (scripts/screenshot.sh redline/lineup 20 with
 ## SCENE=res://tools/screenshot/redline_showroom.tscn). Not shipped. Args:
 ##   --car=falcata_v10 (default: every car)  --view=front|side|rear|tail|lamp|high|chase  --paint=ff5500
-##   --level=0..5 (all upgrades)  --brake  --lod=0|1|2 (force one level)  --sky=<assets/hdri name>  --made (only finished cars)
+##   --grid: eight cars on a starting grid seen from the chase camera, prints the draw count (MEDIUM; --near: all in full detail)
+##   --level=0..5 (all upgrades)  --brake  --steer (front wheels turned)  --lod=0|1|2 (force one level)  --sky=<assets/hdri name>  --made (only finished cars)
 
 const VIEWS := {  # camera, target, fov
 	"front": [Vector3(-3.7, 1.25, -5.2), Vector3(0, 0.5, -0.1), 34.0],
@@ -45,6 +46,8 @@ func _ready() -> void:
 		v.apply_look({"car": str(show[i].id), "paint": _arg("paint", show[i].default_paint.to_html(false)), "levels": levels}, i)
 		if args.has("--brake"):
 			v.set_braking(true)
+		if args.has("--steer"):
+			v.pose_wheels(Vector3(-0.42, 0.7, 0.7))
 		_force_lod(v, int(_arg("lod", "-1")))
 		if show.size() > 1:
 			v.position = Vector3((i % cols - (cols - 1) * 0.5) * COLUMN, 0, (i / cols) * ROW)
@@ -52,6 +55,9 @@ func _ready() -> void:
 	var cam := Camera3D.new()
 	add_child(cam)
 	cam.current = true
+	if args.has("--grid"):
+		_grid(cam)
+		return
 	if show.size() > 1:
 		cam.fov = 24.0
 		cam.look_at_from_position(Vector3(0, 5.2, -16.5), Vector3(0, 0.25, 1.7))
@@ -60,14 +66,41 @@ func _ready() -> void:
 	cam.fov = view[2]
 	cam.look_at_from_position(view[0], view[1])
 
+## Two columns, 8 m apart, the camera behind the last car; every car a rival (they switch their detail).
+func _grid(cam: Camera3D) -> void:
+	GraphicsSettings.preset_name = "MEDIUM"
+	GraphicsSettings.overrides["render_scale"] = 1.0
+	GraphicsSettings.apply()
+	var near := OS.get_cmdline_user_args().has("--near")  # the worst case: every car in full detail
+	var cars: Array[Node] = get_children().filter(func(n: Node) -> bool: return n is RedlineCarVisual)
+	for i in cars.size():
+		var v := cars[i] as RedlineCarVisual
+		v.preview_only = near
+		v._on_graphics(GraphicsSettings.current)
+		v.rotation = Vector3.ZERO
+		v.position = Vector3(-2.2 if i % 2 == 0 else 2.2, 0.0, -4.0 * i)
+	cam.fov = 60.0
+	cam.look_at_from_position(Vector3(-0.5, 2.3, 7.5), Vector3(0, 0.8, -12.0))
+	for _k in 8:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var rid := get_viewport().get_viewport_rid()
+	var calls := RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME
+	print("SCREENSHOT grid of %d%s: view=%d shadows=%d, total draws=%d tris=%d" % [cars.size(), ", all near" if near else "",
+		RenderingServer.viewport_get_render_info(rid, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, calls),
+		RenderingServer.viewport_get_render_info(rid, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, calls),
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
+
 func _force_lod(v: RedlineCarVisual, lod: int) -> void:
 	if lod < 0:
 		return
 	for i in 3:
 		v.lod_body(i).visible = i == lod
-	if lod == 2:
-		for w in v.find_children("Pivot_*", "", true, false):
-			(w as Node3D).visible = false
+	(v.find_child("Wheels", true, false) as Node3D).visible = lod == 0
+	for n: String in ["Body_Shadow", "Wheels_Shadow"]:
+		(v.find_child(n, true, false) as Node3D).visible = lod == 0
+	(v.find_child("Wheels_LOD1", true, false) as Node3D).visible = lod == 1
 
 func _light(sky_name: String) -> void:
 	var env := Environment.new()
