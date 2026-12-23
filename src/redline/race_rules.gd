@@ -24,6 +24,11 @@ extends Resource
 @export var air_max_s: float  ## s
 @export var hold_s: float  ## s the reset button is held
 @export var again_s: float  ## s between two manual resets
+@export_group("Wrecks")
+@export var wreck_closing: Array[float] = []  ## m/s into another car that wrecks it, by strength of nitro
+@export var whirl_wrecks: bool  ## spinning on the road throws whoever is touched
+@export var wreck_s: float  ## s before a wrecked car is set back on the road
+@export var wreck_nitro: float  ## tank the wrecker gets
 @export_group("Wrong way")
 @export var wrong_speed: float  ## m/s backwards along the track
 @export var wrong_s: float  ## s before it is called

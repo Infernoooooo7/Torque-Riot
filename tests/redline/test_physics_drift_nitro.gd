@@ -185,29 +185,6 @@ func test_braking_and_empty_tank_stop_it() -> void:
 	await RedlineCourse.drive(self, car, InputFrame.make(-1.0, 0.0, false, true), 2)
 	assert_false(car.nitro_active)
 
-func test_surge_rule() -> void:
-	# Let go and press again quickly with the tank above half: SURGE.
-	var surges: Array[int] = [0]
-	car = await _start("kitsura_r", 200.0)
-	car.nitro_surged.connect(func() -> void: surges[0] += 1)
-	_full(car)
-	var on := InputFrame.make(1.0, 0.0, false, true)
-	var off := InputFrame.make(1.0)
-	await RedlineCourse.drive(self, car, on, 20)
-	assert_eq(surges[0], 0, "not on the first press")
-	await RedlineCourse.drive(self, car, off, 15)
-	await RedlineCourse.drive(self, car, on, 20)
-	assert_eq(surges[0], 1)
-	assert_true(car.surging)
-	await RedlineCourse.drive(self, car, off, 60)
-	await RedlineCourse.drive(self, car, on, 10)
-	assert_eq(surges[0], 1, "too late: a normal burn")
-	while car.nitro > 0.45:
-		await physics_frames(1)
-	await RedlineCourse.drive(self, car, off, 10)
-	await RedlineCourse.drive(self, car, on, 5)
-	assert_eq(surges[0], 1, "tank below half: a normal burn")
-
 func test_drifting_fills_the_tank() -> void:
 	car = await _start("tanuki_s", 180.0)
 	var got := {}

@@ -21,7 +21,8 @@ const BLOCK_COST := 6.0  ## per share of speed lost behind a car in that lane
 const BESIDE_COST := 60.0  ## a lane somebody is in
 const TOW_MIN := 6.0  ## m
 const TOW_MAX := 30.0  ## m
-const TAP_TICKS := 4  ## nitro released this long for a surge
+const TAP_TICKS := 4  ## a tap on nitro, released on the last ones
+const OUT_PEDAL := -0.02
 const FAR := 10000.0
 const NOSE_GAP := 0.3  ## m: nearer than this behind a bumper there is no steering round it
 const LAST_LAP_FROM := 0.75  ## share of the last lap from which nothing is saved
@@ -59,8 +60,13 @@ var _in_bend: bool = false
 var _wants_drift: bool = false
 var _burning: bool = false
 var _tap: int = 0
+var _blasts: bool = false  ## this burn gets the second tap at once
+var _good_eye: bool = false  ## ...or inside the mark
 var _rest: int = 0  ## ticks before the nitro is lit again
 var _go_ticks: int = 0
+var _copilot: bool = false
+var _wish_at: float = NAN  ## m right of the middle on the way there
+var lane_wish: float = NAN  ## m right of the middle the player wants to be, NAN = up to us
 var _react: int = 0
 var _phase: float = 0.0
 var _seeks_ramps: bool = false
@@ -86,6 +92,14 @@ func setup_race(p_session: MatchSession, p_kart_id: int, p_rival: int) -> void:
 		_seeks_ramps = arcade.ramp_seekers
 	_phase = _rng.randf() * TAU
 	_react = roundi(lerpf(DRIVING.react_max, DRIVING.react_min, skill) * NetConstants.TICK_RATE)
+
+## Drive for a player (RedlineCopilot): quick and clean, no slides, tricks or nitro of its own.
+func be_copilot() -> void:
+	_copilot = true
+	skill = 1.0
+	aggression = 1.0
+	_react = 0
+	_level = DRIVING.corner.size() - 1
 
 func apply_difficulty(d: BotDifficulty) -> void:
 	super.apply_difficulty(d)
@@ -259,13 +273,20 @@ func _drive(car: RedlineCar, me: int, f: InputFrame, done: bool, mode: RedlineMo
 	var goal := _lane if not is_nan(_lane) else fast + sin(_phase + _go_ticks * DT * TAU * WANDER_HZ) * d.wander * (1.0 - skill)
 	if _seeks_ramps:
 		goal = _to_ramp(path.dist_of(i), goal)
+	if not is_nan(lane_wish):
+		goal = lane_wish
 	goal = clampf(goal, _lo, _hi) if _lo <= _hi else (_lo + _hi) * 0.5
 	goal = clampf(goal, -half, half)
 	var settle := lerpf(d.grid_lane_rate, d.lane_rate, clampf(_go_ticks * DT / d.grid_s, 0.0, 1.0))
 	var real := traffic.lat[me] - line.offsets[i]  # knocked or run wide: come back in from there, not at once
 	if _dodging:
 		_shift = goal - fast
-	_shift = move_toward(clampf(_shift, real - d.shift_lead, real + d.shift_lead), goal - fast, settle * DT)
+	if is_nan(lane_wish):
+		_wish_at = NAN
+		_shift = move_toward(clampf(_shift, real - d.shift_lead, real + d.shift_lead), goal - fast, settle * DT)
+	else:  # across the road from where we are, whatever the fast line does meanwhile
+		_wish_at = move_toward(traffic.lat[me] if is_nan(_wish_at) else _wish_at, goal, d.wish_rate * DT)
+		_shift = _wish_at - fast
 	var aim := path.positions[j] + line.rights[j] * clampf(fast + _shift, -half, half)
 	var fwd := car.forward_dir()
 	var travel := Vector2(vel.x, vel.z) if v > SPEED_ALPHA and vel.dot(fwd) > 0.0 else Vector2(fwd.x, fwd.z)
@@ -315,9 +336,10 @@ func _drive(car: RedlineCar, me: int, f: InputFrame, done: bool, mode: RedlineMo
 	if use > d.use_max:  # brakes cost grip exactly where there is none to spare
 		f.throttle = maxf(f.throttle, -d.limit_pedal)
 
-	_slide(car, me, f, i, v, limit, use, done)
-	_trick(car, f)
-	_boost(car, f, i, v, use, pace, done, mode)
+	if not _copilot:
+		_slide(car, me, f, i, v, limit, use, done)
+		_trick(car, f)
+		_boost(car, f, i, v, use, pace, done, mode)
 	_get_going(car, f, travel.dot(to) > 0.0)
 
 ## The lane of a ramp coming up (Stunt Run), else `lane`.
@@ -389,9 +411,8 @@ func _boost(car: RedlineCar, f: InputFrame, i: int, v: float, use: float, pace: 
 	var mid := line.at(i + int(v * d.nitro_view * 0.5 / line.step))
 	var free := minf(_v_line[far], _v_line[mid]) * pace
 	if _burning:
-		if not ready or f.throttle < 0.0 or use > d.nitro_let_go or free < v or _cap < v - 1.0 or (car.nitro <= 0.0 and _tap <= 0):
+		if not car.nitro_active and _tap <= 0 or not ready or f.throttle < 0.0 or use > d.nitro_let_go or free < v or _cap < v - 1.0:
 			_burning = false
-			_tap = 0
 			_rest = d.nitro_rest_ticks
 	elif ready and _rest <= 0 and f.throttle > 0.5 and use < d.nitro_straight and free > v + d.nitro_spare and _cap > v + d.nitro_spare:
 		var last := mode != null and int(mode.state(kart_id).get("laps", 0)) >= mode.laps_total() - 1 \
@@ -403,15 +424,22 @@ func _boost(car: RedlineCar, f: InputFrame, i: int, v: float, use: float, pace: 
 			need = 0.1
 		if car.nitro >= need:
 			_burning = true
-			_tap = TAP_TICKS * 3 if skill >= d.surge_skill and car.nitro > RedlineCar.HANDLING.surge_tank + 0.08 and _level > 0 else 0
+			_tap = TAP_TICKS
+			_blasts = car.nitro >= RedlineCar.HANDLING.blast_tank and _rng.randf() < d.blast_chance[_level] * lerpf(0.5, 1.0, aggression)
+			_good_eye = skill >= d.surge_skill and _level > 0 and _rng.randf() < lerpf(0.4, 1.0, skill)
 	if not _burning:
+		if car.nitro_active:  # a touch of brake puts it out
+			f.throttle = minf(f.throttle, OUT_PEDAL)
 		return
-	if _tap > 0:  # press, let go, press again: the surge
-		_tap -= 1
-		f.fire = _tap >= TAP_TICKS * 2 or _tap < TAP_TICKS
-	else:
-		f.fire = true
 	f.throttle = maxf(f.throttle, 0.0)
+	var mark := car.nitro_mark()
+	if _tap > 0:
+		_tap -= 1
+		f.fire = _tap > 1
+	elif car.nitro_level == RedlineCar.BURN and (_blasts or _good_eye and car.nitro < lerpf(mark.x, mark.y, 0.6)):
+		_blasts = false
+		_good_eye = false
+		_tap = TAP_TICKS
 
 # ---------------------------------------------------------------- trouble
 

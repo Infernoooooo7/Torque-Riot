@@ -213,3 +213,60 @@ func test_every_circuit_has_ramps_you_can_land_from() -> void:
 			c.queue_free()
 		t.queue_free()
 		await physics_frames(1)
+
+## 2.3: catching the side of a ramp used to throw the car across the road at up to 20 m/s.
+func test_clipping_a_ramp_never_throws_you_across_the_road() -> void:
+	for deg: float in [0.0, 1.0, 2.0, 4.0]:
+		for off: float in [2.6, 3.4, 4.2, 5.0]:
+			var w := RedlineCourse.world(self)
+			RedlineCourse.flat(w)
+			w.add_child(RedlineRamps.body([Transform3D(Basis.IDENTITY, Vector3(0, 0, -100))]))
+			var a := deg_to_rad(deg)
+			var c := RedlineCourse.car(w, "falcata_v10", Vector3(off + 100.0 * tan(a), 0, 0), a)
+			await physics_frames(3)
+			RedlineCourse.rolling(c, 60.0)
+			var side := 0.0
+			var slow := 99.0
+			var last := c.get_kart_position()
+			for i in 34:  # where it really went, a tenth of a second at a time
+				await RedlineCourse.drive(self, c, InputFrame.make(0.5), 6)
+				var went := (c.get_kart_position() - last) / 0.1
+				last = c.get_kart_position()
+				side = maxf(side, absf(went.x))
+				slow = minf(slow, absf(went.z))
+			assert_lt(side, 60.0 * sin(a) + 5.0, "%.0f deg, %.1f m off: sideways" % [deg, off])
+			assert_gt(slow, 30.0, "%.0f deg, %.1f m off: never stopped" % [deg, off])
+			assert_gt(c.get_speed(), 48.0, "%.0f deg, %.1f m off: and still quick" % [deg, off])
+			w.queue_free()
+			await physics_frames(1)
+
+## 2.3: at full speed a ramp throws you a hundred metres and more, further than some roads stay straight.
+func test_a_flight_goes_round_the_bend_with_the_road() -> void:
+	for id: String in ["glacier_pass", "sakura_heights"]:
+		var t := RedlineTrack.new()
+		t.track_def = load("res://data/redline/tracks/%s.tres" % id)
+		add_child(t)
+		await physics_frames(2)
+		for s: Dictionary in RedlineRamps.spots(t):
+			var at := float(s["from"]) - 25.0
+			var c := RedlineCourse.car(t, "falcata_v10", t.path.surface_point(at, float(s["lane"])), t.path.heading_at(at))
+			await physics_frames(3)
+			RedlineCourse.rolling(c, 80.0)
+			var hits: Array[float] = []
+			c.wall_hit.connect(func(v: float) -> void: hits.append(v))
+			var off := 0.0
+			var i := t.path.index_at(at)
+			for k in 240:
+				await RedlineCourse.drive(self, c, InputFrame.make(0.5), 1)
+				i = t.path.closest(c.get_kart_position(), i)
+				if c.air_time > 0.3:
+					off = maxf(off, absf(t.path.lateral(c.get_kart_position(), i)) / (t.path.width_at(i) * 0.5))
+				elif off > 0.0 and c.grounded:
+					break
+			print("  %s at %.0f: up to %.2f of the half width out in the air, hits %s" % [id, s["from"], off, hits])
+			assert_gt(off, 0.0, "it flew")
+			assert_lt(off, 0.95, "%s at %.0f: stays over the road" % [id, s["from"]])
+			assert_eq(hits, [] as Array[float], "%s at %.0f" % [id, s["from"]])
+			c.queue_free()
+		t.queue_free()
+		await physics_frames(1)

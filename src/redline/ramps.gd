@@ -6,6 +6,9 @@ extends RefCounted
 
 const RULES: RedlineStuntRules = preload("res://data/redline/stunts.tres")
 const NODE := "Ramps"
+const TWIST := &"twist"  ## meta of the body: +1 rolls a car to the right, -1 to the left
+const ROAD := &"road"  ## meta of the body: the TrackPath it stands on
+const ALL := &"all_ramps"  ## meta of the track: the extra ones stand there too
 const FRAMES := 9  ## stations along a ramp
 const SUNK := 0.04  ## m the foot starts under the road, so there is no step
 const SKIRT := 0.5  ## m the sides reach into the ground
@@ -28,26 +31,44 @@ static func build(t: RedlineTrack, all: bool = false) -> void:
 	if old != null:
 		t.remove_child(old)
 		old.queue_free()
-	var ramps: Array = []
-	for s in spots(t, all):
-		ramps.append(_frames(t, s))
-	if ramps.is_empty():
+	t.set_meta(ALL, all)
+	var here := spots(t, all)
+	if here.is_empty():
 		return
-	var root := _solid(ramps)
+	var root := Node3D.new()
 	root.name = NODE
+	var everything: Array = []
+	for twist: int in [0, 1, -1]:
+		var ramps: Array = []
+		for s in here:
+			if twist_of(t, s) == twist:
+				ramps.append(_frames(t, s))
+				everything.append([ramps.back(), twist])
+		if not ramps.is_empty():
+			var b := _solid(ramps, twist)
+			b.set_meta(ROAD, t.path)
+			root.add_child(b)
 	t.add_child(root)
 	if GreyboxArena.wants_dressing():
-		root.add_child(_look(ramps))
+		root.add_child(_look(everything))
+
+## Every second ramp of a circuit is twisted: its lip leans towards the middle of the road and rolls the car
+## over. 0 = straight, +1 = to the right, -1 = to the left.
+static func twist_of(t: RedlineTrack, spot: Dictionary) -> int:
+	for i in t.def3.pieces("ramp").size():
+		if is_same(t.def3.pieces("ramp")[i], spot) or t.def3.pieces("ramp")[i] == spot:
+			return 0 if i % 2 == 0 else (-1 if float(spot["lane"]) > 0.0 else 1)
+	return 0
 
 ## Solid ramps standing at these places (foot, -Z = the way up), for tests and flat ground.
-static func body(at: Array[Transform3D]) -> StaticBody3D:
+static func body(at: Array[Transform3D], twist: int = 0) -> StaticBody3D:
 	var ramps: Array = []
 	for xf in at:
 		var frames: Array[Transform3D] = []
 		for k in FRAMES:
 			frames.append(xf.translated_local(Vector3(0, 0, -RULES.length * k / (FRAMES - 1.0))))
 		ramps.append(frames)
-	return _solid(ramps)
+	return _solid(ramps, twist)
 
 static func _frames(t: RedlineTrack, spot: Dictionary) -> Array[Transform3D]:
 	var out: Array[Transform3D] = []
@@ -67,14 +88,18 @@ static func flank(high: float) -> float:
 	return high / tan(deg_to_rad(RULES.flank_deg))
 
 ## Corners of a station: foot left, top left, top right, foot right.
-static func _ring(f: Transform3D, k: int) -> PackedVector3Array:
+static func _ring(f: Transform3D, k: int, twist: int = 0) -> PackedVector3Array:
 	var h := _high(k)
+	var lean := RULES.width * 0.5 * tan(deg_to_rad(RULES.twist_deg * pow(k / (FRAMES - 1.0), 2.0))) * twist
 	var w := RULES.width * 0.5
-	var out := w + flank(maxf(h, 0.0) + SKIRT)
-	return PackedVector3Array([f * Vector3(-out, -SKIRT, 0), f * Vector3(-w, h, 0), f * Vector3(w, h, 0), f * Vector3(out, -SKIRT, 0)])
+	var left := w + flank(maxf(h + lean, 0.0) + SKIRT)
+	var right := w + flank(maxf(h - lean, 0.0) + SKIRT)
+	return PackedVector3Array([f * Vector3(-left, -SKIRT, 0), f * Vector3(-w, h + lean, 0), f * Vector3(w, h - lean, 0),
+		f * Vector3(right, -SKIRT, 0)])
 
-static func _solid(ramps: Array) -> StaticBody3D:
+static func _solid(ramps: Array, twist: int) -> StaticBody3D:
 	var b := StaticBody3D.new()
+	b.set_meta(TWIST, twist)
 	b.collision_layer = ArenaBuilder.WORLD_LAYER
 	b.collision_mask = 0
 	var pm := PhysicsMaterial.new()
@@ -83,11 +108,11 @@ static func _solid(ramps: Array) -> StaticBody3D:
 	for frames: Array in ramps:
 		var faces := PackedVector3Array()
 		for k in FRAMES - 1:
-			var a := _ring(frames[k], k)
-			var c := _ring(frames[k + 1], k + 1)
+			var a := _ring(frames[k], k, twist)
+			var c := _ring(frames[k + 1], k + 1, twist)
 			for q in 3:
 				faces.append_array([a[q], c[q], a[q + 1], a[q + 1], c[q], c[q + 1]])
-		var e := _ring(frames[FRAMES - 1], FRAMES - 1)
+		var e := _ring(frames[FRAMES - 1], FRAMES - 1, twist)
 		faces.append_array([e[0], e[1], e[2], e[0], e[2], e[3]])
 		var shape := ConcavePolygonShape3D.new()
 		shape.backface_collision = true
@@ -97,20 +122,22 @@ static func _solid(ramps: Array) -> StaticBody3D:
 		b.add_child(cs)
 	return b
 
-## One mesh for all of them. UV: across 0..1, metres along. UV2.x: 0 the top, 1 the sides and the back.
+## One mesh for all of them ([stations, twist]). UV: across 0..1, metres along. UV2.x: 0 the top, 1 the sides and the back.
 static func _look(ramps: Array) -> MeshInstance3D:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for frames: Array in ramps:
+	for ramp: Array in ramps:
+		var frames: Array = ramp[0]
+		var twist: int = ramp[1]
 		for k in FRAMES - 1:
-			var a := _ring(frames[k], k)
-			var c := _ring(frames[k + 1], k + 1)
+			var a := _ring(frames[k], k, twist)
+			var c := _ring(frames[k + 1], k + 1, twist)
 			var va := RULES.length * k / (FRAMES - 1.0)
 			var vc := RULES.length * (k + 1) / (FRAMES - 1.0)
 			for q in 3:
 				var part := 0.0 if q == 1 else 1.0
 				_quad(st, [a[q], c[q], c[q + 1], a[q + 1]], [Vector2(0, va), Vector2(0, vc), Vector2(1, vc), Vector2(1, va)], part)
-		var e := _ring(frames[FRAMES - 1], FRAMES - 1)
+		var e := _ring(frames[FRAMES - 1], FRAMES - 1, twist)
 		_quad(st, [e[0], e[3], e[2], e[1]], [Vector2(0, 0), Vector2(RULES.width, 0), Vector2(RULES.width, RULES.height), Vector2(0, RULES.height)], 1.0)
 	st.generate_tangents()
 	var mi := MeshInstance3D.new()

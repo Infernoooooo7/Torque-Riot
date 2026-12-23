@@ -114,22 +114,30 @@ func test_best_lap_is_saved_and_called_out() -> void:
 	Prefs.set_value("profile", "best_laps", {}, false)
 	s.queue_free()
 
-func test_the_button_offers_the_surge() -> void:
+func test_the_button_offers_the_second_tap() -> void:
 	var s := _session()
 	var h := _hud(s, true)
 	s.set_physics_process(false)
 	s.on_event("race_go", [])
 	var car := s.karts[0] as RedlineCar
 	var t := h.touch as RedlineTouch
+	car.nitro = 1.0
+	h._process(0.016)
+	assert_eq(t.button_label("fire"), "NITRO")
+	car._light()
+	h._process(0.016)
+	assert_eq(t.button_label("fire"), "BLAST", "a full tank: again at once")
+	car._since_tap = 1.0
 	car.nitro = 0.8
-	car.nitro_active = true
 	h._process(0.016)
-	assert_false(t.surge_ready)
-	car.nitro_active = false
+	assert_eq(t.button_label("fire"), "NITRO", "not yet")
+	var mark := car.nitro_mark()
+	assert_eq((t.ring.material as ShaderMaterial).get_shader_parameter(&"zone"), mark, "the ring shows where")
+	car.nitro = (mark.x + mark.y) * 0.5
 	h._process(0.016)
-	assert_eq(t.button_label("fire"), "SURGE", "let go with a full enough tank: press again now")
-	for i in 60:
-		h._process(0.016)
+	assert_eq(t.button_label("fire"), "TAP!", "now")
+	car.nitro = mark.x - 0.02
+	h._process(0.016)
 	assert_eq(t.button_label("fire"), "NITRO", "too late")
 	s.queue_free()
 

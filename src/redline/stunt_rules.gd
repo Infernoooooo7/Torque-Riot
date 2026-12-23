@@ -12,11 +12,13 @@ extends Resource
 @export var done_early: float  ## s before the wheels touch that the turn is complete
 @export var counts_from: float  ## share of the turn that still counts as landed
 @export var pay: float  ## share of the tank per full turn
+@export var whirl_pay: float  ## for a spin on the road
 @export_group("Ramps")
 @export var width: float  ## m of the flat top
 @export var length: float  ## m
 @export var height: float  ## m at the lip
 @export var curve: float  ## height grows with distance to this power: it starts flush with the road
+@export var twist_deg: float  ## lean of a twisted ramp at its lip
 @export var flank_deg: float  ## slope of the sides (less than a wall's)
 @export_group("Where they stand")
 @export var per_lap: int

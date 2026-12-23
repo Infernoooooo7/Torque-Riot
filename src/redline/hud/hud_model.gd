@@ -32,8 +32,9 @@ var kmh: int = 0
 var gear: int = 1
 var rpm: float = 0.0
 var nitro: float = 0.0
+var nitro_mark: Vector2 = Vector2.ZERO  ## the stretch of the tank where the second tap is a surge
 var nitro_active: bool = false
-var surge_left: float = 0.0  ## s left to press nitro again for a surge
+var tap_again: int = 0  ## what a second tap on nitro would be right now: SURGE, BLAST, or 0
 var drive := RedlineDriveState.new()
 var timing := RaceTiming.new()
 var _car: Kart
@@ -113,9 +114,9 @@ func _read_car(k: Kart, delta: float) -> void:
 	gear = drive.gear
 	rpm = drive.rpm
 	nitro = drive.nitro
-	if nitro_active and not drive.nitro_active and nitro >= RedlineCar.HANDLING.surge_tank and go:
-		surge_left = RedlineCar.HANDLING.surge_window
-	surge_left = 0.0 if drive.nitro_active else maxf(0.0, surge_left - delta)
+	var rc := k as RedlineCar
+	tap_again = rc.second_tap() if rc != null else 0
+	nitro_mark = rc.nitro_mark() if rc != null else Vector2.ZERO
 	nitro_active = drive.nitro_active
 
 func _wrong(race: RaceMode, k: Kart, delta: float) -> void:

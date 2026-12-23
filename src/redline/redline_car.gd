@@ -11,7 +11,7 @@ extends Kart
 
 signal nitro_started
 signal nitro_ended
-signal nitro_surged  ## let go and pressed again in time: the stronger push
+signal nitro_leveled(level: int)  ## tapped again: HOT, SURGE or BLAST
 signal nitro_gained(reason: StringName, amount: float)
 signal landed(speed: float)  ## m/s into the road
 signal wall_hit(speed: float)  ## m/s into the wall
@@ -20,6 +20,7 @@ signal near_miss(other: RedlineCar)
 signal gear_changed(gear: int)
 signal stunt_started(kind: int, dir: int, turns: int, secs: float)
 signal stunt_landed(kind: int, turns: int)
+signal wrecked
 
 const HANDLING: RedlineHandling = preload("res://data/redline/handling.tres")
 const G := RedlineHandling.G
@@ -29,8 +30,15 @@ const GAIN_NEAR := &"near_miss"
 const GAIN_AIR := &"air"
 const GAIN_CLEAN := &"clean"
 const GAIN_STUNT := &"stunt"
+const GAIN_WRECK := &"wreck"
 const STUNT_ROLL := 1  ## over its long axis
 const STUNT_SPIN := 2  ## flat, round the vertical
+const STUNT_WHIRL := 3  ## the same on the road
+const BURN := 1  ## strengths of nitro
+const HOT := 2
+const SURGE := 3
+const BLAST := 4
+const LIMP := -0.4  ## a wrecked car's pedals
 const GROUND_LOOK := 80.0  ## m down that a flight looks for the road
 const TANK_STEPS := 255.0  ## the tank's level in a snapshot byte
 const SLOW := 8.0  ## m/s: below this sideways speed is simply rubbed off
@@ -51,7 +59,7 @@ var stats: RedlineStats
 var car_look: Dictionary = {}  ## RedlineCars.sanitize_look()
 var nitro: float = 0.0  ## tank, 0..1
 var nitro_active: bool = false
-var surging: bool = false
+var nitro_level: int = 0  ## 0 out, BURN .. BLAST
 var gear: int = 1  ## 1..stats.gears (0 = neutral on the grid, -1 = reverse)
 var rpm: float = 0.0  ## 0..1 of the rev range
 var slip: float = 0.0  ## rad between heading and travel, signed (+ = sliding right)
@@ -75,8 +83,18 @@ var _steer: float = 0.0
 var _sent: Vector3 = Vector3.ZERO  ## velocity handed to the physics step
 var _carry: Vector3 = Vector3.ZERO  ## the part of it that only closes the gap to a wall
 var _blend: float = 0.0  ## nitro push fading in and out
-var _surge_left: float = 0.0
-var _since_release: float = INF
+var _lit_tank: float = 0.0  ## the tank when it was lit
+var _since_tap: float = INF
+var _drift_was: bool = false
+var _drift_spent: bool = false  ## a held drift button that already had its slide
+var _since_drift_tap: float = INF
+var _since_whirl: float = INF
+var _ramp_left: float = 0.0  ## s since a ramp was touched, counting down
+var _ramp_road: TrackPath  ## the road the ramp we last touched stands on
+var _ramp_at: float = NAN  ## m along it while flying off that ramp
+var _ramp_twist: int = 0  ## the ramp under the wheels rolls the car: +1 right, -1 left
+var wreck_time: float = -1.0  ## s since it was wrecked, -1 = it wasn't
+var _lift: float = 0.0  ## m/s up still to be given to the body
 var _fire_was: bool = false
 var _pad_left: float = 0.0
 var _wall_time: float = 0.0
@@ -110,6 +128,7 @@ var _hits: PackedVector3Array = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vecto
 var _motion := PhysicsTestMotionParameters3D.new()
 var _motion_result := PhysicsTestMotionResult3D.new()
 var _idle := InputFrame.new()
+var _limp := InputFrame.make(LIMP)
 
 ## Before the node enters the tree.
 func setup_car(p_look: Dictionary) -> void:
@@ -259,8 +278,7 @@ func agree_nitro(on: bool) -> void:
 	if not on:
 		_stop_nitro()
 	elif not nitro_active and nitro > 0.0:
-		nitro_active = true
-		nitro_started.emit()
+		_light()
 
 ## The host's velocity broke away from ours sideways: somebody hit us there.
 func feel_jolt(speed: float) -> void:
@@ -292,8 +310,11 @@ func _reset_motion() -> void:
 	_carry = Vector3.ZERO
 	_blend = 0.0
 	_pad_left = 0.0
-	_surge_left = 0.0
-	surging = false
+	wreck_time = -1.0
+	_lift = 0.0
+	_ramp_twist = 0
+	_ramp_road = null
+	_ramp_at = NAN
 	_wall_time = 0.0
 	_steer = 0.0
 	_shoved = 0.0
@@ -331,8 +352,13 @@ func apply_remote_state(pos: Vector3, velocity: Vector3, rot: Quaternion, flags:
 		drift_dir = 1 if flags & Snapshot.F_DRIFT_RIGHT else -1
 	stun_time = 1.0 if flags & Snapshot.F_STUNNED else 0.0
 	if ((flags & Snapshot.F_BOOSTING) != 0) != nitro_active:
-		nitro_active = not nitro_active
-		(nitro_started if nitro_active else nitro_ended).emit()
+		if nitro_active:
+			_stop_nitro()
+		else:
+			_lit_tank = maxf(nitro, _tank_seen)
+			nitro_active = true
+			nitro_level = BURN
+			nitro_started.emit()
 
 ## Put gas in the tank. `reason`: one of the GAIN_* names, or anything the mode invents.
 func add_nitro(amount: float, reason: StringName) -> void:
@@ -352,11 +378,16 @@ func _physics_process(delta: float) -> void:
 	var h := HANDLING
 	var inp := _input if stun_time <= 0.0 else _idle
 	stun_time = maxf(0.0, stun_time - delta)
+	if is_wrecked():
+		wreck_time += delta
+		inp = _limp
 	_shoved = maxf(0.0, _shoved - delta)
 	var pos := get_kart_position()
+	var was := _last_velocity
 	var v := _take_velocity()
-	var vn := v.dot(_up)
-	var vt := v - _up * vn
+	var vn := v.dot(_up) + _lift
+	var vt := v - _up * v.dot(_up)
+	_lift = 0.0
 	if grounded:  # a change of slope turns the speed, it doesn't eat it
 		var m := v.length()
 		if vt.length() > m * KEEP_SPEED_COS and m > 0.1:
@@ -373,8 +404,15 @@ func _physics_process(delta: float) -> void:
 	if not grounded:
 		var g_air := Vector3.DOWN * G * h.gravity * delta
 		vt += g_air - _up * g_air.dot(_up)
+		vt = _fly_round(pos, vt)
+	elif _ramp_left <= 0.0:  # back on the road
+		_ramp_road = null
+		_ramp_at = NAN
+	else:
+		_ramp_at = NAN
 	vt = _walls(pos, vt, delta)
 	_follow_road(pos, vt, vn, delta)
+	_tame_ramp(was, delta)
 	_update_stunt(inp, delta)
 
 	var forward_now := vt.dot(_forward(_up))
@@ -385,6 +423,8 @@ func _physics_process(delta: float) -> void:
 ## cars can shove, never launch, and a wall's push only cancels the part that closed the gap to it.
 func _take_velocity() -> Vector3:
 	var hit := ball.linear_velocity - _sent
+	if _ramp_left > 0.0 and _touching.is_empty():
+		hit = Vector3.ZERO  # the wheels and the sweep already know the ramp
 	if _carry != Vector3.ZERO:
 		var out := -_carry.normalized()
 		hit -= out * clampf(hit.dot(out), 0.0, _carry.length())
@@ -469,7 +509,7 @@ func _drive(inp: InputFrame, vf: float, vr: float, delta: float) -> Vector2:
 		if gas <= 0.0 and speed < h.hold_speed and _hold_suspend_ticks == 0:
 			speed = 0.0
 	elif nitro_active:
-		speed += h.nitro_push * _blend * delta * h.air_steer
+		speed += h.nitro_push * h.burn_push[nitro_level] * _blend * delta * h.air_steer
 	_hold_suspend_ticks = maxi(0, _hold_suspend_ticks - 1)
 	return Vector2(cos(slip), sin(slip)) * speed
 
@@ -499,8 +539,8 @@ func _long_accel(gas: float, speed: float, limit: float) -> float:
 		var cars_own := stats.brake_g * G - _engine.drag(minf(speed, RedlineEngine.KMH100))
 		a -= pedal * cars_own * sqrt(h.lateral_mult(speed)) * minf(1.0, grip_mult)
 	elif _blend > 0.0:
-		var push := h.nitro_push * (h.surge_push if surging else 1.0)
-		var cap := top + stats.nitro_speed * (1.0 + (h.surge_speed if surging else 0.0))
+		var push := h.nitro_push * (h.burn_push[nitro_level] if nitro_active else 1.0)
+		var cap := top + stats.nitro_speed * (1.0 + h.burn_speed[nitro_level])
 		if speed > top:
 			a = maxf(a, a * (1.0 - _blend))
 		a += _blend * clampf(h.nitro_reach * (cap - speed), 0.0, push)
@@ -509,6 +549,10 @@ func _long_accel(gas: float, speed: float, limit: float) -> float:
 	else:
 		var used := clampf(absf(yaw_rate) * speed / maxf(limit, 0.1), 0.0, 1.0)
 		a -= h.corner_scrub * used * used
+	if stunt == STUNT_WHIRL:
+		a -= h.whirl_scrub
+	if is_wrecked():
+		a -= h.wreck_drag
 	return a - G * h.slope_gravity * _forward(_up).y
 
 ## Reversing, and any speed too low or too sideways for the driving model.
@@ -538,15 +582,19 @@ func _creep(inp: InputFrame, gas: float, want: float, vf: float, vr: float, limi
 func _update_car_drift(inp: InputFrame, vf: float, delta: float) -> void:
 	var h := HANDLING
 	var steer := inp.steer
+	_drift_spent = _drift_spent and inp.drift
+	if stunt == STUNT_WHIRL:
+		return
 	if not is_drifting():
 		var hard := vf > h.drift_brake_speed and inp.throttle < -h.drift_brake_pedal and absf(steer) > h.drift_brake_steer
 		_brake_steer_time = _brake_steer_time + delta if hard else 0.0
-		var button := inp.drift and absf(steer) >= h.drift_steer * (1.0 - 0.5 * stats.drift) and vf > h.drift_min_speed
+		var button := inp.drift and not _drift_spent and absf(steer) >= h.drift_steer * (1.0 - 0.5 * stats.drift) and vf > h.drift_min_speed
 		if grounded and (button or _brake_steer_time > h.drift_brake_time) and _wall_time <= 0.0:
 			drift_dir = 1 if steer > 0.0 else -1
 			drift_time = 0.0
 			_flick_time = 0.0
 			_brake_steer_time = 0.0
+			_stop_nitro()  # a slide fills the tank, it doesn't burn it
 			drift_started.emit(drift_dir)
 		return
 	drift_time += delta
@@ -570,36 +618,73 @@ func _end_car_drift() -> void:
 
 # ---------------------------------------------------------------- nitro
 
+## One tap lights it and it burns by itself; the brakes, a slide, a wall or an empty tank put it out.
 func _update_nitro(inp: InputFrame, delta: float) -> void:
 	var h := HANDLING
 	var pressed := inp.fire and not _fire_was
 	_fire_was = inp.fire
-	_since_release += delta
-	_surge_left = maxf(0.0, _surge_left - delta)
 	_pad_left = maxf(0.0, _pad_left - delta)
-	if pressed and nitro >= h.nitro_min_start and inp.throttle >= 0.0:
-		if _since_release <= h.surge_window and nitro >= h.surge_tank and _surge_left <= 0.0:
-			_surge_left = h.surge_time
-			nitro_surged.emit()
-		if not nitro_active:
-			nitro_active = true
-			nitro_started.emit()
+	_since_tap += delta
+	if pressed and inp.throttle >= 0.0:
+		if nitro_active:
+			_tap_again()
+		elif nitro >= h.nitro_min_start:
+			if is_drifting():
+				_end_car_drift()
+				_drift_spent = true
+			_light()
 	if nitro_active:
-		nitro = maxf(0.0, nitro - delta / stats.nitro_capacity)
-		if not inp.fire:
-			_since_release = 0.0
-		if not inp.fire or nitro <= 0.0 or inp.throttle < 0.0:
+		nitro = maxf(0.0, nitro - delta / stats.nitro_capacity * h.burn_drain[nitro_level])
+		if nitro <= 0.0 or inp.throttle < 0.0:
 			_stop_nitro()
-	surging = _surge_left > 0.0 and nitro_active
 	var on := nitro_active or _pad_left > 0.0
 	_blend = lerpf(_blend, 1.0 if on else 0.0, 1.0 - exp(-(h.nitro_in if on else h.nitro_out) * delta))
 	if not on and _blend < 0.01:
 		_blend = 0.0
 
+func _light() -> void:
+	nitro_active = true
+	nitro_level = BURN
+	_lit_tank = nitro
+	_since_tap = 0.0
+	nitro_started.emit()
+
+func _tap_again() -> void:
+	if nitro_level != BURN:
+		return
+	_strengthen(maxi(HOT, second_tap()))
+
+## What a second tap right now is worth beyond a hot burn: SURGE, BLAST or 0.
+func second_tap() -> int:
+	var mark := nitro_mark()
+	if mark == Vector2.ZERO:
+		return 0
+	if _lit_tank >= HANDLING.blast_tank and _since_tap <= HANDLING.blast_window:
+		return BLAST
+	return SURGE if nitro >= mark.x and nitro <= mark.y else 0
+
+func _strengthen(level: int) -> void:
+	nitro_level = level
+	nitro_leveled.emit(level)
+
+## The stretch of the tank (from, to) in which a second tap is a surge; zero when there is none to hit.
+func nitro_mark() -> Vector2:
+	var h := HANDLING
+	if not nitro_active or nitro_level != BURN:
+		return Vector2.ZERO
+	var from := _lit_tank * h.mark_from
+	return Vector2(maxf(0.0, minf(_lit_tank * h.mark_to, from - h.mark_least)), from)
+
 func _stop_nitro() -> void:
 	if nitro_active:
 		nitro_active = false
+		nitro_level = 0
 		nitro_ended.emit()
+
+## Everybody else hears of a stronger burn as an event ("car_nitro").
+func agree_level(level: int) -> void:
+	if nitro_active and level != nitro_level:
+		_strengthen(level)
 
 ## Slow fills raise the tank every tick and are reported in lumps the HUD can show.
 func _fill(rate: float, reason: StringName, delta: float) -> void:
@@ -618,7 +703,8 @@ func _earn(speed: float, delta: float) -> void:
 	if speed < h.drift_end_speed:
 		return
 	if is_drifting() and grounded:
-		_fill(h.fill_drift * minf(h.fill_drift_max, absf(slip) / deg_to_rad(h.fill_drift_angle) * speed / h.fill_speed),
+		var grown := 1.0 + minf(h.fill_drift_grow_max, drift_time * h.fill_drift_grow)
+		_fill(h.fill_drift * grown * minf(h.fill_drift_max, absf(slip) / deg_to_rad(h.fill_drift_angle) * speed / h.fill_speed),
 			GAIN_DRIFT, delta)
 	if drafting:
 		_fill(h.fill_draft, GAIN_DRAFT, delta)
@@ -695,6 +781,8 @@ func _walls(pos: Vector3, vt: Vector3, delta: float) -> Vector3:
 		var into := 0.01
 		for k in _motion_result.get_collision_count():
 			var kn := _motion_result.get_collision_normal(k)
+			if (_motion_result.get_collider(k) as Object).has_meta(RedlineRamps.TWIST):
+				_ramp_left = h.ramp_mind
 			if absf(kn.dot(_up)) > WALL_DOT:
 				continue
 			kn = (kn - _up * kn.dot(_up)).normalized()
@@ -710,7 +798,7 @@ func _walls(pos: Vector3, vt: Vector3, delta: float) -> Vector3:
 			_carry = -n * into * _motion_result.get_collision_safe_fraction()
 		vt += n * into
 		var speed := vt.length()
-		if speed > 0.001:
+		if speed > 0.001 and _ramp_left <= 0.0:  # a ramp's side leans, it doesn't crash you
 			var crash := clampf((into - h.wall_crash_from) / (h.wall_crash_full - h.wall_crash_from), 0.0, 1.0) if fresh else 0.0
 			vt *= maxf(0.0, speed - h.wall_friction * into) / speed * (1.0 - h.wall_crash_loss * pow(crash, h.wall_crash_curve) * (1.0 if grounded else h.wall_crash_air))
 		worst = maxf(worst, into)
@@ -760,6 +848,31 @@ func _on_touch(body: Node) -> void:
 
 # ---------------------------------------------------------------- the road
 
+## The side of a ramp may lift a car or lean on it, never throw it across the road.
+func _tame_ramp(before: Vector3, delta: float) -> void:
+	if _ramp_left <= 0.0:
+		return
+	_ramp_left -= delta
+	var r := _forward(Vector3.UP).cross(Vector3.UP)
+	var now := _sent - _carry
+	var side := now.dot(r)
+	var was := before.dot(r)
+	var most := HANDLING.ramp_side
+	_send(now + r * (clampf(side, minf(was, -most), maxf(was, most)) - side))
+
+## Off a ramp the flight goes round a bend with the road under it: at full speed it is longer than some
+## roads stay straight.
+func _fly_round(pos: Vector3, vt: Vector3) -> Vector3:
+	if _ramp_road == null:
+		return vt
+	var i := _ramp_road.closest(pos, _ramp_road.index_at(_ramp_at) if not is_nan(_ramp_at) else -1)
+	var s := _ramp_road.dist_of(i)
+	s += (pos - _ramp_road.positions[i]).dot(_ramp_road.dir_at(s))
+	var turn := 0.0 if is_nan(_ramp_at) else angle_difference(_ramp_road.heading_at(_ramp_at), _ramp_road.heading_at(s))
+	_ramp_at = s
+	heading += turn
+	return vt.rotated(Vector3.UP, turn)
+
 ## Look where the four wheels will be next tick and arrive exactly on the road there. The car only
 ## leaves it when gravity can't keep up with the road falling away (crests, ramps).
 func _follow_road(pos: Vector3, vt: Vector3, vn: float, delta: float) -> void:
@@ -772,6 +885,7 @@ func _follow_road(pos: Vector3, vt: Vector3, vn: float, delta: float) -> void:
 	var space := get_world_3d().direct_space_state
 	var ahead := pos + vt * delta
 	var count := 0
+	var twist := 0
 	var gap := 0.0
 	var normals := Vector3.ZERO
 	for i in 4:
@@ -786,6 +900,11 @@ func _follow_road(pos: Vector3, vt: Vector3, vn: float, delta: float) -> void:
 		_hits[i] = hit["position"]
 		gap += (from - _hits[i]).dot(_up) - h.probe_up
 		normals += hit["normal"] as Vector3
+		if (hit["collider"] as Object).has_meta(RedlineRamps.TWIST):
+			_ramp_left = h.ramp_mind
+			_ramp_road = (hit["collider"] as Object).get_meta(RedlineRamps.ROAD) if (hit["collider"] as Object).has_meta(RedlineRamps.ROAD) else null
+		if twist == 0:
+			twist = int((hit["collider"] as Object).get_meta(RedlineRamps.TWIST, 0))
 		count += 1
 	var was := grounded
 	var touching := false
@@ -807,6 +926,7 @@ func _follow_road(pos: Vector3, vt: Vector3, vn: float, delta: float) -> void:
 		vn = fall
 	var old_up := _up
 	if grounded:
+		_ramp_twist = twist
 		if not was and air_time > h.land_air_time:
 			var hard := maxf(0.0, -(vt + old_up * fall).dot(ground_normal))
 			landed.emit(hard)
@@ -829,29 +949,81 @@ func _follow_road(pos: Vector3, vt: Vector3, vn: float, delta: float) -> void:
 
 # ---------------------------------------------------------------- tricks in the air
 
-## Steering over in the air rolls the car, holding drift spins it flat. Only what you see turns: the hull
-## flies on level, and the turn is paced to be complete just before the wheels touch.
+## Steering over in the air rolls the car, holding drift spins it flat, a twisted ramp rolls it by itself;
+## two quick taps on drift spin it round on the road. Only what you see turns: the hull drives and flies on
+## level, and a turn in the air is paced to be complete just before the wheels touch.
 func _update_stunt(inp: InputFrame, delta: float) -> void:
 	var r := RedlineRamps.RULES
+	var h := HANDLING
+	_since_drift_tap += delta
+	_since_whirl += delta
+	var tapped := inp.drift and not _drift_was
+	_drift_was = inp.drift
+	var twice := tapped and _since_drift_tap <= h.whirl_window
+	if tapped:
+		_since_drift_tap = 0.0
 	if grounded:
-		if stunt != 0:
+		if stunt == STUNT_WHIRL:
+			stunt_done = minf(1.0, stunt_done + delta / h.whirl_s)
+			if stunt_done >= 1.0:
+				_since_whirl = 0.0
+				_land_stunt()
+		elif stunt != 0:
 			_land_stunt()
+		elif twice and _since_whirl > h.whirl_again and get_speed() > h.whirl_speed:
+			var side := _input.steer if absf(_input.steer) > 0.1 else float(drift_dir)
+			_end_car_drift()
+			_drift_spent = true
+			show_stunt(STUNT_WHIRL, -1 if side < 0.0 else 1, 1, h.whirl_s)
 		_tricked = false
 		return
-	if stunt != 0:
-		var left := maxf(flight_left() - r.done_early, delta)
-		stunt_done = minf(1.0, stunt_done + (1.0 - stunt_done) * delta / left)
-		return
-	if _tricked or air_time < r.from_air or not (inp.drift or absf(inp.steer) >= r.roll_steer):
-		return
 	var secs := flight_left() - r.done_early
-	if secs < r.min_left - r.done_early:
+	if stunt == STUNT_WHIRL:
+		if air_time < r.from_air:
+			stunt_done = minf(1.0, stunt_done + delta / h.whirl_s)
+			return
+		if secs >= r.min_left - r.done_early:  # over a ramp in the middle of it: it goes on in the air
+			var so_far := stunt_done
+			var turns := 1 + clampi(int(secs / r.spin_s), 1, r.max_turns)
+			_tricked = true
+			show_stunt(STUNT_SPIN, stunt_dir, turns, secs)
+			stunt_done = so_far / turns
+			return
+		stunt_done = minf(1.0, stunt_done + delta / h.whirl_s)
 		return
-	var kind := STUNT_SPIN if inp.drift else STUNT_ROLL
+	if stunt != 0:
+		stunt_done = minf(1.0, stunt_done + (1.0 - stunt_done) * delta / maxf(secs, delta))
+		return
+	if _tricked or air_time < r.from_air:
+		return
+	var kind := STUNT_ROLL if _ramp_twist != 0 else (STUNT_SPIN if inp.drift else STUNT_ROLL)
+	if _ramp_twist == 0 and not (inp.drift or absf(inp.steer) >= r.roll_steer) or secs < r.min_left - r.done_early:
+		return
 	var turns := clampi(int(secs / (r.spin_s if kind == STUNT_SPIN else r.roll_s)), 1, r.max_turns)
 	_end_car_drift()
 	_tricked = true
-	show_stunt(kind, -1 if inp.steer < 0.0 else 1, turns, secs)
+	var dir := _ramp_twist if _ramp_twist != 0 else (-1 if inp.steer < 0.0 else 1)
+	show_stunt(kind, dir, turns, secs)
+
+## Knocked out of the race for a moment: thrown up and aside (+1 right), nothing answers. The mode sets
+## the car back on the road.
+func wreck(dir: int) -> void:
+	_end_car_drift()
+	_stop_nitro()
+	stunt = 0
+	stunt_dir = dir
+	wreck_time = 0.0
+	_lift = HANDLING.wreck_lift
+	if not remote:
+		push(_forward(_up).cross(_up) * dir * HANDLING.wreck_side)
+	wrecked.emit()
+
+func is_wrecked() -> bool:
+	return wreck_time >= 0.0
+
+## Cars this one is leaning on right now.
+func touching() -> Array:
+	return _touching.keys()
 
 ## Start a trick (clients: one the host says another car is doing).
 func show_stunt(kind: int, dir: int, turns: int, secs: float) -> void:
@@ -869,7 +1041,7 @@ func _land_stunt() -> void:
 	stunt_done = 0.0
 	if good:
 		stunt_landed.emit(kind, stunt_turns)
-		add_nitro(RedlineRamps.RULES.pay * stunt_turns, GAIN_STUNT)
+		add_nitro((RedlineRamps.RULES.whirl_pay if kind == STUNT_WHIRL else RedlineRamps.RULES.pay * stunt_turns), GAIN_STUNT)
 
 ## Rad the trick has turned the car so far, + = clockwise from behind (roll) or from above (spin).
 func stunt_angle() -> float:
@@ -925,6 +1097,8 @@ func _after(speed: float, throttle: float, delta: float) -> void:
 
 ## Clients: everything the host doesn't send, read from what it does.
 func _remote_tick(delta: float) -> void:
+	if is_wrecked():
+		wreck_time += delta
 	if stunt != 0:
 		stunt_done = minf(1.0, stunt_done + delta / _stunt_secs)
 		if stunt_done >= 1.0:

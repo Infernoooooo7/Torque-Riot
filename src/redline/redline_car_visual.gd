@@ -388,7 +388,10 @@ func _tumble(delta: float) -> void:
 	var car := _kart as RedlineCar
 	if car == null:
 		return
-	if car.stunt != 0:
+	if car.is_wrecked():
+		_flip_axis = Vector3(0.35, 0.5 * car.stunt_dir, 0.8 * -car.stunt_dir).normalized()
+		_flip = car.wreck_time * RedlineCar.HANDLING.wreck_turn
+	elif car.stunt != 0:
 		_flip = car.stunt_angle()
 	elif _flip != 0.0:  # the last few degrees, if it touched down early
 		_flip = wrapf(_flip, -PI, PI) * exp(-RULES.flip_settle * delta)

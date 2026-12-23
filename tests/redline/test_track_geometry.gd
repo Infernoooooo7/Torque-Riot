@@ -185,8 +185,9 @@ func test_tunnels_and_replay_cameras() -> void:
 
 ## The stunt ramps standing on the road are not the road (test_stunts.gd checks them).
 func _ramps(t: RedlineTrack) -> Array[RID]:
-	var b := t.get_node_or_null(RedlineRamps.NODE) as StaticBody3D
+	var ramps := t.get_node_or_null(RedlineRamps.NODE)
 	var out: Array[RID] = []
-	if b != null:
-		out.append(b.get_rid())
+	if ramps != null:
+		for b in ramps.find_children("*", "StaticBody3D", true, false):
+			out.append((b as StaticBody3D).get_rid())
 	return out

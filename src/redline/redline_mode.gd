@@ -3,7 +3,8 @@ extends RaceMode
 ## REDLINE race rules (docs/redline/CONTRACT.md, "Rivals and rules"): RaceMode's laps, gates, order and
 ## finish at full-size speeds, no weapons. Adds the launch, putting cars back on the road, wrong-way
 ## calls, and the results: measured by the host, sent as events, the same on every phone.
-## Events: "car_launch" [id, m/s], "car_reset" [id, reason], "car_ghost" [id, on], "wrong_way" [id, on], "car_stunt" [id, kind, dir, turns, s], "race_result" [id, {...}].
+## Events: "car_launch" [id, m/s], "car_reset" [id, reason], "car_ghost" [id, on], "wrong_way" [id, on], "car_stunt" [id, kind, dir, turns, s],
+## "car_nitro" [id, strength], "car_wreck" [victim, wrecker, side], "race_result" [id, {...}].
 
 const RULES: RedlineRaceRules = preload("res://data/redline/race_rules.tres")
 const KMH := 3.6
@@ -15,6 +16,7 @@ const FLIPPED := "flipped"
 const AIRBORNE := "air"
 const LOST := "wrong_way"
 const ASKED := "asked"
+const WRECKED := "wrecked"
 const RESET_LANES: Array[float] = [0.0, 1.0, -1.0, 2.0, -2.0]
 
 var traffic: RedlineTraffic  ## host: where everybody is this tick (shared with the rivals)
@@ -34,6 +36,7 @@ class Tally:
 	var clean: bool = true
 	var hits: int = 0
 	var tricks: int = 0  ## turns landed
+	var wrecks: int = 0  ## others wrecked
 	var stuck: float = 0.0
 	var over: float = 0.0
 	var wrong: float = 0.0
@@ -61,9 +64,11 @@ func add_kart(kart_id: int) -> void:
 	car.nitro_started.connect(func() -> void: t.nitro += 0 if t.done else 1)
 	car.stunt_started.connect(func(kind: int, dir: int, turns: int, secs: float) -> void:
 		session.emit_event("car_stunt", [kart_id, kind, dir, turns, secs]))
+	car.nitro_leveled.connect(func(level: int) -> void: session.emit_event("car_nitro", [kart_id, level]))
+	car.car_hit.connect(func(other: RedlineCar, closing: float) -> void: _meet(car, other, closing))
 	car.stunt_landed.connect(func(_kind: int, turns: int) -> void: t.tricks += 0 if t.done else turns)
 	car.wall_hit.connect(func(speed: float) -> void:
-		if speed >= RULES.hard_wall and not t.done:
+		if speed >= RULES.hard_wall and not t.done and not car.is_wrecked():
 			t.clean = false
 			t.hits += 1)
 
@@ -159,6 +164,13 @@ func _look_after(id: int, k: int, t: Tally, delta: float) -> void:
 	var r := RULES
 	var car := traffic.cars[k]
 	t.since_reset += delta
+	if car.is_wrecked():
+		if car.wreck_time >= r.wreck_s:
+			host_reset(id, WRECKED)
+		return
+	if car.nitro_level == RedlineCar.BLAST or r.whirl_wrecks and car.stunt == RedlineCar.STUNT_WHIRL:
+		for other: RedlineCar in car.touching():
+			_meet(car, other, 0.0)
 	if ghosts.has(id):
 		ghosts[id] = float(ghosts[id]) + delta
 		if float(ghosts[id]) >= r.ghost_s and (float(ghosts[id]) >= r.ghost_max_s or _alone(k)):
@@ -185,6 +197,28 @@ func _look_after(id: int, k: int, t: Tally, delta: float) -> void:
 		host_reset(id, LOST)
 	elif t.hold >= r.hold_s and t.since_reset >= r.again_s:
 		host_reset(id, ASKED)
+
+## Two cars touched, `closing` m/s: the stronger nitro (or the spinning one) may wreck the other.
+func _meet(car: RedlineCar, other: RedlineCar, closing: float) -> void:
+	if not go or over or car.is_wrecked() or other.is_wrecked() or strength(other) >= strength(car) \
+			or closing < RULES.wreck_closing[strength(car)]:
+		return
+	var a := traffic.cars.find(car)
+	var b := traffic.cars.find(other)
+	if a < 0 or b < 0:
+		return
+	var id := traffic.ids[a]
+	var victim := traffic.ids[b]
+	if ghosts.has(id) or ghosts.has(victim) or not _seen.has(victim) or (_seen[victim] as Tally).done or (_seen[id] as Tally).done:
+		return
+	(_seen[id] as Tally).wrecks += 1
+	var side := (other.get_kart_position() - car.get_kart_position()).dot(car.forward_dir().cross(Vector3.UP))
+	session.emit_event("car_wreck", [victim, id, 1 if side >= 0.0 else -1])
+	car.add_nitro(RULES.wreck_nitro, RedlineCar.GAIN_WRECK)
+
+## How hard this car hits: its nitro's strength; spinning on the road counts as a blast.
+static func strength(car: RedlineCar) -> int:
+	return RedlineCar.BLAST if RULES.whirl_wrecks and car.stunt == RedlineCar.STUNT_WHIRL else car.nitro_level
 
 func _is_out(car: RedlineCar, k: int) -> bool:
 	var t := track()
@@ -226,7 +260,7 @@ func host_reset(id: int, reason: String) -> void:
 	t.over = 0.0
 	t.wrong = 0.0
 	t.hold = 0.0
-	t.clean = t.clean and t.done
+	t.clean = t.clean and (t.done or reason == WRECKED)
 	session.emit_event("respawn", [id, path.positions[i] + across * lane, path.heading_at(path.dists[i])])
 	session.emit_event("car_ghost", [id, true])
 	session.emit_event("car_reset", [id, reason])
@@ -256,7 +290,7 @@ func _result(id: int, t: Tally) -> Dictionary:
 	return {"place": finish_place(id) if finished else place_of(id), "finished": finished,
 		"time": float(st.get("finish_time", 0.0)) if finished else 0.0, "best_lap": float(st.get("best_lap", 0.0)),
 		"top_speed": t.top * KMH, "drift_m": t.drift_m, "near_misses": t.near, "air_s": t.air,
-		"nitro_uses": t.nitro, "clean": t.clean, "wall_hits": t.hits, "tricks": t.tricks, "resets": int(resets.get(id, 0))}
+		"nitro_uses": t.nitro, "clean": t.clean, "wall_hits": t.hits, "tricks": t.tricks, "wrecks": t.wrecks, "resets": int(resets.get(id, 0))}
 
 ## A car's race in numbers (top_speed in km/h; time 0 and finished false = did not finish). The host can
 ## ask any time; clients have it from the moment the car crosses the line, {} before.
@@ -294,6 +328,7 @@ func awards() -> Dictionary:
 	_award(out, "Top Speed", "top_speed", "%s (%.0f km/h)")
 	_award(out, "Drift King", "drift_m", "%s (%.0f m)")
 	_award(out, "Closest Calls", "near_misses", "%s (%.0f)")
+	_award(out, "Wrecking Ball", "wrecks", "%s (%.0f)")
 	return out
 
 func _award(out: Dictionary, title: String, key: String, text: String) -> void:
@@ -330,6 +365,14 @@ func apply_event(kind: String, a: Array) -> void:
 			var flyer := session.karts.get(int(a[0])) as RedlineCar
 			if flyer != null and flyer.remote and not flyer.predicted:
 				flyer.show_stunt(int(a[1]), int(a[2]), int(a[3]), float(a[4]))
+		"car_nitro":
+			var burner := session.karts.get(int(a[0])) as RedlineCar
+			if burner != null:
+				burner.agree_level(int(a[1]))
+		"car_wreck":
+			var hit := session.karts.get(int(a[0])) as RedlineCar
+			if hit != null:
+				hit.wreck(int(a[2]))
 		"car_ghost":
 			var id := int(a[0])
 			if bool(a[1]):

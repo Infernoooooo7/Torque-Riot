@@ -24,7 +24,7 @@ func test_a_client_sees_tank_nitro_drift_gear_and_tilt() -> void:
 	RedlineCourse.rolling(host, 50.0)
 	host.add_nitro(0.5, &"test")
 	for i in 240:
-		host.set_input(InputFrame.make(1.0, 0.8 if i < 90 else 0.0, i < 90, i > 120 and i < 180))
+		host.set_input(InputFrame.make(-0.1 if i == 180 else 1.0, 0.8 if i < 90 else 0.0, i < 90, i > 120 and i < 180))  # a touch of brake puts it out
 		await physics_frames(1)
 		var snap := Snapshot.new()
 		snap.karts.append(host.to_state(0, 1))

@@ -17,6 +17,14 @@ static func make(params: Dictionary) -> ColorRect:
 	c.material = m
 	return c
 
+const BURN_COLORS: Array[Color] = [Color(0.3, 1.0, 1.0), Color(0.3, 1.0, 1.0), Color(1.0, 0.62, 0.15), Color(0.3, 1.0, 0.5), Color(1.0, 0.2, 0.25)]
+
+## The nitro ring while it burns: coloured by strength, with the mark for the second tap.
+static func show_burn(c: ColorRect, level: int, mark: Vector2) -> void:
+	var m := c.material as ShaderMaterial
+	m.set_shader_parameter(&"high_color", BURN_COLORS[level])
+	m.set_shader_parameter(&"zone", mark)
+
 static func show_value(c: ColorRect, fill: float, hot: float) -> void:
 	var m := c.material as ShaderMaterial
 	m.set_shader_parameter(&"fill", fill)

@@ -97,14 +97,21 @@ extends Resource
 @export var nitro_out: float  ## 1/s: smooth fade when released
 @export var nitro_min_start: float  ## tank needed to light it
 @export var nitro_start_tank: float  ## tank on the grid
-@export var surge_window: float  ## s: let go and press again this quickly...
-@export var surge_tank: float  ## ...with at least this much in the tank = surge
-@export var surge_time: float  ## s
-@export var surge_push: float  ## times nitro_push
-@export var surge_speed: float  ## share of nitro_speed added during a surge
+## By strength: 0 none, 1 burn (one tap), 2 hot (second tap at any time), 3 surge (second tap inside the
+## mark), 4 blast (full tank, two quick taps).
+@export var burn_push: Array[float] = []  ## times nitro_push
+@export var burn_speed: Array[float] = []  ## share of nitro_speed added
+@export var burn_drain: Array[float] = []  ## times the plain burn's
+@export var mark_from: float  ## the mark, as shares of the tank the burn was lit with
+@export var mark_to: float
+@export var mark_least: float  ## tank: never narrower
+@export var blast_tank: float  ## tank a blast needs
+@export var blast_window: float  ## s between the taps
 @export var fill_drift: float  ## tank/s at fill_drift_angle and fill_speed
 @export var fill_drift_angle: float  ## deg
 @export var fill_speed: float  ## m/s
+@export var fill_drift_grow: float  ## share more per second of the same slide
+@export var fill_drift_grow_max: float
 @export var fill_drift_max: float  ## cap on angle x speed
 @export var fill_draft: float  ## tank/s in a tow
 @export var fill_air: float  ## tank/s in the air
@@ -112,6 +119,17 @@ extends Resource
 @export var fill_near_miss: float  ## tank per pass
 @export var gain_report: float  ## tank: slow sources report nitro_gained in lumps this big
 @export var pad_push_time: float  ## s of free nitro push per boost-pad tier
+
+@export_group("Spins on the road and wrecks")
+@export var whirl_window: float  ## s between two taps on drift
+@export var whirl_s: float  ## s the car takes to come round
+@export var whirl_again: float  ## s before the next
+@export var whirl_speed: float  ## m/s it needs
+@export var whirl_scrub: float  ## m/s² lost meanwhile
+@export var wreck_lift: float  ## m/s a wrecked car is thrown up
+@export var wreck_side: float  ## m/s to the side
+@export var wreck_drag: float  ## m/s²
+@export var wreck_turn: float  ## rad/s it tumbles
 
 @export_group("Slipstream and near misses")
 @export var draft_min: float  ## m between car centres
@@ -151,6 +169,8 @@ extends Resource
 @export var hold_speed: float  ## m/s: standing still with no pedal
 
 @export_group("Contact")
+@export var ramp_mind: float  ## s after touching a ramp that its sides are tamed
+@export var ramp_side: float  ## m/s sideways a ramp may give
 @export var wall_friction: float  ## speed lost along the wall per m/s into it
 @export var wall_crash_from: float  ## m/s into the wall that is still a brush
 @export var wall_crash_full: float  ## m/s into it that costs the most
@@ -189,6 +209,8 @@ extends Resource
 @export var cam_pull_max: float  ## m
 @export var cam_pull_rate: float  ## 1/s
 @export var cam_stunt_pull: float  ## m further back during a trick
+@export var cam_glance_deg: float  ## most the view turns towards a car you wrecked
+@export var cam_glance_s: float
 @export var cam_nitro_pull: float  ## m further back on nitro
 @export var cam_yaw_rate: float  ## 1/s
 @export var cam_travel: float  ## 0 = follow the nose, 1 = the direction of travel (shows the slide)

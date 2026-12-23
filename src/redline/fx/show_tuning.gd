@@ -89,6 +89,7 @@ extends Resource
 @export var haptic_hit_min: int = 15
 @export var haptic_hit_max: int = 80
 @export var haptic_land: int = 30
+@export var wreck_hit: float  ## m/s a wreck sounds and sparks like
 @export var haptic_near_miss: int = 14
 @export var haptic_scrape: int = 8
 @export var haptic_scrape_every: float = 0.12  ## s
@@ -98,6 +99,13 @@ extends Resource
 @export var intro_s: float = 5.0  ## fly-by, added in front of the countdown where someone watches
 @export var lights_s: float = 3.0  ## the countdown proper: the fly-by is over by then
 @export var plate_range: float = 70.0  ## m: name plates over rivals nearer than this
+@export var stunt_slow: float = 0.55  ## time scale in the middle of a stunt
+@export var stunt_slow_from: float = 0.12  ## share of the flight before it
+@export var stunt_slow_s: float = 0.75  ## real seconds
+@export var whirl_slow: float = 0.7
+@export var whirl_slow_s: float = 0.35
+@export var wreck_slow: float = 0.42
+@export var wreck_slow_s: float = 0.6
 @export var slowmo_scale: float = 0.28
 @export var slowmo_s: float = 1.1  ## real seconds
 @export var orbit_s: float = 4.5

@@ -80,6 +80,7 @@ haptic_nitro = 45
 haptic_hit_min = 15
 haptic_hit_max = 80
 haptic_land = 30
+wreck_hit = 26.0
 haptic_near_miss = 14
 haptic_scrape = 8
 haptic_scrape_every = 0.12

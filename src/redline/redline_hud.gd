@@ -169,8 +169,11 @@ func kill_feed_lines() -> PackedStringArray:
 
 const TIPS: PackedStringArray = [
 	"STEER: The car accelerates by itself. Steer with the arrows on the left; slide your thumb from one to the other.",
-	"NITRO: Hold it for speed. Let go and press again straight away with half a tank or more: SURGE.",
-	"DRIFT: Press it in a bend and keep steering. Drifting fills the nitro.",
+	"NITRO: One tap lights it. Tap again when the ring reaches the white mark: PERFECT SURGE. Braking or drifting puts it out.",
+	"REDLINE BLAST: With a full tank, tap NITRO twice quickly. Any car you touch is wrecked.",
+	"360 SPIN: Tap DRIFT twice quickly. It knocks rivals away, and started just before a ramp it goes on in the air.",
+	"RAMPS: Steer or press DRIFT in the air. A leaning ramp rolls the car by itself.",
+	"DRIFT: Press it in a bend and keep steering. Drifting fills the nitro, the longer the faster.",
 	"MORE NITRO: Near misses, jumps and driving close behind another car fill it too.",
 	"BRAKE: Only for the tightest corners.",
 	"PERFECT START: Hold NITRO when the last light comes on.",
@@ -257,6 +260,8 @@ func _process(delta: float) -> void:
 	_layout()
 	var real := delta / maxf(Engine.time_scale, 0.01)
 	if touch != null:
+		if (touch as RedlineTouch).copilot == null and session.karts.has(session.local_kart_id) and session.arena is RedlineTrack:
+			(touch as RedlineTouch).copilot = RedlineCopilot.new(session, session.local_kart_id)
 		(touch as RedlineTouch).racing = model.go and not model.finished
 		touch.visible = not intro_hidden and not model.finished and card == null
 	_drive.modulate.a = move_toward(_drive.modulate.a, 0.0 if intro_hidden or model.finished else 1.0, FADE_RATE * real)
@@ -361,9 +366,10 @@ func _show_speed() -> void:
 	_write(speed_label, str(model.kmh))
 	_write(gear_label, RedlineHudModel.gear_text(model.gear if model.go else 0))
 	RedlineGauge.show_value(rev_gauge, model.rpm, 1.0 if model.rpm > RedlineGauge.REV["mark"] else 0.0)
-	var hot := (1.6 if model.drive.surging else 1.0) if model.nitro_active else (1.2 if model.surge_left > 0.0 else (0.25 if model.nitro >= 0.995 else 0.0))
+	var hot := 0.6 + 0.3 * model.drive.burn_level if model.nitro_active else (0.25 if model.nitro >= 0.995 else 0.0)
 	if touch != null:
-		(touch as RedlineTouch).surge_ready = model.surge_left > 0.0
+		(touch as RedlineTouch).tap_again = model.tap_again
+		RedlineGauge.show_burn((touch as RedlineTouch).ring, model.drive.burn_level, model.nitro_mark)
 		RedlineGauge.show_value((touch as RedlineTouch).ring, model.nitro, hot)
 	if nitro_bar.visible:
 		nitro_bar.value = model.nitro

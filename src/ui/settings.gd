@@ -190,7 +190,7 @@ func _tilt_controls() -> void:
 	var enable := func(on: bool) -> void:
 		sens.editable = on
 		cal.disabled = not on
-	var thumb := UiKit.options(PackedStringArray(["Arrows", "Fixed stick"]), RedlineTouch.STYLES.find(str(Prefs.get_value("access", "redline_steer"))),
+	var thumb := UiKit.options(PackedStringArray(["Arrows", "Fixed stick", "Auto steer"]), RedlineTouch.STYLES.find(str(Prefs.get_value("access", "redline_steer"))),
 		func(i: int) -> void: Prefs.set_value("access", "redline_steer", RedlineTouch.STYLES[i]))
 	thumb.name = "RedlineSteer"
 	thumb.disabled = tilt_on
@@ -205,6 +205,7 @@ func _tilt_controls() -> void:
 	UiKit.row(steer, "Tilt centre", cal)
 	UiKit.note(steer, "Tilt: turn the phone like a wheel to steer; the stick only drives and brakes.",
 		"TiltHint")
+	UiKit.note(steer, "Auto steer: the car follows the road. Left and right pick a lane or a ramp; NITRO and DRIFT are yours.", "AutoHint")
 	enable.call(tilt_on)
 
 func _access() -> void:

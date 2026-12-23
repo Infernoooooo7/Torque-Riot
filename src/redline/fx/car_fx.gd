@@ -15,7 +15,8 @@ const DEFAULT_WHEELS: Array[Vector3] = [Vector3(-0.8, 0, -1.3), Vector3(0.8, 0, 
 const DEFAULT_EXHAUSTS: Array[Vector3] = [Vector3(-0.45, 0.32, 2.15), Vector3(0.45, 0.32, 2.15)]
 const DEFAULT_LAMPS := Vector3(0.68, 0.7, 2.1)
 const FLAME_LENGTH := 1.55  ## m at full burn
-const SURGE_LENGTH := 1.4
+const LEVEL_LENGTH: Array[float] = [1.0, 1.0, 1.1, 1.4, 1.8]  ## of the flame, by strength of nitro
+const LEVEL_COLORS: Array[Color] = [Color(0.03, 0.2, 1.0), Color(0.03, 0.2, 1.0), Color(1.0, 0.3, 0.04), Color(0.05, 0.9, 0.35), Color(1.0, 0.04, 0.1)]
 const FLAME_WIDTH := 0.46
 const LIT_RISE := 9.0  ## /s
 const LIT_FALL := 5.0
@@ -51,6 +52,7 @@ var light: OmniLight3D
 var lights: RedlineOwnLights
 var burn: float = 0.0  ## 0..1 nitro flame now
 var pop: float = 0.0
+var _level: int = 0  ## strength the flame shows
 var heat: float = 0.0  ## brake discs, 0..1
 var hint: int = -1  ## nearest centreline sample (RedlineFx keeps it)
 var smoke_due: float = 0.0
@@ -187,13 +189,18 @@ func dress(delta: float, near: bool, b: RedlineFxBudget, t: RedlineShowTuning) -
 	var want := 1.0 if drive.nitro_active and shown else 0.0
 	burn = move_toward(burn, want, (LIT_RISE if want > burn else LIT_FALL) * delta)
 	pop = move_toward(pop, 0.0, POP_FALL * delta)
+	if drive.burn_level > 0:
+		_level = drive.burn_level
+	elif burn <= 0.01:
+		_level = 0
 	var power := maxf(burn, pop)
 	var lit := power > 0.01 and shown
 	for f in flames:
 		f.visible = lit
 		if lit:
-			f.scale.z = FLAME_LENGTH * (SURGE_LENGTH if drive.surging else 1.0)
+			f.scale.z = FLAME_LENGTH * LEVEL_LENGTH[_level]
 			f.set_instance_shader_parameter(&"power", power)
+			f.set_instance_shader_parameter(&"tint", LEVEL_COLORS[_level])
 			f.set_instance_shader_parameter(&"fire", 0.0 if burn >= pop else 1.0)
 	pools.visible = burn > 0.01 and shown and drive.grounded
 	if pools.visible:
@@ -201,6 +208,7 @@ func dress(delta: float, near: bool, b: RedlineFxBudget, t: RedlineShowTuning) -
 	if light != null:
 		light.visible = b.nitro_light and burn > 0.01
 		light.light_energy = burn * NITRO_LIGHT_ENERGY
+		light.light_color = LEVEL_COLORS[_level].lerp(Color.WHITE, 0.15)
 		shimmer.visible = b.shimmer and burn > 0.05
 		if shimmer.visible:
 			shimmer.set_instance_shader_parameter(&"power", burn)

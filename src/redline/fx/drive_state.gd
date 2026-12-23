@@ -24,7 +24,7 @@ var braking: float = 0.0
 var slip: float = 0.0  ## rad, how far the car points away from its travel (unsigned)
 var nitro: float = 0.0
 var nitro_active: bool = false
-var surging: bool = false
+var burn_level: int = 0  ## RedlineCar.BURN .. BLAST while the nitro burns
 var wheelspin: float = 0.0
 var drifting: bool = false
 var grounded: bool = true
@@ -59,7 +59,7 @@ func update(delta: float) -> void:
 	drifting = car.is_drifting()
 	nitro = rc.nitro if rc != null else 0.0
 	nitro_active = (rc != null and rc.nitro_active) or (car.remote and car.is_boosting())
-	surging = rc != null and rc.surging
+	burn_level = rc.nitro_level if rc != null and rc.nitro_active else (1 if nitro_active else 0)
 	wheelspin = rc.wheelspin if rc != null else 0.0
 	var side := Vector2(v.x, v.z)
 	slip = 0.0

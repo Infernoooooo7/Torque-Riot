@@ -41,6 +41,7 @@ var overlay: RedlineSpeedOverlay
 var sound: RedlineSound
 var intro: RedlineIntro
 var finish: RedlineFinish
+var slow_motion: RedlineSlowMotion
 var feel: float = 0.0  ## 0..1+: how fast it feels
 var jolt: float = 0.0  ## lens jolt left from a hit, 1 = the hardest
 var skid_count: int = 0
@@ -70,6 +71,9 @@ func setup(p_session: MatchSession, p_camera: KartCamera) -> void:
 	_make_wind()
 	overlay = RedlineSpeedOverlay.new()
 	add_child(overlay)
+	slow_motion = RedlineSlowMotion.new()
+	add_child(slow_motion)
+	slow_motion.setup(session, self)
 	session.kart_removed.connect(func(id: int) -> void: cars.erase(id))  # its node goes with the car
 	session.event_applied.connect(_on_event)
 	for id: int in session.karts:
@@ -102,7 +106,14 @@ func _add_car(id: int) -> void:
 	var c := RedlineCarFx.new()
 	c.setup(id, k, id == session.local_kart_id)
 	cars[id] = c
-	_listen(k, &"nitro_surged", func() -> void: sound.nitro_lit(c, true))
+	if c.local and slow_motion != null and k is RedlineCar:
+		slow_motion.watch(k as RedlineCar)
+	_listen(k, &"nitro_leveled", func(level: int) -> void:
+		if sound != null:
+			sound.nitro_lit(c, level >= RedlineCar.SURGE)
+		if c.local:
+			buzz(TUNING.haptic_near_miss * level))
+	_listen(k, &"wrecked", func() -> void: _on_hit(c, TUNING.wreck_hit, true))
 	_listen(k, &"wall_hit", func(...a: Array) -> void: _on_hit(c, float(a[0]) if a.size() > 0 else 0.0, true))
 	_listen(k, &"car_hit", func(...a: Array) -> void: _on_hit(c, float(a[1]) if a.size() > 1 else 0.0, false))
 	if id == session.local_kart_id:

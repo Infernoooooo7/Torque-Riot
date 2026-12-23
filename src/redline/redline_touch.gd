@@ -7,9 +7,9 @@ extends TouchControls
 
 const NAMES: PackedStringArray = ["fire", "drift", "brake", "gas", "left", "right"]  ## every button there can be
 const ARROWS: PackedStringArray = ["left", "right"]
-const STYLES: PackedStringArray = ["arrows", "stick"]  ## Prefs access/redline_steer
+const STYLES: PackedStringArray = ["arrows", "stick", "auto"]  ## Prefs access/redline_steer
 const NAME_LABELS := {"fire": "NITRO", "drift": "DRIFT", "brake": "BRAKE", "gas": "GAS", "left": "LEFT", "right": "RIGHT"}
-const SURGE_LABEL := "SURGE"
+const AGAIN_LABELS := {RedlineCar.SURGE: "TAP!", RedlineCar.BLAST: "BLAST"}
 const R_SIZE_DP := {"fire": 108.0, "drift": 88.0, "brake": 64.0, "gas": 80.0, "left": 100.0, "right": 100.0}
 const RING_GROW := 1.16  ## the nitro ring's box, as a share of the button
 const ICON_LINE := 0.05  ## icon stroke, share of the button
@@ -26,11 +26,12 @@ var steer_style: String = "arrows":  ## one of STYLES
 		if v != steer_style:
 			steer_style = v
 			relayout()
+var copilot: RedlineCopilot  ## drives in the "auto" style (the HUD sets it)
 var racing: bool = false  ## the lights are out (the HUD sets it): the automatic gas may go down
-var surge_ready: bool = false:  ## let go in time: pressing NITRO again now surges (the button says so)
+var tap_again: int = 0:  ## what a second tap on NITRO would be right now (the button says so)
 	set(v):
-		if v != surge_ready:
-			surge_ready = v
+		if v != tap_again:
+			tap_again = v
 			queue_redraw()
 var _reset_ticks: int = 0
 var ring: ColorRect  ## the nitro tank round the NITRO button (RedlineGauge shader)
@@ -48,7 +49,7 @@ func load_prefs() -> void:
 	super.load_prefs()
 
 func arrows() -> bool:
-	return steer_style == "arrows" and not tilt_steering
+	return steer_style != "stick" and not tilt_steering
 
 func button_names() -> PackedStringArray:
 	var out: PackedStringArray = ["fire", "drift", "brake"]
@@ -59,7 +60,7 @@ func button_names() -> PackedStringArray:
 	return out
 
 func button_label(b: String) -> String:
-	return SURGE_LABEL if b == "fire" and surge_ready else NAME_LABELS[b]
+	return AGAIN_LABELS[tap_again] if b == "fire" and tap_again != 0 else NAME_LABELS[b]
 
 func layout_key() -> String:
 	return "buttons_redline"
@@ -170,6 +171,8 @@ func merge_into(f: InputFrame) -> void:
 		f.throttle = 1.0
 	f.fire = f.fire or nitro
 	f.drift = f.drift or is_pressed("drift")
+	if steer_style == "auto" and copilot != null and racing and not tilt_steering:
+		copilot.steer(f, f.steer)
 
 func _draw() -> void:
 	var opacity := clampf(float(custom.get("opacity", 1.0)), 0.2, 1.0)

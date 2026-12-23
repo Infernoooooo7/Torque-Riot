@@ -20,6 +20,7 @@ var air_s: float = 0.0
 var nitro_uses: int = 0
 var passes: int = 0
 var tricks: int = 0  ## full turns landed
+var wrecks: int = 0  ## rivals wrecked
 var _trick: StringName = &""
 var _drift_now: float = 0.0
 var _air_now: float = 0.0
@@ -43,8 +44,10 @@ func _bind(k: Kart) -> void:
 		car.connect(&"near_miss", _on_near_miss)
 	if car.has_signal(&"nitro_gained"):
 		car.connect(&"nitro_gained", _on_nitro_gained)
-	if car.has_signal(&"nitro_surged"):
-		car.connect(&"nitro_surged", func() -> void: callouts.land(&"surge"))
+	if car.has_signal(&"nitro_leveled"):
+		car.connect(&"nitro_leveled", func(level: int) -> void:
+			if level >= RedlineCar.SURGE:
+				callouts.land(&"blast" if level == RedlineCar.BLAST else &"surge"))
 	if car.has_signal(&"stunt_landed"):
 		car.connect(&"stunt_landed", _on_stunt)
 	if car.has_signal(&"car_hit"):
@@ -125,6 +128,11 @@ func _on_nitro_gained(...args: Array) -> void:
 	if StringName(args[0]) == RedlineCar.GAIN_STUNT:
 		callouts.earn(_trick, float(args[1]))
 		return
+	if StringName(args[0]) == RedlineCar.GAIN_WRECK:
+		wrecks += 1
+		callouts.land(&"wreck")
+		callouts.earn(&"wreck", float(args[1]))
+		return
 	var kind := kind_of(str(args[0]))
 	if kind == &"":
 		return
@@ -171,7 +179,7 @@ func result() -> Dictionary:
 	var st := r.state(me) if r != null else {}
 	var out := {"place": (r.finish_place(me) if r.finish_place(me) > 0 else r.place_of(me)) if r != null else 0,
 		"time": float(st.get("finish_time", 0.0)), "best_lap": float(st.get("best_lap", 0.0)), "top_speed": top_speed * RedlineDriveState.KMH,
-		"drift_m": drift_m, "near_misses": near_misses, "air_s": air_s, "nitro_uses": nitro_uses, "tricks": tricks}
+		"drift_m": drift_m, "near_misses": near_misses, "air_s": air_s, "nitro_uses": nitro_uses, "tricks": tricks, "wrecks": wrecks}
 	if r != null and r.has_method(&"result_for"):
 		var own: Variant = r.call(&"result_for", me)
 		if own is Dictionary:

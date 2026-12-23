@@ -13,9 +13,10 @@ class Entry:
 	var live: bool = false  ## still happening (a drift under way)
 	var pops: int = 0  ## bumped whenever it counts up (the view pops it)
 
-const LABELS := {&"near_miss": "NEAR MISS", &"drift": "DRIFT", &"air": "AIR", &"draft": "SLIPSTREAM", &"pass": "CLEAN PASS", &"surge": "NITRO SURGE",
-	&"roll": "BARREL ROLL", &"roll2": "DOUBLE BARREL ROLL", &"roll3": "TRIPLE BARREL ROLL", &"spin": "FLAT SPIN", &"spin2": "DOUBLE FLAT SPIN", &"spin3": "TRIPLE FLAT SPIN"}
-const TRICKS := {RedlineCar.STUNT_ROLL: [&"roll", &"roll2", &"roll3"], RedlineCar.STUNT_SPIN: [&"spin", &"spin2", &"spin3"]}
+const LABELS := {&"near_miss": "NEAR MISS", &"drift": "DRIFT", &"air": "AIR", &"draft": "SLIPSTREAM", &"pass": "CLEAN PASS", &"surge": "PERFECT SURGE", &"blast": "REDLINE BLAST",
+	&"wreck": "RIVAL WRECKED", &"whirl": "360 SPIN",
+	&"roll": "BARREL ROLL", &"roll2": "DOUBLE BARREL ROLL", &"roll3": "TRIPLE BARREL ROLL", &"spin": "FLAT SPIN", &"spin2": "DOUBLE FLAT SPIN", &"spin3": "TRIPLE FLAT SPIN", &"spin4": "QUAD FLAT SPIN"}
+const TRICKS := {RedlineCar.STUNT_ROLL: [&"roll", &"roll2", &"roll3"], RedlineCar.STUNT_SPIN: [&"spin", &"spin2", &"spin3", &"spin4"], RedlineCar.STUNT_WHIRL: [&"whirl"]}
 const UNITS := {&"drift": "%d m", &"air": "%.1f s", &"draft": "%.1f s"}
 
 var entries: Array[Entry] = []  ## newest first
@@ -27,7 +28,8 @@ func _init(p_tuning: RedlineShowTuning) -> void:
 	tuning = p_tuning
 
 static func trick(kind: int, turns: int) -> StringName:
-	return TRICKS[kind][clampi(turns, 1, 3) - 1]
+	var names: Array = TRICKS[kind]
+	return names[clampi(turns, 1, names.size()) - 1]
 
 func find(kind: StringName) -> Entry:
 	for e in entries:

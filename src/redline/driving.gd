@@ -26,6 +26,7 @@ extends Resource
 @export var car_room: float  ## m from a car's centre to the edge of the road it keeps
 @export var lane_rate: float  ## m/s it moves across the road
 @export var shift_lead: float  ## m the wanted place across the road may be ahead of the real one
+@export var wish_rate: float  ## m/s across the road to a lane the player picked (auto steer)
 @export var grid_lane_rate: float  ## m/s it may move across just after the start...
 @export var grid_s: float  ## s until everybody has found a place
 @export var wander: float  ## m the line of the worst driver drifts about
@@ -65,7 +66,8 @@ extends Resource
 @export var nitro_save: float  ## tank a driver who saves waits for
 @export var nitro_spend: float  ## tank one who doesn't
 @export var nitro_rest_ticks: int  ## ticks between two burns
-@export var surge_skill: float  ## drivers at least this good double-tap for the surge
+@export var surge_skill: float  ## drivers at least this good hit the mark with a second tap
+@export var blast_chance: Array[float] = []  ## with a full tank, by level
 
 @export_group("Other cars")
 @export var plan_ticks: int  ## ticks between looks at the traffic

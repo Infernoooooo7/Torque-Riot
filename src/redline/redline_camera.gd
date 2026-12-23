@@ -65,6 +65,9 @@ func _hood_side(p: Vector3) -> Vector3:
 	var f := _car_forward()
 	return p - f * 2.0 * (p - target.get_kart_position()).dot(f)
 
+var _glance: Kart
+var _glance_left: float = 0.0
+
 func _desired_yaw() -> float:
 	var car := target as RedlineCar
 	var yaw := car.heading
@@ -72,7 +75,16 @@ func _desired_yaw() -> float:
 		yaw -= car.slip * H.cam_travel  # towards the travel: the car shows its flank in a slide
 		var corner := deg_to_rad(H.cam_corner_max)
 		yaw += clampf(car.yaw_rate * H.cam_corner, -corner, corner) * _calm()
+	if _glance_left > 0.0 and is_instance_valid(_glance):
+		var to := _glance.get_kart_position() - car.get_kart_position()
+		var most := deg_to_rad(H.cam_glance_deg)
+		yaw += clampf(angle_difference(yaw, atan2(-to.x, -to.z)), -most, most) * _calm()
 	return yaw + (PI if car.get_input().look_back else 0.0)
+
+## Turn towards a car for a moment (one you just wrecked).
+func glance(at: Kart) -> void:
+	_glance = at
+	_glance_left = H.cam_glance_s
 
 func _pitch() -> float:
 	if view == "hood":
@@ -106,6 +118,7 @@ func _physics_process(delta: float) -> void:
 	var calm := _calm()
 	var fast := clampf(car.get_speed() / H.cam_fov_speed_at, 0.0, 1.3)
 	_time += delta
+	_glance_left = maxf(0.0, _glance_left - delta)
 	_dip_speed += (-H.cam_spring * _dip - H.cam_damp * _dip_speed) * delta
 	_dip += _dip_speed * delta
 

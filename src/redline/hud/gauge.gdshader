@@ -5,6 +5,7 @@ render_mode unshaded;
 uniform float fill : hint_range(0.0, 1.0) = 0.0;
 uniform float hot : hint_range(0.0, 2.0) = 0.0; // active nitro / limiter: brighter, flickering
 uniform float mark : hint_range(0.0, 1.0) = 1.0; // from here on the scale is the warning colour
+uniform vec2 zone = vec2(0.0); // a stretch of the scale drawn white and wider (from, to); equal = none
 uniform float start_angle = 2.4;
 uniform float sweep = 4.6;
 uniform float radius = 0.44;
@@ -22,7 +23,9 @@ void fragment() {
 	float a = mod(atan(p.y, p.x) - start_angle, TAU);
 	float t = a / sweep;
 	float inside = step(a, sweep);
-	float band = smoothstep(width * 0.5 + px, width * 0.5, abs(r - radius)) * inside;
+	float in_zone = step(zone.x, t) * step(t, zone.y) * step(zone.x + 0.001, zone.y);
+	float half_w = width * 0.5 * (1.0 + 0.35 * in_zone);
+	float band = smoothstep(half_w + px, half_w, abs(r - radius)) * inside;
 	float gap = 1.0;
 	if (segments > 0.5) {
 		float s = abs(fract(t * segments) - 0.5);
@@ -36,7 +39,8 @@ void fragment() {
 	// a bright tip where the scale ends
 	float tip = smoothstep(0.03, 0.0, abs(t - fill)) * on;
 	vec3 rgb = mix(off.rgb, lit.rgb * flick + tip * 0.5, on);
-	float alpha = band * gap * mix(off.a, lit.a, on);
+	rgb = mix(rgb, vec3(1.0), in_zone * 0.9);
+	float alpha = band * gap * max(mix(off.a, lit.a, on), in_zone * 0.95);
 	// a soft glow just outside the band while hot
 	float halo = hot * on * inside * smoothstep(width * 1.25, width * 0.5, abs(r - radius)) * 0.3;
 	// a dark plate behind the whole band: the scale also reads against a sunlit road
