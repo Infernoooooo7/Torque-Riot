@@ -7,14 +7,16 @@ extends Node3D
 const SHADER := preload("res://src/shaders/redline/civilian.gdshader")
 const DIR := "res://assets/models/redline/traffic/%s.glb"
 const KINDS: Array[String] = ["trim", "grille", "interior", "plate", "carbon", "chrome", "paint2", "light_head", "light_drl",
-	"light_tail", "tyre", "rim", "disc", "caliper", "glass_far", "paint", "box"]  ## as tools/blender/civilians.py numbers them
-const OWN_LOOKS := {"paint": [Color.WHITE, 0.15, 0.28, 0.5], "box": [Color(0.72, 0.73, 0.74), 0.0, 0.5, 0.35], "rim": [Color(0.42, 0.43, 0.44), 0.5, 0.35, 0.4],
+	"light_tail", "tyre", "rim", "disc", "caliper", "glass_far", "paint", "box", "belly"]  ## as tools/blender/civilians.py numbers them
+const OWN_LOOKS := {"paint": [Color.WHITE, 0.15, 0.28, 0.5], "box": [Color(0.72, 0.73, 0.74), 0.0, 0.5, 0.35], "belly": [Color(0.5, 0.49, 0.48), 0.0, 0.75, 0.3], "rim": [Color(0.42, 0.43, 0.44), 0.5, 0.35, 0.4],
 	"caliper": [Color(0.3, 0.3, 0.3), 0.0, 0.5, 0.3]}
 const SEE := 520.0  ## m
 const NEAR_LODS := 1.15  ## of the preset's car_lod_distance
 const SHADOW_GROW := 0.35  ## m
 const ROUGH := 25.0  ## m a car may be from the middle of the road and from where it was a tick ago
 const BIG := 100000.0
+const WARM_FRAMES := 3  ## in the first pictures every layer is drawn, unseen: the graphics driver is ready for the first car
+const WARM_SIZE := 0.0002
 
 var street: RedlineCivilians
 var road: RedlineTrack  ## its rain wets the paint
@@ -25,6 +27,8 @@ var _cast: Array[MultiMesh] = []
 var _patch: MultiMesh
 var _mats: Array[ShaderMaterial] = []
 var _drawn: PackedInt32Array = []
+var _layers: Array[MultiMeshInstance3D] = []
+var _warm: int = WARM_FRAMES
 
 func setup(p_street: RedlineCivilians, p_road: RedlineTrack = null) -> void:
 	street = p_street
@@ -64,6 +68,7 @@ func _layer(mesh: Mesh, mat: Material, shadow: GeometryInstance3D.ShadowCastingS
 	i.cast_shadow = shadow
 	i.custom_aabb = AABB(Vector3.ONE * -BIG, Vector3.ONE * BIG * 2.0)  # they are all over the map
 	add_child(i)
+	_layers.append(i)
 	return mm
 
 static func _look(axles: Vector3) -> ShaderMaterial:
@@ -132,6 +137,12 @@ func _process(_delta: float) -> void:
 		_far[k].visible_instance_count = n[kinds + k]
 		_cast[k].visible_instance_count = n[kinds * 2 + k]
 	_patch.visible_instance_count = n[kinds * 3]
+	for l in _layers:
+		if l.multimesh.visible_instance_count == 0 and _warm > 0:
+			l.multimesh.set_instance_transform(0, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * WARM_SIZE), eye + ahead))
+			l.multimesh.visible_instance_count = 1
+		l.visible = l.multimesh.visible_instance_count > 0
+	_warm = maxi(_warm - 1, 0)
 
 static func _put(mm: MultiMesh, n: PackedInt32Array, slot: int, xf: Transform3D, c: Color) -> void:
 	mm.set_instance_transform(n[slot], xf)

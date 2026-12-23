@@ -249,6 +249,7 @@ func _view(c: RedlineCivilians, eye: Transform3D) -> RedlineCivilianView:
 	add_child(cam)
 	cam.current = true
 	cam.global_transform = eye
+	cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF  # or it reports its old place until the next frame
 	v._process(0.016)
 	return v
 
@@ -293,3 +294,16 @@ func test_the_other_arcade_games_have_no_traffic() -> void:
 		assert_eq(RedlineCivilians.wanted({RedlineArcade.KEY: d.id, RedlineCivilians.KEY: "busy"}), 1 if d.id == "free_ride" else 0, d.id)
 	for e in RedlineCareer.DEF.events:
 		assert_true(RedlineCivilians.RULES.amounts.has(e.traffic), e.id)
+
+func test_every_kind_is_drawn_once_at_the_start_and_empty_layers_are_off() -> void:
+	var s := _session()
+	var c := (s.mode as RedlineMode).civilians
+	c.time = 2.0
+	var v := _view(c, Transform3D(Basis.IDENTITY, Vector3(0, 5000, 0)))  # nobody in sight
+	var layers := v.find_children("*", "MultiMeshInstance3D", true, false)
+	for l: MultiMeshInstance3D in layers:
+		assert_eq(l.multimesh.visible_instance_count, 1, "shown to the driver of the graphics once")
+	for i in RedlineCivilianView.WARM_FRAMES:
+		v._process(0.016)
+	for l: MultiMeshInstance3D in layers:
+		assert_false(l.visible, "nothing in it, nothing to draw")

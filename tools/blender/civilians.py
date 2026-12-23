@@ -14,7 +14,7 @@ import redline_parts as P  # noqa: E402
 from redline_body import BodyDef  # noqa: E402
 from redline_kit import Curve, Mesh, Outline, as_curve, box, drop_folds, simplify, smax_all, step, write_glb  # noqa: E402
 
-KINDS = B.KINDS + ["paint", "box"]
+KINDS = B.KINDS + ["paint", "box", "belly"]
 OUT = os.path.join(B.ROOT, "assets", "models", "redline", "traffic")
 
 
@@ -294,6 +294,13 @@ def build(name, out_dir):
     for m in levels:  # the load box has corners only, and they sit inside its frame
         used = np.unique(m.f[m.mat == "box"])
         m.col[used, 0] = np.where(m.v[used, 1] < 1.5, 0.75, 1.0)
+    for m in levels:  # seen when it lies on its side: bare metal and pipes, not the shade of the road it stood on
+        a, b, c = (m.v[m.f[:, i]] for i in range(3))
+        n = np.cross(b - a, c - a)
+        down = (n[:, 1] < -0.6 * np.linalg.norm(n, axis=1)) & (a[:, 1] < car.clear + 0.25)
+        m.mat[down] = "belly"
+        used = np.unique(m.f[down])
+        m.col[used, 0] = 1.0
     near = fuse(near).add(wheels)
     far = fuse(far)
     os.makedirs(out_dir, exist_ok=True)

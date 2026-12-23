@@ -8,6 +8,7 @@ extends Node
 ##   --arcade=knockout|speed_trap|drift_attack|beat_the_clock|stunt_run
 ##   --shots=intro,nitro,drift,scrape,wet,finish,card (any part, in this order)  --dir=screenshots/redline
 ##   "ramp@0", "stunt@0", "spin@0": the first ramp of the circuit ahead, and a trick off it
+##   "crash@3", "pass@3": into, or close past, the fourth car of the ordinary traffic (--traffic=busy)
 ##   "surge", "blast": the strongest nitro; "wreck": the car just wrecked
 ##   "nitro@1900" first puts the car on the road 1900 m round the lap (circuits: --track=neon_bay)
 ## plus drive_test.gd's own arguments. It drives through InputFrames like any driver; only the tank is
@@ -21,7 +22,7 @@ const SPOT_SPEED := 62.0  ## m/s a car starts at on a spot
 const COST_FRAMES := 8
 const FULL_FRAMES := 14  ## drawn at full size before a picture
 ## name -> ticks this part lasts; its picture is its last frame
-const PARTS := {"intro": 110, "nitro": 430, "drift": 330, "scrape": 200, "wet": 330, "finish": 70, "card": 170, "ramp": 48, "stunt": 270, "spin": 270, "surge": 230, "blast": 170, "wreck": 200}
+const PARTS := {"intro": 110, "nitro": 430, "drift": 330, "scrape": 200, "wet": 330, "finish": 70, "card": 170, "ramp": 48, "stunt": 270, "spin": 270, "surge": 230, "blast": 170, "wreck": 200, "crash": 78, "pass": 52}
 const RAMP_RUN := 75.0  ## m
 const STRONG_FROM := 130  ## ticks before the picture the nitro is lit
 const WRECK_AT := 16
@@ -80,6 +81,12 @@ func _next() -> void:
 			s = float(q["from"]) - RAMP_RUN
 			lane = float(q["lane"])
 			ramp_lane = lane
+		if _kind() in ["crash", "pass"]:
+			var street := (session.mode as RedlineMode).civilians
+			s = street.s_of(int(s)) - 24.0
+			lane = street.lat_of(int(shots[part].get_slice("@", 1)), s)
+			lane -= signf(lane) * (2.8 if _kind() == "pass" else 0.4)
+			left = PARTS[_kind()]
 		(session.karts[session.local_kart_id] as RedlineCar).respawn_at(path.surface_point(s, lane), path.heading_at(s))
 		(session.karts[session.local_kart_id] as RedlineCar).push(path.dir_at(s) * (72.0 if ramp_lane != 0.0 else SPOT_SPEED))
 	if _kind() == "nitro" and session.redline_fx.intro.running:

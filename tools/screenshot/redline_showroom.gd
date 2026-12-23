@@ -4,7 +4,7 @@ extends Node3D
 ##   --car=falcata_v10 (default: every car)  --view=front|side|rear|tail|lamp|high|chase  --paint=ff5500
 ##   --grid: eight cars on a starting grid seen from the chase camera, prints the draw count (MEDIUM; --near: all in full detail)
 ##   --level=0..5 (all upgrades)  --brake  --steer (front wheels turned)  --lod=0|1|2 (force one level)  --sky=<assets/hdri name>  --made (only finished cars)
-##   --traffic=front|rear: the ordinary cars instead (--lod=1 for the far ones)
+##   --traffic=front|rear|belly: the ordinary cars instead (--lod=1 for the far ones)
 
 const VIEWS := {  # camera, target, fov
 	"front": [Vector3(-3.7, 1.25, -5.2), Vector3(0, 0.5, -0.1), 34.0],
@@ -31,7 +31,7 @@ func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	_light(_arg("sky", "industrial_sunset_puresky_2k"))
 	if not _arg("traffic", "").is_empty():
-		_traffic(_arg("traffic", "") == "rear", _arg("lod", "0") == "1")
+		_traffic(_arg("traffic", ""), _arg("lod", "0") == "1")
 		return
 	var only := _arg("car", "")
 	var show: Array[RedlineCarSpec] = []
@@ -96,7 +96,7 @@ func _grid(cam: Camera3D) -> void:
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
 
-func _traffic(rear: bool, far: bool) -> void:
+func _traffic(side: String, far: bool) -> void:
 	var r := RedlineCivilians.RULES
 	for i in 8:
 		var k := i % r.kinds.size()
@@ -107,7 +107,10 @@ func _traffic(rear: bool, far: bool) -> void:
 		mm.mesh = (scene.find_child("Far" if far else "Near", true, false) as MeshInstance3D).mesh
 		scene.free()
 		mm.instance_count = 1
-		mm.set_instance_transform(0, Transform3D(Basis(Vector3.UP, deg_to_rad(208.0 if rear else 28.0)), Vector3((k - 1.5) * 3.6, 0.0, 6.4 * (i / r.kinds.size()))))
+		var turned := Basis(Vector3.UP, deg_to_rad(208.0 if side == "rear" else 28.0))
+		if side == "belly":
+			turned = Basis(Vector3.UP, deg_to_rad(80.0)) * Basis(Vector3.BACK, deg_to_rad(100.0))
+		mm.set_instance_transform(0, Transform3D(turned, Vector3((k - 1.5) * 3.6, 0.0, 6.4 * (i / r.kinds.size())) + Vector3.UP * (1.2 if side == "belly" else 0.0)))
 		mm.set_instance_custom_data(0, r.colors[i].srgb_to_linear())
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = mm
