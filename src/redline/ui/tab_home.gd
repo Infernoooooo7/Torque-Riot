@@ -1,7 +1,7 @@
 class_name RedlineHomeTab
 extends RedlineTab
-## REDLINE's front page: your car, the next career race with one big Race button, and four pictures
-## that lead to the career, a quick race, the garage and Wi-Fi.
+## REDLINE's front page: your car, the next career race with one big Race button, and five pictures
+## that lead to the career, a quick race, the arcade games, the garage and Wi-Fi.
 
 const CARD_W := 400.0
 const TILES_H := 150.0
@@ -45,6 +45,7 @@ func build() -> void:
 	var owned := RedlineCars.cars().filter(func(c: RedlineCarSpec) -> bool: return RedlineProfile.owns(str(c.id))).size()
 	for p: Array in [["Career", "Career", "%d stars won" % stars, "rl_career", hub.show_tab.bind("career")],
 			["QuickRace", "Quick Race", "Any track, your rules", "rl_quick", hub.show_tab.bind("quick")],
+			["Arcade", "Arcade", "Four short games", "rl_arcade", hub.show_tab.bind("arcade")],
 			["Garage", "Garage", "%d of %d cars" % [owned, RedlineCars.cars().size()], "rl_garage", hub.show_tab.bind("garage")],
 			["Wifi", "Wi-Fi", "Race your friends", "rl_wifi", hub.open_wifi]]:
 		PictureTile.make(tiles, "Go_" + str(p[0]), p[1], p[2], MenuArt.pic(p[3]), p[4], "RlTileButton")

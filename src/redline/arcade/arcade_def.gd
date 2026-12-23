@@ -1,0 +1,54 @@
+class_name RedlineArcadeDef
+extends Resource
+## One REDLINE arcade game (data/redline/arcade/<id>.tres): its words, its options and its numbers.
+
+@export var id: String = ""
+@export var order: int = 0
+@export var title: String = ""
+@export var blurb: String = ""  ## one short line on the tile
+@export var how: String = ""  ## what to do, in a sentence or two
+@export var points_format: String = "%s"  ## how a score reads; %s = the number
+@export var best_format: String = "%s"  ## the same for "your best here"
+@export var rivals_min: int = 0
+@export var rivals_max: int = 7  ## 0 = you drive alone
+@export var rivals_default: int = 5
+@export var laps: int = 0  ## 0 = as many as the clock allows
+@export var prize_laps: int = 2  ## pays like a race of this many laps
+@export var end_s: float = 3.0  ## s from the last player's finish to the results
+@export_group("Knockout")
+@export var first_out_s: float = 0.0
+@export var out_every_s: float = 0.0
+@export var gone_after_s: float = 0.0  ## a car that is out rolls this long, then leaves the road
+@export_group("Gates")
+@export var gates_per_lap: int = 0
+@export var gate_every: float = 0.0  ## m, where the number depends on the lap's length
+@export var gate_run_up: float = 0.0  ## m before a gate that should be straight
+@export var gate_title: String = ""
+@export var gate_color: Color = Color.WHITE
+@export_group("Time")
+@export var time_s: float = 0.0  ## the whole game's length
+@export var start_s: float = 0.0  ## on the clock at GO
+@export var slack_from: float = 0.0  ## a gate pays the car's ideal time to the next one times this
+@export var slack_step: float = 0.0  ## and this much less at every gate
+@export var medals: Array[int] = []  ## gates for bronze, silver, gold
+@export_group("Drift")
+@export var points_per_m: float = 0.0
+@export var slip_full: float = 0.5  ## rad sideways that doubles them
+@export var mult_every_s: float = 1.5
+@export var mult_max: int = 5
+@export_range(0.0, 1.0) var rivals_show_off: float = 0.0  ## RedlineDriver.show_off
+@export var chain_s: float = 0.0  ## s between slides that still belong together
+@export var loses_at: float = 0.0  ## m/s into a wall that loses the run
+
+## 0 none, 1 bronze, 2 silver, 3 gold.
+func medal(points: int) -> int:
+	var n := 0
+	for m in medals:
+		n += 1 if points >= m else 0
+	return n
+
+func points_text(points: float) -> String:
+	return points_format % RedlineRewards.money(roundi(points))
+
+func best_text(points: int) -> String:
+	return best_format % RedlineRewards.money(points)

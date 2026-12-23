@@ -135,6 +135,10 @@ func _on_event(kind: String, a: Array) -> void:
 	var was := _order.find(me)
 	var now := a.find(me)
 	var r := race()
+	var arcade := r as RedlineArcadeMode
+	if arcade != null and not arcade.by_road():  # places by points: nobody was passed
+		_order = a.duplicate()
+		return
 	if was >= 0 and now >= 0 and r != null and r.go and r.race_time >= tuning.pass_quiet_after_go \
 			and not bool(r.state(me).get("finished", false)):
 		for id: int in a:
@@ -153,7 +157,7 @@ func result() -> Dictionary:
 	var me := session.local_kart_id
 	var r := race()
 	var st := r.state(me) if r != null else {}
-	var out := {"place": r.finish_order.find(me) + 1 if r != null and r.finish_order.has(me) else (r.place_of(me) if r != null else 0),
+	var out := {"place": (r.finish_place(me) if r.finish_place(me) > 0 else r.place_of(me)) if r != null else 0,
 		"time": float(st.get("finish_time", 0.0)), "best_lap": float(st.get("best_lap", 0.0)), "top_speed": top_speed * RedlineDriveState.KMH,
 		"drift_m": drift_m, "near_misses": near_misses, "air_s": air_s, "nitro_uses": nitro_uses}
 	if r != null and r.has_method(&"result_for"):
@@ -161,5 +165,8 @@ func result() -> Dictionary:
 		if own is Dictionary:
 			for key: String in out:
 				if (own as Dictionary).has(key) and own[key] != null:
+					out[key] = own[key]
+			for key: String in ["arcade", "points", "place_label"]:
+				if (own as Dictionary).has(key):
 					out[key] = own[key]
 	return out

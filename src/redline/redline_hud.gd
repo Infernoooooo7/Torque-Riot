@@ -31,6 +31,8 @@ const RESET_TICKS := 45  ## how long a press holds the reset input (the rules as
 const RESET_SIZE := Vector2(260, 64)
 
 var model := RedlineHudModel.new()
+var arcade: RedlineArcadeMode  ## null in an ordinary race
+var _clock_beep: int = -1
 var watch: RedlineRaceWatch
 var callout_view: RedlineCalloutView
 var card: RedlineFinishCard
@@ -72,6 +74,7 @@ func setup(p_session: MatchSession, with_touch: bool) -> void:
 	session = p_session
 	layer = 10
 	model.setup(session)
+	arcade = session.mode as RedlineArcadeMode
 	watch = RedlineRaceWatch.new()
 	add_child(watch)
 	watch.setup(session, TUNING)
@@ -277,6 +280,10 @@ static func _write(l: Label, t: String) -> void:
 		l.text = t
 
 func _show_place(delta: float) -> void:
+	if arcade != null and arcade.solo():  # nobody to beat: your points stand where the place would
+		_write(place_label, str(roundi(arcade.points_of(session.local_kart_id))))
+		_write(total_label, "")
+		return
 	if model.place != _last_place:
 		if _last_place > 0 and model.place > 0 and model.go:
 			_place_flash = PLACE_FLASH_S
@@ -290,6 +297,9 @@ func _show_place(delta: float) -> void:
 	place_label.scale = Vector2.ONE * (lerpf(1.0, POP, f) if not Prefs.reduced_motion() else 1.0)
 
 func _show_times() -> void:
+	if arcade != null:
+		_show_arcade()
+		return
 	_write(lap_label, "LAP %d/%d" % [model.lap, model.laps])
 	if model.lap_flash > 0.0:  # the lap just finished, to the hundredth
 		_write(clock_label, RedlineHudModel.clock(model.last_lap))
@@ -301,6 +311,29 @@ func _show_times() -> void:
 		_variation(delta_label, "RaceDimLabel")
 	else:
 		_show_delta(model.delta_time, "%+.1f")
+
+const LOW_CLOCK_S := 5.0
+const BEEP_S := 3
+const NOTES: Array[StringName] = [&"RaceBadLabel", &"RaceDimLabel", &"RaceGoodLabel"]
+
+## An arcade game says for itself how it stands; its clock, if it has one, takes the lap clock's place.
+func _show_arcade() -> void:
+	var me := session.local_kart_id
+	_write(lap_label, arcade.status(me))
+	var left := arcade.clock_left()
+	var n: Array = arcade.note(me)
+	_write(delta_label, n[0] if model.go else "")
+	_variation(delta_label, NOTES[int(n[1]) + 1])
+	if is_nan(left):
+		_write(clock_label, _tenths(model.lap_time if model.started else 0.0))
+		return
+	_write(clock_label, _tenths(left))
+	clock_label.modulate = FLASH_DOWN if left < LOW_CLOCK_S else Color.WHITE
+	var tick := ceili(left)
+	if tick != _clock_beep:
+		_clock_beep = tick
+		if tick > 0 and tick <= BEEP_S and not model.finished:
+			Audio.play_ui("beep")
 
 func _show_delta(d: float, format: String) -> void:
 	_write(delta_label, format % d if not is_nan(d) else "")
@@ -322,6 +355,8 @@ func _gap_line(id: int, gap: float, sign_text: String) -> String:
 	if id == -1:
 		return ""
 	var who := _kart_name(id).left(RacePanel.TOWER_NAME)
+	if arcade != null and not arcade.rival_note(id).is_empty():
+		return "%s  %s" % [who, arcade.rival_note(id)]
 	return who if is_nan(gap) or not model.go else "%s  %s%.1f" % [who, sign_text, gap]
 
 func _show_speed() -> void:
@@ -385,6 +420,8 @@ func _show_count(delta: float) -> void:
 
 func _on_race_event(kind: String, a: Array) -> void:
 	var me := session.local_kart_id
+	if arcade != null and _on_arcade_event(kind, a, me):
+		return
 	if kind == "race_lap" and int(a[0]) == me:
 		if model.finish_lap(float(a[2]), me):
 			PlayerStats.add("records")
@@ -399,6 +436,20 @@ func _on_race_event(kind: String, a: Array) -> void:
 		watch.callouts.clear()
 		show_popup("FINISHED %s" % RacePanel.ordinal(int(a[1])).to_upper())
 		_finish_wait = TUNING.card_after_s
+
+## An arcade game's own news. True = nothing left for the race to say.
+func _on_arcade_event(kind: String, a: Array, me: int) -> bool:
+	if kind == "arcade_points" and int(a[0]) == me and float(a[2]) > 1.0:
+		show_popup("+%s" % arcade.rules.points_text(float(a[2])).to_upper())
+		Audio.play_ui("ui_confirm")
+	elif kind == "arcade_out" and int(a[0]) != me:
+		feed("%s is out" % _kart_name(int(a[0])))
+	elif kind == "race_finish" and int(a[0]) == me:
+		watch.callouts.clear()
+		show_popup(arcade.finish_text(me))
+		_finish_wait = TUNING.card_after_s
+		return true
+	return false
 
 ## The result card: place, time, best lap, top speed, drift metres.
 func open_card() -> void:

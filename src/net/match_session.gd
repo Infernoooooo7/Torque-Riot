@@ -129,7 +129,7 @@ func setup(as_host: bool, p_settings: Dictionary, players: Dictionary = {}) -> v
 		mdef.score_limit = int(limits[mode_id])  # per mode; 0 = no limit
 	elif settings.has("score_limit"):
 		mdef.score_limit = int(settings["score_limit"])
-	mode = (MODE_SCRIPTS[mode_id] as GDScript).new()
+	mode = Redline.make_mode(settings) if redline() else (MODE_SCRIPTS[mode_id] as GDScript).new()
 	mode.name = "Mode"
 	add_child(mode)
 	mode.setup(self, mdef, int(settings.get("lives", 0)))

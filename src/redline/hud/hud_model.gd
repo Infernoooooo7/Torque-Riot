@@ -67,8 +67,8 @@ func update(session: MatchSession, delta: float) -> void:
 	var st := race.state(me)
 	started = not st.is_empty() and bool(st["started"])
 	finished = not st.is_empty() and bool(st["finished"])
-	if finished and race.finish_order.has(me):
-		place = race.finish_order.find(me) + 1
+	if finished and race.finish_place(me) > 0:
+		place = race.finish_place(me)
 	lap = clampi(int(st["laps"]) + 1, 1, laps) if not st.is_empty() else 1
 	lap_time = race_time - float(st["lap_start"]) if started and go else 0.0
 	delta_time = timing.lap_delta(me, _splits) if started else NAN

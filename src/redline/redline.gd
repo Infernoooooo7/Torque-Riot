@@ -26,6 +26,11 @@ static func make_arena(settings: Dictionary) -> GreyboxArena:
 	t.track_def = track(str(settings.get("track", "")))
 	return t
 
+## The race, or one of the arcade games when the settings name one (src/redline/arcade/).
+static func make_mode(settings: Dictionary) -> RedlineMode:
+	var d := RedlineArcade.of(settings)
+	return RedlineArcade.make_mode(d) if d != null else RedlineMode.new()
+
 static func make_driver(session: MatchSession, kart_id: int, start_index: int) -> BotDriver:
 	var d := RedlineDriver.new(session.arena.get_waypoints(), start_index)
 	d.setup_race(session, kart_id, int((session.looks.get(kart_id, {}) as Dictionary).get("rival", -1)))

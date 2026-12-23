@@ -82,7 +82,13 @@ static func clean(raw: Variant) -> Dictionary:
 		if raw_events.get(e.id) is Dictionary:
 			var r: Dictionary = raw_events[e.id]
 			events[e.id] = {"stars": _num(r.get("stars"), 0, (1 << RedlineCareer.STARS) - 1, 0), "best": _num(r.get("best"), 0, NetConstants.MAX_KARTS, 0)}
+	var arcade := {}
+	var raw_arcade: Dictionary = d["arcade"] if d.get("arcade") is Dictionary else {}
+	for key: Variant in raw_arcade:
+		var best := _num(raw_arcade[key], 0, CREDITS_MAX, 0)
+		if key is String and best > 0 and RedlineArcade.is_key(key):
+			arcade[key] = best
 	var selected := str(d.get("selected", ""))
 	return {"version": VERSION, "credits": _num(d.get("credits"), 0, CREDITS_MAX, RedlineRewards.ECONOMY.start_credits),
 		"owned": owned, "levels": levels, "paint": paint, "selected": selected if owned.has(selected) else owned[0],
-		"events": events, "races": _num(d.get("races"), 0, CREDITS_MAX, 0), "unlocked": bool(d.get("unlocked") == true)}
+		"events": events, "arcade": arcade, "races": _num(d.get("races"), 0, CREDITS_MAX, 0), "unlocked": bool(d.get("unlocked") == true)}

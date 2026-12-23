@@ -242,3 +242,23 @@ func test_home_leads_everywhere() -> void:
 	await _press("Race")
 	assert_eq(UiKit.last_navigation, RedlineHub.RACE)
 	Redline.pending = {}
+
+func test_arcade_is_its_own_page() -> void:
+	await _open(RedlineHub.HOME)
+	await _press("Go_Arcade")
+	assert_eq(hub.tab_id, "arcade")
+	for d in RedlineArcade.all():
+		await _press("Mode_" + d.id)
+		assert_true(_texts().contains(d.how), d.id)
+		assert_eq((hub.find_child("Rivals", true, false) as Control).is_visible_in_tree(), d.rivals_max > 0, d.id)
+	await _press("Mode_knockout")
+	(hub.find_child("Track", true, false).get_node("Next") as Button).pressed.emit()
+	await _press("Race")
+	assert_eq(Redline.pending[RedlineArcade.KEY], "knockout")
+	assert_eq((Redline.pending["redline_field"] as Array).size(), Redline.pending["bots"])
+	assert_eq(UiKit.last_navigation, RedlineHub.RACE)
+	Redline.pending = {}
+	hub.show_tab("quick")
+	await _press("Race")
+	assert_false(Redline.pending.has(RedlineArcade.KEY), "Quick Race stays a race")
+	Redline.pending = {}

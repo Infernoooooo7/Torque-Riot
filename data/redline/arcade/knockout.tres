@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="RedlineArcadeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/redline/arcade/arcade_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "knockout"
+order = 0
+title = "Knockout"
+blurb = "The last car goes out"
+how = "Every 20 seconds the last car on the road is out. Be the one still driving."
+points_format = "beat %s"
+best_format = "%s cars beaten"
+rivals_min = 2
+rivals_default = 7
+prize_laps = 2
+first_out_s = 30.0
+out_every_s = 20.0
+gone_after_s = 2.5

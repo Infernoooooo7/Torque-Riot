@@ -38,10 +38,12 @@ static func result_of(session: MatchSession, extra: Dictionary = {}) -> Dictiona
 			for k: String in more:
 				if more[k] != null:
 					out[k] = more[k]
+	var arcade := RedlineArcade.of(session.settings)
+	out["track"] = str(race.track().track_def.id) if race.track() != null else ""
 	out["event"] = str(session.settings.get("event", ""))
 	out["rating"] = RedlineField.rating_of((session.looks.get(me, {}) as Dictionary).get(RedlineCars.LOOK_KEY, {}))
 	out["prize"] = int(session.settings["redline_prize"]) if session.settings.has("redline_prize") else RedlineRewards.quick_prize(
-		_field_average(session), race.laps_total(), str(session.settings.get("bot_difficulty", "normal")))
+		_field_average(session), arcade.prize_laps if arcade != null else race.laps_total(), str(session.settings.get("bot_difficulty", "normal")))
 	return out
 
 ## LAN: the prize follows how fast the other cars are.
@@ -72,4 +74,6 @@ static func again(race: Dictionary) -> Dictionary:
 		return RedlineCareer.event_race(e, look, randi())
 	if not race.has("redline_field"):
 		return race.duplicate(true)
+	if race.has(RedlineArcade.KEY):
+		return RedlineArcade.race(str(race[RedlineArcade.KEY]), str(race["track"]), int(race["bots"]), str(race["bot_difficulty"]), str(race["weather"]), look, randi())
 	return RedlineCareer.quick_race(str(race["track"]), int(race["race_laps"]), int(race["bots"]), str(race["bot_difficulty"]), str(race["weather"]), look, randi())

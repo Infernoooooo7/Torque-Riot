@@ -135,6 +135,10 @@ func positions() -> Array:
 func place_of(kart_id: int) -> int:
 	return _order.find(kart_id) + 1
 
+## The place a finished kart took, 0 while it still races.
+func finish_place(kart_id: int) -> int:
+	return finish_order.find(kart_id) + 1
+
 func laps_total() -> int:
 	return def.race_laps
 

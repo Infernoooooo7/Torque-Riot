@@ -32,6 +32,7 @@ var skill: float = 0.5
 var aggression: float = 0.5
 var nitro_habit: float = 0.5
 var drift_love: float = 0.5
+var show_off: float = 0.0  ## 0 = slides where it is quick (every race); 1 = wherever the car will (Drift Attack)
 var rival: int = -1
 var session: MatchSession
 var traffic: RedlineTraffic
@@ -75,6 +76,9 @@ func setup_race(p_session: MatchSession, p_kart_id: int, p_rival: int) -> void:
 		aggression = r.aggression[rival]
 		nitro_habit = r.nitro[rival]
 		drift_love = r.drift[rival]
+	var arcade := RedlineArcade.of(session.settings)
+	if arcade != null:
+		show_off = arcade.rivals_show_off
 	_phase = _rng.randf() * TAU
 	_react = roundi(lerpf(DRIVING.react_max, DRIVING.react_min, skill) * NetConstants.TICK_RATE)
 
@@ -320,7 +324,7 @@ func _slide(car: RedlineCar, me: int, f: InputFrame, i: int, v: float, limit: fl
 		var road := line.path.dirs[line.at(i + int(v * d.drift_catch / line.step))]
 		var vel := car.get_velocity()
 		var to_go := Vector2(vel.x, vel.z).angle_to(Vector2(road.x, road.z)) * car.drift_dir
-		_wants_drift = _wants_drift and to_go > absf(car.slip) * d.slip_follow and not _crowded and still > d.drift_out and f.steer * car.drift_dir > HOLD_BUTTON_STEER and v > RedlineCar.HANDLING.drift_min_speed and not done
+		_wants_drift = _wants_drift and to_go > absf(car.slip) * d.slip_follow and (not _crowded or show_off > 0.0) and still > lerpf(d.drift_out, 0.0, show_off) and f.steer * car.drift_dir > HOLD_BUTTON_STEER and v > RedlineCar.HANDLING.drift_min_speed and not done
 		if _wants_drift:
 			f.drift = true
 			f.steer = car.drift_dir * maxf(f.steer * car.drift_dir, HOLD_BUTTON_STEER)
@@ -330,11 +334,11 @@ func _slide(car: RedlineCar, me: int, f: InputFrame, i: int, v: float, limit: fl
 	_wants_drift = false
 	if done or left == 0.0 or v < d.drift_from or v > d.drift_to:
 		return
-	if absf(left) < lerpf(d.drift_angle_shy, d.drift_angle, drift_love):
+	if absf(left) < lerpf(lerpf(d.drift_angle_shy, d.drift_angle, drift_love), d.drift_angle_show, show_off):
 		return
-	if absf(line.curve[b]) * v * v / limit < d.drift_use or use < 0.35 or f.steer * dir < 0.0:
+	if absf(line.curve[b]) * v * v / limit < lerpf(d.drift_use, d.drift_use_show, show_off) or use < lerpf(0.35, 0.0, show_off) or f.steer * dir < 0.0:
 		return
-	if _crowded or not _room_to_slide(me):
+	if _crowded and show_off <= 0.0 or not _room_to_slide(me):
 		return
 	_wants_drift = true
 	f.drift = true

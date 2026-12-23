@@ -249,7 +249,7 @@ func _finish_tally(id: int) -> void:
 func _result(id: int, t: Tally) -> Dictionary:
 	var st: Dictionary = _states.get(id, {})
 	var finished := bool(st.get("finished", false))
-	return {"place": finish_order.find(id) + 1 if finished else place_of(id), "finished": finished,
+	return {"place": finish_place(id) if finished else place_of(id), "finished": finished,
 		"time": float(st.get("finish_time", 0.0)) if finished else 0.0, "best_lap": float(st.get("best_lap", 0.0)),
 		"top_speed": t.top * KMH, "drift_m": t.drift_m, "near_misses": t.near, "air_s": t.air,
 		"nitro_uses": t.nitro, "clean": t.clean, "wall_hits": t.hits, "resets": int(resets.get(id, 0))}
@@ -270,6 +270,10 @@ func host_end() -> void:
 	for id: int in _order:
 		_finish_tally(id)
 	super.host_end()
+
+## s the rivals still get once every player is done.
+func _players_grace() -> float:
+	return RULES.humans_done_grace
 
 func _humans_done() -> bool:
 	var any := false
@@ -315,7 +319,7 @@ func apply_event(kind: String, a: Array) -> void:
 			if session.is_host:
 				_finish_tally(int(a[0]))
 				if _humans_done():
-					_grace_left = RULES.humans_done_grace if _grace_left < 0.0 else minf(_grace_left, RULES.humans_done_grace)
+					_grace_left = _players_grace() if _grace_left < 0.0 else minf(_grace_left, _players_grace())
 		"race_result":
 			results[int(a[0])] = a[1]
 		"car_ghost":

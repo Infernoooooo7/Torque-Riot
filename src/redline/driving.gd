@@ -53,6 +53,8 @@ extends Resource
 @export var drift_pace: float  ## a sliding car turns tighter: bend speed times this
 @export var drift_room: float  ## m sideways to other cars
 @export var drift_clear: float  ## m along the road to other cars
+@export var drift_angle_show: float = 0.2  ## drift_angle when sliding is the point (Drift Attack)
+@export var drift_use_show: float = 0.25  ## drift_use then
 
 @export_group("Nitro")
 @export var nitro_straight: float  ## share of the grip in use that still counts as straight

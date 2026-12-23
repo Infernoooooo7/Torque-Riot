@@ -8,7 +8,7 @@ extends Screen
 const SCENE := "res://src/redline/ui/hub.tscn"
 const RACE := "res://src/main/drive_test.tscn"
 const HOME := "home"
-const TABS: Array = [[HOME, "REDLINE"], ["career", "Career"], ["quick", "Quick Race"], ["garage", "Garage"], ["upgrades", "Upgrades"],
+const TABS: Array = [[HOME, "REDLINE"], ["career", "Career"], ["quick", "Quick Race"], ["arcade", "Arcade"], ["garage", "Garage"], ["upgrades", "Upgrades"],
 	["paint", "Paint"], ["owner", "Owner"]]
 const GARAGE_PAGES: Array[String] = ["garage", "upgrades", "paint"]
 const SETTINGS := "res://src/ui/settings.tscn"
@@ -122,6 +122,7 @@ func keyboard_changed(open_now: bool) -> void:
 func _make_tab(id: String) -> RedlineTab:
 	match id:
 		"quick": return RedlineQuickTab.new()
+		"arcade": return RedlineArcadeTab.new()
 		"garage": return RedlineGarageTab.new()
 		"upgrades": return RedlineUpgradeTab.new()
 		"paint": return RedlinePaintTab.new()

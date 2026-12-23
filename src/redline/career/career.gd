@@ -131,6 +131,9 @@ static func playable_tracks() -> Array[RedlineTrackDef]:
 			out.append(t)
 	return out if not out.is_empty() else _all_tracks()
 
+static func has_track(id: String) -> bool:
+	return _all_tracks().any(func(t: RedlineTrackDef) -> bool: return str(t.id) == id)
+
 ## The track with this id, or the first playable one when this build does not have it.
 static func track_for(id: String) -> RedlineTrackDef:
 	for t in _all_tracks():

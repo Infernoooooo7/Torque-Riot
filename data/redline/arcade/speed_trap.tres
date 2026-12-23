@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="RedlineArcadeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/redline/arcade/arcade_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "speed_trap"
+order = 1
+title = "Speed Trap"
+blurb = "Hit the cameras flat out"
+how = "Cameras over the road add up your speed for two laps. The biggest total wins, even from last place. Save your nitro for them."
+points_format = "%s km/h"
+best_format = "%s km/h"
+rivals_min = 1
+laps = 2
+prize_laps = 2
+gates_per_lap = 4
+gate_run_up = 260.0
+gate_title = "SPEED TRAP"
+gate_color = Color(1, 0.55, 0.05, 1)

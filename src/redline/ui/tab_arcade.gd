@@ -1,0 +1,118 @@
+class_name RedlineArcadeTab
+extends RedlineTab
+## Arcade: four short games beside the real races. Pick one by its picture; the panel says how it
+## works, what you have done there before, and starts it.
+
+const PANEL_W := 480.0
+const TILE_SHARE := 0.5
+
+static var choice: Dictionary = {}  ## kept while the game runs
+
+var _tiles: Dictionary = {}  ## id -> PictureTile
+var _title: Label
+var _how: Label
+var _best: Label
+var _prize: Label
+var _options: VBoxContainer
+
+func view() -> Array:
+	return [-30.0, 8.0, 9.6, Vector2(-0.2, 0.04)]
+
+func first_focus() -> Control:
+	return _tiles.get(choice.get("id", ""))
+
+func build() -> void:
+	if choice.is_empty():
+		choice = {"id": RedlineArcade.all()[0].id, "track": 0, "rivals": {}, "difficulty": 1, "weather": 1}
+	var grid := Control.new()
+	grid.name = "Games"
+	grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	grid.set_anchors_preset(Control.PRESET_FULL_RECT)
+	grid.offset_right = -(PANEL_W + GAP)
+	add_child(grid)
+	var i := 0
+	for d in RedlineArcade.all():
+		var b := PictureTile.make(grid, "Mode_" + d.id, d.title, d.blurb, MenuArt.pic("rl_" + d.id), pick.bind(d.id), "RlTileButton")
+		b.toggle_mode = true
+		b.dim_unless_pressed = true
+		var at := Vector2(i % 2, i / 2) * TILE_SHARE
+		b.anchor_left = at.x
+		b.anchor_top = at.y
+		b.anchor_right = at.x + TILE_SHARE
+		b.anchor_bottom = at.y + TILE_SHARE
+		b.offset_left = GAP * at.x
+		b.offset_top = GAP * at.y
+		b.offset_right = -GAP * (TILE_SHARE - at.x)
+		b.offset_bottom = -GAP * (TILE_SHARE - at.y)
+		_tiles[d.id] = b
+		i += 1
+	var v := side_panel(PANEL_W, true)
+	_title = text(v, "", "RlBigLabel", "GameName")
+	_how = text(v, "", "RlDimLabel", "How", true)
+	_options = column(v)
+	_options.name = "Choices"
+	spacer(v)
+	var h := row(v)
+	_best = text(h, "", "RlTextLabel", "Best")
+	_best.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	RedlineGlyph.make(h, "credits", Vector2(24, 24))
+	_prize = text(h, "", "RlCreditsLabel", "Prize")
+	button(v, "Start", "Race", func() -> void: hub.start_race(settings()), "RlPrimaryButton", Vector2(0, 64))
+	_fill_options()
+
+func _game() -> RedlineArcadeDef:
+	return RedlineArcade.by_id(str(choice["id"]))
+
+func _rivals() -> int:
+	return int((choice["rivals"] as Dictionary).get(choice["id"], _game().rivals_default))
+
+func pick(id: String) -> void:
+	Audio.play_ui("ui_tick")
+	choice["id"] = id
+	_fill_options()
+	refresh()
+	hub.rechain()
+
+func _fill_options() -> void:
+	for c in _options.get_children():
+		_options.remove_child(c)
+		c.queue_free()
+	var d := _game()
+	var tracks := RedlineCareer.playable_tracks()
+	choice["track"] = mini(int(choice["track"]), tracks.size() - 1)
+	stepper(_options, "Track", "Track", tracks.map(func(t: RedlineTrackDef) -> String: return t.display_name), int(choice["track"]), _choose.bind("track"))
+	var counts := range(maxi(1, d.rivals_min), maxi(1, d.rivals_max) + 1)
+	var rivals := stepper(_options, "Rivals", "Rivals", counts, maxi(0, counts.find(_rivals())), func(i: int) -> void:
+		choice["rivals"][choice["id"]] = counts[i]
+		refresh())
+	rivals.visible = d.rivals_max > 0
+	var difficulty := stepper(_options, "Difficulty", "Difficulty", BotDifficulty.IDS.map(func(x: String) -> String: return BotDifficulty.get_def(x).display_name),
+		int(choice["difficulty"]), _choose.bind("difficulty"))
+	difficulty.visible = d.rivals_max > 0
+	stepper(_options, "Weather", "Weather", RaceMode.WEATHER_NAMES, int(choice["weather"]), _choose.bind("weather"))
+
+func _choose(index: int, key: String) -> void:
+	choice[key] = index
+	refresh()
+
+func _difficulty() -> String:
+	return BotDifficulty.IDS[int(choice["difficulty"])] if _game().rivals_max > 0 else "normal"
+
+func settings() -> Dictionary:
+	return RedlineArcade.race(_game().id, str(_track().id), _rivals(), _difficulty(), RaceMode.WEATHERS[int(choice["weather"])],
+		RedlineProfile.player_look(), randi())
+
+func _track() -> RedlineTrackDef:
+	return RedlineCareer.playable_tracks()[int(choice["track"])]
+
+func refresh() -> void:
+	var d := _game()
+	for id: String in _tiles:
+		(_tiles[id] as Button).set_pressed_no_signal(id == d.id)
+		(_tiles[id] as Control).queue_redraw()
+	_title.text = d.title
+	_how.text = d.how
+	var best := RedlineProfile.arcade_best(d.id, str(_track().id))
+	_best.text = "Best here: %s" % d.best_text(best) if best > 0 else "Not played here yet"
+	var rating := RedlineProfile.stats(RedlineProfile.selected).rating
+	_prize.text = RedlineRewards.money(RedlineRewards.quick_prize(RedlineField.shifted(rating, _difficulty()), d.prize_laps, _difficulty()))

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="RedlineArcadeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/redline/arcade/arcade_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "beat_the_clock"
+order = 3
+title = "Beat the Clock"
+blurb = "Every gate buys time"
+how = "You are alone and the clock is running down. Each gate gives you more seconds, but fewer every time. How far can you get?"
+points_format = "%s gates"
+best_format = "%s gates"
+rivals_max = 0
+rivals_default = 0
+prize_laps = 2
+gate_every = 600.0
+gate_run_up = 80.0
+gate_title = "+ TIME"
+gate_color = Color(0.1, 0.85, 1, 1)
+start_s = 25.0
+slack_from = 1.5
+slack_step = 0.05
+medals = Array[int]([8, 13, 18])

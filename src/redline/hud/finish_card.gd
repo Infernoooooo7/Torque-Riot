@@ -30,13 +30,16 @@ func _ready() -> void:
 	var col := UiKit.vbox(panel)
 	var top := UiKit.hbox(col)
 	top.alignment = BoxContainer.ALIGNMENT_CENTER
-	_label(top, RacePanel.ordinal(int(result.get("place", 0))).to_upper() if finished else "DNF", "RacePlaceLabel", "place")
-	if finished:
+	_label(top, str(result.get("place_label", RacePanel.ordinal(int(result.get("place", 0))))).to_upper() if finished else "DNF", "RacePlaceLabel", "place")
+	if finished and total > 1:
 		_label(top, "of %d" % total, "RaceTotalLabel", "of").size_flags_vertical = Control.SIZE_SHRINK_END
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	col.add_child(grid)
+	var arcade := RedlineArcade.by_id(str(result.get("arcade", "")))
+	if arcade != null:
+		_row(grid, arcade.title, arcade.points_text(float(result.get("points", 0.0))), "points")
 	_row(grid, "Time", RedlineHudModel.clock(float(result.get("time", 0.0))) if finished else "—", "time")
 	var best := float(result.get("best_lap", 0.0))
 	_row(grid, "Best lap", RedlineHudModel.clock(best) if best > 0.0 else "—", "best_lap")

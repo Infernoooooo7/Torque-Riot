@@ -188,15 +188,31 @@ static func award(result: Dictionary) -> Dictionary:
 		progress()[e.id] = {"stars": bits_before | bits, "best": best}
 	var new_bits := bits & ~bits_before
 	var paid := RedlineRewards.lines(result, prize, RedlineCareer.star_count(new_bits), first_win)
+	var arcade := RedlineArcade.by_id(str(result.get("arcade", "")))
+	var points := roundi(float(result.get("points", 0.0)))
+	var old_best := 0
+	if arcade != null:
+		old_best = arcade_best(arcade.id, str(result.get("track", "")))
+		if points > old_best:
+			s.data["arcade"][RedlineArcade.best_key(arcade.id, str(result["track"]))] = points
 	s.data["credits"] = mini(before + RedlineRewards.total(paid), RedlineSave.CREDITS_MAX)
 	s.data["races"] = int(s.data["races"]) + 1
 	s.save_file()
 	var next := RedlineCareer.next_event(progress())
-	return {"event": e.id if e != null else "", "place": int(result.get("place", 0)), "finished": bool(result.get("finished", true)),
+	var out := {"event": e.id if e != null else "", "place": int(result.get("place", 0)), "finished": bool(result.get("finished", true)),
 		"time": float(result.get("time", 0.0)), "best_lap": float(result.get("best_lap", 0.0)), "top_speed": float(result.get("top_speed", 0.0)),
 		"lines": paid, "total": credits - before, "credits_before": before, "credits_after": credits,
 		"stars": bits_before | bits, "new_stars": new_bits, "first_win": first_win,
 		"next_event": next.id, "opened_event": next.id != next_before.id and e != null}
+	if arcade != null:
+		out.merge({"arcade": arcade.id, "points": points, "best": maxi(points, old_best), "new_best": points > old_best})
+		if result.has("place_label"):
+			out["place_label"] = result["place_label"]
+	return out
+
+## The most points ever in an arcade game on this track; 0 = not played.
+static func arcade_best(id: String, track_id: String) -> int:
+	return int((save().data["arcade"] as Dictionary).get(RedlineArcade.best_key(id, track_id), 0))
 
 ## The cheapest upgrade the player can pay for on the selected car: {"path", "cost"} or {}.
 static func suggest_upgrade() -> Dictionary:

@@ -21,7 +21,7 @@ static func lines(result: Dictionary, prize: int, new_stars: int = 0, first_win:
 	var place := maxi(1, int(result.get("place", e.place_share.size())))
 	var finished := bool(result.get("finished", true))
 	var share := e.place_share[mini(place, e.place_share.size()) - 1] if finished else e.dnf_share
-	_add(out, ordinal(place) + " place" if finished else "Not finished", prize * share)
+	_add(out, str(result.get("place_label", ordinal(place) + " place")) if finished else "Not finished", prize * share)
 	if finished and first_win and place == 1:
 		_add(out, "First win", prize * e.first_win_share)
 	if new_stars > 0:
