@@ -418,9 +418,12 @@ func grandstand(s: float, side: float, out: float = 3.0, deep: float = 0.0) -> v
 		seats[j] = keep
 	mm.instance_count = seats.size()
 	_scaled.append([mm, seats.size()])
+	var buf := PackedFloat32Array()
 	for k in seats.size():
-		mm.set_instance_transform(k, Transform3D(Basis(Vector3.UP, rng.randf_range(-0.5, 0.5)) * Basis.from_scale(Vector3(rng.randf_range(0.9, 1.1) * (1.0 if k % 2 == 0 else -1.0), rng.randf_range(0.92, 1.08), 1.0)), seats[k]))
-		mm.set_instance_color(k, CLOTHES[rng.randi() % CLOTHES.size()])
+		var way := Basis(Vector3.UP, rng.randf_range(-0.5, 0.5)) * Basis.from_scale(Vector3(rng.randf_range(0.9, 1.1) * (1.0 if k % 2 == 0 else -1.0), rng.randf_range(0.92, 1.08), 1.0))
+		var cloth := CLOTHES[rng.randi() % CLOTHES.size()]
+		buf.append_array([way.x.x, way.y.x, way.z.x, seats[k].x, way.x.y, way.y.y, way.z.y, seats[k].y, way.x.z, way.y.z, way.z.z, seats[k].z, cloth.r, cloth.g, cloth.b, cloth.a])
+	mm.buffer = buf
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = "Crowd"
 	mmi.multimesh = mm
@@ -449,6 +452,7 @@ func add_mesh(mesh: Mesh, mat: Material, node_name: String, far: float = 0.0, sh
 	mi.visibility_range_end = far
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	(parent if parent != null else root).add_child(mi)
+	RedlineWorldAhead.breathe()
 	return mi
 
 ## MultiMeshes of `mesh`, one per CELL square, drawn while its centre is nearer than `far` (0 = always;
@@ -512,6 +516,7 @@ func scatter(node_name: String, mesh: Mesh, xforms: Array[Transform3D], far: flo
 			mmi.set_meta(&"spots", spots)
 		if thin:
 			_scaled.append([mm, ids.size()])
+		RedlineWorldAhead.breathe()
 
 const NEAR_CELL := 40.0
 

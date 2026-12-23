@@ -164,7 +164,7 @@ func test_pick_a_car_then_back_keeps_the_home_page_whole() -> void:
 	var tiles := hub.tab.get_node("Places") as Control
 	assert_near(tiles.size.x, stage.size.x, 1.5)
 	for tile: Control in tiles.get_children():
-		assert_true(tile.size.x > stage.size.x / 6.0, "%s is %.0f wide" % [tile.name, tile.size.x])
+		assert_true(tile.size.x > stage.size.x / (tiles.get_child_count() + 1.0), "%s is %.0f wide" % [tile.name, tile.size.x])
 	assert_near((hub.tab.get_node("MyCarName") as Control).get_global_rect().end.x, stage.end.x, 1.5)
 	vp.queue_free()
 
@@ -312,6 +312,16 @@ func test_home_leads_everywhere() -> void:
 	assert_eq(Net.next_mode, Redline.MODE, "the lobby opens with REDLINE chosen")
 	Net.next_mode = ""
 	await _press("Race")
+	assert_eq(UiKit.last_navigation, RedlineHub.RACE)
+	Redline.pending = {}
+
+func test_free_ride_is_one_tap_from_the_start_button() -> void:
+	await _open(RedlineHub.HOME)
+	await _press("Go_FreeRide")
+	assert_eq(hub.tab_id, "arcade")
+	assert_eq(RedlineArcadeTab.choice["id"], RedlineFreeRide.ID)
+	await _press("Race")
+	assert_eq(Redline.pending[RedlineArcade.KEY], RedlineFreeRide.ID)
 	assert_eq(UiKit.last_navigation, RedlineHub.RACE)
 	Redline.pending = {}
 

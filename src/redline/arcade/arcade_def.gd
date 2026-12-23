@@ -12,6 +12,7 @@ extends Resource
 @export var rivals_min: int = 0
 @export var rivals_max: int = 7  ## 0 = you drive alone
 @export var rivals_default: int = 5
+@export var offline: bool = false  ## not in the Wi-Fi lobby
 @export var laps: int = 0  ## 0 = as many as the clock allows
 @export var prize_laps: int = 2  ## pays like a race of this many laps
 @export var end_s: float = 3.0  ## s from the last player's finish to the results
@@ -43,6 +44,20 @@ extends Resource
 @export var roll_points: float = 0.0
 @export var spin_points: float = 0.0
 @export var ramp_seekers: bool = false  ## rivals drive for the ramps
+
+@export_group("Free Ride")
+@export var near_points: float = 0.0
+@export var air_points: float = 0.0  ## per s
+@export var draft_points: float = 0.0  ## per s
+@export var speed_points: float = 0.0  ## per s over speed_from, while a chain runs
+@export var speed_from: float = 0.0  ## m/s
+@export var drift_skill_m: float = 0.0  ## m sideways that count as one more skill
+@export var trap_points: float = 0.0  ## per star
+@export var trap_stars: Array[float] = []  ## share of what the car could do there
+@export var world_points: float = 0.0  ## for driving into the next world
+@export var credits_per_point: float = 0.0
+@export var roll_in: float = 0.0  ## m/s at the start
+@export var portal_color: Color = Color.WHITE
 
 ## 0 none, 1 bronze, 2 silver, 3 gold.
 func medal(points: int) -> int:

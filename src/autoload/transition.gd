@@ -78,6 +78,27 @@ func _into_match() -> void:
 	finding.queue_free()
 	finding = null
 
+## Free Ride: out of one world and into the next through a tunnel of light. `ready_up` sets the next match.
+func warp(def: RedlineTrackDef, kicker: String, glow: Color, ready_up: Callable) -> void:
+	if busy:
+		return
+	busy = true
+	var tree := get_tree()
+	var w := RedlineWarp.make(def, kicker, glow)
+	add_child(w)
+	while not w.closed():
+		await tree.process_frame
+	ready_up.call()
+	tree.reload_current_scene()
+	await tree.scene_changed
+	while not w.read():
+		await tree.process_frame
+	w.open_up()
+	while not w.gone():
+		await tree.process_frame
+	w.queue_free()
+	busy = false
+
 ## LAN: the host's clock already runs, so a race shows its grid only while the lights count, and a battle
 ## just opens out of the dark.
 func meet_on_lan(s: MatchSession) -> void:

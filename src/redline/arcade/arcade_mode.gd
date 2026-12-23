@@ -51,6 +51,14 @@ func status(_id: int) -> String:
 func note(_id: int) -> Array:
 	return ["", 0]
 
+## In the clock's place; "" = the clock itself.
+func clock_text(_id: int) -> String:
+	return ""
+
+## What the big line says when these points come in.
+func gain_text(gained: float) -> String:
+	return "+%s" % rules.points_text(gained).to_upper()
+
 ## Beside a rival's name; "" = the gap in seconds.
 func rival_note(id: int) -> String:
 	return rules.points_text(points_of(id))
@@ -61,6 +69,10 @@ func finish_text(_id: int) -> String:
 ## Whether places are the order on the road (then passing somebody is worth a callout).
 func by_road() -> bool:
 	return false
+
+## False where there is no start, no order and nobody to chase.
+func races() -> bool:
+	return true
 
 func solo() -> bool:
 	return rules.rivals_max == 0

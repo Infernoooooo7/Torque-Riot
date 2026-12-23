@@ -10,6 +10,7 @@ const WALL_HEIGHT := 9.0  ## m: far taller than what you see, so nobody jumps ou
 const WALL_THICK := 2.0
 const WALL_OVERLAP := 0.03  ## m the blocks run into each other
 const WALL_STEP := 4  ## samples per wall block; half of it in tight bends
+const WALL_BREATH := 6  ## blocks per frame when built while you drive (RedlineWorldAhead)
 const WALL_TIGHT := 130.0  ## m radius below which blocks are halved
 const SURFACE_CHUNK := 128  ## samples per collision shape
 const LANES := 8  ## strips across the collision surface: a road that twists into its banking stays smooth
@@ -19,6 +20,7 @@ const OUT_BEYOND := 3.0  ## m past the barrier line
 const TV_EVERY := 85.0  ## m of circuit per replay camera
 const PROBE_BOX := Vector3(60, 24, 60)
 const SHADOW_REACH := 1.7  ## the preset's shadow distance is tuned for karts; cars see further
+const SPAWN_CLEAR := 30.0  ## m before a ramp nobody starts in
 const RAIN_BOX := Vector3(13, 1, 13)
 const RAIN_AHEAD := 11.0
 const RAIN_UP := 8.0
@@ -28,6 +30,8 @@ var def3: RedlineTrackDef
 var world: RedlineWorld  ## null without dressing and on flat tracks
 var build_ms: float = 0.0
 var assembled: bool = false
+var scatter: int = 0  ## Free Ride: this many cars start all round the lap instead of on the grid
+var grid_from: float = NAN  ## m from the line the first car starts at; NAN = the front row
 var _line: RacingLine
 var _tv3 := PackedVector3Array()
 var _tunnel_hint: int = -1
@@ -39,6 +43,7 @@ func _ready() -> void:
 		return
 	if not assembled:
 		assemble()
+	theme_id = theme.id
 	if world != null:
 		world.go_live()
 	set_start_lights(0, false)
@@ -113,10 +118,12 @@ func _build_surface() -> void:
 		var o := body.create_shape_owner(body)
 		body.shape_owner_add_shape(o, shape)
 		from = to
+		RedlineWorldAhead.breathe()
 
 ## Solid blocks end to end behind each barrier line, faces flush, so a car scrapes along them.
 func _build_walls() -> void:
 	var n := path.count()
+	var blocks := 0
 	for side: float in [-1.0, 1.0]:
 		var body := StaticBody3D.new()
 		body.name = "WallL" if side < 0.0 else "WallR"
@@ -142,6 +149,9 @@ func _build_walls() -> void:
 			var o := body.create_shape_owner(body)
 			body.shape_owner_add_shape(o, shape)
 			i = j
+			blocks += 1
+			if blocks % WALL_BREATH == 0:
+				RedlineWorldAhead.breathe()
 
 func surface_at(p: Vector3, i: int) -> int:
 	if not is_3d():
@@ -206,6 +216,14 @@ func get_crate_points() -> PackedVector3Array:
 	return PackedVector3Array() if is_3d() else super.get_crate_points()
 
 func _grid_s(i: int) -> float:
+	if i == 0 and not is_nan(grid_from):
+		return fposmod(grid_from, path.length)
+	if scatter > 0 and i > 0:
+		var s := fposmod((0.0 if is_nan(grid_from) else grid_from) + path.length * float(i) / scatter, path.length)
+		for r in RedlineRamps.spots(self, true):
+			if fposmod(s - float(r["from"]) + SPAWN_CLEAR, path.length) < SPAWN_CLEAR + RedlineRamps.RULES.length:
+				s += SPAWN_CLEAR + RedlineRamps.RULES.length
+		return fposmod(s, path.length)
 	return path.length - GRID_ROW_S - track_def.grid_rows_gap * float(i / 2)
 
 func _grid_pos(i: int) -> Vector3:

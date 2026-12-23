@@ -28,6 +28,7 @@ ART = {
     "rl_red_mesa": ("rl_red_mesa", WIDE, (1.04, 1.06, 1.0), 0.5, 1.0),
     "rl_sakura_heights": ("rl_sakura_heights", WIDE, (1.06, 1.0, 1.06), 0.5, 1.0),
     "rl_crown_city": ("rl_crown_city", WIDE, (1.06, 1.04, 1.06), 0.5, 1.0),
+    "rl_free_ride": ("rl_free_ride", WIDE, (1.05, 1.12, 1.08), 0.5, 1.25),
     "rl_arcade": ("drift_1c", WIDE, (1.05, 1.2, 1.1), 0.5, 1.15),
     "rl_knockout": ("rl_knockout", WIDE, (1.08, 1.05, 1.1), 0.45, 1.1),
     "rl_speed_trap": ("trap_1b", WIDE, (1.08, 1.05, 1.1), 0.5, 1.05),

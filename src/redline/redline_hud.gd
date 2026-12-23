@@ -280,7 +280,7 @@ static func _write(l: Label, t: String) -> void:
 
 func _show_place(delta: float) -> void:
 	if arcade != null and arcade.solo():  # nobody to beat: your points stand where the place would
-		_write(place_label, str(roundi(arcade.points_of(session.local_kart_id))))
+		_write(place_label, RedlineRewards.money(roundi(arcade.points_of(session.local_kart_id))))
 		_write(total_label, "")
 		return
 	if model.place != _last_place:
@@ -322,6 +322,9 @@ func _show_arcade() -> void:
 	var n: Array = arcade.note(me)
 	_write(delta_label, n[0] if model.go else "")
 	_variation(delta_label, NOTES[int(n[1]) + 1])
+	if not arcade.clock_text(me).is_empty():
+		_write(clock_label, arcade.clock_text(me).strip_edges())
+		return
 	if is_nan(left):
 		_write(clock_label, _tenths(model.lap_time if model.started else 0.0))
 		return
@@ -341,6 +344,8 @@ static func _tenths(t: float) -> String:
 	return "%d:%02d.%d" % [n / 600, (n / 10) % 60, n % 10]
 
 func _show_gaps() -> void:
+	if arcade != null and not arcade.races():
+		return
 	_write(ahead_label, _gap_line(model.ahead, model.gap_ahead, "-"))
 	_write(behind_label, _gap_line(model.behind, model.gap_behind, "+"))
 
@@ -401,7 +406,7 @@ func _show_count(delta: float) -> void:
 	if n != _count_shown:
 		_count_shown = n
 		_count_pop = POP_S
-		_write(count_label, "" if n < 0 else ("GO!" if n == 0 else str(n)))
+		_write(count_label, "" if n < 0 or arcade != null and not arcade.races() else ("GO!" if n == 0 else str(n)))
 		if n >= 0:
 			count_label.self_modulate = COUNT_COLORS[n]
 	_count_pop = maxf(0.0, _count_pop - delta)
@@ -433,7 +438,11 @@ func _on_race_event(kind: String, a: Array) -> void:
 ## An arcade game's own news. True = nothing left for the race to say.
 func _on_arcade_event(kind: String, a: Array, me: int) -> bool:
 	if kind == "arcade_points" and int(a[0]) == me and float(a[2]) > 1.0:
-		show_popup("+%s" % arcade.rules.points_text(float(a[2])).to_upper())
+		show_popup(arcade.gain_text(float(a[2])))
+	elif kind == "free_trap" and int(a[0]) == me:
+		show_popup("SPEED TRAP  %d KM/H  %s" % [roundi(float(a[1]) * RedlineMode.KMH), RedlineFreeRide.stars_text(int(a[2]))])
+	elif kind == "race_lap" and arcade is RedlineFreeRide:
+		return true  # nobody counts laps here
 	elif kind == "arcade_out" and int(a[0]) != me:
 		feed("%s is out" % _kart_name(int(a[0])))
 	elif kind == "race_finish" and int(a[0]) == me:

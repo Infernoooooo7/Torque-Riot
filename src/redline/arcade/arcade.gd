@@ -32,6 +32,7 @@ static func make_mode(d: RedlineArcadeDef) -> RedlineArcadeMode:
 		"speed_trap": return RedlineSpeedTrap.new()
 		"drift_attack": return RedlineDriftAttack.new()
 		"stunt_run": return RedlineStuntRun.new()
+		"free_ride": return RedlineFreeRide.new()
 	return RedlineBeatTheClock.new()
 
 ## Redline.pending for one of the games.

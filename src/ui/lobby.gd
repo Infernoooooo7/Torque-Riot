@@ -349,7 +349,7 @@ func _redline_rules(v: VBoxContainer) -> Array:
 		func(i: int) -> void: Net.set_setting("track", str(tracks[i].id)))
 	opt.name = "RedlineTrack"
 	UiKit.row(v, "Track", opt, "RedlineTrackRow")
-	var games: Array = RedlineArcade.all().filter(func(d: RedlineArcadeDef) -> bool: return d.rivals_max > 0)
+	var games: Array = RedlineArcade.all().filter(func(d: RedlineArcadeDef) -> bool: return d.rivals_max > 0 and not d.offline)
 	var ids: Array = [""] + games.map(func(d: RedlineArcadeDef) -> String: return d.id)
 	var game := UiKit.options(["Race"] + games.map(func(d: RedlineArcadeDef) -> String: return d.title),
 		maxi(0, ids.find(str(Net.settings.get(RedlineArcade.KEY, "")))),

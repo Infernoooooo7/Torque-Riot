@@ -92,6 +92,8 @@ func _ready() -> void:
 	DailyChallenge.watch(session)
 	if session.redline():
 		RedlineRaceFlow.attach(session)
+		if session.mode is RedlineFreeRide:
+			(session.mode as RedlineFreeRide).travel.connect(_next_world)
 	var hud := session.create_presentation(args.has("--touch") or TouchControls.wanted())
 	hud.rematch_requested.connect(_rematch)
 	hud.menu_requested.connect(func() -> void:
@@ -129,6 +131,12 @@ func _ready() -> void:
 ## Where leaving goes: a REDLINE race back to its hub, the rest to the main menu.
 func _home() -> String:
 	return RedlineHub.SCENE if session.redline() else MENU
+
+## Free Ride: through a ring of light.
+func _next_world(to: Dictionary) -> void:
+	var ride := session.mode as RedlineFreeRide
+	Transition.warp(Redline.track(str(to["track"])), "World %d of %d" % [(to["free_seen"] as Array).size(), RedlineCareer.playable_tracks().size()],
+		ride.rules.portal_color, func() -> void: Redline.pending = to)
 
 ## Results > Rematch: the next Cup race, the same Daily Challenge again, or the same match.
 func _rematch() -> void:

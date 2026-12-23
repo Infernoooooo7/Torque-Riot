@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="RedlineArcadeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/redline/arcade/arcade_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "free_ride"
+order = -1
+title = "Free Ride"
+blurb = "Every world, one long drive"
+how = "No laps, no finish. Drift, jump, draft and squeeze past traffic to build a chain, then drive clean to bank it for credits. The glowing rings lead to the next world."
+points_format = "%s pts"
+best_format = "%s in one chain"
+rivals_min = 0
+rivals_default = 4
+offline = true
+prize_laps = 1
+gates_per_lap = 3
+gate_run_up = 260.0
+gate_title = "SPEED TRAP"
+gate_color = Color(1, 0.55, 0.05, 1)
+mult_max = 10
+points_per_m = 1.5
+chain_s = 3.0
+loses_at = 6.0
+roll_points = 400.0
+spin_points = 500.0
+near_points = 100.0
+air_points = 120.0
+draft_points = 40.0
+speed_points = 30.0
+speed_from = 70.0
+drift_skill_m = 60.0
+trap_points = 100.0
+trap_stars = Array[float]([0.7, 0.85, 0.96])
+world_points = 500.0
+credits_per_point = 0.2
+roll_in = 35.0
+portal_color = Color(0.25, 0.8, 1, 1)

@@ -1,6 +1,6 @@
 class_name RedlineArcadeTab
 extends RedlineTab
-## Arcade: four short games beside the real races. Pick one by its picture; the panel says how it
+## Arcade: short games and Free Ride beside the real races. Pick one by its picture; the panel says how it
 ## works, what you have done there before, and starts it.
 
 const PANEL_W := 480.0
@@ -21,9 +21,18 @@ func view() -> Array:
 func first_focus() -> Control:
 	return _tiles.get(choice.get("id", ""))
 
+## Open on this game; "" = what was last chosen, but not Free Ride, which has its own way in.
+static func choose(id: String) -> void:
+	if choice.is_empty():
+		choice = {"id": RedlineArcade.all()[1].id, "track": 0, "rivals": {}, "difficulty": 1, "weather": 1}
+	if not id.is_empty():
+		choice["id"] = id
+	elif str(choice["id"]) == RedlineFreeRide.ID:
+		choice["id"] = RedlineArcade.all()[1].id
+
 func build() -> void:
 	if choice.is_empty():
-		choice = {"id": RedlineArcade.all()[0].id, "track": 0, "rivals": {}, "difficulty": 1, "weather": 1}
+		choose("")
 	var grid := Control.new()
 	grid.name = "Games"
 	grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -85,9 +94,9 @@ func _fill_options() -> void:
 	var d := _game()
 	var tracks := RedlineCareer.playable_tracks()
 	choice["track"] = mini(int(choice["track"]), tracks.size() - 1)
-	stepper(_options, "Track", "Track", tracks.map(func(t: RedlineTrackDef) -> String: return t.display_name), int(choice["track"]), _choose.bind("track"))
-	var counts := range(maxi(1, d.rivals_min), maxi(1, d.rivals_max) + 1)
-	var rivals := stepper(_options, "Rivals", "Rivals", counts, maxi(0, counts.find(_rivals())), func(i: int) -> void:
+	stepper(_options, "Start in" if d.offline else "Track", "Track", tracks.map(func(t: RedlineTrackDef) -> String: return t.display_name), int(choice["track"]), _choose.bind("track"))
+	var counts := range(d.rivals_min if d.offline else maxi(1, d.rivals_min), maxi(1, d.rivals_max) + 1)
+	var rivals := stepper(_options, "Other cars" if d.offline else "Rivals", "Rivals", counts, maxi(0, counts.find(_rivals())), func(i: int) -> void:
 		choice["rivals"][choice["id"]] = counts[i]
 		refresh())
 	rivals.visible = d.rivals_max > 0
@@ -120,4 +129,7 @@ func refresh() -> void:
 	var best := RedlineProfile.arcade_best(d.id, str(_track().id))
 	_best.text = "Best here: %s" % d.best_text(best) if best > 0 else "Not played here yet"
 	var rating := RedlineProfile.stats(RedlineProfile.selected).rating
+	if d.credits_per_point > 0.0:
+		_prize.text = "%s per 1,000 pts" % RedlineRewards.money(roundi(d.credits_per_point * 1000.0))
+		return
 	_prize.text = RedlineRewards.money(RedlineRewards.quick_prize(RedlineField.shifted(rating, _difficulty()), d.prize_laps, _difficulty()))

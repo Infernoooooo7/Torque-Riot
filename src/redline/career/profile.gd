@@ -210,6 +210,12 @@ static func award(result: Dictionary) -> Dictionary:
 			out["place_label"] = result["place_label"]
 	return out
 
+## Free Ride pays as you go: credits, and the best of its kind. The caller saves when there is a quiet moment.
+static func tip(amount: int, key: String, points: int) -> void:
+	var s := save()
+	s.data["credits"] = mini(credits + amount, RedlineSave.CREDITS_MAX)
+	s.data["arcade"][key] = maxi(points, int((s.data["arcade"] as Dictionary).get(key, 0)))
+
 ## The most points ever in an arcade game on this track; 0 = not played.
 static func arcade_best(id: String, track_id: String) -> int:
 	return int((save().data["arcade"] as Dictionary).get(RedlineArcade.best_key(id, track_id), 0))
