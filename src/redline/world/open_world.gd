@@ -15,6 +15,13 @@ const CARDS := {
 	"pine": [0.5, 0.5, 0.25, 0.5, 15.03, 0.86, 15.03],
 	"cherry": [0.0, 0.0, 1.0, 1.0, 8.5, 1.0, 8.5],  # its own picture: cherry.png
 }
+const VERGE: Array[Vector2] = [Vector2(0.0, 0.0), Vector2(0.17, 0.03), Vector2(0.52, 0.5), Vector2(1.0, 1.0)]  ## (share of the way out, share of the way down to the ground)
+const GRASS_ROWS: Array[float] = [1.3, 2.9, 4.7, 6.8, 9.4, 12.6]  ## m from the barrier
+const GRASS_STEP := 2.3  ## m between two clumps along the road
+const GRASS_FAR := 135.0  ## m (blades have shrunk to nothing before that, a square is drawn whole)
+const GRASS_CELL := 110.0
+const BLADES := 84
+const CLUMP := Vector2(2.6, 2.2)  ## m
 const TUBE := 7.0  ## m: gallery ceiling over the road
 const BAY := 9.0  ## m between gallery pillars
 
@@ -22,6 +29,7 @@ var ground: RedlineTerrain
 var ground_mat: ShaderMaterial
 var tree_mat: ShaderMaterial
 var to_sun: Vector3
+var _verge: Callable  ## how wide the verge is: (sample, side) -> m
 var _tree_xf: Dictionary = {}  ## card -> Array[Transform3D]
 var _tree_col: Dictionary = {}
 
@@ -48,6 +56,7 @@ func open_country(size: Vector2, cell: float, shape: Callable, rule: Callable) -
 ## Strips of ground from the barrier down to the terrain, so the road's edge is never a knife.
 ## `kind`: Callable(sample, side) -> metres wide (0 = none: bridges, open galleries).
 func verges(width: Callable) -> void:
+	_verge = width
 	var n := path.count()
 	const STEP := 3
 	for from in range(0, n, CHUNK):
@@ -69,7 +78,7 @@ func verges(width: Callable) -> void:
 					var g := ground.at(far_p.x, far_p.z) - 0.7
 					var foot := edge(e[0], side, 0.3).y - 0.04
 					var nrm := (Vector3.UP * 0.6 + ground.normal(far_p.x, far_p.z)).normalized()
-					for m: Vector2 in [Vector2(0.0, 0.0), Vector2(0.17, 0.03), Vector2(0.52, 0.5), Vector2(1.0, 1.0)]:
+					for m in VERGE:
 						var q := edge(e[0], side, 0.3 + (wide - 0.3) * m.x)
 						q.y = lerpf(foot - m.x * 0.5, g, m.y)
 						v.append(q)
@@ -89,6 +98,90 @@ func verges(width: Callable) -> void:
 		var m := ArrayMesh.new()
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 		add_mesh(m, ground_mat, "Verge%d" % (from / CHUNK), 520.0)
+
+# ------------------------------------------------------------------ grass
+
+## The ground `out` m from the barrier: the verge's own slope, then the terrain.
+func beside(i: int, side: float, out: float) -> Vector3:
+	var p := edge(i, side, out)
+	var wide: float = _verge.call(posmod(i, path.count()), side)
+	if out >= wide:
+		p.y = ground.at(p.x, p.z)
+		return p
+	var far_p := edge(i, side, wide)
+	var g := ground.at(far_p.x, far_p.z) - 0.7
+	var foot := edge(i, side, 0.3).y - 0.04
+	var x := (out - 0.3) / (wide - 0.3)
+	for k in range(1, VERGE.size()):
+		if x <= VERGE[k].x:
+			var a := lerpf(foot - VERGE[k - 1].x * 0.5, g, VERGE[k - 1].y)
+			var b := lerpf(foot - VERGE[k].x * 0.5, g, VERGE[k].y)
+			p.y = maxf(lerpf(a, b, inverse_lerp(VERGE[k - 1].x, VERGE[k].x, x)), ground.at(p.x, p.z) if x > 0.9 else -INF)
+			break
+	return p
+
+## Real blades on both sides of the road, `high` m tall. `thick` = share of the places that have some,
+## `ok`: Callable(place) -> bool, `tip`: colour of the tips against the ground's.
+func grass(high: float, thick: float, tip: Color, ok: Callable = Callable()) -> void:
+	var mat := shader("grass", {"noise_tex": RedlineWorld.noise_texture(), "tip": tip})
+	for k: String in ["ground_tex", "ground_a", "ground_b", "ground_gain"]:
+		mat.set_shader_parameter(k, ground_mat.get_shader_parameter(k))
+	storm_mats.append(mat)
+	var mesh := _clump()
+	mesh.surface_set_material(0, mat)
+	var xf: Array[Transform3D] = []
+	var s := 0.0
+	while s < path.length:
+		var i := path.index_at(s)
+		s += GRASS_STEP
+		for side: float in [-1.0, 1.0]:
+			var wide: float = _verge.call(i, side)
+			if wide <= 0.0 or [-6, 6].any(func(o: int) -> bool: return float(_verge.call(posmod(i + o, path.count()), side)) != wide):  # it ends hereabouts
+				continue
+			for row in GRASS_ROWS:
+				if rng.randf() > thick:
+					continue
+				var out := row + rng.randf_range(-0.4, 0.6)
+				var p := beside(i, side, out)
+				var along := beside(i + 2, side, out) - p
+				var across := beside(i, side, out + 1.0) - p
+				var up := along.cross(across).normalized()
+				up *= signf(up.y)
+				if up.y < 0.78 or (row > 6.0 and gap(p, 20.0) < 2.0) or (ok.is_valid() and not ok.call(p)):
+					continue
+				var x := across.normalized()
+				xf.append(Transform3D(Basis(x, up, x.cross(up)) * Basis(Vector3.UP, PI * rng.randi_range(0, 1))
+					* Basis.from_scale(Vector3(1.0, high * rng.randf_range(0.7, 1.25), 1.0)), p - Vector3.UP * 0.05))
+	scatter("Grass", mesh, xf, GRASS_FAR, [], [], true, false, GRASS_CELL)
+	for n in root.find_children("Grass_*", "MultiMeshInstance3D", true, false):
+		_grass.append(n)
+
+## A patch of blades, 1 m tall; each is one triangle.
+func _clump() -> ArrayMesh:
+	var v := PackedVector3Array()
+	var nn := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var col := PackedColorArray()
+	for k in BLADES:
+		var at := Vector3(rng.randf_range(-0.5, 0.5) * CLUMP.x, 0.0, rng.randf_range(-0.5, 0.5) * CLUMP.y)
+		var way := Vector3.RIGHT.rotated(Vector3.UP, rng.randf_range(-0.9, 0.9))
+		var lean := Vector3(rng.randf_range(-0.22, 0.22), rng.randf_range(0.55, 1.0), rng.randf_range(-0.22, 0.22))
+		var own := Color(rng.randf(), 0.0, 0.0)
+		for c: Array in [[at, -1.0, 0.0], [at + lean, 0.0, 1.0], [at, 1.0, 0.0]]:
+			v.append(c[0])
+			nn.append(way)
+			uv.append(Vector2(c[1], c[2]))
+			col.append(own)
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_NORMAL] = nn
+	arr[Mesh.ARRAY_TEX_UV] = uv
+	arr[Mesh.ARRAY_COLOR] = col
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	m.custom_aabb = AABB(Vector3(-CLUMP.x, -0.1, -CLUMP.y), Vector3(CLUMP.x * 2.0, 1.2, CLUMP.y * 2.0))
+	return m
 
 # ------------------------------------------------------------------ trees
 

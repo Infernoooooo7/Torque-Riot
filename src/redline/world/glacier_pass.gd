@@ -80,6 +80,7 @@ func dress() -> void:
 		gallery(q, Color(0.6, 0.62, 0.65), Color(0.95, 0.97, 1.0), Color(1.0, 0.85, 0.6))
 	viaduct(def.piece("bridge_arch"), Color(0.6, 0.62, 0.64, 1.0), 26.0, 11.0)
 	_forest()
+	grass(0.3, 0.85, Color(1.0, 1.0, 0.8), func(p: Vector3) -> bool: return p.y < SNOW_LINE - 12.0)
 	_markers()
 	_life()
 	_peaks()

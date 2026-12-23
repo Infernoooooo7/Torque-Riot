@@ -80,6 +80,7 @@ func dress() -> void:
 	_buttes()
 	_town()
 	_plants()
+	grass(0.34, 0.2, Color(1.0, 0.9, 0.55))
 	_stage()
 	_far_off()
 	var g := Gradient.new()

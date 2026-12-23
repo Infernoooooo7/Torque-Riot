@@ -101,6 +101,7 @@ func dress() -> void:
 	viaduct(def.piece("viaduct"), Color(0.72, 0.6, 0.46, 1.0), 26.0, 9.0)
 	_town()
 	_trees()
+	grass(0.46, 0.75, Color(1.0, 0.94, 0.7), func(p: Vector3) -> bool: return p.y > SEA_Y + 4.0)
 	_stage()
 	_offshore()
 

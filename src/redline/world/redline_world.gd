@@ -28,6 +28,7 @@ var _halo_xf: Array[Transform3D] = []
 var _halo_col := PackedColorArray()
 var _halos: Array[Node3D] = []
 var coarse: float = 0.0  ## m: smallest square scenery is grouped into (a RIOT yard sees it all at once)
+var _grass: Array[Node] = []  ## not on LOW
 var _scaled: Array = []  ## [MultiMesh, count]: scenery thinned by the preset
 var drift: CPUParticles3D  ## petals, dust: always in the air ahead of the camera (null = clear air)
 static var _noise: ImageTexture
@@ -109,7 +110,7 @@ func shader(file: String, params: Dictionary = {}) -> ShaderMaterial:
 func _materials() -> void:
 	road_mat = shader("road", {"albedo_tex": load(ASPHALT + "albedo.jpg"), "normal_tex": load(ASPHALT + "normal.jpg"),
 		"rough_tex": load(ASPHALT + "roughness.jpg"), "noise_tex": noise_texture(), "lap": path.length,
-		"mirror_top": RoadLight.MIRROR_TOP, "wetness": look.base_wetness, "tint": look.road_tint, "gain": look.road_gain,
+		"mirror_top": RoadLight.MIRROR_TOP, "wetness": look.base_wetness, "tint": look.road_tint, "gain": look.road_gain, "bounce": look.road_bounce,
 		"kerb_a": look.kerb_a, "kerb_b": look.kerb_b, "lamp_gain": look.lamp_gain, "snow": look.road_snow, "sky_low": look.sky_low * (1.0 if look.night else 0.3)})
 	strip_mat = shader("strip", {"albedo_tex": load(CONCRETE), "lap": path.length, "lamp_gain": look.lamp_gain,
 		"glow_gain": look.glow_gain, "wetness": look.base_wetness})
@@ -145,6 +146,8 @@ func apply_graphics(p: GraphicsPreset) -> void:
 	if drift != null:
 		drift.emitting = p.prop_density > 0.5
 		drift.visible = drift.emitting
+	for g in _grass:
+		(g as Node3D).visible = p.prop_density > 0.5
 	for e: Array in _scaled:
 		(e[0] as MultiMesh).visible_instance_count = -1 if p.prop_density >= 1.0 else int(ceil(int(e[1]) * p.prop_density))
 

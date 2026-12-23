@@ -14,6 +14,7 @@ uniform vec3 sky_low : source_color = vec3(0.0);  // what a wet road mirrors whe
 uniform float wetness : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 tint : source_color = vec3(1.0);
 uniform float gain = 1.0;
+uniform vec3 bounce : source_color = vec3(0.0);  // light thrown back by sunlit ground
 uniform vec3 kerb_a : source_color = vec3(0.75, 0.05, 0.04);
 uniform vec3 kerb_b : source_color = vec3(0.9);
 uniform vec3 line_color : source_color = vec3(0.78);
@@ -22,6 +23,9 @@ uniform float mirror_gain = 1.0;
 uniform float lamp_gain = 1.0;
 uniform float snow = 0.0;  // drifted at the edges
 uniform int lanes = 4;
+
+const float GRAIN = 0.9;
+const float RELIEF = 1.7;
 
 varying vec3 wpos;
 varying vec3 wright;
@@ -58,6 +62,7 @@ void fragment() {
 	vec3 broad = texture(albedo_tex, wpos.zx * 0.071 + 0.37).rgb;
 	vec4 stain = texture(noise_tex, wpos.xz * 0.0135);
 	vec4 mid = texture(noise_tex, wpos.xz * 0.083 + 0.2);
+	fine = max(fine + (fine - textureLod(albedo_tex, uv, 7.0).rgb) * GRAIN, vec3(0.004));  // the stones stand out of the tar
 	vec3 col = fine * mix(0.72, 1.3, broad.g * 2.2) * mix(0.74, 1.22, stain.r) * tint * gain;
 	float rough = mix(0.55, 0.86, texture(rough_tex, uv).g);
 
@@ -120,7 +125,7 @@ void fragment() {
 
 	vec4 l = light_here(s, 0.5 + 0.5 * x / (hw + 1.0));
 	vec3 nm = texture(normal_tex, uv).rgb;
-	float depth = mix(1.0, 0.35, max(paint, rubber * 0.5));
+	float depth = mix(RELIEF, 0.35, max(paint, rubber * 0.5));
 
 	// Water by depth: a film everywhere, shallow pools with feathered edges where two scales of noise
 	// dip, a little more in the wheel ruts and gutters. Only the deepest part is a clean mirror.
@@ -156,7 +161,7 @@ void fragment() {
 		mirrored = m * mix(mix(0.03, 0.75, fres) * damp * broken_up, mix(0.1, 1.0, fres), puddle) * (1.0 - paint * 0.4) * mirror_gain;
 	}
 	ALBEDO = col * mix(0.1, 1.0, l.a);
-	EMISSION = col * l.rgb * lamp_gain * 2.2 + mirrored;
+	EMISSION = col * (l.rgb * lamp_gain * 2.2 + bounce * l.a) + mirrored;
 	ROUGHNESS = rough;
 	SPECULAR = mix(0.4, 0.6, damp) * mix(0.15, 1.0, l.a);
 	AO = mix(0.2, 1.0, smoothstep(0.0, 0.5, l.a));

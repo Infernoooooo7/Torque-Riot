@@ -16,7 +16,8 @@ global uniform vec4 mirror_side;  // light of what stands beside the road (rgb),
 global uniform vec4 mirror_dark;  // colour of the unlit things there (rgb), how solid they are (0..1)
 const float CEILING = 8.5;  // m
 const float WALLS = 13.0;  // m from the car's middle
-const float CALM = 0.55;  // share of the open sky's mirror image held back, so a red car stays red from behind
+const float CALM = 0.55;  // share of the open sky's mirror image held back head-on, so a red car stays red from behind; towards
+                          // the edges lacquer is a mirror and all of it comes through
 const float BLOCK = 9.0;  // m along the road of one thing standing there
 
 float mirror_hash(float n) {
@@ -74,7 +75,7 @@ void car_mirror(vec3 normal, vec3 view, mat4 inv_view, mat4 model, vec3 at, floa
 	vec4 street = street_in_mirror(at, vec3(dot(ray, model[0].xyz), dot(ray, model[1].xyz), dot(ray, model[2].xyz)), travel);
 	radiance.rgb = mix(mirror_dark.rgb, radiance.rgb, radiance.a);
 	light = street.rgb * fresnel * (1.0 - radiance.a);
-	radiance.a = max(radiance.a, max(street.a, CALM * step(0.01, mirror_side.w)));
+	radiance.a = max(radiance.a, max(street.a, CALM * (1.0 - g * g) * step(0.01, mirror_side.w)));
 	if (mirror_side.w <= 0.0) {  // no world round it: the showroom's own soft horizon
 		light += skyline_in_mirror(normal, view, inv_view, f0);
 	}

@@ -75,6 +75,7 @@ func dress() -> void:
 	_village()
 	_bamboo(def.piece("bamboo"))
 	_blossom()
+	grass(0.42, 1.0, Color(1.0, 1.0, 0.72), func(p: Vector3) -> bool: return p.y > LAKE_Y + 0.8 and not _in_building(p))
 	_stage()
 	_peaks()
 	var g := Gradient.new()
