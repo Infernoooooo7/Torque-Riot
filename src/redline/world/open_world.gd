@@ -17,6 +17,7 @@ const CARDS := {
 }
 const VERGE: Array[Vector2] = [Vector2(0.0, 0.0), Vector2(0.17, 0.03), Vector2(0.52, 0.5), Vector2(1.0, 1.0)]  ## (share of the way out, share of the way down to the ground)
 const GRASS_ROWS: Array[float] = [1.3, 2.9, 4.7, 6.8, 9.4, 12.6]  ## m from the barrier
+const GRASS_CLEAR := 0.6  ## m from the barrier to the nearest blade
 const GRASS_STEP := 2.3  ## m between two clumps along the road
 const GRASS_FAR := 135.0  ## m (blades have shrunk to nothing before that, a square is drawn whole)
 const GRASS_CELL := 110.0
@@ -141,13 +142,13 @@ func grass(high: float, thick: float, tip: Color, ok: Callable = Callable()) -> 
 			for row in GRASS_ROWS:
 				if rng.randf() > thick:
 					continue
-				var out := row + rng.randf_range(-0.4, 0.6)
+				var out := maxf(row + rng.randf_range(-0.4, 0.6), GRASS_CLEAR + CLUMP.x * 0.5)
 				var p := beside(i, side, out)
 				var along := beside(i + 2, side, out) - p
 				var across := beside(i, side, out + 1.0) - p
 				var up := along.cross(across).normalized()
 				up *= signf(up.y)
-				if up.y < 0.78 or (row > 6.0 and gap(p, 20.0) < 2.0) or (ok.is_valid() and not ok.call(p)):
+				if up.y < 0.78 or gap(p, 20.0) < GRASS_CLEAR + CLUMP.x * 0.5 - 0.1 or (ok.is_valid() and not ok.call(p)):
 					continue
 				var x := across.normalized()
 				xf.append(Transform3D(Basis(x, up, x.cross(up)) * Basis(Vector3.UP, PI * rng.randi_range(0, 1))

@@ -29,7 +29,8 @@ static func make(parent: Node, node_name: String, name_text: String, note_text: 
 	b.title = RedlineTab.text(col, name_text, "MenuTileLabel")
 	b.note = RedlineTab.text(col, note_text, "MenuTileSmallLabel")
 	b.note.visible = not note_text.is_empty()
-	b.note.clip_text = true
+	for l: Label in [b.title, b.note]:  # a narrow tile takes a second line rather than cut a word
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	parent.add_child(b)
 	return b
 

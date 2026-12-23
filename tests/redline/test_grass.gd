@@ -28,7 +28,7 @@ func test_grass_stands_beside_the_road() -> void:
 		for g: MultiMeshInstance3D in here:
 			for p: Vector3 in g.get_meta(&"spots"):
 				count += 1
-				inside += 1 if w.gap(p, 30.0) < 0.4 else 0
+				inside += 1 if w.gap(p, 30.0) < RedlineOpenWorld.GRASS_CLEAR + RedlineOpenWorld.CLUMP.x * 0.5 - 0.15 else 0  # its nearest blade
 				if count % 9 == 0:  # against what is really drawn there
 					var top := w.ground.at(p.x, p.z)
 					for v in verges:
@@ -38,7 +38,7 @@ func test_grass_stands_beside_the_road() -> void:
 					floating += 1 if p.y > top + SUNK else 0
 		print("  %s: %d clumps of grass in %d pieces, %d in the road, %d in the air" % [id, count, here.size(), inside, floating])
 		assert_gt(count, WORLDS[id], id)
-		assert_eq(inside, 0, "%s: none on the road" % id)
+		assert_eq(inside, 0, "%s: none on the road or through the barrier" % id)
 		assert_eq(floating, 0, "%s: none in the air" % id)
 		GraphicsSettings.preset_name = "LOW"
 		GraphicsSettings.apply()

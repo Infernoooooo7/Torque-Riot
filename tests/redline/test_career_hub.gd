@@ -325,6 +325,20 @@ func test_free_ride_is_one_tap_from_the_start_button() -> void:
 	assert_eq(UiKit.last_navigation, RedlineHub.RACE)
 	Redline.pending = {}
 
+func test_arcade_tiles_show_all_their_words() -> void:
+	await _open(RedlineHub.HOME)
+	await _press("Go_Arcade")
+	for d in RedlineArcade.all():
+		var tile := hub.find_child("Mode_" + d.id, true, false) as PictureTile
+		for l: Label in [tile.title, tile.note]:
+			var font := l.get_theme_font("font")
+			var size := l.get_theme_font_size("font_size")
+			for word in l.text.split(" "):
+				assert_true(font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= l.size.x, "%s: '%s' is wider than its tile" % [d.id, word])
+			var whole := font.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= l.size.x
+			assert_true(whole or l.get_line_count() > 1, "%s: '%s' is cut off" % [d.id, l.text])
+			assert_eq(l.get_visible_line_count(), l.get_line_count(), "%s: '%s' has hidden lines" % [d.id, l.text])
+
 func test_arcade_is_its_own_page() -> void:
 	await _open(RedlineHub.HOME)
 	await _press("Go_Arcade")

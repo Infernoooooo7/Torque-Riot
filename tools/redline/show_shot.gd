@@ -93,6 +93,8 @@ func _next() -> void:
 func _process(_delta: float) -> void:
 	if OS.get_cmdline_user_args().has("--clean"):  # tile art: no HUD
 		session.hud.set("visible", false)
+		for l in session.find_children("*", "Label3D", true, false):
+			(l as Node3D).visible = false
 	get_viewport().scaling_3d_scale = GraphicsSettings.current.render_scale if left < FULL_FRAMES else RUN_UP_SCALE
 
 func _physics_process(_delta: float) -> void:

@@ -25,7 +25,7 @@ void sky() {
 		float held = lum < KNEE ? lum : KNEE + (1.0 - exp(-(lum - KNEE) / ROOM)) * ROOM * 0.55;
 		c *= held / lum;
 		c = mix(vec3(held), c, 1.0 + 0.35 * smoothstep(KNEE, KNEE + ROOM, lum));  // its colour, where it would have burnt out
-		c = max(c, vec3(0.0)) + vec3(1.0, 0.9, 0.74) * (smoothstep(0.99955, 0.9998, near) * 6.0 + pow(near, 900.0) * 0.9);
+		c = max(c, vec3(0.0));
 	}
 	float cloud = 0.75 + 0.35 * min(dot(texture(pano, uv * vec2(1.0, 0.8) + vec2(0.13, 0.0)).rgb, vec3(0.33)), 2.0);
 	vec3 grey = mix(haze, vec3(dot(haze, vec3(0.33))), 0.65) * min(cloud, 1.3) * mix(0.42, 0.75, low);
