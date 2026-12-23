@@ -30,7 +30,7 @@ static func stats(spec: RedlineCarSpec, levels: Dictionary) -> RedlineStats:
 	var s := RedlineStats.new()
 	s.top_speed = spec.top_speed_kmh / KMH * (1.0 + _gain(lv, RULES.top_speed))
 	s.accel_0_100 = spec.accel_0_100 * (1.0 - _gain(lv, RULES.accel))
-	s.grip = spec.grip * (1.0 + _gain(lv, RULES.grip))
+	s.grip = spec.grip * RULES.cornering * (1.0 + _gain(lv, RULES.grip))
 	s.brake_g = spec.brake_g * (1.0 + _gain(lv, RULES.brake))
 	s.nitro_capacity = spec.nitro_capacity * (1.0 + _gain(lv, RULES.nitro_capacity))
 	s.nitro_speed = spec.nitro_kmh / KMH * (1.0 + _gain(lv, RULES.nitro_speed))

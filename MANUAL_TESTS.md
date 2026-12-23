@@ -227,3 +227,8 @@ you are set back rolling. At the end both phones show the same order and times.
 2. Knockout: "YOU ARE LAST" shows in time to do something about it. Drift Attack: is 90 seconds the right length?
 3. Beat the Clock: how many gates with your usual car? Bronze is 8, silver 13, gold 18.
 4. Career and Quick Race still play as before.
+
+## REDLINE steering 2.0.7
+1. One race on each circuit with the arrows. The car must answer at once, and small taps must not throw it about.
+2. Compare a slow car (Brisk RS) with a fast one. Too twitchy or still too heavy? Say which car and circuit.
+3. FPS counter on: after a few seconds of a slow race the picture may soften and the number must rise.

@@ -2182,5 +2182,15 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-23: full suite 890 passed, 0 failed; LAN arcade: knockout 34 ok, speed_trap 19 ok, drift_attack 19 ok; LAN redline 37 ok (also with 40 ms +-20 ms, 3% loss); LAN basic 18 ok six times running, 30 snapshots/s from the first second; not yet played on the phone"
+ },
+ {
+  "id": "REDLINE-STEER-207",
+  "milestone": "2.0.7",
+  "description": "REDLINE's steering answers a thumb at once and brings the car round.",
+  "acceptance": "Pressing an on-screen arrow gives over 90% of the car's turning within 0.25 s at 100-260 km/h, turns its path more than 16 degrees in a second and stops within 0.25 s of letting go; a simulated thumb with a 150 ms reaction time gets round every circuit with under 2.5 s on walls; rivals corner by the same rules.",
+  "test": "tests/redline/test_physics_steering.gd; tests/unit/test_adaptive_resolution.gd; tools/redline/thumb.tscn",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-23: 98-99% of the turning after 0.25 s (was 58-69%), laps with 0.9-1.8 s on walls (was 2.9-5.9); full suite 895 of 896, the last one (a Knockout setup that relied on the old pace) fixed and test_arcade 15/0; LAN redline 37 ok at 40 ms +-20 ms and 3% loss, basic 18 ok, arcade 34 ok; not yet tried on the phone"
  }
 ]

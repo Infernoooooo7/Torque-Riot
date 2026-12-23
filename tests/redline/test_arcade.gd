@@ -52,7 +52,7 @@ func test_the_ordinary_race_is_untouched() -> void:
 		m.free()
 
 func test_knockout_takes_the_last_car_each_time() -> void:
-	var s := _start("knockout", 3)
+	var s := _start("knockout", 3, {"bot_difficulty": "easy"})  # it ends when the last person is out: this one stays in
 	_drive(s)
 	var m := _mode(s)
 	var outs := CombatHarness.count_events(s, "race_finish")

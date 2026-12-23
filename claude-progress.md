@@ -1040,3 +1040,11 @@ Owner (phone, 2.0.2): pick a car, go back, REDLINE home squashed. Cause: set_anc
 that has a size keeps the old place by writing offsets of minus the page's width; the first page shown has size 0, so tests
 and pictures (which open pages directly) never saw it. Same fault made the garage's car row 124 wide instead of 712.
 Pass keep_offsets = true there. test_career_hub compares every page opened first with the same page on return.
+
+## 2.0.7 (2026-12-23)
+Owner (phone, 2.0.2): "left and right feel very heavy and doesn't turn at all". Measured with the real arrows: 58-69% of
+the turning after 0.25 s, 17-25 deg/s at most; a simulated thumb (tools/redline/thumb_player.gd, thumb.tscn) hit walls all
+the way round. Now ~99% after 0.25 s, 21-33 deg/s, cornering x1.25 for every car (RULES.cornering; rating_grip divided by
+the same, so ratings stand). Shoved cars give way (grip_rate_shoved). test_physics_steering covers feel and whole laps.
+Adaptive resolution: works without GPU timing and has a rescue floor of 0.5 under 48 FPS. Phone frame rate still unknown.
+Next: 2.1.0, RIOT with REDLINE's map graphics and car models (owner: "make that the major 2.1 update").

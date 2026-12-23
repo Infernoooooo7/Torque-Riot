@@ -367,3 +367,8 @@ allows. Owner picked a Cup of circuits (each race on one themed track) and respa
 - Drift Attack's rivals use RedlineDriver.show_off (0 everywhere else): they slide wherever the car will.
 - ENet no longer throttles unreliable packets (NetConstants.THROTTLE_*): our traffic is small and only the newest packet
   matters, so dropping them after a loading pause only made the start jerky.
+
+## 2026-12-23 — 2.0.7: steering for thumbs
+- Response first, grip second: quicker steering alone took a third to half of the wall hits away; x1.25 grip the rest.
+  More (x1.5) made an all-or-nothing arrow overshoot and hit more walls again.
+- No hidden steering assistant: the same physics for thumbs, pads and rivals, so the race stays honest.

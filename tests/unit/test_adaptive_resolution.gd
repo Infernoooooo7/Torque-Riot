@@ -38,3 +38,22 @@ func test_outside_scenery_casts_no_shadows() -> void:
 				"%s/%s casts no shadow" % [id, n.name])
 		a.queue_free()
 	GreyboxArena.force_dressing = false
+
+## 2.0.7: the owner's phone ran at 31 FPS. A phone that reports no GPU time used to keep its full
+## resolution however slow it was; now a slow picture counts as a busy GPU, a smooth one as "leave it".
+func test_no_gpu_timing_goes_by_the_frame_rate() -> void:
+	assert_near(GraphicsSettings.busy_ms(7.5, 31.0), 7.5, 0.001, "a real measurement wins")
+	assert_near(GraphicsSettings.busy_ms(0.0, 31.0), 1000.0 / 31.0, 0.001)
+	assert_eq(GraphicsSettings.busy_ms(0.0, 59.0), 0.0, "smooth enough: nothing to learn")
+
+func test_a_badly_slow_race_may_go_below_the_presets_floor() -> void:
+	var g := GraphicsSettings
+	var usual := 0.75
+	assert_eq(g.floor_scale(usual, 0), usual)
+	assert_eq(g.floor_scale(usual, g.RESCUE_AFTER - 1), usual, "a hitch is no reason")
+	assert_eq(g.floor_scale(usual, g.RESCUE_AFTER), g.RESCUE_SCALE)
+	assert_eq(g.floor_scale(0.4, g.RESCUE_AFTER), 0.4, "never raises a floor")
+	var scale := 1.0
+	for i in 40:  # 31 FPS, no timing: ends at the rescue floor
+		scale = g.next_render_scale(scale, g.busy_ms(0.0, 31.0), 1000.0 / 60.0, g.floor_scale(usual, i), 1.0)
+	assert_near(scale, g.RESCUE_SCALE, 0.001)

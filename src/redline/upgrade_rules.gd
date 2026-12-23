@@ -22,6 +22,7 @@ extends Resource
 @export_group("Rating")
 @export var rating_top_speed: float = 1.0  ## points per km/h
 @export var rating_accel: float = 0.0  ## points per (100 / 0-100 time)
+@export var cornering: float = 1.0  ## every car corners this much harder than its spec: thumbs need the room (2.0.7)
 @export var rating_grip: float = 0.0  ## points per g
 @export var rating_nitro: float = 0.0  ## points per (s * km/h)
 @export var rating_brake: float = 0.0  ## points per g

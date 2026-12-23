@@ -24,6 +24,12 @@ const ADAPT_LOW := 0.65  ## below this share: raise it again
 const ADAPT_STEP_DOWN := 0.05
 const ADAPT_STEP_UP := 0.025  ## climb back slower than we drop (no oscillation)
 const FALLBACK_HZ := 60.0
+## A race this slow is worse than a soft picture (2.0.7): after RESCUE_AFTER slow periods in a row the
+## scale may go below the preset's floor.
+const RESCUE_FPS := 48.0
+const RESCUE_AFTER := 4
+const RESCUE_SCALE := 0.5
+var _slow_periods: int = 0
 var adaptive_scale: float = 1.0  ## the scale in use now (<= the preset's render_scale)
 var _adapt_clock: float = 0.0
 var _gpu_ms_sum: float = 0.0
@@ -49,6 +55,17 @@ static func next_render_scale(scale: float, gpu_ms: float, budget_ms: float, min
 		next = scale + ADAPT_STEP_UP
 	return clampf(next, minf(min_scale, max_scale), max_scale)  # a lower chosen scale wins over the floor
 
+## Pure rule (tested): how long the GPU was busy per frame. A driver without timing (0) is judged by the frame rate
+## while that is poor; 0 = unknown, leave the scale alone.
+static func busy_ms(gpu_ms: float, fps: float) -> float:
+	if gpu_ms > 0.0:
+		return gpu_ms
+	return 1000.0 / maxf(fps, 1.0) if fps < RESCUE_FPS else 0.0
+
+## Pure rule (tested): the lowest scale allowed after this many slow periods in a row.
+static func floor_scale(preset_floor: float, slow_periods: int) -> float:
+	return minf(preset_floor, RESCUE_SCALE) if slow_periods >= RESCUE_AFTER else preset_floor
+
 ## Target frame rate: the cap, or the display's refresh rate when uncapped.
 func target_fps() -> float:
 	var cap := effective_fps_cap()
@@ -67,13 +84,15 @@ func _process(delta: float) -> void:
 	_adapt_clock += delta
 	if _adapt_clock < ADAPT_PERIOD:
 		return
-	var gpu_ms := _gpu_ms_sum / maxf(1.0, _gpu_samples)
+	var fps := _gpu_samples / _adapt_clock
+	_slow_periods = _slow_periods + 1 if fps < minf(RESCUE_FPS, target_fps() * ADAPT_HIGH) else 0
+	var gpu_ms := busy_ms(_gpu_ms_sum / maxf(1.0, _gpu_samples), fps)
 	_adapt_clock = 0.0
 	_gpu_ms_sum = 0.0
 	_gpu_samples = 0
 	if gpu_ms <= 0.0:
-		return  # no GPU timing on this device: leave the preset's scale alone
-	var next := next_render_scale(adaptive_scale, gpu_ms, 1000.0 / target_fps(), current.adaptive_min_scale, current.render_scale)
+		return  # no GPU timing on this device, and smooth: leave the scale alone
+	var next := next_render_scale(adaptive_scale, gpu_ms, 1000.0 / target_fps(), floor_scale(current.adaptive_min_scale, _slow_periods), current.render_scale)
 	if not is_equal_approx(next, adaptive_scale):
 		adaptive_scale = next
 		vp.scaling_3d_scale = adaptive_scale

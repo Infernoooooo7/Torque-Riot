@@ -77,6 +77,7 @@ var _wall_time: float = 0.0
 var _wall_normal: Vector3 = Vector3.ZERO
 var _wall_quiet: float = 0.0
 var _brake_steer_time: float = 0.0
+var _shoved: float = 0.0  ## s left of giving way to a push
 var _flick_time: float = 0.0
 var _pending: Dictionary = {}  ## reason -> tank gained but not yet reported
 var _clock: float = 0.0
@@ -279,6 +280,7 @@ func _reset_motion() -> void:
 	surging = false
 	_wall_time = 0.0
 	_steer = 0.0
+	_shoved = 0.0
 	yaw_rate = 0.0
 	slip = 0.0
 	air_time = 0.0
@@ -333,6 +335,7 @@ func _physics_process(delta: float) -> void:
 	var h := HANDLING
 	var inp := _input if stun_time <= 0.0 else _idle
 	stun_time = maxf(0.0, stun_time - delta)
+	_shoved = maxf(0.0, _shoved - delta)
 	var pos := get_kart_position()
 	var v := _take_velocity()
 	var vn := v.dot(_up)
@@ -372,6 +375,8 @@ func _take_velocity() -> Vector3:
 	var side := _forward(_up).cross(_up)
 	var sideways := hit.dot(side)
 	hit += side * (clampf(sideways, -HANDLING.car_shove_max, HANDLING.car_shove_max) - sideways)
+	if absf(sideways) > HANDLING.shoved_from:
+		_shoved = HANDLING.shoved_time
 	var v := _sent - _carry + hit
 	_carry = Vector3.ZERO
 	return v
@@ -430,7 +435,8 @@ func _drive(inp: InputFrame, vf: float, vr: float, delta: float) -> Vector2:
 		if grounded:
 			heading -= past * (1.0 - exp(-h.align_rate * delta))
 			var most := limit * h.grip_reserve / maxf(speed, SLOW)
-			turn = clampf(slip * lerpf(h.grip_rate_planted, h.grip_rate_loose, stats.drift), -most, most)
+			var rate := lerpf(h.grip_rate_planted, h.grip_rate_loose, stats.drift) if _shoved <= 0.0 else h.grip_rate_shoved
+			turn = clampf(slip * rate, -most, most)
 	travel += turn * delta
 	heading = wrapf(heading + yaw_rate * delta - _wall_turn(delta), -PI, PI)
 	slip = wrapf(heading - travel, -PI, PI) if speed > 1.0 else 0.0

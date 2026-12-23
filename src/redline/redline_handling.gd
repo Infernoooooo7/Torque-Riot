@@ -44,6 +44,9 @@ extends Resource
 @export var yaw_response: float  ## 1/s
 @export var grip_rate_planted: float  ## 1/s: travel follows the nose, spec.drift = 0
 @export var grip_rate_loose: float  ## 1/s: spec.drift = 1 (the tail hangs out a little)
+@export var grip_rate_shoved: float  ## 1/s while another car leans on this one: the tyres give way
+@export var shoved_time: float  ## s after the push
+@export var shoved_from: float  ## m/s of sideways push in one tick that counts
 @export var align_free: float  ## deg of slide before the nose is pulled back towards the travel
 @export var align_rate: float  ## 1/s
 @export var corner_scrub: float  ## m/s² lost at the cornering limit

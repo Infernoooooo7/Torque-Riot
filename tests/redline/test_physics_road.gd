@@ -216,6 +216,7 @@ func test_side_by_side_shove() -> void:
 		if absf(d.z) < 3.0:
 			closest = minf(closest, absf(d.x))
 	assert_gt(hits.size(), 0, "they touched")
+	print("  closest %.3f m" % closest)
 	assert_gt(closest, 1.7, "hulls don't overlap")
 	assert_lt(a.get_kart_position().x, -0.5, "the light car is shoved aside")
 	for c: RedlineCar in [a, b]:
