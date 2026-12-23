@@ -1034,3 +1034,9 @@ LAN scenario "arcade" (LAN_GAME=knockout|speed_trap|drift_attack).
 LAN basic was flaky (6-24 snapshots/s in the first seconds, 2.0.4 too): ENet throttled after the loading pause. Fixed with
 throttle_configure in Net._on_peer_connected; 30/s in six runs of six. 890 tests, LAN basic/redline/arcade pass.
 Next: more speed and graphics for REDLINE; ask the owner for a phone report.
+
+## 2.0.6 (2026-12-23)
+Owner (phone, 2.0.2): pick a car, go back, REDLINE home squashed. Cause: set_anchors_preset() on a node already in a page
+that has a size keeps the old place by writing offsets of minus the page's width; the first page shown has size 0, so tests
+and pictures (which open pages directly) never saw it. Same fault made the garage's car row 124 wide instead of 712.
+Pass keep_offsets = true there. test_career_hub compares every page opened first with the same page on return.

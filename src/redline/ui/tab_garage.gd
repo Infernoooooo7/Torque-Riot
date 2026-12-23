@@ -38,7 +38,7 @@ func build() -> void:
 	_strip.follow_focus = true
 	_strip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var shelf := row(self, "Shelf")
-	shelf.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	shelf.set_anchors_preset(Control.PRESET_BOTTOM_WIDE, true)
 	shelf.offset_left = PANEL_W + GAP
 	shelf.offset_top = -CARD.y
 	_prev = button(shelf, "‹", "PrevCar", step.bind(-1), "RlArrowButton", Vector2(ARROW_W, CARD.y))

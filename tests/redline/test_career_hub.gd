@@ -96,6 +96,78 @@ func _check_page(where: String) -> void:
 	for l: Label in hub.find_children("*", "Label", true, false):
 		assert_true(l.get_theme_font_size("font_size") >= 18, "%s: '%s' is readable" % [where, l.text])
 
+## Where everything on the page stands, in tree order. What scrolls is left to its own scroll position.
+func _layout() -> Array:
+	var out: Array = []
+	for c: Control in hub.tab.find_children("*", "Control", true, false):
+		var n: Node = c.get_parent()
+		while n != hub.tab and not n is ScrollContainer:
+			n = n.get_parent()
+		if n == hub.tab and c.is_visible_in_tree():
+			out.append([c.name, c.get_global_rect()])
+	return out
+
+func _frames(n: int = 3) -> void:
+	for i in n:
+		await get_tree().process_frame
+
+## Owner's report, 2.0.2: pick a car in the garage, go back, and the home page was squashed into a corner.
+func test_a_page_looks_the_same_however_you_reach_it() -> void:
+	RedlineCareerHarness.give(300000)
+	RedlineProfile.buy("tanuki_s")
+	RedlineProfile.select("brisk_rs")
+	for size: Vector2i in SIZES:
+		for t: Array in RedlineHub.TABS:
+			var id: String = t[0]
+			var vp := SubViewport.new()
+			vp.size = size
+			add_child(vp)
+			RedlineHub.open_tab = id
+			hub = (load(RedlineHub.SCENE) as PackedScene).instantiate()
+			vp.add_child(hub)
+			await _frames(20)
+			var fresh := _layout()
+			hub.show_tab("garage" if id != "garage" else "home")
+			await _frames(20)
+			hub.show_tab(id)
+			await _frames(20)
+			var again := _layout()
+			assert_true(not fresh.is_empty() and fresh.size() == again.size(), "%s: %d and %d things on the page" % [id, fresh.size(), again.size()])
+			for i in mini(fresh.size(), again.size()):
+				var a: Rect2 = fresh[i][1]
+				var b: Rect2 = again[i][1]
+				assert_true(a.position.distance_to(b.position) < 2.0 and a.size.distance_to(b.size) < 2.0, "%s %s: %s first %s, on return %s" % [id, size, fresh[i][0], a, b])
+			vp.queue_free()
+			await get_tree().process_frame
+
+func test_pick_a_car_then_back_keeps_the_home_page_whole() -> void:
+	RedlineCareerHarness.give(300000)
+	RedlineProfile.buy("tanuki_s")
+	RedlineProfile.select("brisk_rs")
+	var vp := SubViewport.new()
+	vp.size = SIZES[1]
+	add_child(vp)
+	RedlineHub.open_tab = "home"
+	hub = (load(RedlineHub.SCENE) as PackedScene).instantiate()
+	vp.add_child(hub)
+	await _frames()
+	await _press("Go_Garage")
+	await _frames()
+	await _press("Car_tanuki_s")
+	await _press("Action")
+	assert_eq(RedlineProfile.selected, "tanuki_s")
+	await _press("Back")
+	await _frames()
+	assert_eq(hub.tab_id, "home")
+	_check_page("home after the garage")
+	var stage := hub.stage.get_global_rect()
+	var tiles := hub.tab.get_node("Places") as Control
+	assert_near(tiles.size.x, stage.size.x, 1.5)
+	for tile: Control in tiles.get_children():
+		assert_true(tile.size.x > stage.size.x / 6.0, "%s is %.0f wide" % [tile.name, tile.size.x])
+	assert_near((hub.tab.get_node("MyCarName") as Control).get_global_rect().end.x, stage.end.x, 1.5)
+	vp.queue_free()
+
 func test_buy_then_drive() -> void:
 	RedlineCareerHarness.give(10000)
 	await _open("garage")

@@ -8,6 +8,8 @@ const ROW_H := 56.0
 
 var hub: RedlineHub
 
+## Pages: anchors of something already on the page need keep_offsets = true. Without it Godot moves the offsets to keep the
+## old place, minus the page's whole width, except on the first page shown, which has no size yet (2.0.2's squashed home).
 func setup(p_hub: RedlineHub) -> void:
 	hub = p_hub
 	set_anchors_preset(Control.PRESET_FULL_RECT)

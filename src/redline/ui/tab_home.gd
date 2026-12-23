@@ -38,7 +38,7 @@ func build() -> void:
 	_go = button(v, "Race" if allowed else "Choose another car", "Race", _race, "RlPrimaryButton", Vector2(0, RACE_H))
 	_car_name()
 	var tiles := row(self, "Places")
-	tiles.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	tiles.set_anchors_preset(Control.PRESET_BOTTOM_WIDE, true)  # true: see RedlineTab.setup
 	tiles.offset_top = -TILES_H
 	tiles.offset_bottom = 0.0
 	var stars := RedlineCareer.total_stars(RedlineProfile.progress())
@@ -55,7 +55,7 @@ func _car_name() -> void:
 	var spec := RedlineCars.car(RedlineProfile.selected)
 	var col := column(self, true)
 	col.name = "MyCarName"
-	col.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	col.set_anchors_preset(Control.PRESET_TOP_RIGHT, true)
 	col.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	text(col, spec.display_name, "RlCarLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var h := row(col)
