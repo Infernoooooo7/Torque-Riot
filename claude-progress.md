@@ -1110,3 +1110,10 @@ Next: phone report on 2.1.0, then speed or more RIOT content depending on it.
 - Contrast after AgX crushes everything under 10/255: roads in the shade need `road_bounce` where the sky is dark (Red Mesa).
 - The robot hangs on quit under xvfb (swapchain teardown); 2.2.3 does too. Not the game.
 - Next: phone report with 2.3.0 (frame rate in a race is still unknown).
+
+## 2026-12-23 — 2.4.0: Wreck Run, bamboo, skies
+- Owner (20:24Z): "keep working the entire night, keep building and improving the game, add new features and maximize realism even more".
+- Protocol tr-net-9 (a 2.3 phone doesn't know Wreck Run).
+- Grass: one clump in eight poked through a barrier in 2.3 (a clump is 2.6 m wide, only its middle was checked).
+- Sky: the panoramas have their own sun; don't draw another at the light's direction.
+- Next: road traffic for REDLINE (2.5).

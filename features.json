@@ -2382,5 +2382,35 @@
   "verify": "manual",
   "passes": "needs_manual_check",
   "evidence": ""
+ },
+ {
+  "id": "WRECKRUN-240",
+  "milestone": "2.4.0",
+  "description": "Wreck Run: a REDLINE arcade game of taking rivals out",
+  "acceptance": "90 s; points per wreck, times a chain that lapses; getting wrecked ends it; rivals hunt; works over Wi-Fi",
+  "test": "tests/redline/test_arcade.gd, scripts/run_lan_test.sh --scenario arcade (LAN_GAME=wreck_run)",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-23 test_arcade 20/20; LAN arcade wreck_run 19 ok, 0 failed"
+ },
+ {
+  "id": "LOOK-240",
+  "milestone": "2.4.0",
+  "description": "Bamboo, trees, sky and roadsides nearer to real",
+  "acceptance": "No grass on the road or through a barrier; one sun; scenery within budget",
+  "test": "tests/redline/test_grass.gd, tests/redline/test_track_budget.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-23 test_grass 2/2; pictures of Sakura and Costa Alta looked at"
+ },
+ {
+  "id": "TILES-240",
+  "milestone": "2.4.0",
+  "description": "Arcade tiles show all their words",
+  "acceptance": "No name or line is cut off on a tile",
+  "test": "tests/redline/test_career_hub.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-23 test_career_hub 18/18"
  }
 ]

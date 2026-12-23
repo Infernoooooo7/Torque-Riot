@@ -255,3 +255,7 @@ you are set back rolling. At the end both phones show the same order and times.
 3. Take an amber ramp and a blue one: slow motion for a moment, then a clean landing.
 4. Settings > Steering > Auto steer: one race with it.
 5. After 3 or 4 races, Settings > Copy phone report, and send it.
+
+## 2.4.0 on the phone (PHONE-230 still open)
+1. REDLINE > Arcade > Wreck Run: are the rivals fun to hunt, are they too rough or too tame?
+2. Sakura Heights: watch the bamboo grove for stutter. Then Settings > Copy phone report, and send it.

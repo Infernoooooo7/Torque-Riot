@@ -70,4 +70,5 @@ Torque Riot uses the following assets. Generated from assets/licenses.json — d
 - **Start-up sound** by Torque Riot — original — Torque Riot project (tools/audio/startup.py)
 - **Table Mountain 1 (Pure Sky)** by Greg Zaal, Jarod Guest — CC0-1.0 — Poly Haven (https://polyhaven.com/a/table_mountain_1_puresky)
 - **Belfast Sunset (Pure Sky)** by Greg Zaal, Dimitrios Savva, Jarod Guest — CC0-1.0 — Poly Haven (https://polyhaven.com/a/belfast_sunset_puresky)
+- **Bamboo leaf sprays** by Torque Riot — original — Torque Riot project (tools/redline/make_bamboo.py)
 - **Cherry tree card** by Torque Riot — original — Torque Riot project (tools/audio/startup.py)
