@@ -24,7 +24,7 @@ uniform float lamp_gain = 1.0;
 uniform float snow = 0.0;  // drifted at the edges
 uniform int lanes = 4;
 
-const float GRAIN = 0.9;
+const float GRAIN = 0.6;
 const float RELIEF = 1.7;
 
 varying vec3 wpos;

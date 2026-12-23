@@ -122,7 +122,8 @@ static func _solid(ramps: Array, twist: int) -> StaticBody3D:
 		b.add_child(cs)
 	return b
 
-## One mesh for all of them ([stations, twist]). UV: across 0..1, metres along. UV2.x: 0 the top, 1 the sides and the back.
+## One mesh for all of them ([stations, twist]). UV: across 0..1, metres along. UV2.x: 0 the top, 1 the sides and the
+## back. UV2.y: the twist.
 static func _look(ramps: Array) -> MeshInstance3D:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -136,9 +137,9 @@ static func _look(ramps: Array) -> MeshInstance3D:
 			var vc := RULES.length * (k + 1) / (FRAMES - 1.0)
 			for q in 3:
 				var part := 0.0 if q == 1 else 1.0
-				_quad(st, [a[q], c[q], c[q + 1], a[q + 1]], [Vector2(0, va), Vector2(0, vc), Vector2(1, vc), Vector2(1, va)], part)
+				_quad(st, [a[q], c[q], c[q + 1], a[q + 1]], [Vector2(0, va), Vector2(0, vc), Vector2(1, vc), Vector2(1, va)], part, twist)
 		var e := _ring(frames[FRAMES - 1], FRAMES - 1, twist)
-		_quad(st, [e[0], e[3], e[2], e[1]], [Vector2(0, 0), Vector2(RULES.width, 0), Vector2(RULES.width, RULES.height), Vector2(0, RULES.height)], 1.0)
+		_quad(st, [e[0], e[3], e[2], e[1]], [Vector2(0, 0), Vector2(RULES.width, 0), Vector2(RULES.width, RULES.height), Vector2(0, RULES.height)], 1.0, twist)
 	st.generate_tangents()
 	var mi := MeshInstance3D.new()
 	mi.name = "Look"
@@ -151,11 +152,11 @@ static func _look(ramps: Array) -> MeshInstance3D:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return mi
 
-static func _quad(st: SurfaceTool, p: Array, uv: Array, part: float) -> void:
+static func _quad(st: SurfaceTool, p: Array, uv: Array, part: float, twist: int) -> void:
 	var o: Vector3 = p[0]
 	var n: Vector3 = ((p[2] as Vector3) - o).cross((p[1] as Vector3) - o).normalized()
 	for k: int in [0, 1, 2, 0, 2, 3]:
 		st.set_normal(n)
 		st.set_uv(uv[k])
-		st.set_uv2(Vector2(part, 0))
+		st.set_uv2(Vector2(part, twist))
 		st.add_vertex(p[k])

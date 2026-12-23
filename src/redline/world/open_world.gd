@@ -155,6 +155,7 @@ func grass(high: float, thick: float, tip: Color, ok: Callable = Callable()) -> 
 	scatter("Grass", mesh, xf, GRASS_FAR, [], [], true, false, GRASS_CELL)
 	for n in root.find_children("Grass_*", "MultiMeshInstance3D", true, false):
 		_grass.append(n)
+	_verge = Callable()  # it holds on to this world, which then would never go
 
 ## A patch of blades, 1 m tall; each is one triangle.
 func _clump() -> ArrayMesh:

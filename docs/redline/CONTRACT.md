@@ -54,8 +54,13 @@ snap_to_kart, set_braking, is_local, car_index = spec.order) and adds:
 `RedlineCar extends Kart`; public state: `spec, stats, nitro (0..1), nitro_active, gear, rpm (0..1),
 slip, drift_dir, grounded, air_time`; signals `nitro_started`, `nitro_ended`, `landed(speed)`,
 `wall_hit(speed)`, `car_hit(other, speed)`. Input: throttle, steer, `drift` = handbrake/drift button,
-`fire` = nitro (hold). Nitro fills by drifting, drafting, near misses, air and clean driving:
+`fire` = nitro (2.3: a tap lights it, braking puts it out). Nitro fills by drifting, drafting, near misses, air and clean driving:
 `add_nitro(amount, reason: StringName)` emits `nitro_gained(reason, amount)`.
+2.3: `nitro_level` BURN, HOT (tapped again), SURGE (tapped again inside `nitro_mark()`), BLAST (full tank, two quick
+taps); numbers in handling.tres `burn_*`. Hitting a car hard enough at a level wrecks it (`race_rules.gd` wreck_closing).
+`stunt`: ramp rolls and spins, twisted ramps (`RedlineRamps.TWIST`) roll by themselves, STUNT_WHIRL on the ground.
+A flight off a ramp follows the road's bend (`_fly_round`). `RedlineSlowMotion` slows time only when nobody else is
+on the network. `RedlineCopilot` is Settings > Steering > Auto steer: the player only changes lanes.
 All state others show on remote cars must survive the snapshot flags (F_BOOSTING = nitro).
 
 ### Track (src/redline/redline_track.gd + src/redline/world/, data/redline/tracks/, TrackPath)

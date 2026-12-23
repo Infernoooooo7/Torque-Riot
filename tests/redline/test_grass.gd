@@ -48,3 +48,18 @@ func test_grass_stands_beside_the_road() -> void:
 		assert_true(here[0].visible, id)
 		t.queue_free()
 		await physics_frames(1)
+
+## Every world must go when its track goes, or the phone fills up race by race.
+func test_no_world_stays_behind() -> void:
+	GreyboxArena.force_dressing = true
+	for d in Redline.tracks():
+		if d.points3.is_empty():
+			continue
+		var t := RedlineTrack.new()
+		t.track_def = d
+		add_child(t)
+		await physics_frames(1)
+		var left: WeakRef = weakref(t.world)
+		t.queue_free()
+		await physics_frames(2)
+		assert_true(left.get_ref() == null, "%s is still in memory" % d.id)

@@ -9,6 +9,7 @@ func _session(track: String, bots: int = 2) -> MatchSession:
 	return s
 
 func test_a_lap_can_be_driven_and_counted() -> void:
+	timeout_s = 120.0  # six whole laps; how fast this machine is says nothing about them
 	for d in Redline.tracks():
 		if not d.points3.is_empty():
 			await _drive_a_lap(str(d.id))

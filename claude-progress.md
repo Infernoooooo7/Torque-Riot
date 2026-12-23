@@ -1099,3 +1099,14 @@ Next: phone report on 2.1.0, then speed or more RIOT content depending on it.
   FxLooks keeps them; WarmUp draws hidden looks once. PIPELINE_COMPILATIONS_DRAW counts what is left.
 - BlackBox/ErrorTrail/RunStats feed the phone report ("Match", "Stopped by itself", "Error"). Checked by killing a race.
 - Phone frame rate in a race is still unknown: the next phone report will say.
+
+## 2026-12-23 — 2.3.0: rain, race moves, stunts, looks
+- Owner (19:32Z): rain "unbearable", optimise, more stunts with slight slow motion, race like Asphalt 9 "same mechanism", hyper realism,
+  "way better than asphalt 9 legends in terms of graphics", ship 2.3. Mechanics researched from guides (it can't be played here); names,
+  code and art are our own.
+- Protocol tr-net-8: 2.3 doesn't play over Wi-Fi with 2.2.x.
+- Grass: one triangle per blade, MultiMesh per 110 m square, no see-through pixels, coloured by the ground's own sums, shrinks with distance.
+- A Callable that captures `self`, stored on a RefCounted, is a cycle: worlds leaked until `_verge` was cleared. test_grass checks all worlds.
+- Contrast after AgX crushes everything under 10/255: roads in the shade need `road_bounce` where the sky is dark (Red Mesa).
+- The robot hangs on quit under xvfb (swapchain teardown); 2.2.3 does too. Not the game.
+- Next: phone report with 2.3.0 (frame rate in a race is still unknown).

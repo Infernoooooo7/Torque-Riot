@@ -248,3 +248,10 @@ you are set back rolling. At the end both phones show the same order and times.
 2. Quick Race, weather Storm, then Fog, on Crown City. Watch the frame rate.
 3. Listen to a few matches and the menus: is the music liked, are any beeps left?
 4. Settings > Copy phone report, and send it.
+
+## 2.3.0 on the phone (PHONE-230)
+1. Quick Race, weather Storm: the car must go where you steer.
+2. Nitro: tap once, then again when the ring reaches the white mark (green flame), and twice quickly on a full bar (red flame).
+3. Take an amber ramp and a blue one: slow motion for a moment, then a clean landing.
+4. Settings > Steering > Auto steer: one race with it.
+5. After 3 or 4 races, Settings > Copy phone report, and send it.
