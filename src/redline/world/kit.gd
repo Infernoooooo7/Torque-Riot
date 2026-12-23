@@ -12,7 +12,125 @@ static func material() -> ShaderMaterial:
 		_mat.shader = load("res://src/shaders/redline/prop.gdshader")
 	return _mat
 
-## parts: [Mesh, Transform3D, Color, glow, metal]; COLOR.a carries roughness.
+## A shape's arrays without asking the renderer for them back: that stalls, and off the main thread it fails.
+static func arrays_of(shape: Variant) -> Array:
+	if shape is Array:  # SurfaceTool.commit_to_arrays(), indexed
+		return shape
+	if shape is BoxMesh:
+		return _box((shape as BoxMesh).size)
+	if shape is CylinderMesh:
+		return _tube(shape)
+	if shape is SphereMesh:
+		return _ball(shape)
+	if shape is CapsuleMesh:
+		return _capsule(shape)
+	if shape is PrismMesh:
+		return _prism(shape)
+	return (shape as Mesh).surface_get_arrays(0)
+
+static func _pack(v: PackedVector3Array, n: PackedVector3Array, ix: PackedInt32Array) -> Array:
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = v
+	a[Mesh.ARRAY_NORMAL] = n
+	a[Mesh.ARRAY_INDEX] = ix
+	return a
+
+static func _box(size: Vector3) -> Array:
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var ix := PackedInt32Array()
+	var h := size * 0.5
+	for axis in 3:
+		for way: float in [1.0, -1.0]:
+			var out := Vector3.ZERO
+			out[axis] = way
+			var a := Vector3.ZERO
+			a[(axis + 1) % 3] = 1.0
+			var b := out.cross(a)
+			var base := v.size()
+			for q: Vector2 in [Vector2(-1, -1), Vector2(-1, 1), Vector2(1, 1), Vector2(1, -1)]:
+				v.append((out + a * q.x + b * q.y) * h)
+				n.append(out)
+			ix.append_array([base, base + 1, base + 2, base, base + 2, base + 3])
+	return _pack(v, n, ix)
+
+## Turned on a lathe: each [radius, height, normal outwards, normal up] is a ring, from the top down.
+## `flat` = the rings come in pairs that don't share a smooth edge with the next pair.
+static func _lathe(rings: Array, seg: int, flat: bool = false) -> Array:
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var ix := PackedInt32Array()
+	var turn := PackedVector2Array()
+	for k in seg + 1:
+		turn.append(Vector2(sin(TAU * k / seg), cos(TAU * k / seg)))
+	for r: Array in rings:
+		for t in turn:
+			v.append(Vector3(t.x * r[0], r[1], t.y * r[0]))
+			n.append(Vector3(t.x * r[2], r[3], t.y * r[2]))
+	for r in range(0, rings.size() - 1, 2 if flat else 1):
+		for k in seg:
+			var a := r * (seg + 1) + k
+			var b := a + seg + 1
+			if rings[r][0] > 0.0:
+				ix.append_array([a, a + 1, b + 1] if rings[r + 1][0] > 0.0 else [a, a + 1, b])
+			if rings[r + 1][0] > 0.0:
+				ix.append_array([a, b + 1, b])
+	return _pack(v, n, ix)
+
+static func _tube(m: CylinderMesh) -> Array:
+	var h := m.height * 0.5
+	var slope := Vector2(m.height, m.bottom_radius - m.top_radius).normalized()
+	var rings: Array = [[m.top_radius, h, slope.x, slope.y], [m.bottom_radius, -h, slope.x, slope.y]]
+	if m.cap_top and m.top_radius > 0.0:
+		rings = [[0.0, h, 0.0, 1.0], [m.top_radius, h, 0.0, 1.0]] + rings
+	if m.cap_bottom and m.bottom_radius > 0.0:
+		rings += [[m.bottom_radius, -h, 0.0, -1.0], [0.0, -h, 0.0, -1.0]]
+	return _lathe(rings, m.radial_segments, true)
+
+static func _arc(rings: Array, r: float, high: float, lift: float, from: float, to: float, steps: int) -> void:
+	for k in steps + 1:
+		var a := lerpf(from, to, float(k) / steps)
+		var out := Vector2(sin(a) / r, cos(a) / high).normalized()
+		rings.append([maxf(0.0, sin(a) * r) if absf(sin(a)) > 1e-6 else 0.0, lift + cos(a) * high, out.x, out.y])
+
+static func _ball(m: SphereMesh) -> Array:
+	var rings: Array = []
+	if m.is_hemisphere:
+		_arc(rings, m.radius, m.height, 0.0, 0.0, PI * 0.5, m.rings)
+		rings += [[m.radius, 0.0, 0.0, -1.0], [0.0, 0.0, 0.0, -1.0]]
+	else:
+		_arc(rings, m.radius, m.height * 0.5, 0.0, 0.0, PI, m.rings + 1)
+	return _lathe(rings, m.radial_segments)
+
+static func _capsule(m: CapsuleMesh) -> Array:
+	var rings: Array = []
+	var half := m.height * 0.5 - m.radius
+	_arc(rings, m.radius, m.radius, half, 0.0, PI * 0.5, m.rings + 1)
+	_arc(rings, m.radius, m.radius, -half, PI * 0.5, PI, m.rings + 1)
+	return _lathe(rings, m.radial_segments)
+
+static func _prism(m: PrismMesh) -> Array:
+	var h := m.size * 0.5
+	var top := lerpf(-h.x, h.x, m.left_to_right)
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var ix := PackedInt32Array()
+	var l := Vector3(-h.x, -h.y, h.z)
+	var r := Vector3(h.x, -h.y, h.z)
+	var t := Vector3(top, h.y, h.z)
+	var back := Vector3(0, 0, -m.size.z)
+	for f: Array in [[l, t, r], [r + back, t + back, l + back], [r, t, t + back, r + back], [l + back, t + back, t, l], [l + back, l, r, r + back]]:
+		var out: Vector3 = ((f[0] as Vector3) - f[2]).cross((f[0] as Vector3) - f[1]).normalized()
+		var base := v.size()
+		for p: Vector3 in f:
+			v.append(p)
+			n.append(out)
+		for k in range(1, f.size() - 1):
+			ix.append_array([base, base + k, base + k + 1])
+	return _pack(v, n, ix)
+
+## parts: [Mesh or arrays, Transform3D, Color, glow, metal]; COLOR.a carries roughness.
 static func build(parts: Array, mat: Material = null) -> ArrayMesh:
 	var v := PackedVector3Array()
 	var nn := PackedVector3Array()
@@ -21,9 +139,13 @@ static func build(parts: Array, mat: Material = null) -> ArrayMesh:
 	var idx := PackedInt32Array()
 	var cache := {}
 	for p: Array in parts:
-		if not cache.has(p[0]):
-			cache[p[0]] = (p[0] as Mesh).surface_get_arrays(0)
-		var a: Array = cache[p[0]]
+		var a: Array
+		if p[0] is Array:
+			a = p[0]
+		else:
+			if not cache.has(p[0]):
+				cache[p[0]] = arrays_of(p[0])
+			a = cache[p[0]]
 		var xf: Transform3D = p[1]
 		var nb := xf.basis.inverse().transposed()
 		var base := v.size()

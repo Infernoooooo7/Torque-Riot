@@ -111,7 +111,7 @@ func _lake() -> void:
 # ------------------------------------------------------------------ timber and tiles
 
 ## A tiled roof with a hanging curve and corners that lift; `ridge` (0-1) is the flat ridge's share of w.
-static func _roof(w: float, d: float, rise: float, ridge: float = 0.0, lift: float = 0.35) -> ArrayMesh:
+static func _roof(w: float, d: float, rise: float, ridge: float = 0.0, lift: float = 0.35) -> Array:
 	const N := 8
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -132,7 +132,7 @@ static func _roof(w: float, d: float, rise: float, ridge: float = 0.0, lift: flo
 				st.add_vertex(q)
 	st.generate_normals()
 	st.index()
-	return st.commit()
+	return st.commit_to_arrays()
 
 static func _gate_mesh(half: float, high: float, thick: float) -> ArrayMesh:
 	var parts: Array = []
@@ -326,7 +326,7 @@ func _bamboo(q: Dictionary) -> void:
 					st.set_normal((Vector3.UP * 0.8 + dir * 0.5).normalized())
 					st.add_vertex(v)
 		st.index()
-		parts.append([st.commit(), Transform3D(), leaf])
+		parts.append([st.commit_to_arrays(), Transform3D(), leaf])
 		var m := RedlineKit.build(parts)
 		var mat := StandardMaterial3D.new()
 		mat.vertex_color_use_as_albedo = true

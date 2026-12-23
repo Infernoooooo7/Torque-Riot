@@ -46,7 +46,6 @@ func build() -> void:
 	root = Node3D.new()
 	root.name = "World"
 	t.add_child(root)
-	RedlineMaterials.mirror_world(look)
 	root.tree_exiting.connect(RedlineMaterials.mirror_world.bind(null))
 	light = RoadLight.new(path.length)
 	_index_path()
@@ -112,9 +111,20 @@ func _materials() -> void:
 		"kerb_a": look.kerb_a, "kerb_b": look.kerb_b, "lamp_gain": look.lamp_gain, "snow": look.road_snow, "sky_low": look.sky_low * (1.0 if look.night else 0.3)})
 	strip_mat = shader("strip", {"albedo_tex": load(CONCRETE), "lap": path.length, "lamp_gain": look.lamp_gain,
 		"glow_gain": look.glow_gain, "wetness": look.base_wetness})
+	storm_mats = [road_mat, strip_mat]
+
+## What all worlds share now belongs to this one (it may have been built while another was driven).
+func go_live() -> void:
+	RedlineMaterials.mirror_world(look)
 	RedlineKit.material().set_shader_parameter("noise_tex", noise_texture())
 	RedlineKit.material().set_shader_parameter("glow_gain", look.glow_gain)
-	storm_mats = [road_mat, strip_mat]
+
+## Things that move start when they stand in the game: a world may be built before that.
+static func when_live(node: Node, start: Callable) -> void:
+	if node.is_inside_tree():
+		start.call()
+	else:
+		node.tree_entered.connect(start, CONNECT_ONE_SHOT)
 
 func set_storm(on: bool, wet: float) -> void:
 	for m in storm_mats:

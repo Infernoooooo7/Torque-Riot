@@ -365,7 +365,7 @@ static func _saguaro(high: float, arms: Array) -> ArrayMesh:
 
 func _boulder(seed_value: int) -> ArrayMesh:
 	var m := ThemeKit.sphere(1.0, -1.0, 9)
-	var a := m.surface_get_arrays(0)
+	var a := RedlineKit.arrays_of(m)
 	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -447,8 +447,7 @@ func _turbines() -> void:
 		var r := add_mesh(rotor, null, "Rotor%d" % k)
 		r.position = p + Vector3(-3.0, 58.0, 0)
 		r.rotation = Vector3(0, PI * 0.5 - 0.3, k * 0.7)
-		var tw := r.create_tween().set_loops()
-		tw.tween_property(r, "rotation:z", TAU, 5.5 + k * 0.4).as_relative()
+		when_live(r, func() -> void: r.create_tween().set_loops().tween_property(r, "rotation:z", TAU, 5.5 + k * 0.4).as_relative())
 	scatter("Masts", RedlineKit.build([[RedlineKit.tube(1.7, 1.0, 60.0, 10), RedlineKit.at(0, 30.0, 0), white]]), mast, 0.0, [], [], false, true)
 
 ## A goods train crossing the plain on a timber trestle, south of the town.
@@ -478,5 +477,4 @@ func _train() -> void:
 	var train := add_mesh(RedlineKit.build(cars), null, "Train")
 	var a := from_plan(-820.0, Z, y + 0.4)
 	var b := from_plan(1060.0, Z, y + 0.4)
-	var tw := train.create_tween().set_loops()
-	tw.tween_property(train, "position", b, 110.0).from(a)
+	when_live(train, func() -> void: train.create_tween().set_loops().tween_property(train, "position", b, 110.0).from(a))

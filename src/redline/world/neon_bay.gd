@@ -704,8 +704,8 @@ func _wheel_at(hub: Vector3, yaw: float) -> void:
 		for z: float in [-1.0, 1.0]:
 			legs.append([unit, RedlineKit.beam(Vector3(0, 0, z * 2.6), Vector3(x * 22.0, -WHEEL_R - 7.0, z * 7.0), 1.3), Color(0.5, 0.52, 0.6, 0.5), 0.12])
 	add_mesh(RedlineKit.build(legs), null, "WheelLegs").transform = _wheel_node.transform
-	var tw := _wheel_node.create_tween().set_loops()
-	tw.tween_method(func(a: float) -> void: _wheel_node.basis = Basis(Vector3.UP, yaw) * Basis(Vector3.BACK, a), 0.0, TAU, 90.0)
+	when_live(_wheel_node, func() -> void: _wheel_node.create_tween().set_loops().tween_method(
+		func(a: float) -> void: _wheel_node.basis = Basis(Vector3.UP, yaw) * Basis(Vector3.BACK, a), 0.0, TAU, 90.0))
 	for x in range(-1, 2):
 		for z in range(-3, 4):
 			_occ[Vector2i(floori((hub.x + x * 9.0) / OCC), floori((hub.z + z * 8.0) / OCC))] = true
@@ -732,18 +732,15 @@ func _flush() -> void:
 	scatter("TallSigns", _sign_mesh(true), _s_xf, 420.0, _s_col, _s_cell)
 	scatter("Boards", _sign_mesh(false), _w_xf, 620.0, _w_col, _w_cell, false, false, 400.0)
 
-func _quad() -> QuadMesh:
-	var q := QuadMesh.new()
-	q.size = Vector2.ONE
-	return q
-
 ## A unit panel with atlas UVs; `both` = readable from behind too.
 func _sign_mesh(both: bool) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.append_from(_quad(), 0, Transform3D(Basis(), Vector3(0, 0, 0.1)))
-	if both:
-		st.append_from(_quad(), 0, Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, -0.1)))
+	for way: float in ([1.0, -1.0] if both else [1.0]):
+		for q: Vector2 in [Vector2(0, 0), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0), Vector2(0, 1), Vector2(1, 1)]:
+			st.set_normal(Vector3(0, 0, way))
+			st.set_uv(Vector2(q.x, 1.0 - q.y))
+			st.add_vertex(Vector3((q.x - 0.5) * way, q.y - 0.5, 0.1 * way))
 	var m := st.commit()
 	m.surface_set_material(0, signs)
 	return m

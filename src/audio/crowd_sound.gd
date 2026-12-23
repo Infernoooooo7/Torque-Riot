@@ -44,8 +44,11 @@ func setup(track: Node3D, crowd_mat: ShaderMaterial, s: float) -> void:
 	_fx = _player("Cheer", null)
 	_murmur.volume_db = MURMUR_DB
 	_roar.volume_db = SILENT_DB
-	_murmur.play()
-	_roar.play()
+	for loop: AudioStreamPlayer3D in [_murmur, _roar]:
+		if loop.is_inside_tree():
+			loop.play()
+		else:
+			loop.autoplay = true  # the track is still being built
 
 func _player(n: String, stream: AudioStream) -> AudioStreamPlayer3D:
 	var p := AudioStreamPlayer3D.new()

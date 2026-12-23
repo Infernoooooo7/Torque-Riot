@@ -259,9 +259,9 @@ func _cableway(a: Vector3, b2: Vector3) -> void:
 		var off := Vector3(-3.0 if k % 2 == 0 else 3.0, 0, 0)
 		var from := a if k % 2 == 0 else b2
 		var to := b2 if k % 2 == 0 else a
-		var tw := node.create_tween().set_loops()
 		var u0 := k / 5.0
-		tw.tween_method(func(u: float) -> void: node.position = from.lerp(to, fposmod(u + u0, 1.0)) + off, 0.0, 1.0, 95.0)
+		when_live(node, func() -> void: node.create_tween().set_loops().tween_method(
+			func(u: float) -> void: node.position = from.lerp(to, fposmod(u + u0, 1.0)) + off, 0.0, 1.0, 95.0))
 
 func _flush_chalets(xf: Array[Transform3D], col: PackedColorArray, dat: PackedColorArray, roofs: Array[Transform3D]) -> void:
 	var house := RedlineKit.build([[RedlineKit.box(Vector3.ONE), RedlineKit.at(0, 0.5, 0), Color.WHITE]], shader("house", {"noise_tex": RedlineWorld.noise_texture(), "lamp_gain": 2.4}))

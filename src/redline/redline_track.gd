@@ -27,16 +27,29 @@ const RAIN_FALL := 24.0
 var def3: RedlineTrackDef
 var world: RedlineWorld  ## null without dressing and on flat tracks
 var build_ms: float = 0.0
+var assembled: bool = false
 var _line: RacingLine
 var _tv3 := PackedVector3Array()
 var _tunnel_hint: int = -1
 
 func _ready() -> void:
-	var t0 := Time.get_ticks_usec()
 	def3 = track_def as RedlineTrackDef
 	if def3 == null or def3.points3.is_empty():
 		super._ready()
 		return
+	if not assembled:
+		assemble()
+	if world != null:
+		world.go_live()
+	set_start_lights(0, false)
+	GraphicsSettings.changed.connect(_on_graphics)
+	_on_graphics(GraphicsSettings.current)
+
+## Everything that takes time, and nothing that needs the scene: Free Ride runs this on another thread
+## while the player drives somewhere else.
+func assemble() -> void:
+	var t0 := Time.get_ticks_usec()
+	def3 = track_def as RedlineTrackDef
 	path = TrackPath.new(track_def)
 	tiles = def3.floor_tiles
 	tile_size = def3.floor_tile_size
@@ -54,9 +67,7 @@ func _ready() -> void:
 	else:
 		_build_lamps_only()
 	_add_air()
-	set_start_lights(0, false)
-	GraphicsSettings.changed.connect(_on_graphics)
-	_on_graphics(GraphicsSettings.current)
+	assembled = true
 	build_ms = (Time.get_ticks_usec() - t0) / 1000.0
 
 func is_3d() -> bool:
@@ -324,18 +335,14 @@ func _build_weather() -> void:
 	_rain.visible = false
 	add_child(_rain)
 
-static func _flake() -> GradientTexture2D:
-	var g := Gradient.new()
-	g.set_color(0, Color.WHITE)
-	g.set_color(1, Color(1, 1, 1, 0))
-	var tex := GradientTexture2D.new()
-	tex.gradient = g
-	tex.width = 16
-	tex.height = 16
-	tex.fill = GradientTexture2D.FILL_RADIAL
-	tex.fill_from = Vector2(0.5, 0.5)
-	tex.fill_to = Vector2(1.0, 0.5)
-	return tex
+## A soft round snowflake. (A GradientTexture2D would redraw itself on the main thread while this is built.)
+static func _flake() -> ImageTexture:
+	const PX := 16
+	var img := Image.create_empty(PX, PX, false, Image.FORMAT_RGBA8)
+	for y in PX:
+		for x in PX:
+			img.set_pixel(x, y, Color(1, 1, 1, clampf(1.0 - Vector2(x + 0.5, y + 0.5).distance_to(Vector2.ONE * PX * 0.5) / (PX * 0.5), 0.0, 1.0)))
+	return ImageTexture.create_from_image(img)
 
 func _process(_delta: float) -> void:
 	if not is_3d() or world == null and not is_raining():

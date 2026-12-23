@@ -196,8 +196,7 @@ func _monorail() -> void:
 		cars.append([RedlineKit.box(Vector3(14.0, 1.2, 3.3)), RedlineKit.at(-k * 16.0, 3.0, 0), Color(0.06, 0.09, 0.12, 0.1), 0.0, 0.5])
 		cars.append([RedlineKit.box(Vector3(15.4, 0.3, 3.32)), RedlineKit.at(-k * 16.0, 1.7, 0), GOLD])
 	var train := add_mesh(RedlineKit.build(cars), null, "MonorailTrain")
-	var tw := train.create_tween().set_loops()
-	tw.tween_property(train, "position", Vector3(CITY_HALF + 90.0, RAIL_Y, z), 46.0).from(Vector3(-CITY_HALF, RAIL_Y, z))
+	when_live(train, func() -> void: train.create_tween().set_loops().tween_property(train, "position", Vector3(CITY_HALF + 90.0, RAIL_Y, z), 46.0).from(Vector3(-CITY_HALF, RAIL_Y, z)))
 
 func _blimp() -> void:
 	var hull := ThemeKit.sphere(1.0, -1.0, 18)
@@ -210,7 +209,7 @@ func _blimp() -> void:
 	pivot.position = Vector3(60, 170, 40)
 	root.add_child(pivot)
 	add_mesh(RedlineKit.build(parts), null, "Blimp", 0.0, false, pivot).transform = Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, 330))
-	pivot.create_tween().set_loops().tween_property(pivot, "rotation:y", -TAU, 240.0).as_relative()
+	when_live(pivot, func() -> void: pivot.create_tween().set_loops().tween_property(pivot, "rotation:y", -TAU, 240.0).as_relative())
 
 # ------------------------------------------------------------------ green
 
