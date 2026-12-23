@@ -2202,5 +2202,15 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-23: scripts/run_tests_parallel.sh 919 passed, 0 failed; LAN basic 18 ok, redline 37 ok, arcade 34 ok; pictures of every map and circuit reviewed; updater fetched the real 195 MB 2.0.7 asset with the same hash; frame rate not yet measured on the phone"
+ },
+ {
+  "id": "FLOW-211",
+  "milestone": "2.1.1",
+  "description": "Every finished mode leads back to its menu.",
+  "acceptance": "On a phone-shaped screen, with a full field of rivals and at the largest interface size, every mode of RIOT and REDLINE can be finished and left to its own menu with taps on buttons that are completely on the screen, or offline with the phone's Back gesture.",
+  "test": "tests/integration/test_finish_flow.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-23: test_finish_flow 10 passed (Quick Race, Arcade and big text failed before the fix: buttons at y 581-660 of 648); full suite 929 passed, 0 failed; LAN basic 18 ok, redline 37 ok, arcade 34 ok; pictures of the fixed pages reviewed; not yet tried on the phone"
  }
 ]

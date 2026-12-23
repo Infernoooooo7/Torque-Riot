@@ -238,3 +238,7 @@ you are set back rolling. At the end both phones show the same order and times.
 2. Redline Cup: all four races. Roads, puddles and crowd look right, nothing flickers.
 3. Garage: step through all 29 cars with the arrows. Each one appears quickly and its gun sits on the roof.
 4. Two phones on 2.1.0 over Wi-Fi: each sees the other's REDLINE car and paint.
+
+## Way back to the menu 2.1.1
+1. REDLINE: finish a Quick Race with 7 rivals and a Knockout. Continue, then Garage / Arcade must lead back.
+2. RIOT: finish a battle, a race and a time trial; Menu must lead back. Once more with the phone's Back gesture.

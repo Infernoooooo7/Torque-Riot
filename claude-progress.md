@@ -1060,3 +1060,12 @@ Phone frame rate still unknown: the new maps need a phone report.
 Updater: threaded HTTPRequest blocks on cancel (froze on Later), so the download is polled now; stall watchdog, size check,
 plain-text notes; checked against the real 2.0.7 asset (195 MB, same hash).
 Next: phone report on 2.1.0, then speed or more RIOT content depending on it.
+
+## 2026-12-23 — 2.1.1: no way back after a race (owner, urgent)
+- Cause: RedlineRewardsScreen needs 664 units of height with 7 rivals (745 in Arcade); a phone page has 600, so the
+  buttons sat below the screen, and Back was off. Tests missed it: the headless window is SQUARE (1426x1426 units).
+  Set `get_window().size` as well as `content_scale_size` in every layout test.
+- Fix: the panels scroll, the buttons stay (rewards.gd, finish_card.gd); Back gesture leads home offline (both games);
+  RIOT hides the touch controls under the results (hud.gd).
+- tests/integration/test_finish_flow.gd finishes every mode at the phone's shape and taps its way home.
+- RIOT's results fitted and worked before the fix too: its report could not be reproduced here. Ask the owner if it stays.

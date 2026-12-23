@@ -423,6 +423,8 @@ func _on_round_end(standings: Array, awards: Dictionary) -> void:
 	results = r
 	add_child(r)
 	pause_button.visible = false
+	if touch != null:
+		touch.visible = false  # nothing left to drive: no thumb zones under the results' buttons
 
 const HOWTO_SCENE := "res://src/ui/how_to_play.tscn"
 var how_to: Control

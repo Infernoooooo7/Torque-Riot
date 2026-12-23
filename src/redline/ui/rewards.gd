@@ -37,8 +37,15 @@ func build() -> void:
 		receipt = RedlineRaceFlow.pay(session, result)
 	(body.get_parent() as Control).visible = false
 	var col := header.get_parent()
-	var main := RedlineTab.row(col, "Main")
+	# 2.1.1: the panels scroll when they are taller than the phone; the buttons below never leave it.
+	var page := ScrollContainer.new()
+	page.name = "Page"
+	page.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(page)
+	var main := RedlineTab.row(page, "Main")
 	main.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	main.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_place_panel(main)
 	_money_panel(main)
 	_buttons(col)
@@ -203,4 +210,12 @@ func _gui_input(event: InputEvent) -> void:
 		_tween.custom_step(60.0)
 
 func _unhandled_input(_event: InputEvent) -> void:
-	pass  # no Back here
+	pass  # Esc is no Back here; the phone's Back gesture is (go_back)
+
+## The phone's Back leads home, like the button. In a LAN match it does nothing: Leave is a button there.
+func can_go_back() -> bool:
+	return not lan and is_visible_in_tree() and top() == self
+
+func go_back() -> void:
+	Audio.play_ui("ui_back")
+	(find_child("Hub", true, false) as Button).pressed.emit()

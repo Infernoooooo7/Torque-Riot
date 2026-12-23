@@ -6,6 +6,7 @@ extends Control
 signal closed
 
 const SIZE := Vector2(760, 470)
+const EDGE := 12.0  ## least room above and below the card
 const SLIDE := 16.0
 const ENTER_S := 0.24
 
@@ -24,7 +25,8 @@ func _ready() -> void:
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center)
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = SIZE
+	var room := get_viewport_rect().size.y - EDGE * 2.0
+	panel.custom_minimum_size = Vector2(SIZE.x, minf(SIZE.y, room))
 	panel.theme_type_variation = "RlGlassPanel"
 	center.add_child(panel)
 	var col := UiKit.vbox(panel)
@@ -35,8 +37,13 @@ func _ready() -> void:
 		_label(top, "of %d" % total, "RaceTotalLabel", "of").size_flags_vertical = Control.SIZE_SHRINK_END
 	var grid := GridContainer.new()
 	grid.columns = 2
-	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	col.add_child(grid)
+	grid.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER
+	var page := ScrollContainer.new()  # 2.1.1: the numbers scroll on a low screen; Continue stays on it
+	page.name = "Page"
+	page.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(page)
+	page.add_child(grid)
 	var arcade := RedlineArcade.by_id(str(result.get("arcade", "")))
 	if arcade != null:
 		_row(grid, arcade.title, arcade.points_text(float(result.get("points", 0.0))), "points")
@@ -47,6 +54,8 @@ func _ready() -> void:
 	_row(grid, "Drifted", "%d m" % roundi(float(result.get("drift_m", 0.0))), "drift_m")
 	continue_button = UiKit.button(col, "Continue", close, "Continue", "RlPrimaryButton")
 	continue_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	page.custom_minimum_size.y = grid.get_combined_minimum_size().y  # every number, where the screen has room
+	page.custom_minimum_size.y -= maxf(0.0, panel.get_combined_minimum_size().y - room)
 	_focus.call_deferred()
 	modulate.a = 0.0
 	var tw := create_tween().set_ignore_time_scale(true).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC).set_parallel()

@@ -104,4 +104,12 @@ func build() -> void:
 		UiKit.label(body, "The host can start a rematch or take everyone back to the lobby.", "WaitHost", "DimLabel")
 
 func _unhandled_input(_event: InputEvent) -> void:
-	pass  # no Back here
+	pass  # Esc is no Back here; the phone's Back gesture is (go_back)
+
+## The phone's Back leads to the menu (2.1.1). In a LAN match it does nothing: Menu is a button there.
+func can_go_back() -> bool:
+	return not lan and is_visible_in_tree() and top() == self
+
+func go_back() -> void:
+	Audio.play_ui("ui_back")
+	menu_requested.emit()

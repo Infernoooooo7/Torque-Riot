@@ -378,3 +378,7 @@ allows. Owner picked a Cup of circuits (each race on one themed track) and respa
 - REDLINE's cars are looks only in RIOT: every car keeps the same physics and hit ball, so the brawl stays fair.
 - RIOT's own nine cars and all save data stay; the new cars come after them in the list.
 - The Redline Cup reuses four layouts in reverse with new names and pads: new corners without new layout bugs.
+
+## 2026-12-23 — 2.1.1: leaving a match
+- Buttons that lead on never live inside content that can grow: content scrolls, the button row stays.
+- The Back gesture leaves the results offline only. In a LAN match it would end the host's game for everyone by accident.
