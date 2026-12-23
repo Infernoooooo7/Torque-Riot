@@ -82,8 +82,6 @@ extends Resource
 @export var impact_db: float = 1.0
 @export var tunnel_wet: float = 0.42  ## reverb share in a tunnel
 @export var tunnel_fade: float = 5.0  ## /s
-@export var music_db: float = -4.0
-@export var music_fade: float = 1.6  ## /s, gain of a music layer moving to its target
 @export var chase_gap_s: float = 1.2  ## another car this close turns the chase layer up
 
 @export_group("Haptics (ms)")

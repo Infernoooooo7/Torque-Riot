@@ -79,7 +79,7 @@ func apply_event(kind: String, a: Array) -> void:
 				(_nodes[bid] as Node3D).queue_free()
 				_nodes.erase(bid)
 			if int(a[1]) == session.local_kart_id:
-				Audio.play_ui("pickup")
+				Audio.play_ui("bolt_cycle")
 		_:
 			super.apply_event(kind, a)
 

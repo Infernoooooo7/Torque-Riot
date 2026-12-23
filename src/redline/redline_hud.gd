@@ -32,7 +32,6 @@ const RESET_SIZE := Vector2(260, 64)
 
 var model := RedlineHudModel.new()
 var arcade: RedlineArcadeMode  ## null in an ordinary race
-var _clock_beep: int = -1
 var watch: RedlineRaceWatch
 var callout_view: RedlineCalloutView
 var card: RedlineFinishCard
@@ -313,7 +312,6 @@ func _show_times() -> void:
 		_show_delta(model.delta_time, "%+.1f")
 
 const LOW_CLOCK_S := 5.0
-const BEEP_S := 3
 const NOTES: Array[StringName] = [&"RaceBadLabel", &"RaceDimLabel", &"RaceGoodLabel"]
 
 ## An arcade game says for itself how it stands; its clock, if it has one, takes the lap clock's place.
@@ -329,11 +327,6 @@ func _show_arcade() -> void:
 		return
 	_write(clock_label, _tenths(left))
 	clock_label.modulate = FLASH_DOWN if left < LOW_CLOCK_S else Color.WHITE
-	var tick := ceili(left)
-	if tick != _clock_beep:
-		_clock_beep = tick
-		if tick > 0 and tick <= BEEP_S and not model.finished:
-			Audio.play_ui("beep")
 
 func _show_delta(d: float, format: String) -> void:
 	_write(delta_label, format % d if not is_nan(d) else "")
@@ -441,7 +434,6 @@ func _on_race_event(kind: String, a: Array) -> void:
 func _on_arcade_event(kind: String, a: Array, me: int) -> bool:
 	if kind == "arcade_points" and int(a[0]) == me and float(a[2]) > 1.0:
 		show_popup("+%s" % arcade.rules.points_text(float(a[2])).to_upper())
-		Audio.play_ui("ui_confirm")
 	elif kind == "arcade_out" and int(a[0]) != me:
 		feed("%s is out" % _kart_name(int(a[0])))
 	elif kind == "race_finish" and int(a[0]) == me:

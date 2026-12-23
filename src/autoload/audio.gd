@@ -12,7 +12,7 @@ var last_announcement: String = ""
 var last_sfx: String = ""
 var recent_sfx: Array[String] = []  ## last few clips played (layered-sound tests)
 const RECENT_KEEP := 12
-## 0 = calm, 1 = final 30 s (SPEC §9: music intensifies). Drives the music layer.
+## 0 = calm, 1 = final 30 s (SPEC §9: music intensifies). Speeds the track up a little.
 var music_intensity: float = 0.0
 
 const SFX_POOL := 12
@@ -23,51 +23,25 @@ var _pool3d: Array[AudioStreamPlayer3D] = []
 var _pool2d: Array[AudioStreamPlayer] = []
 var _next3d: int = 0
 var _next2d: int = 0
-var _music: AudioStreamPlayer
-var _music_gen: AudioStreamGeneratorPlayback
-var _music_t: float = 0.0
 var _rng := RandomNumberGenerator.new()
 var duck_db: float = 0.0  ## current extra attenuation on ducked buses
 var user_db: Dictionary = {}  ## bus name -> player volume in dB (Settings > Audio)
 
-var menu_music_on: bool = false  ## the menus want their music (a match turns it off)
-const MENU_MUSIC_DB := -9.0
-const MENU_FADE := 0.8  ## s cross-fade in/out
-const SILENT_DB := -60.0
-var _menu_player: AudioStreamPlayer
-var _menu_task: int = -1
-var _menu_built: AudioStreamWAV
-var _menu_tween: Tween
+var menu_music_on: bool = false  ## the menus want their music (a match brings its own)
+var music := MusicPlayer.new()
 
-## Menu music on/off with a fade. The loop is synthesised once on a worker thread (no menu hitch).
-func menu_music(on: bool) -> void:
-	if on == menu_music_on:
-		return
+## Menu music on/off. `pool` = whose menu (data/music.tres); moving between pages keeps the track.
+func menu_music(on: bool, pool: String = "menu_riot") -> void:
 	menu_music_on = on
-	if _menu_player == null:
-		_menu_player = AudioStreamPlayer.new()
-		_menu_player.bus = "Music"
-		_menu_player.volume_db = SILENT_DB
-		add_child(_menu_player)
-	if on and _menu_built == null and _menu_task == -1:
-		_menu_task = WorkerThreadPool.add_task(func() -> void: _menu_built = SfxSynth.build_menu_music())
-	_apply_menu_music()
+	if on:
+		music.play_pool(pool)
+	elif music.pool.begins_with("menu"):
+		music.stop()
 
-func _apply_menu_music() -> void:
-	if _menu_player == null or _menu_built == null:
-		return
-	if _menu_player.stream != _menu_built:
-		_menu_player.stream = _menu_built
-	if _menu_tween != null:
-		_menu_tween.kill()
-	_menu_tween = create_tween()
-	if menu_music_on:
-		if not _menu_player.playing:
-			_menu_player.play()
-		_menu_tween.tween_property(_menu_player, "volume_db", MENU_MUSIC_DB, MENU_FADE)
-	else:
-		_menu_tween.tween_property(_menu_player, "volume_db", SILENT_DB, MENU_FADE)
-		_menu_tween.tween_callback(_menu_player.stop)
+## A match starts: a random track from its mode's pool.
+func match_music(settings: Dictionary) -> void:
+	music_intensity = 0.0
+	music.play_pool(MusicLibrary.pool_for(settings), true)
 
 var sfx_warm: bool = false  ## every synthesised clip is built (no first-use hitch mid-match)
 
@@ -127,13 +101,8 @@ func _ready() -> void:
 		p2.bus = "UI"
 		add_child(p2)
 		_pool2d.append(p2)
-	_music = AudioStreamPlayer.new()
-	_music.bus = "Music"
-	var g := AudioStreamGenerator.new()
-	g.mix_rate = 22050.0
-	g.buffer_length = 0.2
-	_music.stream = g
-	add_child(_music)
+	music.name = "MusicPlayer"
+	add_child(music)
 
 ## Positional one-shot with a little random pitch (SPEC §9). `at` = world position.
 func play_at(sfx_name: String, at: Vector3, volume_db: float = 0.0) -> AudioStreamPlayer3D:
@@ -165,12 +134,10 @@ func play_ui_stream(stream: AudioStream) -> void:
 	p.stream = stream
 	p.play()
 
-## Match music: a pulsing bass/kick loop whose tempo and drive rise in the last 30 s.
+## The last 30 s of a round push the music on: a touch faster.
 func set_round_time_left(seconds: float) -> void:
 	music_intensity = clampf(1.0 - (seconds - 0.0) / 30.0, 0.0, 1.0) if seconds <= 30.0 else 0.0
-	if not _music.playing and DisplayServer.get_name() != "headless":
-		_music.play()
-		_music_gen = _music.get_stream_playback() as AudioStreamGeneratorPlayback
+	music.push(music_intensity)
 
 var _ambience: AudioStreamPlayer
 
@@ -248,29 +215,13 @@ func play_ambience(stream: AudioStream = null) -> void:
 func ambience_playing() -> bool:
 	return _ambience != null and _ambience.playing
 
-const AMBIENCE_DB := -14.0
+const AMBIENCE_DB := -20.0  ## under the music (2.2: was -14)
 
-func stop_music() -> void:
-	_music.stop()
-	_music_gen = null
-
-func _process(_delta: float) -> void:
-	if _menu_task != -1 and WorkerThreadPool.is_task_completed(_menu_task):
-		WorkerThreadPool.wait_for_task_completion(_menu_task)
-		_menu_task = -1
-		_apply_menu_music()
-	if _music_gen == null:
-		return
-	var bpm := lerpf(100.0, 132.0, music_intensity)
-	var beat := 60.0 / bpm
-	for i in _music_gen.get_frames_available():
-		_music_t += 1.0 / 22050.0
-		var b := fmod(_music_t, beat) / beat
-		var kick := sin(TAU * 55.0 * _music_t * (1.0 + (1.0 - b) * 2.0)) * exp(-b * 18.0)
-		var bass := sin(TAU * (41.2 if fmod(_music_t, beat * 4.0) < beat * 2.0 else 49.0) * _music_t) * (0.25 + 0.2 * music_intensity)
-		var hat := _rng.randf_range(-1, 1) * exp(-fmod(b * 2.0, 1.0) * 40.0) * 0.1 * music_intensity
-		var v := (kick * 0.5 + bass + hat) * 0.35
-		_music_gen.push_frame(Vector2(v, v))
+## The round is over: the track plays on quietly under the results.
+func calm_music() -> void:
+	music_intensity = 0.0
+	music.push(0.0)
+	music.calm()
 
 static func ensure_buses() -> void:
 	for b in BUSES:

@@ -2,7 +2,7 @@ class_name RedlineSound
 extends Node3D
 ## Everything REDLINE makes heard besides the engines (each car has its own RedlineEngineSound): wind
 ## that rises with speed, tyres, nitro, the whoosh of cars and walls going past, impacts, the tunnel's
-## echo, and the music. All clips come from RedlineSoundBank; loops nobody can hear are paused.
+## echo. All clips come from RedlineSoundBank; loops nobody can hear are paused.
 
 const BUS := &"RedlineCars"
 const LOOPS: Array[String] = ["wind", "nitro_loop", "wall", "squeal", "gravel", "spray", "scrape"]
@@ -20,7 +20,6 @@ const NEAREST_EVERY := 6  ## frames
 
 var session: MatchSession
 var fx: RedlineFx
-var music: RedlineMusic
 var enabled: bool = false  ## headless hosts make no sound
 var levels: Dictionary = {}  ## loop name -> 0..1 (tests read it)
 var tunnel: float = 0.0  ## 0 outside .. 1 inside
@@ -57,7 +56,7 @@ static func ensure_bus() -> int:
 		AudioServer.set_bus_effect_enabled(i, 0, false)
 	return i
 
-## Menus call this early, so the first race has its sounds and music from the first second. No-op on
+## Menus call this early, so the first race has its sounds from the first second. No-op on
 ## headless hosts and tests.
 static func warm() -> void:
 	if DisplayServer.get_name() != "headless":
@@ -67,7 +66,6 @@ static func warm() -> void:
 static func request_all() -> void:
 	for kind in RedlineSynth.CLIPS:
 		RedlineSoundBank.ask(kind, RedlineSynth.clip.bind(kind))
-	RedlineMusic.request()
 
 func setup(p_session: MatchSession, p_fx: RedlineFx) -> void:
 	name = "RedlineSound"
@@ -91,9 +89,7 @@ func setup(p_session: MatchSession, p_fx: RedlineFx) -> void:
 		_rival_nitro.append(_spatial("RivalNitro%d" % i))
 	for i in SHOTS:
 		_shots.append(_spatial("Shot%d" % i))
-	music = RedlineMusic.new()
-	add_child(music)
-	music.setup(fx.TUNING)
+	session.mode.round_ended.connect(func(_s: Array, _a: Dictionary) -> void: Audio.calm_music())
 	session.event_applied.connect(_on_event)
 
 func _spatial(n: String) -> AudioStreamPlayer3D:
@@ -114,7 +110,7 @@ func _exit_tree() -> void:
 
 func _on_event(kind: String, a: Array) -> void:
 	if kind == "race_count" and int(a[0]) <= 3:
-		Audio.play_ui("beep")
+		Audio.play_ui("count")
 	elif kind == "race_go":
 		_shot("nitro_hit", fx.eye(), -6.0, 1.25)
 	elif kind == "race_finish" and int(a[0]) == session.local_kart_id:
@@ -169,7 +165,6 @@ func _process(delta: float) -> void:
 	if _tick % NEAREST_EVERY == 0:
 		_pick_nearest(me)
 	_rivals()
-	_music(me, delta)
 
 ## Loop levels from the car's state (runs without audio too, so tests can read `levels`).
 func want(me: RedlineCarFx, delta: float) -> void:
@@ -325,21 +320,3 @@ func _tunnel(me: RedlineCarFx, delta: float) -> void:
 		return
 	AudioServer.set_bus_effect_enabled(i, 0, tunnel > 0.01)
 	(AudioServer.get_bus_effect(i, 0) as AudioEffectReverb).wet = tunnel * fx.TUNING.tunnel_wet
-
-func _music(me: RedlineCarFx, delta: float) -> void:
-	var race := session.mode as RaceMode
-	if race == null:
-		return
-	var st := race.state(me.id)
-	var finished := not st.is_empty() and bool(st["finished"])
-	var last := race.go and not st.is_empty() and int(st["laps"]) >= race.laps_total() - 1 and race.laps_total() > 1
-	RedlineMusic.mix_for(race.go, _rival_time(me), me.burn, last, finished, fx.TUNING, music.targets)
-	if race.over:
-		music.targets.fill(0.0)
-	music.tick(delta)
-
-## Seconds to the nearest car at my speed (INF when alone).
-func _rival_time(me: RedlineCarFx) -> float:
-	if _near.is_empty() or not is_instance_valid(_near[0]):
-		return INF
-	return _near[0].last_xform.origin.distance_to(me.last_xform.origin) / maxf(me.drive.speed, 10.0)

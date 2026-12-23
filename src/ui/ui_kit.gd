@@ -223,8 +223,4 @@ static func auto_focus(root: Node) -> Array:
 	if list.is_empty():
 		return list
 	chain_focus(list)
-	for c: Control in list:
-		if not c.has_meta("ui_sound"):
-			c.set_meta("ui_sound", true)
-			c.focus_entered.connect(func() -> void: Audio.play_ui("ui_tick"))
 	return list

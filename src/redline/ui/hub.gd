@@ -42,7 +42,7 @@ func _init() -> void:
 	see_through = true
 
 func _ready() -> void:
-	RedlineSound.warm()  # race sounds and music are made in the background while you choose
+	RedlineSound.warm()  # race sounds are made in the background while you choose
 	showroom = RedlineShowroom.new()
 	add_child(showroom)
 	add_child(_shade(Control.PRESET_TOP_WIDE, SHADE_TOP))

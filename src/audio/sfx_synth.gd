@@ -5,7 +5,7 @@ extends RefCounted
 
 const RATE := 22050
 
-const NAMES: PackedStringArray = ["explosion", "hit", "fire", "pickup", "boost", "beep", "horn", "horn_tri", "horn_fog", "horn_squeak", "ui_error", "ui_back", "ui_tick", "ui_click", "ui_confirm", "reload", "turret_shot", "gun_pistol", "gun_rifle", "gun_shotgun", "gun_sniper", "gun_rocket", "shot_tail", "ricochet", "hit_metal", "shot_far", "whiz", "wind_tow", "shotgun_pump", "bolt_cycle", "exhaust_pop", "blow_off", "crowd_cheer", "firework", "crash"]  ## every clip _make builds
+const NAMES: PackedStringArray = ["explosion", "hit", "fire", "boost", "count", "horn", "horn_tri", "horn_fog", "horn_squeak", "ui_error", "ui_back", "ui_tick", "ui_click", "ui_confirm", "reload", "turret_shot", "gun_pistol", "gun_rifle", "gun_shotgun", "gun_sniper", "gun_rocket", "shot_tail", "ricochet", "hit_metal", "shot_far", "whiz", "wind_tow", "shotgun_pump", "bolt_cycle", "exhaust_pop", "blow_off", "crowd_cheer", "firework", "crash"]  ## every clip _make builds
 
 static var _cache := SoundCache.new()
 
@@ -20,22 +20,23 @@ static func _make(sfx_name: String) -> AudioStreamWAV:
 			return _render(0.9, func(t: float, rng: RandomNumberGenerator) -> float:
 				var env := exp(-t * 5.0)
 				return (rng.randf_range(-1, 1) * 0.8 + sin(TAU * 48.0 * t) * 0.6) * env)
-		"hit":
-			return _render(0.35, func(t: float, rng: RandomNumberGenerator) -> float:
-				var env := exp(-t * 14.0)
-				return (sin(TAU * 620.0 * t) * 0.5 + sin(TAU * 1310.0 * t) * 0.3 + rng.randf_range(-1, 1) * 0.4) * env)
+		"hit":  # 2.2: a panel taking a knock: no notes in it
+			var h1 := [0.0, 0.0]
+			var h2 := [0.0, 0.0]
+			return _render(0.3, func(t: float, rng: RandomNumberGenerator) -> float:
+				var n := rng.randf_range(-1, 1) * exp(-t * 45.0)
+				var thump := sin(TAU * (95.0 - 60.0 * t) * t) * exp(-t * 24.0)
+				return thump * 0.7 + _reson(h1, n, 780.0, 420.0) * 0.5 + _reson(h2, n, 2100.0, 900.0) * 0.35)
 		"fire":
 			return _render(0.18, func(t: float, rng: RandomNumberGenerator) -> float:
 				return rng.randf_range(-1, 1) * exp(-t * 30.0) + sin(TAU * 180.0 * t) * exp(-t * 20.0) * 0.5)
-		"pickup":
-			return _render(0.25, func(t: float, _rng: RandomNumberGenerator) -> float:
-				return sin(TAU * (500.0 + 1400.0 * t) * t) * 0.5 * (1.0 - t / 0.25))
 		"boost":
 			return _render(0.6, func(t: float, rng: RandomNumberGenerator) -> float:
 				return rng.randf_range(-1, 1) * sin(PI * t / 0.6) * 0.5)
-		"beep":
-			return _render(0.12, func(t: float, _rng: RandomNumberGenerator) -> float:
-				return sin(TAU * 1250.0 * t) * 0.45)
+		"count":  # 2.2: the start counts on a low drum, not a beep
+			return _render(0.45, func(t: float, rng: RandomNumberGenerator) -> float:
+				var skin := sin(TAU * (68.0 + 50.0 * exp(-t * 30.0)) * t) * exp(-t * 10.0)
+				return skin * 0.85 + rng.randf_range(-1, 1) * exp(-t * 130.0) * 0.18)
 		"horn":
 			return _render(1.2, func(t: float, _rng: RandomNumberGenerator) -> float:
 				var f := 220.0 if fmod(t, 0.6) < 0.3 else 165.0
@@ -53,12 +54,14 @@ static func _make(sfx_name: String) -> AudioStreamWAV:
 			return _render(0.5, func(t: float, _rng: RandomNumberGenerator) -> float:
 				var f := 900.0 + 300.0 * sin(TAU * 7.0 * t)
 				return sin(TAU * f * t) * 0.3 * minf(1.0, (0.5 - t) * 8.0))
-		"ui_error":
-			return _render(0.16, func(t: float, _rng: RandomNumberGenerator) -> float:
-				return signf(sin(TAU * 140.0 * t)) * 0.18 * (1.0 - t / 0.16))
-		"ui_back":
-			return _render(0.1, func(t: float, _rng: RandomNumberGenerator) -> float:
-				return sin(TAU * (420.0 - 1200.0 * t) * t) * 0.35 * (1.0 - t / 0.1))
+		"ui_error":  # a dull double-width knock
+			var e1 := [0.0, 0.0]
+			return _render(0.16, func(t: float, rng: RandomNumberGenerator) -> float:
+				return _reson(e1, rng.randf_range(-1, 1), 300.0, 200.0) * exp(-t * 40.0) * 0.5 + sin(TAU * 90.0 * t) * exp(-t * 28.0) * 0.5)
+		"ui_back":  # a soft knock, lower than a click
+			var b1 := [0.0, 0.0]
+			return _render(0.08, func(t: float, rng: RandomNumberGenerator) -> float:
+				return _reson(b1, rng.randf_range(-1, 1), 650.0, 500.0) * exp(-t * 75.0) * 0.4 + sin(TAU * 130.0 * t) * exp(-t * 60.0) * 0.3)
 		"turret_shot":  # sharp crack, low thump, a short mechanical clack of the action
 			return _render(0.22, func(t: float, rng: RandomNumberGenerator) -> float:
 				var crack := rng.randf_range(-1, 1) * exp(-t * 70.0)
@@ -103,14 +106,16 @@ static func _make(sfx_name: String) -> AudioStreamWAV:
 				for d: float in [0.09, 0.21, 0.38, 0.6]:
 					slaps += exp(-maxf(t - d, 0.0) * 18.0) * (1.0 if t >= d else 0.0) * (1.0 - d)
 				return lp[0] * 6.0 * (slaps * 0.6 + exp(-t * 3.0) * 0.4))
-		"ricochet":  # a round glancing off: falling whine
-			return _render(0.35, func(t: float, rng: RandomNumberGenerator) -> float:
-				var f := 2600.0 - 3000.0 * t
-				return (sin(TAU * f * t) * 0.5 + rng.randf_range(-0.2, 0.2)) * exp(-t * 9.0) * minf(1.0, t * 200.0))
-		"hit_metal":  # round into a car body: inharmonic clang
-			return _render(0.4, func(t: float, rng: RandomNumberGenerator) -> float:
-				var clang := sin(TAU * 523.0 * t) * 0.4 + sin(TAU * 1371.0 * t) * 0.3 + sin(TAU * 2213.0 * t) * 0.2
-				return (clang + rng.randf_range(-1, 1) * exp(-t * 60.0)) * exp(-t * 11.0))
+		"ricochet":  # a round glancing off: a breath of air falling away, no whistle
+			var q1 := [0.0, 0.0]
+			return _render(0.3, func(t: float, rng: RandomNumberGenerator) -> float:
+				return _reson(q1, rng.randf_range(-1, 1), 2300.0 - 4200.0 * t, 1100.0) * 0.55 * exp(-t * 12.0) * minf(1.0, t * 200.0))
+		"hit_metal":  # round into a car body: a short clank of sheet metal
+			var m1 := [0.0, 0.0]
+			var m2 := [0.0, 0.0]
+			return _render(0.3, func(t: float, rng: RandomNumberGenerator) -> float:
+				var n := rng.randf_range(-1, 1) * exp(-t * 38.0)
+				return _reson(m1, n, 1250.0, 380.0) * 0.6 + _reson(m2, n, 3300.0, 900.0) * 0.45 + n * 0.35)
 		# 1.0.4 race audio
 		"shot_far":  # a shot from far away: the crack gone, a dull thud and the valley rolling it back
 			var lpf := [0.0]
@@ -120,10 +125,10 @@ static func _make(sfx_name: String) -> AudioStreamWAV:
 				var roll: float = float(lpf[0]) * 9.0 * exp(-t * 3.5) * (0.6 + 0.4 * sin(TAU * 3.0 * t))
 				return thud * 0.7 + roll)
 		"whiz":  # a round passing close: a short falling hiss
+			var z1 := [0.0, 0.0]
 			return _render(0.22, func(t: float, rng: RandomNumberGenerator) -> float:
-				var f := 3200.0 - 9000.0 * t
 				var env := sin(PI * clampf(t / 0.22, 0.0, 1.0)) * exp(-t * 6.0)
-				return (sin(TAU * maxf(f, 600.0) * t) * 0.35 + rng.randf_range(-1, 1) * 0.5) * env)
+				return _reson(z1, rng.randf_range(-1, 1), maxf(3000.0 - 9000.0 * t, 700.0), 1500.0) * 0.7 * env)
 		"exhaust_pop":  # 1.0.12: unburnt fuel lighting off in the exhaust on a lift: a sharp low crack
 			var st := [0.0, 0.0]
 			return _render(0.12, func(t: float, rng: RandomNumberGenerator) -> float:
@@ -194,16 +199,18 @@ static func _make(sfx_name: String) -> AudioStreamWAV:
 				var c2 := exp(-maxf(0.0, t - 0.3) * 70.0) * (1.0 if t >= 0.3 else 0.0)
 				var ring := sin(TAU * 1900.0 * t) * 0.5 + sin(TAU * 3100.0 * t) * 0.3
 				return (c1 + c2 * 1.3) * (ring + rng.randf_range(-0.5, 0.5)) * 0.5)
-		"ui_tick":
-			return _render(0.03, func(t: float, _rng: RandomNumberGenerator) -> float:
-				return sin(TAU * 2200.0 * t) * 0.2 * (1.0 - t / 0.03))
-		"ui_click":
-			return _render(0.05, func(t: float, _rng: RandomNumberGenerator) -> float:
-				return sin(TAU * 2200.0 * t) * exp(-t * 80.0) * 0.4)
-		"ui_confirm":
-			return _render(0.16, func(t: float, _rng: RandomNumberGenerator) -> float:
-				var f := 660.0 if t < 0.07 else 990.0
-				return sin(TAU * f * t) * exp(-t * 12.0) * 0.4)
+		"ui_tick":  # a fingertip on a table
+			var k1 := [0.0, 0.0]
+			return _render(0.03, func(t: float, rng: RandomNumberGenerator) -> float:
+				return _reson(k1, rng.randf_range(-1, 1), 1100.0, 900.0) * exp(-t * 190.0) * 0.22 + sin(TAU * 180.0 * t) * exp(-t * 150.0) * 0.1)
+		"ui_click":  # a soft key
+			var k2 := [0.0, 0.0]
+			return _render(0.06, func(t: float, rng: RandomNumberGenerator) -> float:
+				return _reson(k2, rng.randf_range(-1, 1), 950.0, 700.0) * exp(-t * 100.0) * 0.4 + sin(TAU * 170.0 * t) * exp(-t * 85.0) * 0.25)
+		"ui_confirm":  # a heavier switch going home
+			var k3 := [0.0, 0.0]
+			return _render(0.14, func(t: float, rng: RandomNumberGenerator) -> float:
+				return _reson(k3, rng.randf_range(-1, 1), 720.0, 520.0) * exp(-t * 48.0) * 0.5 + sin(TAU * 85.0 * t) * exp(-t * 30.0) * 0.5)
 	return _render(0.05, func(_t: float, _rng: RandomNumberGenerator) -> float: return 0.0)
 
 ## Original "Let's go!" shout for the meme car: a pitched glottal buzz pushed through vowel
@@ -343,49 +350,6 @@ static func volcano_ambience() -> AudioStreamWAV:
 	w.loop_begin = 0
 	w.loop_end = int(SECONDS * RATE)
 	_cache.put("volcano", w)
-	return w
-
-## Menu music (original): 8 bars at 96 BPM in A minor (Am-F-C-G), a warm detuned pad, a plucked
-## arpeggio, sub bass and a soft kick/hat groove. Whole bars, so the loop seam is clean. Pure (no cache
-## writes): Audio builds it once on a worker thread.
-const MENU_MUSIC_BPM := 96.0
-const MENU_MUSIC_BARS := 8
-static func build_menu_music() -> AudioStreamWAV:
-	var beat := 60.0 / MENU_MUSIC_BPM
-	var bar := beat * 4.0
-	var seconds := bar * MENU_MUSIC_BARS
-	# Chord roots (Hz) per bar and their triads (semitones above the root).
-	var roots := [110.0, 87.31, 130.81, 98.0, 110.0, 87.31, 130.81, 98.0]
-	var triads := [[0, 3, 7], [0, 4, 7], [0, 4, 7], [0, 4, 7], [0, 3, 7], [0, 4, 7], [0, 4, 7], [0, 4, 7]]
-	var arp_order := [0, 1, 2, 1, 0, 2, 1, 2]
-	var lp := [0.0]
-	var w := _render(seconds, func(t: float, rng: RandomNumberGenerator) -> float:
-		var bi := int(t / bar) % MENU_MUSIC_BARS
-		var tb := fmod(t, bar)
-		var root: float = roots[bi]
-		var tri: Array = triads[bi]
-		var pad := 0.0
-		for st: int in tri:
-			var f := root * 2.0 * pow(2.0, st / 12.0)
-			pad += sin(TAU * f * t) + sin(TAU * f * 1.004 * t) * 0.7 + sin(TAU * f * 2.0 * t) * 0.15
-		var swell := 0.6 + 0.4 * sin(PI * tb / bar)
-		var eighth := beat * 0.5
-		var step := int(tb / eighth)
-		var te := fmod(tb, eighth)
-		var note: int = tri[arp_order[step % arp_order.size()]]
-		var af := root * 4.0 * pow(2.0, note / 12.0)
-		var arp := sin(TAU * af * te) * exp(-te * 9.0) + sin(TAU * af * 2.0 * te) * exp(-te * 14.0) * 0.3
-		var bass := sin(TAU * root * 0.5 * t) * (0.7 + 0.3 * exp(-fmod(t, beat * 2.0) * 3.0))
-		var tq := fmod(t, beat * 2.0)
-		var kick := sin(TAU * 50.0 * tq * (1.0 + 2.0 * exp(-tq * 30.0))) * exp(-tq * 9.0)
-		var th := fmod(t + beat * 0.5, beat)
-		var hat := rng.randf_range(-1, 1) * exp(-th * 60.0)
-		var mix := pad * 0.045 * swell + arp * 0.12 + bass * 0.16 + kick * 0.22 + hat * 0.03
-		lp[0] = lp[0] * 0.55 + mix * 0.45  # soften the top end
-		return lp[0])
-	w.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	w.loop_begin = 0
-	w.loop_end = int(seconds * RATE)
 	return w
 
 ## Temple garden: soft breeze, wind-chime notes (pentatonic) and a deep temple bell once a loop.

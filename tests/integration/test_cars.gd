@@ -121,7 +121,7 @@ func test_builtin_shout_is_original_audio() -> void:
 
 func test_custom_sound_file_replaces_the_shout() -> void:
 	var src := "user://test_my_shout.wav"
-	var wav := SfxSynth.get_stream("beep")
+	var wav := SfxSynth.get_stream("count")
 	assert_eq(wav.save_to_wav(src), OK)
 	assert_eq(Audio.set_custom_lets_go(ProjectSettings.globalize_path(src)), OK)
 	assert_true(Audio.has_custom_lets_go(), "player's file is used")

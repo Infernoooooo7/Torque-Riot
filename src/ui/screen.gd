@@ -226,7 +226,7 @@ func _focus_later(c: Control) -> void:
 
 func _enter() -> void:
 	if not overlay and music:
-		Audio.menu_music(true)
+		Audio.menu_music(true, "menu_redline" if home == REDLINE_HOME else "menu_riot")
 	# Screens over a live 3D scene (menu, title) fade only their content, so the scene stays put.
 	var target: CanvasItem = frame.get_node("Column") as Control if see_through else self
 	target.modulate.a = 0.0

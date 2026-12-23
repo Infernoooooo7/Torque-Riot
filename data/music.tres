@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="MusicLibrary" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/audio/music_library.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+titles = {
+"midnight_toll": "Midnight Toll",
+"chrome_horizon": "Chrome Horizon",
+"last_exit": "Last Exit",
+"redshift": "Redshift",
+"slipstream": "Slipstream",
+"apex_hunter": "Apex Hunter",
+"overboost": "Overboost",
+"glass_city": "Glass City",
+"torque_curve": "Torque Curve",
+"scrap_metal": "Scrap Metal",
+"bent_chassis": "Bent Chassis",
+"loose_cannon": "Loose Cannon",
+"full_send": "Full Send",
+"grease_and_gold": "Grease and Gold",
+"backyard_bandits": "Backyard Bandits",
+"oil_slick": "Oil Slick",
+"heavy_haul": "Heavy Haul",
+"crown_of_rust": "Crown of Rust",
+"garage_lights": "Garage Lights",
+"paddock_dawn": "Paddock Dawn",
+"wet_asphalt": "Wet Asphalt",
+"grid_walk": "Grid Walk"
+}
+pools = {
+"menu_riot": ["garage_lights", "paddock_dawn", "grease_and_gold", "backyard_bandits", "oil_slick", "midnight_toll"],
+"menu_redline": ["paddock_dawn", "wet_asphalt", "grid_walk", "chrome_horizon", "glass_city", "last_exit"],
+"battle": ["scrap_metal", "bent_chassis", "loose_cannon", "full_send", "grease_and_gold", "backyard_bandits", "oil_slick", "heavy_haul", "crown_of_rust", "apex_hunter"],
+"race": ["bent_chassis", "loose_cannon", "full_send", "redshift", "slipstream", "apex_hunter", "chrome_horizon", "last_exit", "torque_curve", "heavy_haul"],
+"time_trial": ["midnight_toll", "chrome_horizon", "last_exit", "grid_walk", "slipstream", "glass_city"],
+"redline": ["midnight_toll", "chrome_horizon", "last_exit", "redshift", "slipstream", "apex_hunter", "overboost", "glass_city", "torque_curve", "full_send", "crown_of_rust"]
+}
+menu_db = -9.0
+match_db = -7.0
+calm_db = -7.0
+fade_s = 1.6
+remember = 5
+push_pitch = 0.05

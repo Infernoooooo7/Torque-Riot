@@ -48,10 +48,9 @@ func setup(p_session: MatchSession, p_camera: KartCamera) -> void:
 			k.visual.turret.set_gun(weapon))  # the picked-up gun goes on the roof (0.14.3)
 	session.combat.crate_taken.connect(func(_c: int, kart_id: int, _w: StringName) -> void:
 		if kart_id == session.local_kart_id:
-			Audio.play_ui("pickup"))
-	session.shifts.announced.connect(func(_k: String, _s: float) -> void: Audio.play_ui("horn"))
+			Audio.play_ui("bolt_cycle"))
 	session.mode.round_clock.connect(func(t: float) -> void: Audio.set_round_time_left(t))
-	session.mode.round_ended.connect(func(_s: Array, _a: Dictionary) -> void: Audio.stop_music())
+	session.mode.round_ended.connect(func(_s: Array, _a: Dictionary) -> void: Audio.calm_music())
 	session.event_applied.connect(func(kind: String, a: Array) -> void:
 		if kind == "race_finish" and int(a[1]) == 1 and session.arena is RaceTrack:  # 1.0.17: the winner
 			(session.arena as RaceTrack).celebrate()
@@ -435,12 +434,12 @@ func _on_smash(victim: int, attacker: int) -> void:
 		pool.burst(at, Color(0.6, 0.6, 0.6))
 		_explode_car(victim)
 	Audio.duck(def.duck_db, def.duck_ms)
-	if attacker >= 0 and session.karts.has(attacker):  # the smasher's garage horn (or the meme shout)
+	if attacker >= 0 and session.karts.has(attacker):  # the meme shout, or my own garage horn (2.2: not everybody's)
 		var look: Dictionary = session.looks.get(attacker, {})
 		var at := (session.karts[attacker] as Kart).get_kart_position()
 		if is_lets_go_car(attacker):
 			Audio.play_lets_go(at)
-		else:
+		elif attacker == session.local_kart_id:
 			Audio.play_at(Prefs.GARAGE.horn(int(look.get("horn", 0))), at)
 	if _involves_me(victim, attacker):
 		_kick(def.haptic_smash_ms)

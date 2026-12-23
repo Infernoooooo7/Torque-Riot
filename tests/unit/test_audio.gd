@@ -21,7 +21,7 @@ func test_positional_sfx_with_pitch_jitter() -> void:
 	assert_gt(float(pitches.size()), 1.0, "random pitch variation")
 
 func test_synth_clips_are_generated() -> void:
-	for n in ["explosion", "hit", "fire", "pickup", "boost", "beep", "horn", "ui_click", "ui_confirm"]:
+	for n in ["explosion", "hit", "fire", "boost", "count", "horn", "ui_click", "ui_confirm"]:
 		var s := SfxSynth.get_stream(n)
 		assert_gt(float(s.data.size()), 100.0, n)
 

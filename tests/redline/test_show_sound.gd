@@ -1,6 +1,6 @@
 extends TestCase
 ## REDLINE-SHOW-SOUND: clips are clean (no clipping, no silence, no DC, seamless), the engine follows
-## revs and load, the music's layers follow the race. Measured, not listened to.
+## revs and load. Measured, not listened to.
 
 func before_each() -> void:
 	timeout_s = 55.0
@@ -139,43 +139,3 @@ func test_passing_a_car_whooshes_once() -> void:
 		fx.sound._passes(me, 1.0 / 60.0)
 	assert_eq(fx.sound.whooshes, 1)
 	s.queue_free()
-
-func test_music_layers_follow_the_race() -> void:
-	var t := RedlineFx.TUNING
-	var m := PackedFloat32Array([0, 0, 0, 0])
-	RedlineMusic.mix_for(false, INF, 0.0, false, false, t, m)
-	assert_true(m[0] > 0.5 and m[1] == 0.0, "the grid: cruise alone")
-	RedlineMusic.mix_for(true, INF, 0.0, false, false, t, m)
-	var alone := m[1]
-	RedlineMusic.mix_for(true, 0.4, 0.0, false, false, t, m)
-	assert_gt(m[1], alone, "someone close: the chase comes up")
-	RedlineMusic.mix_for(true, 0.4, 1.0, false, false, t, m)
-	assert_eq(m[2], 1.0, "nitro layer")
-	RedlineMusic.mix_for(true, INF, 0.0, true, false, t, m)
-	assert_eq(m[3], 1.0, "final lap: the lead")
-	RedlineMusic.mix_for(true, 0.1, 1.0, true, true, t, m)
-	assert_true(m[1] + m[2] + m[3] == 0.0, "finished: it calms down")
-
-func test_music_is_clean_and_the_stack_does_not_clip() -> void:
-	RedlineMusic.request()
-	RedlineSoundBank.finish_all()
-	var total := 0.0
-	for layer in RedlineScore.LAYERS:
-		var w := RedlineSoundBank.clip("music/" + layer)
-		var bytes := w.data
-		assert_eq(bytes.size(), RedlineScore.LENGTH * 4, "%s: every layer is exactly as long" % layer)
-		var peak := 0.0
-		for i in range(0, bytes.size() / 2, 7):
-			peak = maxf(peak, absf(bytes.decode_s16(i * 2) / 32768.0))
-		assert_lt(peak, 0.7, "%s peak" % layer)
-		assert_gt(peak, 0.25, "%s peak" % layer)
-	var data: Array[PackedByteArray] = []
-	for layer in RedlineScore.LAYERS:
-		data.append(RedlineSoundBank.clip("music/" + layer).data)
-	for i in range(0, RedlineScore.LENGTH * 2, 5):
-		var v := 0.0
-		for d in data:
-			v += d.decode_s16(i * 2) / 32768.0
-		total = maxf(total, absf(v))
-	assert_lt(total * db_to_linear(RedlineFx.TUNING.music_db), 1.0, "all four at once stay under full scale")
-	print("music stack peak %.2f before %.0f dB" % [total, RedlineFx.TUNING.music_db])

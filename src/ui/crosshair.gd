@@ -46,7 +46,6 @@ func _hit_marker(attacker: int, plate: bool) -> void:
 		return
 	marker_big = plate or (marker_big and marker_left > 0.0)
 	marker_left = MARKER_TIME
-	Audio.play_ui("ui_tick")
 
 func _apply_pref() -> void:
 	visible = bool(Prefs.get_value("access", "crosshair"))

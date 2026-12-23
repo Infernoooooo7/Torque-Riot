@@ -230,6 +230,7 @@ func create_presentation(with_touch: bool) -> Hud:
 	hud.name = "Hud"
 	add_child(hud)
 	hud.setup(self, with_touch)
+	Audio.match_music(settings)
 	if hud.touch != null:
 		_local_input.touch = hud.touch
 	if redline():

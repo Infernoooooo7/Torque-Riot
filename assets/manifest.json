@@ -2,12 +2,6 @@
   "items": [
     {
       "source": "polyhaven",
-      "slug": "moonlit_golf",
-      "kind": "hdri",
-      "res": "2k"
-    },
-    {
-      "source": "polyhaven",
       "slug": "asphalt_track",
       "kind": "material",
       "res": "1k"
@@ -36,18 +30,6 @@
         "BarlowSemiCondensed-Medium.ttf",
         "BarlowSemiCondensed-SemiBold.ttf"
       ]
-    },
-    {
-      "source": "polyhaven",
-      "slug": "rainforest_trail",
-      "kind": "hdri",
-      "res": "2k"
-    },
-    {
-      "source": "polyhaven",
-      "slug": "frozen_lake",
-      "kind": "hdri",
-      "res": "2k"
     },
     {
       "source": "polyhaven",
@@ -99,12 +81,6 @@
     },
     {
       "source": "polyhaven",
-      "slug": "modern_buildings_night",
-      "kind": "hdri",
-      "res": "2k"
-    },
-    {
-      "source": "polyhaven",
       "slug": "burned_ground_01",
       "kind": "material",
       "res": "1k"
@@ -126,12 +102,6 @@
       "slug": "concrete_block_wall",
       "kind": "material",
       "res": "1k"
-    },
-    {
-      "source": "polyhaven",
-      "slug": "chinese_garden",
-      "kind": "hdri",
-      "res": "2k"
     },
     {
       "source": "polyhaven",

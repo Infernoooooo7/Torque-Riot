@@ -21,26 +21,6 @@
       "modifications": "none"
     },
     {
-      "path": "assets/hdri/chinese_garden_2k.hdr",
-      "name": "Chinese Garden",
-      "source": "Poly Haven",
-      "url": "https://polyhaven.com/a/chinese_garden",
-      "author": "Andreas Mischok",
-      "license": "CC0-1.0",
-      "date_fetched": "2026-12-15",
-      "modifications": "none"
-    },
-    {
-      "path": "assets/hdri/frozen_lake_2k.hdr",
-      "name": "Frozen Lake",
-      "source": "Poly Haven",
-      "url": "https://polyhaven.com/a/frozen_lake",
-      "author": "Alexander Scholten",
-      "license": "CC0-1.0",
-      "date_fetched": "2026-12-15",
-      "modifications": "none"
-    },
-    {
       "path": "assets/hdri/goegap_2k.hdr",
       "name": "Goegap",
       "source": "Poly Haven",
@@ -68,36 +48,6 @@
       "author": "Greg Zaal, Jarod Guest",
       "license": "CC0-1.0",
       "date_fetched": "2026-12-22",
-      "modifications": "none"
-    },
-    {
-      "path": "assets/hdri/modern_buildings_night_2k.hdr",
-      "name": "Modern Buildings Night",
-      "source": "Poly Haven",
-      "url": "https://polyhaven.com/a/modern_buildings_night",
-      "author": "Greg Zaal",
-      "license": "CC0-1.0",
-      "date_fetched": "2026-12-15",
-      "modifications": "none"
-    },
-    {
-      "path": "assets/hdri/moonlit_golf_2k.hdr",
-      "name": "Moonlit Golf",
-      "source": "Poly Haven",
-      "url": "https://polyhaven.com/a/moonlit_golf",
-      "author": "Greg Zaal",
-      "license": "CC0-1.0",
-      "date_fetched": "2026-12-15",
-      "modifications": "none"
-    },
-    {
-      "path": "assets/hdri/rainforest_trail_2k.hdr",
-      "name": "Rainforest Trail",
-      "source": "Poly Haven",
-      "url": "https://polyhaven.com/a/rainforest_trail",
-      "author": "Dimitrios Savva, Jarod Guest",
-      "license": "CC0-1.0",
-      "date_fetched": "2026-12-15",
       "modifications": "none"
     },
     {
@@ -689,6 +639,16 @@
       "license": "original",
       "date_fetched": "2026-12-22",
       "modifications": "photographs of this game's own races and battles taken by key_art.gd and graded by pack_art.py; switches drawn by hand (SVG)"
+    },
+    {
+      "path": "assets/music/",
+      "name": "Torque Riot soundtrack (22 tracks, instruments from FluidR3 GM by Frank Wen, MIT)",
+      "source": "Torque Riot",
+      "url": "https://github.com/Infernoooooo7/Torque-Riot/blob/main/tools/music/compose.py",
+      "author": "Torque Riot",
+      "license": "original",
+      "date_fetched": "2026-12-23",
+      "modifications": "Composed, mixed and mastered by tools/music/compose.py. Instrument recordings: FluidR3 GM by Frank Wen (MIT licence)."
     }
   ]
 }

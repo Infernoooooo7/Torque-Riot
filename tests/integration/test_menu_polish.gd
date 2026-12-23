@@ -2,17 +2,6 @@ extends TestCase
 ## 0.10.3 (owner): a better main menu (animated 3D backdrop), menu music, click sounds and smooth,
 ## silky screen transitions.
 
-func test_menu_music_is_an_original_seamless_loop() -> void:
-	var w := SfxSynth.build_menu_music()
-	assert_eq(w.loop_mode, AudioStreamWAV.LOOP_FORWARD, "loops")
-	var secs := float(w.loop_end) / SfxSynth.RATE
-	assert_near(secs, SfxSynth.MENU_MUSIC_BARS * 4.0 * 60.0 / SfxSynth.MENU_MUSIC_BPM, 0.01, "whole bars, so the seam lines up")
-	var data := w.data
-	var loud := 0
-	for i in range(0, data.size() - 1, 4000):
-		loud += 1 if absi(data.decode_s16(i)) > 500 else 0
-	assert_gt(float(loud), data.size() / 4000.0 * 0.5, "it's music, not silence")
-
 func test_menus_want_music_and_a_match_stops_it() -> void:
 	var m: Screen = load("res://src/ui/main_menu.tscn").instantiate()
 	add_child(m)
