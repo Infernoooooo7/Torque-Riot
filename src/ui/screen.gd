@@ -235,6 +235,7 @@ func _enter() -> void:
 	if not Prefs.reduced_motion():
 		tw.tween_method(_slide_to, SLIDE_PX, 0.0, ENTER_S)
 		_slide_to(SLIDE_PX)
+		UiMotion.arrive.call_deferred(frame)
 
 var _slide: float = 0.0  ## entering: how far below its place the page still is
 

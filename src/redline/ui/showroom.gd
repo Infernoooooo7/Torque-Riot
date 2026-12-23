@@ -79,6 +79,20 @@ func _ready() -> void:
 func car() -> KartVisual:
 	return _cars[0]
 
+func mirror() -> KartVisual:
+	return _cars[1]
+
+func environment() -> Environment:
+	return _env
+
+## The camera exactly here (the start-up show runs its own shots); the slow orbit stops.
+func shot(from: Vector3, at: Vector3, fov: float) -> void:
+	set_process(false)
+	_cam.h_offset = 0.0
+	_cam.v_offset = 0.0
+	_cam.fov = fov
+	_cam.look_at_from_position(from, at)
+
 ## Show a car: {"car", "paint", "levels"}.
 func set_look(look: Dictionary) -> void:
 	var l := RedlineCars.sanitize_look(look)

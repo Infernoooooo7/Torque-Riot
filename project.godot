@@ -3,6 +3,8 @@ config_version=5
 
 [application]
 
+boot_splash/bg_color=Color(0.012, 0.012, 0.02, 1)
+boot_splash/show_image=false
 config/quit_on_go_back=false
 
 config/name="Torque Riot"

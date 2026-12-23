@@ -125,12 +125,12 @@ func test_a_page_looks_the_same_however_you_reach_it() -> void:
 			RedlineHub.open_tab = id
 			hub = (load(RedlineHub.SCENE) as PackedScene).instantiate()
 			vp.add_child(hub)
-			await _frames(20)
+			await _frames(55)
 			var fresh := _layout()
 			hub.show_tab("garage" if id != "garage" else "home")
-			await _frames(20)
+			await _frames(55)
 			hub.show_tab(id)
-			await _frames(20)
+			await _frames(55)
 			var again := _layout()
 			assert_true(not fresh.is_empty() and fresh.size() == again.size(), "%s: %d and %d things on the page" % [id, fresh.size(), again.size()])
 			for i in mini(fresh.size(), again.size()):

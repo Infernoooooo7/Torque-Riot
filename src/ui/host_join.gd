@@ -2,6 +2,7 @@ extends Screen
 ## Host / Join screen (SPEC §9/§10): host a game, pick a discovered host (name, players, ping), or
 ## always-visible Join by IP. Works on a phone hotspot: the hotspot phone usually hosts.
 
+const RADAR := 84.0
 const LOBBY := "res://src/ui/lobby.tscn"
 
 const FIELD := Vector2(200, 56)
@@ -60,7 +61,9 @@ func _refresh_hosts() -> void:
 	for c in host_list.get_children():
 		c.queue_free()
 	if Discovery.hosts.is_empty():
-		UiKit.note(host_list, "Looking for games…")
+		var search := UiKit.hbox(host_list)
+		RadarSweep.make(search, RADAR, get_theme_color("font_color", "MenuKickerLabel"))
+		UiKit.note(search, "Looking for games…").size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_refocus_soon()
 		return
 	for key: String in Discovery.hosts:

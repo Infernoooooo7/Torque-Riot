@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="UiMotion" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/ui/ui_motion.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+lamps_at = 0.6
+reveal_at = 0.85
+launch_at = 2.2
+hit_at = 2.9
+part_at = 3.95
+show_s = 4.6

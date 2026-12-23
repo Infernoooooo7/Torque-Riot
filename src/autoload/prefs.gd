@@ -109,6 +109,12 @@ func flash_scale() -> float:
 func haptics_scale() -> float:
 	return clampf(float(get_value("access", "haptics")), 0.0, 1.0)
 
+## One buzz for something on the screen, `ms` long at full strength.
+func vibrate(ms: int) -> void:
+	var scaled := int(round(ms * haptics_scale()))
+	if scaled > 0:
+		Input.vibrate_handheld(scaled)
+
 func captions_on() -> bool:
 	return bool(get_value("access", "captions"))
 

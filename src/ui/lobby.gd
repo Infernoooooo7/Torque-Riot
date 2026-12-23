@@ -19,6 +19,7 @@ const TEAM_W := 200.0
 const STEP := Vector2(56, 56)
 const SPIN_W := 120.0
 
+var _seen: Array = []  ## players already shown; new ones pop in
 var players_box: VBoxContainer
 var info: Label
 var summary: Label
@@ -259,7 +260,11 @@ func _refresh() -> void:
 	var ids: Array = Net.players.keys()
 	ids.sort()
 	for id: int in ids:
-		players_box.add_child(_card(id))
+		var card := _card(id)
+		players_box.add_child(card)
+		if not _seen.has(id) and not _seen.is_empty():
+			UiMotion.pop.call_deferred(card)
+	_seen = ids
 	var team_row := find_child("TeamRow", true, false) as Control
 	if team_row != null:
 		team_row.visible = str(Net.settings.get("mode", "")) == "crew_brawl"
@@ -293,6 +298,7 @@ func _refresh() -> void:
 
 func _on_match_started() -> void:
 	visible = false
+	Transition.meet_on_lan(Net.session)
 	Net.match_ended.connect(func() -> void: visible = true, CONNECT_ONE_SHOT)
 
 func _leave() -> void:

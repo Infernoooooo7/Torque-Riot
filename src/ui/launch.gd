@@ -6,6 +6,7 @@ const RIOT := "res://src/ui/main_menu.tscn"
 const SETTINGS := "res://src/ui/settings.tscn"
 const SLANT := 0.13  ## how far the cut between the halves leans, as a share of the width
 const GAP := 6.0
+const SLIDE_S := 0.6
 const TEXT_MARGIN := Vector2(48, 40)
 
 var halves: Array[LaunchHalf] = []
@@ -45,7 +46,27 @@ func build() -> void:
 		UiKit.icon_button(header, b[1], b[0], b[2])
 	for c: Control in [frame, header.get_parent(), header]:
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE  # the halves are pressed through them
-	Updater.check_on_launch.call_deferred(self)
+	if StartShow.due:
+		StartShow.due = false
+		_open_with_show()
+	else:
+		Updater.check_on_launch.call_deferred(self)
+
+## The start-up show plays over this page; as it ends the two games slide in from their sides.
+func _open_with_show() -> void:
+	music = false
+	var s := StartShow.new()
+	for h in halves:
+		h.slide = 1.0
+	(header as Control).modulate.a = 0.0
+	s.parting.connect(func() -> void:
+		Audio.menu_music(true, "menu_riot")
+		var t := create_tween().set_parallel().set_trans(Tween.TRANS_QUINT).set_ease(Tween.EASE_OUT)
+		for h in halves:
+			t.tween_property(h, "slide", 0.0, SLIDE_S if not Prefs.reduced_motion() else 0.01)
+		t.tween_property(header, "modulate:a", 1.0, SLIDE_S))
+	s.finished.connect(func() -> void: Updater.check_on_launch(self))
+	add_child(s)
 
 ## The game played last is the one a gamepad's A opens.
 func first_focus() -> Control:
@@ -77,6 +98,10 @@ class LaunchHalf extends Button:
 	var right: bool = false
 	var picture: Texture2D
 	var words: Control
+	var slide: float = 0.0:  ## 1 = still off its side of the screen
+		set(v):
+			slide = v
+			position.x = size.x * 0.6 * v * (1.0 if right else -1.0)
 	var _t: float = 0.0
 
 	func _ready() -> void:

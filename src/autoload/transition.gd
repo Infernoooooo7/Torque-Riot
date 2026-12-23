@@ -4,11 +4,13 @@ extends CanvasLayer
 
 const OUT_TIME := 0.16  ## s to dark
 const IN_TIME := 0.24  ## s back
+const MATCH := "res://src/main/drive_test.tscn"  ## opens with the search for drivers (2.2)
 const COVER := Color(0.02, 0.02, 0.03)
 
 var _cover: ColorRect
 var _tween: Tween
 var busy: bool = false
+var finding: Matchmaking  ## the search for drivers, while it is on the screen
 
 func _ready() -> void:
 	layer = 120
@@ -21,6 +23,7 @@ func _ready() -> void:
 	_cover.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_cover)
 	get_tree().node_added.connect(TouchScroll.adopt)
+	get_tree().node_added.connect(UiMotion.adopt)
 
 func cover_alpha() -> float:
 	return _cover.modulate.a
@@ -39,8 +42,61 @@ func go(scene_path: String) -> void:
 	if busy:
 		return
 	busy = true
+	if scene_path == MATCH and not Prefs.reduced_motion():
+		await _into_match()
+		busy = false
+		return
 	await fade(1.0).finished
 	get_tree().change_scene_to_file(scene_path)
 	await get_tree().process_frame
 	fade(0.0)
 	busy = false
+
+## Offline match: search while the track is built, show the grid, then split open onto the match, which
+## has been waiting.
+func _into_match() -> void:
+	var tree := get_tree()
+	finding = Matchmaking.new()
+	add_child(finding)
+	while not finding.searched():
+		await tree.process_frame
+	tree.change_scene_to_file(MATCH)
+	await tree.scene_changed
+	var s: MatchSession = tree.current_scene.get("session") if tree.current_scene != null else null
+	if s != null and not s.names.is_empty():
+		var held := not tree.paused  # the first-run help may hold it already
+		if held:
+			tree.paused = true
+		finding.meet(s)
+		while not finding.grid_shown():
+			await tree.process_frame
+		if held:
+			tree.paused = false
+	finding.open_up()
+	while not finding.gone():
+		await tree.process_frame
+	finding.queue_free()
+	finding = null
+
+## LAN: the host's clock already runs, so a race shows its grid only while the lights count, and a battle
+## just opens out of the dark.
+func meet_on_lan(s: MatchSession) -> void:
+	if finding != null or Prefs.reduced_motion() or s == null:
+		return
+	if not s.mode is RaceMode:
+		_cover.modulate.a = 1.0
+		fade(0.0)
+		return
+	finding = Matchmaking.new()
+	finding.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(finding)
+	var until := Time.get_ticks_msec() + int(UiMotion.rules().lan_grid_s * 1000.0)
+	while Time.get_ticks_msec() < until:
+		if is_instance_valid(s) and finding.cards.size() != s.names.size():  # clients hear of the cars one by one
+			finding.meet(s)
+		await get_tree().process_frame
+	finding.open_up()
+	while not finding.gone():
+		await get_tree().process_frame
+	finding.queue_free()
+	finding = null

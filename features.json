@@ -2212,5 +2212,25 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-23: test_finish_flow 10 passed (Quick Race, Arcade and big text failed before the fix: buttons at y 581-660 of 648); full suite 929 passed, 0 failed; LAN basic 18 ok, redline 37 ok, arcade 34 ok; pictures of the fixed pages reviewed; not yet tried on the phone"
+ },
+ {
+  "id": "FLOW-212",
+  "milestone": "2.1.1",
+  "description": "Start-up show: a hypercar wakes in the dark, revs and launches; TORQUE and RIOT slam together; the two games slide in",
+  "acceptance": "Plays once per start, any tap or key skips it, only the name with reduced motion, the launch page is whole afterwards",
+  "test": "tests/integration/test_motion.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "scripts/run_tests.sh test_motion: 6 passed (2026-12-23); frames looked at"
+ },
+ {
+  "id": "FLOW-213",
+  "milestone": "2.1.1",
+  "description": "Finding drivers: a radar while the track is built, then a card per driver, then the screen splits onto the waiting match",
+  "acceptance": "A card for every kart, exactly one marked You, the match paused until seen, nothing left over it; plain fade with reduced motion",
+  "test": "tests/integration/test_motion.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "scripts/run_tests.sh test_motion: 6 passed; test_finish_flow: 10 passed (2026-12-23)"
  }
 ]

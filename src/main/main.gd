@@ -13,4 +13,5 @@ func _ready() -> void:
 	if opts.has("benchmark"):
 		get_tree().change_scene_to_file.call_deferred(BENCHMARK_SCENE)
 		return
+	StartShow.due = true
 	get_tree().change_scene_to_file.call_deferred(MENU_SCENE)

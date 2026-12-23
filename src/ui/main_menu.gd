@@ -123,6 +123,7 @@ func choose(id: String, by_hand: bool = true) -> void:
 		if not Prefs.reduced_motion():
 			panel.modulate.a = 0.0
 			panel.create_tween().tween_property(panel, "modulate:a", 1.0, ENTER_S)
+			UiMotion.arrive.call_deferred(panel)
 
 func _heading(name_text: String, note: String) -> void:
 	RedlineTab.text(panel, name_text, "MenuTitleLabel", "ModeName")

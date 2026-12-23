@@ -17,6 +17,9 @@ func _ready() -> void:
 			scene_path = a.substr(8)
 		elif a.begins_with("--frames="):
 			frames = a.substr(9).to_int()
+		elif a == "--start-show":
+			StartShow.due = true
+			StartShow.follow_sound = false
 		elif a.begins_with("--tab="):  # REDLINE hub page
 			RedlineHub.open_tab = a.substr(6)
 		elif a.begins_with("--out="):

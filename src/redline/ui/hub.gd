@@ -159,6 +159,7 @@ func show_tab(id: String, by_hand: bool = true) -> void:
 		if not Prefs.reduced_motion():
 			tab.modulate.a = 0.0
 			tab.create_tween().tween_property(tab, "modulate:a", 1.0, ENTER_S)
+			UiMotion.arrive.call_deferred(tab)
 
 ## Back from a page is the home page; from there, the choice of game.
 func go_back() -> void:

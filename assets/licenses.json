@@ -649,6 +649,16 @@
       "license": "original",
       "date_fetched": "2026-12-23",
       "modifications": "Composed, mixed and mastered by tools/music/compose.py. Instrument recordings: FluidR3 GM by Frank Wen (MIT licence)."
+    },
+    {
+      "path": "assets/audio/",
+      "name": "Start-up sound",
+      "source": "Torque Riot project",
+      "url": "tools/audio/startup.py",
+      "author": "Torque Riot",
+      "license": "original",
+      "date_fetched": "2026-12-23",
+      "modifications": "synthesised by tools/audio/startup.py, no samples"
     }
   ]
 }
