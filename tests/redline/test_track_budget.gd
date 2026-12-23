@@ -87,6 +87,14 @@ func test_builds_fast_dressed_and_bare() -> void:
 		assert_lt(bare.build_ms, BARE_MS, "%s: a server loads fast" % d.id)
 		bare.free()
 
+func test_cars_mirror_the_world_they_race_in_and_nothing_afterwards() -> void:
+	for d in _circuits():
+		var t := _make(d, true)
+		assert_gt((RedlineMaterials.mirrored[&"mirror_side"] as Vector4).w, 3.0, "%s: what stands by the road shows in the paint" % d.id)
+		assert_eq((RedlineMaterials.mirrored[&"mirror_over"] as Vector4).w > 0.0, d.id == "neon_bay", "%s: street lamps pass over the car at night only" % d.id)
+		t.free()
+		assert_eq(RedlineMaterials.mirrored[&"mirror_side"], Vector4.ZERO, "the showroom has no street")
+
 func test_weather_and_start_lights() -> void:
 	for d in _circuits():
 		var t := _make(d, true)

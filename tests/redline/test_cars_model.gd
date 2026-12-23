@@ -184,12 +184,16 @@ func test_in_a_race_the_car_has_no_kart_parts_and_its_wheels_turn() -> void:
 		await physics_frames(1)
 	var rolled := 0.0
 	var last := v.wheel_turn().z
+	var start := car.get_kart_position()
+	var slid := v.travel()
 	for i in 60:
 		await physics_frames(1)
 		rolled -= wrapf(v.wheel_turn().z - last, -PI, PI)
 		last = v.wheel_turn().z
 	assert_gt(rolled, 1.0, "the wheels roll forwards when driving off")
 	assert_lt(v.wheel_turn().x, -0.2, "and steer to the right")
+	assert_near(v.travel() - slid, car.get_kart_position().distance_to(start), 0.6, "the street slides through the lacquer as far as the car drives")
+	assert_eq(v.lod_body(0).get_instance_shader_parameter(&"travel"), v.travel(), "and the paint is told")
 	s.queue_free()
 
 func test_your_car_stays_in_full_detail_and_rivals_switch_by_distance() -> void:

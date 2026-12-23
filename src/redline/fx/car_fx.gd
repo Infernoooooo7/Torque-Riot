@@ -103,8 +103,8 @@ func setup(p_id: int, p_car: Kart, p_local: bool) -> void:
 			discs.append(d)
 	if local:
 		shimmer = _mesh(QuadMesh.new(), _material("shimmer"), "Shimmer")
-		(shimmer.mesh as QuadMesh).size = Vector2(1.9, 1.1)
-		shimmer.position = Vector3(0.0, (tips[0].y if not tips.is_empty() else 0.4) + 0.35, tail_z + 1.1)
+		(shimmer.mesh as QuadMesh).size = Vector2(1.5, 0.7)
+		shimmer.position = Vector3(0.0, (tips[0].y if not tips.is_empty() else 0.4), tail_z + 1.1)
 		lights = RedlineOwnLights.new()
 		add_child(lights)
 		lights.setup(self, wheels[0].z - 0.8)

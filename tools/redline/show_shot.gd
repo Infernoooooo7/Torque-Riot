@@ -3,6 +3,7 @@ extends Node
 ## picture comes from the same process): the fly-by, nitro, a drift, the barrier, a wet road, the finish,
 ## its card. Usage: scripts/screenshot.sh with SCENE=res://tools/redline/show_shot.tscn and
 ##   --count: draw calls of each piece after every picture
+##   --cost: how long a frame takes with and without each piece (software renderer: shares, not phone times)
 ##   --shots=intro,nitro,drift,scrape,wet,finish,card (any part, in this order)  --dir=screenshots/redline
 ##   "nitro@1900" first puts the car on the road 1900 m round the lap (circuits: --track=neon_bay)
 ## plus drive_test.gd's own arguments. It drives through InputFrames like any driver; only the tank is
@@ -13,6 +14,7 @@ const AHEAD_S := 0.55
 const RUN_UP_SCALE := 0.1  ## 3D scale between pictures
 const SPOT_TICKS := 270
 const SPOT_SPEED := 62.0  ## m/s a car starts at on a spot
+const COST_FRAMES := 8
 const FULL_FRAMES := 14  ## drawn at full size before a picture
 ## name -> ticks this part lasts; its picture is its last frame
 const PARTS := {"intro": 110, "nitro": 430, "drift": 330, "scrape": 200, "wet": 330, "finish": 70, "card": 170}
@@ -80,7 +82,45 @@ func _physics_process(_delta: float) -> void:
 		int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0)])
 	if OS.get_cmdline_user_args().has("--count"):
 		await _count()
+	if OS.get_cmdline_user_args().has("--cost"):
+		await _cost()
 	_next()
+
+## Frame time saved by hiding a piece of the picture.
+func _cost() -> void:
+	var fx := session.redline_fx
+	var parts := {"HUD": [session.hud], "overlay": [fx.overlay], "skids": [fx.skids], "wind": [fx.wind], "puffs": [fx.puffs], "own car": [fx.my_car().car.visual], "arena": [session.arena]}
+	for n in session.arena.find_child("World", true, false).get_children():
+		var key := "w:" + String(n.name).rstrip("0123456789-_")
+		if not parts.has(key):
+			parts[key] = []
+		(parts[key] as Array).append(n)
+	get_tree().paused = true
+	var full := await _frame_ms()
+	print("COST everything: %.0f ms" % full)
+	for n: String in parts:
+		var on: Array = (parts[n] as Array).filter(func(x: Node) -> bool: return x != null and x.get("visible") == true)
+		if on.is_empty():
+			continue
+		for x: Node in on:
+			x.set("visible", false)
+		var without := await _frame_ms()
+		for x: Node in on:
+			x.set("visible", true)
+		var less := minf(full, await _frame_ms()) - without
+		if less > full * 0.015:
+			print("COST %s: %.0f ms (%.0f%%)" % [n, less, less / full * 100.0])
+	get_tree().paused = false
+
+func _frame_ms() -> float:
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var best := INF  # the quickest: other programs only ever add
+	for k in COST_FRAMES:
+		var t0 := Time.get_ticks_usec()
+		await RenderingServer.frame_post_draw
+		best = minf(best, (Time.get_ticks_usec() - t0) / 1000.0)
+	return best
 
 ## What each piece of the show costs in draw calls: hide it, look at the difference.
 func _count() -> void:

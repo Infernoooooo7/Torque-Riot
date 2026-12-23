@@ -216,3 +216,8 @@ you are set back rolling. At the end both phones show the same order and times.
 1. REDLINE > Garage: step through all 20 cars. Each one appears quickly, looks right from every side, no holes.
 2. Drive Tyrfing Vmax (owner login gives every car) on Neon Bay's long straight: it must stay controllable flat out.
 3. Listen to Ionis E, Raijin NX and Tyrfing R: electric whine, hybrid V6, deep V8.
+
+## REDLINE look 2.0.4
+1. One race on each circuit on your usual graphics setting, FPS counter on. Compare the number with 2.0.3.
+2. Neon Bay: lamps and signs slide over the car's roof and sides; the car keeps its colour. No flicker.
+3. Costa Alta: drive through the village; walls, shutters and roof tiles look right close up, without shimmering.

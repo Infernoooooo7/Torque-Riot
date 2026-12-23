@@ -38,8 +38,23 @@ const LOOKS := {
 	"glass_far": [Color(0.05, 0.06, 0.07), 0.0, 0.04, 0.7],  # LOD1 and 2 have no cabin to look into
 }
 
+static var mirrored: Dictionary = {}  ## what the cars mirror now (shader globals, project.godot)
 static var _parts: ShaderMaterial
 static var _glass: ShaderMaterial
+
+## What stands beside and over the road of this world, for the cars to mirror (horizon.gdshaderinc);
+## null: nothing, as in the showroom.
+static func mirror_world(look: RedlineWorldLook) -> void:
+	mirrored = {&"mirror_over": Vector4.ZERO, &"mirror_side": Vector4.ZERO, &"mirror_dark": Vector4.ZERO}
+	if look != null:
+		mirrored = {&"mirror_over": _tint(look.mirror_over, look.mirror_over_every), &"mirror_side": _tint(look.mirror_side, look.mirror_side_height),
+			&"mirror_dark": _tint(look.mirror_dark, look.mirror_dark.a)}
+	for k: StringName in mirrored:
+		RenderingServer.global_shader_parameter_set(k, mirrored[k])
+
+static func _tint(c: Color, w: float) -> Vector4:
+	var l := c.srgb_to_linear()
+	return Vector4(l.r, l.g, l.b, w)
 
 static func paint(color: Color) -> ShaderMaterial:
 	var m := ShaderMaterial.new()

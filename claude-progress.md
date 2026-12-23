@@ -1016,3 +1016,11 @@ Twelve new REDLINE cars (20 in all), tools/blender/redline_super.py; Tyrfing R /
 Absolut" as original designs. New engine voices v6_hybrid, v8_mega_tt, electric. Ten more rivals. Paint no longer glitters
 along the edges of openings (paint.gdshader). 872 tests, LAN redline and basic pass (basic must run on an idle machine).
 Next: graphics and speed of REDLINE, then extra modes in their own section that leave the normal races alone.
+
+## 2.0.4 (2026-12-23)
+Graphics pass on REDLINE. Moving reflections: horizon.gdshaderinc `car_mirror`, fed by RedlineWorldLook.mirror_* through
+global shader parameters (RedlineMaterials.mirror_world; zero = showroom) and each car's `travel`. house.gdshader rewritten,
+roof.gdshader new, facade.gdshader mirrors the street. Whole frames timed against 2.0.3 (software renderer, idle machine,
+tools/redline/show_shot.gd --cost): equal within the noise after skipping invisible work. Script cost with 8 cars: 1.6 ms a
+tick (test_tick_cost), 0.75 ms a frame, so pixels are the limit, not scripts. Phone frame rate still unconfirmed.
+Next: extra REDLINE modes in their own section.

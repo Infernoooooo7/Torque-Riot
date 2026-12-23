@@ -6,6 +6,7 @@ render_mode cull_back;
 uniform float window_gain = 1.0;
 uniform float accent_gain = 1.0;
 uniform vec3 wall_tint : source_color = vec3(0.2, 0.21, 0.25);
+const float ACROSS = 34.0;  // m to the fronts on the other side
 varying vec3 local;
 varying vec3 lnormal;
 varying vec3 size;
@@ -84,13 +85,26 @@ void fragment() {
 		// Sight line in the face's axes: along it, up, and into the building.
 		vec3 rd = on_x ? vec3(ray.z, ray.y, -ray.x * sign(lnormal.x)) : vec3(ray.x, ray.y, -ray.z * sign(lnormal.z));
 		rd = normalize(rd);
-		if (far < 0.99) {
+		if (far < 0.99 && win * lit > 0.004) {  // only rooms with the light on are worth looking into
 			float rooms = style > 0.4 && style < 0.72 ? 3.0 : 1.0;
 			vec2 rp = vec2((g.x / rooms - floor(g.x / rooms)) * cell.x * rooms, f.y * cell.y);
 			vec3 deep = inside(rp, vec3(cell.x * rooms, cell.y, 4.5), rd, lamp, hash(id + 13.0));
 			lamp = mix(deep, lamp * 0.62, far);
 		}
 		vec3 emit = lamp * lit * win * (1.0 - blind) * window_gain;
+		// What the dark panes mirror: the signs and lit floors across the street, sliding past as you drive.
+		if (far < 0.99 && win * (1.0 - lit) > 0.004) {
+			float away = ACROSS / max(rd.z, 0.08);
+			vec2 seen = vec2(u, y) + rd.xy * away;
+			vec2 sign_at = vec2(floor(seen.x / 7.0), floor(seen.y / 11.0));
+			float which = hash(sign_at + side * 5.0);
+			vec2 sf = abs(vec2(fract(seen.x / 7.0), fract(seen.y / 11.0)) - 0.5);
+			float glow = smoothstep(0.34, 0.12, sf.x) * smoothstep(0.5, 0.3, sf.y) * step(0.45, which) * smoothstep(-1.0, 2.0, seen.y) * smoothstep(60.0, 25.0, seen.y);
+			float rows = 0.35 * smoothstep(0.2, 0.35, abs(fract(seen.y / 3.6) - 0.5)) * smoothstep(-1.0, 2.0, seen.y) * smoothstep(50.0, 20.0, seen.y);
+			float grazing = 1.0 - rd.z;
+			vec3 across = hue(which * 7.0) * glow * 1.5 + vec3(0.9, 0.6, 0.45) * rows;
+			emit += across * (0.05 + 0.5 * grazing * grazing * grazing) * win * (1.0 - lit) * (1.0 - far) * window_gain;
+		}
 		vec3 wall = wall_tint * mix(0.5, 1.5, fract(inst.x * 5.7));
 		vec3 glass = vec3(0.035, 0.05, 0.075);
 		ALBEDO = mix(wall, glass, win);
@@ -102,7 +116,10 @@ void fragment() {
 			vec3 sc = mix(hue(hash(sid + 3.0)), vec3(1.0, 0.85, 0.65), 0.55);
 			float pane = step(0.06, sf) * step(sf, 0.94) * step(0.5, y) * step(y, 3.6);
 			float sign_band = step(3.9, y) * step(y, 4.8) * step(0.1, sf) * step(sf, 0.9);
-			vec3 shop_in = inside(vec2(sf * 6.0, y), vec3(6.0, 3.8, 5.0), rd, sc * 1.15, 0.45 + 0.5 * hash(sid + 4.0));
+			vec3 shop_in = vec3(0.0);
+			if (pane > 0.0 && far < 0.99) {
+				shop_in = inside(vec2(sf * 6.0, y), vec3(6.0, 3.8, 5.0), rd, sc * 1.15, 0.45 + 0.5 * hash(sid + 4.0));
+			}
 			pane *= 1.0 - 0.85 * step(abs(fract(sf * 3.0) - 0.5) * 2.0, 0.035);
 			vec3 s = mix(shop_in, sc * 0.5, far) * pane + hue(hash(sid + 9.0)) * sign_band * 1.7;
 			emit = mix(emit, s * step(0.22, hash(sid + 1.0)) * window_gain, shop);

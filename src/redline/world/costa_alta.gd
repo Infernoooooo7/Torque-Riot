@@ -144,7 +144,7 @@ func _house(p: Vector3, yaw: float, w: float, d: float, h: float, tiled: bool, c
 	var top := maxf(h, ground.at(p.x, p.z) - low + 3.6)
 	_h_xf.append(Transform3D(b * Basis.from_scale(Vector3(w, top, d)), foot))
 	_h_col.append(col)
-	_h_dat.append(Color(rng.randf(), rng.randf(), 0.3, 0))
+	_h_dat.append(Color(rng.randf(), rng.randf(), 0.3, 1))
 	if tiled:
 		_r_xf.append(Transform3D(b * Basis.from_scale(Vector3(w + 0.9, 1.9 + rng.randf() * 0.8, d + 0.9)), foot + Vector3.UP * top))
 		_r_col.append(Color(1, 1, 1).lerp(Color(1.35, 1.1, 0.9), rng.randf()))
@@ -241,7 +241,7 @@ func _town() -> void:
 		cast_shade(edge(i, 1.0, 2.0), 11.0, 5.0)
 
 ## Unit gable roof, ridge along x.
-static func _roof_mesh() -> ArrayMesh:
+func _roof_mesh() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var a := Vector3(-0.5, 0, -0.5)
@@ -250,13 +250,15 @@ static func _roof_mesh() -> ArrayMesh:
 	var d := Vector3(-0.5, 0, 0.5)
 	var e := Vector3(-0.42, 1, 0)
 	var f := Vector3(0.42, 1, 0)
+	var k := 0
 	for q: Vector3 in [a, b, f, a, f, e, c, d, e, c, e, f, d, a, e, b, c, f]:
 		st.set_color(TILE)
-		st.set_uv2(Vector2.ZERO)
+		st.set_uv2(Vector2(1.0 if k >= 12 else 0.0, 0.0))  # the last two faces are the gable ends
 		st.add_vertex(q)
+		k += 1
 	st.generate_normals()
 	var m := st.commit()
-	m.surface_set_material(0, RedlineKit.material())
+	m.surface_set_material(0, shader("roof", {"noise_tex": RedlineWorld.noise_texture()}))
 	return m
 
 # ------------------------------------------------------------------ trees and people

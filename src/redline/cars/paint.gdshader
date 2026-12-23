@@ -17,6 +17,8 @@ uniform float flake : hint_range(0.0, 1.0) = 0.22;
 uniform float flake_cell = 0.0014;  // m
 uniform float flake_far = 3.5;  // m: flakes fade out here (they would only shimmer)
 
+instance uniform float travel : instance_index(6) = 0.0;  // m driven: what stands by the road slides through the lacquer
+
 varying vec3 v_pos;
 
 void vertex() {
@@ -46,8 +48,11 @@ void fragment() {
 	float seen = smoothstep(-0.2, 0.0, facing);
 	float ao = COLOR.r;
 	ALBEDO = base * pigment * mix(0.6, 1.0, ao);
-	RADIANCE = road_in_mirror(NORMAL, VIEW, INV_VIEW_MATRIX, 0.02);
-	EMISSION = skyline_in_mirror(NORMAL, VIEW, INV_VIEW_MATRIX, 0.10) * ao * seen;
+	vec4 radiance;
+	vec3 light;
+	car_mirror(NORMAL, VIEW, INV_VIEW_MATRIX, MODEL_MATRIX, v_pos, travel, 0.10, radiance, light);
+	RADIANCE = radiance;
+	EMISSION = (light * seen + base * lamps_overhead(NORMAL, INV_VIEW_MATRIX, v_pos, travel)) * ao;
 	METALLIC = metal;
 	ROUGHNESS = gloss_rough;
 	SPECULAR = lacquer * mix(0.4, 1.0, ao) * seen;

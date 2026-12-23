@@ -93,10 +93,11 @@ void fragment() {
 	float broken = step(0.0, edge - 1.5) * (1.0 - smoothstep(6.0 - aas, 6.0 + aas, mod(s, 15.0)));
 	lines = max(lines, band(mod(x + hw + lane_w * 0.5, lane_w), lane_w * 0.5, 0.075, aax) * broken * 0.9);
 	float to_line = min(s, lap - s);
-	float grid_s = mod(lap - s + 4.5, 9.0);
-	float on_grid = step(lap - 42.0, s) * step(s, lap - 3.0) * step(abs(abs(x) - 4.0), 1.5);
-	lines = max(lines, on_grid * band(grid_s, 1.6, 0.12, aas));
-	lines = max(lines, step(lap - 42.0, s) * band(abs(abs(x) - 4.0), 1.45, 0.06, aax) * step(1.6, grid_s) * step(grid_s, 4.6) * step(s, lap - 3.0));
+	if (s > lap - 42.0 && s < lap - 3.0) {
+		float grid_s = mod(lap - s + 4.5, 9.0);
+		lines = max(lines, step(abs(abs(x) - 4.0), 1.5) * band(grid_s, 1.6, 0.12, aas));
+		lines = max(lines, band(abs(abs(x) - 4.0), 1.45, 0.06, aax) * step(1.6, grid_s) * step(grid_s, 4.6));
+	}
 	float paint = lines * mix(0.35, 1.0, wear);
 	vec3 paint_col = line_color;
 	if (to_line < 1.6 && edge > 0.0) {

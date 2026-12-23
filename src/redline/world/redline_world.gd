@@ -44,6 +44,8 @@ func build() -> void:
 	root = Node3D.new()
 	root.name = "World"
 	t.add_child(root)
+	RedlineMaterials.mirror_world(look)
+	root.tree_exiting.connect(RedlineMaterials.mirror_world.bind(null))
 	light = RoadLight.new(path.length)
 	_index_path()
 	_materials()

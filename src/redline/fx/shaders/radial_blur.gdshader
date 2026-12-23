@@ -9,6 +9,9 @@ const vec2 CENTER = vec2(0.5, 0.42);
 void fragment() {
 	vec2 to = CENTER - SCREEN_UV;
 	float edge = smoothstep(0.27, 0.62, length(to));
+	if (edge * reach < 0.0008) {
+		discard;  // less than a pixel of smear
+	}
 	vec2 stride = to * reach * edge * 0.4;
 	vec3 c = vec3(0.0);
 	for (int i = 0; i < 5; i++) {

@@ -352,3 +352,8 @@ allows. Owner picked a Cup of circuits (each race on one themed track) and respa
 - `Super` (tools/blender/redline_super.py): a car is one file of curves and outlines; the base cuts and dresses it.
 - New cars take LAN indices 8-19. The garage shows `RedlineCars.showroom()` (class, then price), not the index order.
 - Menus no longer prepare every car's engine: 11 voices x 3 layers cost seconds of a phone's CPU.
+
+## 2026-12-23 — 2.0.4: reflections without a reflection pass
+- The street in the paint is drawn from a formula (lamps every N metres, lit fronts of a given height), not from the real
+  scene: a live reflection probe would draw the world again six times.
+- Heat haze behind the exhaust is four times weaker: the chase camera looks through it at the car, which looked melted.

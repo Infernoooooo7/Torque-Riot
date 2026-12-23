@@ -16,3 +16,9 @@ extends MapTheme
 @export var sky_tint: Color = Color.WHITE
 @export var sun_bloom: Color = Color(0, 0, 0)  ## glow in the sky round the sun
 @export var haze: float = 0.5  ## how much the fog colour takes over the horizon
+@export_subgroup("In the cars' lacquer")
+@export var mirror_over: Color = Color.BLACK  ## light of a lamp over the road
+@export var mirror_over_every: float = 0.0  ## m between two (0 = none)
+@export var mirror_side: Color = Color.BLACK  ## light of the windows and signs beside the road
+@export var mirror_side_height: float = 0.0  ## m, on average (0 = nothing stands there)
+@export var mirror_dark: Color = Color(0, 0, 0, 0)  ## colour of what stands there unlit; alpha: how solid it is

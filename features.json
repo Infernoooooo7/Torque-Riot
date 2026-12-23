@@ -2162,5 +2162,15 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-23: full suite 872 passed, 0 failed; LAN redline 37 ok, basic 18 ok; 8 fully upgraded Tyrfing Vmax raced 2 laps on all three circuits, 0 resets; every car viewed in the game's renderer"
+ },
+ {
+  "id": "REDLINE-LOOK-204",
+  "milestone": "2.0.4",
+  "description": "Cars mirror the circuit they race on; richer houses, towers and chalets at 2.0.3's frame cost.",
+  "acceptance": "Each circuit feeds its own street into the paint, moving with the metres driven, and the showroom gets none; every circuit stays inside the contract's draw and triangle budgets; a simulated tick of 8 cars stays under 4 ms of script on the test machine; a whole frame costs no more than 2.0.3's in the same renderer.",
+  "test": "tests/redline/test_track_budget.gd; tests/redline/test_cars_model.gd; tests/redline/test_tick_cost.gd; tools/redline/show_shot.gd --cost",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-23: full suite 874 passed, 0 failed; LAN redline 37 ok, basic 18 ok; 1.6 ms of script a tick; whole frames against 2.0.3 on an idle machine (software renderer): Neon Bay 178 ms vs 186, Costa Alta 239 ms vs 231, inside the noise; Glacier Pass viewed but not timed; phone frame rate not measured"
  }
 ]

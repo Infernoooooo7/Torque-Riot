@@ -26,6 +26,7 @@ var _caliper: Color
 var _shadow: MeshInstance3D
 var _casters: Array[MeshInstance3D] = []  ## stand-ins that only cast the near car's sun shadow
 var _steer_shown: float = 0.0
+var _travel: float = 0.0  ## m driven (wrapped): the street slides through the lacquer with it
 var _box: AABB
 
 # ---------------------------------------------------------------- KartVisual's public API
@@ -134,6 +135,9 @@ func set_braking(on: bool) -> void:
 
 func paint_material() -> Material:
 	return _paint
+
+func travel() -> float:
+	return _travel
 
 func shown_upgrades() -> int:
 	return _ups.reduce(func(n: int, mi: MeshInstance3D) -> int: return n + int(mi.visible), 0)
@@ -362,6 +366,8 @@ func _animate_wheels(delta: float) -> void:
 	var car := _kart as RedlineCar
 	var speed := _kart.get_speed()
 	var slip_speed := car.wheelspin * RULES.burnout_speed if car != null else 0.0
+	_travel = fposmod(_travel + speed * delta, RULES.travel_wrap)
+	_bodies[0].set_instance_shader_parameter(&"travel", _travel)
 	_turn.y = wrapf(_turn.y - (speed + (slip_speed if spec.drive != "RWD" else 0.0)) / _radii[0] * delta, -PI, PI)
 	_turn.z = wrapf(_turn.z - (speed + (slip_speed if spec.drive != "FWD" else 0.0)) / _radii[2] * delta, -PI, PI)
 	_steer_shown = lerpf(_steer_shown, _kart.get_input().steer, minf(1.0, RULES.steer_rate * delta))

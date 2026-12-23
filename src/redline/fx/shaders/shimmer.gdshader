@@ -9,6 +9,6 @@ instance uniform float power = 0.0;
 void fragment() {
 	vec2 n = vec2(texture(noise_tex, UV * vec2(0.8, 0.5) + vec2(0.0, TIME * 0.9)).r, texture(noise_tex, UV * vec2(0.6, 0.7) + vec2(0.37, TIME * 1.2)).r) - 0.5;
 	float edge = smoothstep(1.0, 0.3, length((UV - 0.5) * 2.0));
-	ALBEDO = textureLod(screen_tex, SCREEN_UV + n * 0.022 * power * edge, 0.0).rgb;
+	ALBEDO = textureLod(screen_tex, SCREEN_UV + n * 0.005 * power * edge, 0.0).rgb;
 	ALPHA = edge * clamp(power * 2.0, 0.0, 1.0);
 }

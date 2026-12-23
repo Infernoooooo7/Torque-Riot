@@ -76,15 +76,16 @@ def wide(k):
         centred(d, (24, 60, 270, 150), "ZENBYTE", STENCIL, (235, 255, 255))
         centred(d, (24, 160, 270, 196), "THINK IN LIGHT", SEMI, (90, 255, 230))
     elif k == 3:  # noodles
-        im = gradient(W, H, (120, 4, 10), (240, 40, 20), 0.6)
+        im = gradient(W, H, (6, 40, 52), (10, 96, 92), 0.6)
         d = ImageDraw.Draw(im)
-        d.pieslice((40, 40, 230, 230), 0, 180, fill=(250, 240, 220))
-        d.rectangle((40, 128, 230, 138), fill=(20, 20, 20))
-        for i in range(5):
-            x = 70 + i * 26
-            d.arc((x, 60, x + 30, 132), 180, 360, fill=(255, 210, 90), width=7)
-        d.line((150, 20, 220, 126), fill=(60, 20, 10), width=7)
-        d.line((172, 14, 236, 122), fill=(60, 20, 10), width=7)
+        for i in range(7):  # strands lifted straight out of the bowl by the chopsticks
+            x = 96 + i * 11
+            d.line([(x + 3 * math.sin(y * .16 + i), y) for y in range(44, 140, 4)], fill=(250, 236, 190), width=5)
+        d.line((58, 62, 232, 34), fill=(190, 60, 40), width=8)
+        d.line((58, 48, 232, 24), fill=(190, 60, 40), width=8)
+        d.pieslice((40, 40, 230, 230), 0, 180, fill=(235, 90, 60))
+        d.rectangle((34, 126, 236, 140), fill=(250, 240, 220))
+        d.rectangle((104, 226, 166, 238), fill=(250, 240, 220))
         centred(d, (250, 40, 495, 140), "MOGURA", STENCIL, (255, 245, 220))
         centred(d, (250, 150, 495, 200), "NOODLES ALL NIGHT", SEMI, (255, 215, 90))
     elif k == 4:  # tyres

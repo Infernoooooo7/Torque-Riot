@@ -19,6 +19,8 @@ extends Resource
 @export var pitch_max: float = 0.032
 @export var heave_per_g: float = 0.012  ## m the body settles in a hard corner
 @export var lean_rate: float = 7.0  ## 1/s
+@export_group("Reflections")
+@export var travel_wrap: float = 7200.0  ## m until the pattern in the lacquer starts again (whole blocks and lamps)
 @export_group("Lights")
 @export var head_color: Color = Color(0.86, 0.94, 1.0)
 @export var tail_color: Color = Color(1.0, 0.01, 0.03)

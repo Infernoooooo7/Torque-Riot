@@ -35,3 +35,5 @@ road_tint = Color(1, 0.98, 0.95, 1)
 kerb_a = Color(0.02, 0.22, 0.55, 1)
 kerb_b = Color(0.92, 0.9, 0.86, 1)
 sky_low = Color(0.95, 0.66, 0.45, 1)
+mirror_side_height = 6.0
+mirror_dark = Color(0.3, 0.24, 0.17, 0.75)

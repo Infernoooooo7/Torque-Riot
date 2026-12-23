@@ -16,6 +16,10 @@ float hash(float n) {
 void fragment() {
 	vec2 p = (UV - CENTER) * aspect;
 	float r = length(p) / length(aspect * 0.5);
+	float edge = smoothstep(0.5, 1.15, r);
+	if (edge * strength < 0.004) {
+		discard;  // nothing to see here yet
+	}
 	float a = atan(p.y, p.x) / TAU + 0.5;
 	float lit = 0.0;
 	for (int k = 0; k < 2; k++) {
@@ -26,7 +30,6 @@ void fragment() {
 		float run = fract(r * 0.9 - phase * (0.7 + h * 0.6) + h * 7.0);
 		lit += step(0.62, h) * across * smoothstep(0.0, 0.5, run) * smoothstep(1.0, 0.8, run);
 	}
-	float edge = smoothstep(0.5, 1.15, r);
 	vec3 tint = mix(vec3(0.92, 0.96, 1.0), vec3(0.45, 0.85, 1.0), nitro);
 	float streak = lit * edge * strength;
 	float dark = edge * strength * 0.35;
