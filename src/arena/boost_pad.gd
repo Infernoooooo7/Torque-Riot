@@ -20,11 +20,9 @@ func _ready() -> void:
 	var mi := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(size.x, size.z)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.1, 0.9, 1.0)
-	mat.emission_enabled = true
-	mat.emission = Color(0.1, 0.9, 1.0)
-	mat.emission_energy_multiplier = 2.0
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://src/shaders/boost_pad.gdshader")
+	mat.set_shader_parameter("size", Vector2(size.x, size.z))
 	plane.material = mat
 	mi.mesh = plane
 	mi.position.y = 0.02

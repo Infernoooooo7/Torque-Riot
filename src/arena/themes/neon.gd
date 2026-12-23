@@ -1,20 +1,18 @@
 extends RefCounted
 ## Neon City: the fight is on a skyscraper rooftop at night in the rain. Wet asphalt roof, concrete
 ## parapet walls topped with neon strips, rooftop AC units as cover, antenna masts with blinking aircraft
-## lights on the corners. All round: a skyline of towers with lit windows, animated billboards, sweeping
+## lights on the corners. All round: the city (src/arena/city/neon_city_yard.gd), sweeping
 ## searchlights, drones and air taxis. Shifts: DOWNPOUR, SMOG, FALLING SIGN, POWER CUT (city goes dark).
 
 const SEED := 103
-const TOWERS := 70
-const SIGNS := 10
-const BILLBOARDS := 4
+const CITY := preload("res://src/arena/city/neon_city_yard.gd")
 const SEARCHLIGHTS := 3
 const DRONES := 3
 const RAIN := 240
 const NEON_COLORS: Array[Color] = [Color(1.0, 0.15, 0.6), Color(0.1, 0.9, 1.0), Color(0.75, 0.3, 1.0), Color(1.0, 0.55, 0.1)]
 const POWER_CUT := 0.08  ## share of light left on during a power cut
 
-static func dress(arena: GreyboxArena, _theme: MapTheme) -> Dictionary:
+static func dress(arena: GreyboxArena, theme: MapTheme) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = SEED
 	var half := arena.tiles * arena.tile_size * 0.5
@@ -26,10 +24,9 @@ static func dress(arena: GreyboxArena, _theme: MapTheme) -> Dictionary:
 		_hvac(b, rng)
 	for b in ThemeKit.bodies(arena, "FloodPole"):
 		lit.append_array(_antenna(b))
-	var towers := _skyline(arena, half, rng)
-	lit.append([towers, "shader_parameter/power", 1.0])
-	lit.append_array(_signs(arena, half, rng))
-	lit.append_array(_billboards(arena, half, rng))
+	var city := CITY.new()  # 2.1: REDLINE's towers, signs and wet ground
+	var frame := YardFrame.new(arena, theme as RedlineWorldLook, city)
+	var out := city.raise(frame)
 	_searchlights(arena, half, rng)
 	_drones(arena, half, rng)
 	_city_rain(arena)
@@ -37,7 +34,7 @@ static func dress(arena: GreyboxArena, _theme: MapTheme) -> Dictionary:
 		for e: Array in lit:
 			(e[0] as Material).set(e[1], float(e[2]) * (1.0 if on else POWER_CUT)))
 	Audio.play_ambience(SfxSynth.ambience())
-	return {}
+	return out
 
 ## A neon strip along the top of every parapet wall (magenta and cyan alternating).
 static func _wall_neon(arena: GreyboxArena) -> Array:
@@ -67,15 +64,25 @@ static func _wall_neon(arena: GreyboxArena) -> Array:
 ## Cover box → a rooftop air-conditioning unit: grey casing, grilles, two big fans that spin.
 static func _hvac(body: StaticBody3D, rng: RandomNumberGenerator) -> void:
 	var size := ThemeKit.hide_box(body)
-	var casing := ThemeKit.flat(Color(0.55, 0.57, 0.6), 0.45, 0.6)
+	var casing := Color(0.34, 0.36, 0.41, 0.5)
+	var dark := Color(0.05, 0.055, 0.07, 0.6)
+	var glow := Color(NEON_COLORS[rng.randi() % 2], 0.3)
 	var grille := ThemeKit.flat(Color(0.12, 0.12, 0.13), 0.6, 0.5)
-	var parts: Array = [[ThemeKit.box(size), ThemeKit.xf(Vector3.ZERO), casing]]
-	for k in 4:
-		parts.append([ThemeKit.box(Vector3(size.x * 0.2, size.y * 0.6, 0.04)),
-			ThemeKit.xf(Vector3(-size.x * 0.375 + k * size.x * 0.25, 0, size.z * 0.5 + 0.02)), grille])
+	var parts: Array = [[RedlineKit.box(size * Vector3(0.98, 0.94, 0.96)), Transform3D(), casing, 0.0, 0.4]]
+	for z: float in [-1.0, 1.0]:
+		for k in 4:
+			var x := -size.x * 0.375 + k * size.x * 0.25
+			parts.append([RedlineKit.box(Vector3(size.x * 0.21, size.y * 0.62, 0.05)), RedlineKit.at(x, 0.12, z * size.z * 0.48), dark])
+			for y in 6:
+				parts.append([RedlineKit.box(Vector3(size.x * 0.2, 0.05, 0.09)), RedlineKit.at(x, -0.52 + y * 0.25, z * size.z * 0.49), casing, 0.0, 0.4])
+		parts.append([RedlineKit.box(Vector3(size.x * 0.96, 0.07, 0.06)), RedlineKit.at(0, -size.y * 0.36, z * size.z * 0.49), glow, 2.6])
+	for x: float in [-1.0, 1.0]:
+		parts.append([RedlineKit.box(Vector3(0.05, 0.9, size.z * 0.6)), RedlineKit.at(x * size.x * 0.49, 0.2, 0), Color(0.75, 0.5, 0.06, 0.5)])
+	for s: float in [-1.0, 1.0]:
+		parts.append([RedlineKit.tube(size.z * 0.42, size.z * 0.42, 0.12, 16), RedlineKit.at(s * size.x * 0.25, size.y * 0.47, 0), dark])
 	var mi := MeshInstance3D.new()
 	mi.name = "HVAC"
-	mi.mesh = ThemeKit.compose(parts)
+	mi.mesh = RedlineKit.build(parts)
 	body.add_child(mi)
 	for s in [-1.0, 1.0]:
 		var fan := MeshInstance3D.new()
@@ -107,71 +114,6 @@ static func _antenna(body: StaticBody3D) -> Array:
 	tw.tween_property(beacon, "visible", false, 0.8)
 	tw.tween_property(beacon, "visible", true, 0.4)
 	return [[red, "emission_energy_multiplier", 5.0]]
-
-## Towers all round, rising from far below the roof: windows lit by the facade shader.
-static func _skyline(arena: GreyboxArena, half: float, rng: RandomNumberGenerator) -> ShaderMaterial:
-	var m := ShaderMaterial.new()
-	m.shader = load("res://src/shaders/tower_windows.gdshader")
-	var box := BoxMesh.new()
-	box.size = Vector3.ONE
-	box.material = m
-	var xs: Array = []
-	for p in ThemeKit.ring(TOWERS, half + 30.0, half + 220.0, rng):
-		var w := rng.randf_range(18.0, 40.0)
-		var top := rng.randf_range(-30.0, 110.0)
-		var base := -220.0
-		xs.append(Transform3D(Basis.from_euler(Vector3(0, rng.randf() * PI, 0)) * Basis.from_scale(Vector3(w, top - base, w * rng.randf_range(0.6, 1.2))),
-			p + Vector3(0, (top + base) * 0.5, 0)))
-	ThemeKit.scatter(arena, "Skyline", box, xs)
-	return m
-
-## Neon signs on the towers nearest the roof.
-static func _signs(arena: GreyboxArena, half: float, rng: RandomNumberGenerator) -> Array:
-	var root := Node3D.new()
-	root.name = "NeonSigns"
-	arena.add_child(root)
-	var out: Array = []
-	for i in SIGNS:
-		var c: Color = NEON_COLORS[i % NEON_COLORS.size()]
-		var m := ThemeKit.flat(c, 0.3, 0.0, 4.0)
-		var sign := MeshInstance3D.new()
-		sign.mesh = ThemeKit.box(Vector3(rng.randf_range(6.0, 14.0), rng.randf_range(1.2, 2.5), 0.3))
-		sign.material_override = m
-		sign.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var a := TAU * float(i) / SIGNS + rng.randf() * 0.3
-		var r := half + rng.randf_range(32.0, 55.0)
-		sign.position = ThemeKit.outside(Vector3(cos(a) * r, rng.randf_range(4.0, 26.0), sin(a) * r), half + 30.0)
-		sign.look_at_from_position(sign.position, Vector3(0, sign.position.y, 0))
-		root.add_child(sign)
-		out.append([m, "emission_energy_multiplier", 4.0])
-		if i % 3 == 0:  # a few flicker like failing tubes
-			var tw := sign.create_tween().set_loops()
-			tw.tween_interval(rng.randf_range(2.0, 5.0))
-			tw.tween_property(sign, "visible", false, 0.06)
-			tw.tween_property(sign, "visible", true, 0.08)
-	return out
-
-## Big animated screens cycling colours.
-static func _billboards(arena: GreyboxArena, half: float, rng: RandomNumberGenerator) -> Array:
-	var root := Node3D.new()
-	root.name = "Billboards"
-	arena.add_child(root)
-	var out: Array = []
-	for i in BILLBOARDS:
-		var m := ThemeKit.flat(NEON_COLORS[i], 0.4, 0.0, 2.5)
-		var board := MeshInstance3D.new()
-		board.mesh = ThemeKit.box(Vector3(22.0, 12.0, 0.4))
-		board.material_override = m
-		board.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var a := TAU * (float(i) + 0.5) / BILLBOARDS
-		board.position = Vector3(cos(a), 0, sin(a)) * (half + 60.0) + Vector3(0, 24.0, 0)
-		board.look_at_from_position(board.position, Vector3(0, 24.0, 0))
-		root.add_child(board)
-		var tw := board.create_tween().set_loops()
-		for k in NEON_COLORS.size():
-			tw.tween_property(m, "emission", NEON_COLORS[(i + k + 1) % NEON_COLORS.size()], 2.5 + rng.randf())
-		out.append([m, "emission_energy_multiplier", 2.5])
-	return out
 
 ## Searchlight beams sweeping the sky.
 static func _searchlights(arena: GreyboxArena, half: float, rng: RandomNumberGenerator) -> void:

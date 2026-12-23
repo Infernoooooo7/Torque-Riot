@@ -1,27 +1,23 @@
-[gd_resource type="Resource" script_class="MapTheme" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="RedlineWorldLook" load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://src/arena/map_theme.gd" id="1"]
+[ext_resource type="Script" path="res://src/redline/world/world_look.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
 id = "neon"
 display_name = "Neon City"
 tagline = "A rain-soaked skyscraper rooftop at night: neon, searchlights, drones"
-hdri = "res://assets/hdri/modern_buildings_night_2k.hdr"
-sky_energy = 0.8
-ambient_energy = 0.7
-exposure = 1.2
+sky_mode = "night"
+sky_colors = Array[Color]([Color(0.04, 0.05, 0.17, 1), Color(0.2, 0.1, 0.42, 1), Color(0.62, 0.12, 0.5, 1), Color(0.12, 0.42, 0.75, 1)])
+ambient_energy = 1.7
+exposure = 1.35
 sun_color = Color(0.55, 0.62, 0.9, 1)
 sun_energy = 0.45
 sun_rotation_deg = Vector3(-55, 20, 0)
 fog_color = Color(0.16, 0.12, 0.26, 1)
-fog_density = 0.006
+fog_density = 0.0024
 fog_height_density = 0.02
-fog_sky_affect = 0.3
-floor_texture = "asphalt_02"
-floor_uv_scale = 0.3
-floor_tint = Color(0.55, 0.55, 0.6, 1)
-floor_roughness = 0.25
+fog_sky_affect = 0.1
 shifts = Array[String](["fog", "rain", "crane", "blackout"])
 weather_name = "DOWNPOUR"
 weather_fog_mult = 1.8
@@ -35,3 +31,12 @@ grade_shadows = Color(0.88, 0.98, 1.1, 1)
 grade_highlights = Color(1.08, 0.95, 1.08, 1)
 grade_contrast = 1.12
 grade_saturation = 1.15
+base_wetness = 0.6
+road_gain = 2.0
+lamp_gain = 2.0
+sky_low = Color(0.3, 0.16, 0.42, 1)
+mirror_over = Color(1.6, 0.8, 2.4, 1)
+mirror_over_every = 40.0
+mirror_side = Color(0.7, 0.4, 0.8, 1)
+mirror_side_height = 14.0
+mirror_dark = Color(0.05, 0.04, 0.08, 0.85)

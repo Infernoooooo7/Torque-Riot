@@ -13,6 +13,7 @@ const MIRROR_ROWS := 48
 const MIRROR_TOP := 40.0  ## m of height the ground mirrors
 const COARSE := 700.0  ## m: scenery is culled by quarter
 const FRONTS := 6.0  ## m beyond the wall: where the mirrored fronts are taken to stand
+const RAMP_GLOW := 1.8
 const CUT := 0.06  ## share of light left in a power cut
 const NEAR := 24.0  ## m: cells the circuit's centre line is indexed in
 const POWERED: Array[StringName] = [&"window_gain", &"accent_gain", &"gain", &"lamp_gain", &"glow_gain"]
@@ -225,7 +226,31 @@ func power(m: ShaderMaterial) -> void:
 func power_list(list: Array) -> void:
 	_powered.append_array(list)
 
+## Edge strips and arrows on the ramps: paint by day, light by night.
+func _ramps() -> void:
+	var c := Color(look.lamp_color, 0.3) if look.night else Color(0.95, 0.5, 0.04, 0.6)
+	var shine := RAMP_GLOW if look.night else 0.0
+	for b in ThemeKit.bodies(arena, "Ramp"):
+		var size := Vector3.ZERO
+		for s in b.get_children():
+			if s is CollisionShape3D:
+				size = ((s as CollisionShape3D).shape as BoxShape3D).size
+		var top := size.y * 0.5 + 0.012
+		var parts: Array = []
+		for x: float in [-1.0, 1.0]:
+			parts.append([RedlineKit.box(Vector3(0.16, 0.024, size.z)), RedlineKit.at(x * (size.x * 0.5 - 0.12), top, 0), c, shine])
+			parts.append([RedlineKit.box(Vector3(0.02, 0.1, size.z)), RedlineKit.at(x * (size.x * 0.5 + 0.01), size.y * 0.5 - 0.12, 0), c, shine])
+			for k in 3:
+				parts.append([RedlineKit.box(Vector3(1.9, 0.024, 0.3)), RedlineKit.at(x * 0.72, top, size.z * (0.28 - k * 0.26), Basis(Vector3.UP, x * -0.62)), c, shine * 0.7])
+		parts.append([RedlineKit.box(Vector3(size.x, 0.1, 0.02)), RedlineKit.at(0, size.y * 0.5 - 0.12, -size.z * 0.5 - 0.01), c, shine])
+		var mi := MeshInstance3D.new()
+		mi.name = "RampMarks"
+		mi.mesh = RedlineKit.build(parts)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		b.add_child(mi)
+
 func finish() -> Dictionary:
+	_ramps()
 	world.flush_halos()
 	if ground != null:
 		ground.set_shader_parameter("light_tex", _texture(_lit, LIGHT_PX, LIGHT_PX, false))

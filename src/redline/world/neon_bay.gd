@@ -321,13 +321,14 @@ func _tower(xf: Transform3D, w: float, d: float, h: float, lit: float, near: boo
 		parts = [[w, d, 0.0, h * 0.22], [w * 0.82, d * 0.82, h * 0.22, h * 0.78], [w * 0.6, d * 0.6, h * 0.78, h]]
 	else:
 		parts = [[w, d, 0.0, h * 0.86], [w * 0.7, d * 0.7, h * 0.86, h]]
-	if h > 95.0:
+	if h > mast_from:
 		parts.append([1.4, 1.4, h, h * 1.17])
 	for q: Array in parts:
 		_b_xf.append(Transform3D(xf.basis * Basis.from_scale(Vector3(q[0], q[3] - q[2], q[1])), xf.origin + Vector3.UP * float(q[2])))
 		_b_data.append(Color(sid, style, lit if float(q[0]) > 2.0 else 0.0, hue if float(q[0]) > 2.0 else -1.0))
 	return Vector2(style, float(parts[0][3]))
 
+var mast_from := 95.0  ## m: towers this high carry a mast
 const FLOORS := Vector3(3.4, 3.8, 3.6)  ## m per floor of the three facade styles (facade.gdshader)
 var _r_xf: Array[Transform3D] = []
 var _r_col := PackedColorArray()

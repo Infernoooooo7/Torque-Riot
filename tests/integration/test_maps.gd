@@ -254,7 +254,7 @@ func test_volcano_has_lava_ash_and_an_erupting_cone() -> void:
 func test_neon_city_rooftop_with_skyline_rain_and_power_cut() -> void:
 	var a := _arena("neon")
 	await get_tree().process_frame
-	for n in ["Skyline", "NeonSigns", "Billboards", "Searchlights", "Drone0", "Drone1", "CityRain", "WallNeon"]:
+	for n in ["Skyline*", "Buildings*", "TallSigns*", "Boards*", "Hologram0", "Searchlights", "Drone0", "Drone1", "CityRain", "WallNeon"]:
 		assert_true(a.find_child(n, true, false) != null, "neon: " + n)
 	assert_true(a.find_child("HVAC", true, false) != null, "cover boxes became rooftop AC units")
 	assert_true(a.find_child("Antenna", true, false) != null, "corner pillars became antenna masts")
@@ -268,8 +268,8 @@ func test_neon_city_rooftop_with_skyline_rain_and_power_cut() -> void:
 	assert_lt(neon.emission_energy_multiplier, lit * 0.5, "power cut: the neon goes dark")
 	a.set_floodlights(true)
 	assert_near(neon.emission_energy_multiplier, lit, 0.001, "and comes back")
-	var sky := a._env.sky.sky_material as PanoramaSkyMaterial
-	assert_true(sky != null and sky.panorama.resource_path.contains("modern_buildings_night"), "night city sky")
+	var sky := a._env.sky.sky_material as ShaderMaterial  # 2.1: REDLINE's night, in this city's colours
+	assert_true(sky != null and sky.shader.resource_path.ends_with("redline/sky_night.gdshader"), "night city sky")
 	a.queue_free()
 
 ## Mobile maxing (0.10.0): every map gets a reflection probe (rendered once at load, box-projected over
