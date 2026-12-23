@@ -30,6 +30,7 @@ uniform vec3 lamp_color : source_color = vec3(0.0);  // black: no street lamps
 uniform float lamp_every = 30.0;  // m between lamps, which stand left and right in turn
 uniform float lamp_out = 10.0;  // m from the road's middle to a lamp's head
 uniform float lamp_high = 7.0;  // m
+uniform float city_glow = 1.5;  // the lit sky and streets falling on the tarmac, times sky_low
 uniform float lamp_gain = 1.0;  // a power cut turns this down
 
 varying vec3 world_pos;
@@ -117,12 +118,12 @@ void fragment() {
 		m += lamp_color * lamp_gain * 5.0 * exp(-dot(at * vec2(0.9, 0.45), at * vec2(0.9, 0.45)));
 		float fres = 0.04 + 0.96 * pow(1.0 - clamp(-view.y, 0.0, 1.0), 5.0);
 		float broken_up = mix(0.55 + 0.9 * base.g * mid.r * 2.0, 1.0, puddle);
-		mirrored = m * mix(mix(0.03, 0.75, fres) * damp * broken_up, mix(0.1, 1.0, fres), puddle) * (1.0 - paint * 0.4);
+		mirrored = m * mix(mix(0.03, 0.75, fres) * damp * broken_up, mix(0.1, 1.0, fres), puddle) * (1.0 - paint * 0.4) * mix(0.7, 1.0, deep);
 	}
 	ALBEDO = col * mix(1.0, 0.5, max(damp * 0.7, puddle) * (1.0 - paint * 0.5));
-	EMISSION = col * lamps * lamp_gain * 6.0 + mirrored;
-	ROUGHNESS = mix(mix(mix(rough, 0.55, paint), 0.36, damp), 0.07, puddle * mix(0.6, 1.0, deep));
-	SPECULAR = mix(0.4, 0.6, damp);
+	EMISSION = col * (lamps * 6.0 + (sky_low + side_light * 0.35) * city_glow) * lamp_gain + mirrored;
+	ROUGHNESS = mix(mix(mix(max(rough, 0.7), 0.62, paint), 0.45, damp), 0.14, puddle * mix(0.6, 1.0, deep));
+	SPECULAR = mix(0.2, 0.5, damp);
 	NORMAL_MAP = nm;
 	NORMAL_MAP_DEPTH = mix(mix(1.0, 0.4, max(damp, paint)), 0.06, puddle);
 }

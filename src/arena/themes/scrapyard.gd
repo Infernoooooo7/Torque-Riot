@@ -61,7 +61,7 @@ static func dress(arena: GreyboxArena, theme: MapTheme) -> Dictionary:
 static var _crushed_dark: Material  ## one trim material for every crushed car (1.0.7: 4 draws a stack, was 6)
 
 static func _crushed(c: Color, size: Vector3, rng: RandomNumberGenerator, y: float) -> Array:
-	var body := ThemeKit.flat(c.darkened(rng.randf_range(0.1, 0.35)), 0.7, 0.4)
+	var body := ThemeKit.pbr("rusty_metal_02", 0.9, c.lightened(0.25) * 1.5, 1.0)  # paint over dents and rust
 	if _crushed_dark == null:
 		_crushed_dark = ThemeKit.flat(Color(0.06, 0.06, 0.07), 0.5)
 	var dark := _crushed_dark

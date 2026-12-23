@@ -9,6 +9,9 @@ const TEX := "res://assets/textures/%s/%s_1k_"
 
 const PROBE_HEIGHT := 24.0  ## m: reflection probe box height
 const MIN_PARTICLES := 8
+const SILK_ROUGH := 0.52  ## 2.2 (owner: "shiny and kinda weird"): nothing in a yard is glossier than satin …
+const SILK_METAL := 0.3  ## … or more of a mirror than this
+const SILK_SPECULAR := 0.3
 
 ## Ambient particle count for this device: the design count times the preset's particle_scale
 ## (LOW 0.5 … ULTRA 1.25), so mid-range phones aren't asked for flagship-level snow and ash.
@@ -50,6 +53,7 @@ static func pbr(slug: String, uv_scale: float, tint: Color = Color.WHITE, roughn
 	m.roughness_texture = load(p + "roughness.jpg")
 	m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
 	m.roughness = roughness
+	m.metallic_specular = SILK_SPECULAR
 	# No AO map (mobile pass): a texture read per pixel for a subtle effect; the APK leaves them out.
 	m.uv1_triplanar = true
 	m.uv1_world_triplanar = true
@@ -59,8 +63,9 @@ static func pbr(slug: String, uv_scale: float, tint: Color = Color.WHITE, roughn
 static func flat(color: Color, roughness: float = 0.8, metallic: float = 0.0, emission: float = 0.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = color
-	m.roughness = roughness
-	m.metallic = metallic
+	m.roughness = maxf(roughness, SILK_ROUGH)
+	m.metallic = minf(metallic, SILK_METAL)
+	m.metallic_specular = SILK_SPECULAR
 	if emission > 0.0:
 		m.emission_enabled = true
 		m.emission = color

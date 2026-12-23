@@ -21,6 +21,9 @@ uniform float uv_scale = 0.36;
 uniform float bump = 1.0;  // how strongly the texture's relief shows
 uniform float lamp_gain = 1.0;  // the lights are on (a power cut turns this down)
 uniform float snow = 0.0;  // drifted along the walls
+// 2.2 (owner: "shiny and kinda weird, make it smooth and silkier like redline"): a yard fills the screen where
+// a road is a strip, so its water only glows softly; clean mirrors are kept for the deepest pools.
+uniform float sheen : hint_range(0.0, 1.0) = 0.45;
 uniform vec3 paint_a : source_color = vec3(0.78);
 uniform vec3 paint_b : source_color = vec3(0.95, 0.6, 0.08);
 uniform int marks = 0;  // 0 none, 1 a city crossing, 2 a paved square, 3 a mountain car park, 4 open ground
@@ -55,7 +58,7 @@ void fragment() {
 	vec4 stain = texture(noise_tex, p * 0.0135);
 	vec4 mid = texture(noise_tex, p * 0.083 + 0.2);
 	vec3 col = fine * mix(0.72, 1.3, clamp(broad.g * 2.2, 0.0, 1.3)) * mix(0.74, 1.22, stain.r) * tint * gain;
-	float rough = mix(0.55, 0.86, texture(rough_tex, uv).g);
+	float rough = mix(0.76, 0.96, texture(rough_tex, uv).g);
 	float dark = 0.0;
 	float flat_ground = 0.0;
 
@@ -92,11 +95,11 @@ void fragment() {
 		float crack = smoothstep(0.03, 0.0, abs(mid.g - 0.5)) * smoothstep(0.55, 0.75, stain.g);
 		float seam = band(mod(p.x, 6.5), 3.25, 0.03, aa) * 0.6;
 		dark = max(max(tar, crack * 0.4), seam);
-		rough = mix(rough, 0.5, tar * 0.6);
+		rough = mix(rough, 0.68, tar * 0.6);
 		// Where cars slide and turn, the tarmac is black and smooth.
 		float worn = smoothstep(0.52, 0.8, mid.r * 0.6 + stain.a * 0.5) * smoothstep(1.0, 7.0, edge);
 		col *= 1.0 - worn * 0.34;
-		rough = mix(rough, 0.5, worn * 0.5);
+		rough = mix(rough, 0.68, worn * 0.5);
 	}
 	col *= 1.0 - dark * 0.55;
 
@@ -129,7 +132,7 @@ void fragment() {
 	}
 	paint *= mix(0.35, 1.0, wear);
 	col = mix(col, paint_col, paint);
-	rough = mix(rough, 0.5, paint);
+	rough = mix(rough, 0.66, paint);
 
 	float grit = smoothstep(2.6, -0.4, edge + (mid.r - 0.5) * 5.0) + smoothstep(0.66, 0.78, stain.b * 0.7 + mid.b * 0.35) * 0.75;
 	float white = smoothstep(0.25, 0.6, clamp(grit, 0.0, 1.0) + (fine.g - 0.12) * 1.6 + (texture(noise_tex, p * 0.41).g - 0.5) * 0.5) * snow;
@@ -141,19 +144,19 @@ void fragment() {
 
 	// Water: a film everywhere, pools with feathered edges where two scales of noise dip.
 	float field = stain.b * 0.5 + mid.b * 0.3 + mid.a * 0.12 + smoothstep(3.0, 0.0, edge) * 0.1;
-	float depth_w = smoothstep(0.62 - wetness * 0.14, 0.86 - wetness * 0.1, field) * wetness * (1.0 - paint * 0.3) * (1.0 - white);
+	float depth_w = smoothstep(0.66 - wetness * 0.2, 1.02 - wetness * 0.24, field) * wetness * (1.0 - paint * 0.3) * (1.0 - white);
 	float puddle = depth_w * depth_w * (3.0 - 2.0 * depth_w);
 	float deep = smoothstep(0.55, 0.95, depth_w);
 	float damp = wetness * (1.0 - white * 0.6);
 	col *= mix(1.0, 0.5, max(damp * 0.7, puddle));
-	rough = mix(mix(rough, 0.36, damp), 0.07, puddle * mix(0.6, 1.0, deep));
+	rough = mix(mix(rough, 0.52, damp), 0.2, puddle * mix(0.6, 1.0, deep));
 	depth *= mix(mix(1.0, 0.55, damp), 0.06, puddle);
 
 	vec3 mirrored = vec3(0.0);
 	if (damp > 0.01) {
 		vec3 view = normalize(wpos - CAMERA_POSITION_WORLD);
 		vec2 rip = vec2(mid.a - 0.5, stain.a - 0.5) + (nm.xy - 0.5) * 0.7;
-		vec2 wob = rip * mix(0.2, 0.02, deep);
+		vec2 wob = rip * mix(0.05, 0.015, deep);
 		vec3 r = reflect(view, normalize(vec3(wob.x, 1.0, wob.y)));
 		vec2 d = vec2(abs(r.x) < 0.001 ? 0.001 : r.x, abs(r.z) < 0.001 ? 0.001 : r.z);
 		vec2 to = (sign(d) * reach - p) / d;
@@ -163,18 +166,25 @@ void fragment() {
 		float side = on_x > 0.5 ? step(d.x, 0.0) : 2.0 + step(d.y, 0.0);
 		float u = clamp((on_x > 0.5 ? hit.y : hit.x) / reach * 0.5 + 0.5, 0.01, 0.99);
 		float height = max(r.y, 0.0) * t;
-		vec4 beside = textureLod(mirror_tex, vec2((side + u) * 0.25, clamp(height / mirror_top, 0.02, 0.98)), mix(1.8, 0.0, deep));
-		float seen = clamp(beside.a, 0.0, 1.0) * smoothstep(1.0, 0.75, height / mirror_top) * step(max(ap.x, ap.y), reach);
+		// Rough water smears what it mirrors into long upright streaks: three looks up the front, blurred.
+		float sharp = mix(3.4, 0.6, deep);
+		float spread = mix(0.16, 0.02, deep);
+		float hv = clamp(height / mirror_top, 0.02, 0.98);
+		float su = (side + u) * 0.25;
+		vec4 beside = textureLod(mirror_tex, vec2(su, hv), sharp) * 0.4
+			+ textureLod(mirror_tex, vec2(su, min(hv + spread, 0.98)), sharp) * 0.3
+			+ textureLod(mirror_tex, vec2(su, max(hv - spread, 0.02)), sharp) * 0.3;
+		float seen = clamp(beside.a, 0.0, 1.0) * smoothstep(1.0, 0.75, height / mirror_top) * smoothstep(0.0, 0.09, min(u, 1.0 - u)) * step(max(ap.x, ap.y), reach);
 		vec3 m = mix(sky_low, beside.rgb * lamp_gain + sky_low * 0.12, seen);
 		float fres = 0.04 + 0.96 * pow(1.0 - clamp(-view.y, 0.0, 1.0), 5.0);
 		float broken_up = mix(0.55 + 0.9 * fine.g * mid.r * 2.0, 1.0, puddle);
-		mirrored = m * mix(mix(0.03, 0.75, fres) * damp * broken_up, mix(0.1, 1.0, fres), puddle) * (1.0 - paint * 0.4);
+		mirrored = m * mix(mix(0.03, 0.75, fres) * damp * broken_up, mix(0.1, 1.0, fres), puddle) * (1.0 - paint * 0.4) * mix(sheen, 1.0, deep * 0.5);
 	}
 	vec3 lamps = texture(light_tex, p / half_size * 0.5 + 0.5).rgb * lamp_gain;
 	ALBEDO = col;
-	EMISSION = col * lamps * 2.2 + mirrored;
+	EMISSION = col * lamps * 3.2 + mirrored;
 	ROUGHNESS = rough;
-	SPECULAR = mix(0.4, 0.6, damp);
+	SPECULAR = mix(0.18, 0.45, damp);
 	NORMAL_MAP = nm;
 	NORMAL_MAP_DEPTH = depth;
 }

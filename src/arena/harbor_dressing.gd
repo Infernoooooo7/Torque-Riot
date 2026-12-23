@@ -13,6 +13,7 @@ const ASPHALT := "res://assets/textures/asphalt_track/asphalt_track_1k_"
 const METAL := "res://assets/textures/rusty_metal_02/rusty_metal_02_1k_"
 const CONTAINER_PAINTS: Array[Color] = [Color(0.62, 0.16, 0.1), Color(0.1, 0.32, 0.55), Color(0.12, 0.42, 0.25),
 	Color(0.75, 0.55, 0.12), Color(0.55, 0.56, 0.58), Color(0.55, 0.1, 0.3)]
+const PAINT_GAIN := 1.7  ## satin paint gives back more light than the old dark mirror did
 const SODIUM := Color(1.0, 0.62, 0.25)
 const AVIATION_RED := Color(1.0, 0.08, 0.03)
 
@@ -56,12 +57,13 @@ static func container_material(paint: Color) -> StandardMaterial3D:
 	# Paint shows through (owner play-test: every box looked the same rusty orange); the metal maps
 	# still give dents, grime and wear.
 	var m := StandardMaterial3D.new()
-	m.albedo_color = paint
+	m.albedo_color = paint * PAINT_GAIN
 	m.normal_enabled = true
 	m.normal_texture = load(METAL + "normal.jpg")
 	m.roughness_texture = load(METAL + "roughness.jpg")
 	m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
-	m.metallic = 0.5
+	m.metallic = 0.12  # painted steel: the paint is what is seen (2.2: satin, was a dark mirror)
+	m.metallic_specular = ThemeKit.SILK_SPECULAR
 	m.ao_enabled = true
 	m.ao_texture = load(METAL + "ao.jpg")
 	m.uv1_triplanar = true
