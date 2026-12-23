@@ -97,6 +97,8 @@ func _ready() -> void:
 			Net.settings["race_grace"] = float(opts["race-grace"])
 		if opts.has("track"):
 			Net.settings["track"] = str(opts["track"])
+		if opts.has("arcade"):  # one of REDLINE's arcade games
+			Net.settings[RedlineArcade.KEY] = str(opts["arcade"])
 		if opts.has("difficulty"):
 			Net.settings["bot_difficulty"] = str(opts["difficulty"])
 		if opts.has("cup"):
@@ -189,6 +191,10 @@ func _on_game_event(kind: String, a: Array) -> void:
 			_event("race_finish", {"kart_id": int(a[0]), "place": int(a[1]), "finish_time": float(a[2]), "race_time": clock})
 		"race_result":
 			_event("race_result", {"kart_id": int(a[0]), "result": a[1]})
+		"arcade_points":
+			_event("arcade_points", {"kart_id": int(a[0]), "points": float(a[1])})
+		"arcade_out":
+			_event("arcade_out", {"kart_id": int(a[0]), "race_time": (Net.session.mode as RaceMode).race_time})
 		"car_reset":
 			_event("car_reset", {"kart_id": int(a[0]), "reason": str(a[1])})
 		"score":

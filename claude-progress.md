@@ -1024,3 +1024,13 @@ roof.gdshader new, facade.gdshader mirrors the street. Whole frames timed agains
 tools/redline/show_shot.gd --cost): equal within the noise after skipping invisible work. Script cost with 8 cars: 1.6 ms a
 tick (test_tick_cost), 0.75 ms a frame, so pixels are the limit, not scripts. Phone frame rate still unconfirmed.
 Next: extra REDLINE modes in their own section.
+
+## 2.0.5 (2026-12-23)
+Owner: "different types of game modes too in a different section", read as: they should NOT touch the real race. New
+src/redline/arcade/ (RedlineArcadeMode + four games, data/redline/arcade/*.tres), chosen by the setting "redline_arcade"
+in Redline.make_mode; without it the ordinary RedlineMode runs. Hub page Arcade, bests in the save ("arcade"), lobby row
+"Game". Balance: tools/redline/arcade.tscn. Pictures: key_art.gd --arcade, moments g25 (gate) / d18 (drift).
+LAN scenario "arcade" (LAN_GAME=knockout|speed_trap|drift_attack).
+LAN basic was flaky (6-24 snapshots/s in the first seconds, 2.0.4 too): ENet throttled after the loading pause. Fixed with
+throttle_configure in Net._on_peer_connected; 30/s in six runs of six. 890 tests, LAN basic/redline/arcade pass.
+Next: more speed and graphics for REDLINE; ask the owner for a phone report.

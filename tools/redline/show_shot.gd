@@ -4,6 +4,7 @@ extends Node
 ## its card. Usage: scripts/screenshot.sh with SCENE=res://tools/redline/show_shot.tscn and
 ##   --count: draw calls of each piece after every picture
 ##   --cost: how long a frame takes with and without each piece (software renderer: shares, not phone times)
+##   --arcade=knockout|speed_trap|drift_attack|beat_the_clock
 ##   --shots=intro,nitro,drift,scrape,wet,finish,card (any part, in this order)  --dir=screenshots/redline
 ##   "nitro@1900" first puts the car on the road 1900 m round the lap (circuits: --track=neon_bay)
 ## plus drive_test.gd's own arguments. It drives through InputFrames like any driver; only the tank is
@@ -35,6 +36,9 @@ func _ready() -> void:
 			dir = a.substr(6)
 	Prefs.set_value("profile", "howto_seen", 99, false)
 	Redline.pending = {"redline_intro": shots.has("intro"), "race_laps": 2, "weather": "clear", "player_look": {"car": "falcata_v10"}}
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--arcade="):  # one of the arcade games
+			Redline.pending[RedlineArcade.KEY] = a.substr(9)
 	var scene := (load("res://src/main/drive_test.tscn") as PackedScene).instantiate()
 	scene.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(scene)

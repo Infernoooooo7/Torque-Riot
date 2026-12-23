@@ -9,7 +9,7 @@ const MODES := [["scrap_brawl", "Scrap Brawl"], ["crew_brawl", "Crew Brawl"], ["
 
 ## Only the rules that matter for the chosen game are shown (2.0.1).
 const RACE_ONLY: Array[String] = ["RaceEventRow"]
-const REDLINE_ONLY: Array[String] = ["RedlineTrackRow", "RedlineEqual"]
+const REDLINE_ONLY: Array[String] = ["RedlineTrackRow", "RedlineGameRow", "RedlineEqual"]
 const RACING: Array[String] = ["LapsRow", "RaceWeatherRow"]  ## Race and Redline
 const BATTLE: Array[String] = ["MapRow", "TimeLimitRow", "ScoreLimitRow", "LivesRow", "ShiftsCard"]
 const NOT_REDLINE: Array[String] = ["ExtraCard", "WeaponsCard"]
@@ -271,6 +271,9 @@ func _refresh() -> void:
 			var r := find_child(id, true, false) as Control
 			if r != null:
 				r.visible = show[1]
+	var laps := find_child("LapsRow", true, false) as Control
+	if laps != null and redline and RedlineArcade.of(Net.settings) != null:
+		laps.visible = false  # the arcade games have their own length
 	var start := find_child("Start", true, false) as Button
 	if start != null:
 		var guests := Net.players.size() - (1 if Net.players.has(1) else 0)
@@ -278,6 +281,11 @@ func _refresh() -> void:
 	if is_inside_tree():
 		UiKit.auto_focus(self)  # cards/rows changed: re-chain without moving focus
 	var st := Net.settings
+	if redline:
+		var arcade := RedlineArcade.of(st)
+		summary.text = "Redline · %s · %s · bots %d%s" % [arcade.title if arcade != null else "Race", Redline.track(str(st.get("track", ""))).display_name,
+			int(st.get("bots", 0)), " · equal cars" if bool(st.get("redline_equal", false)) else ""]
+		return
 	summary.text = "%s · %d min · score limit %s · lives %s · bots %d%s" % [
 		str(st.get("mode", "scrap_brawl")).replace("_", " ").capitalize(), int(float(st.get("round_time", 180.0)) / 60.0),
 		str(_score_limit_for(str(st.get("mode", "scrap_brawl")))), str(st.get("lives", 0)) if int(st.get("lives", 0)) > 0 else "∞",
@@ -335,7 +343,14 @@ func _redline_rules(v: VBoxContainer) -> Array:
 		func(i: int) -> void: Net.set_setting("track", str(tracks[i].id)))
 	opt.name = "RedlineTrack"
 	UiKit.row(v, "Track", opt, "RedlineTrackRow")
-	return [opt, _check(v, "RedlineEqual", "Equal cars: everybody drives the same car, upgrades don't count", bool(Net.settings.get("redline_equal", false)),
+	var games: Array = RedlineArcade.all().filter(func(d: RedlineArcadeDef) -> bool: return d.rivals_max > 0)
+	var ids: Array = [""] + games.map(func(d: RedlineArcadeDef) -> String: return d.id)
+	var game := UiKit.options(["Race"] + games.map(func(d: RedlineArcadeDef) -> String: return d.title),
+		maxi(0, ids.find(str(Net.settings.get(RedlineArcade.KEY, "")))),
+		func(i: int) -> void: Net.set_setting(RedlineArcade.KEY, ids[i]))
+	game.name = "RedlineGame"
+	UiKit.row(v, "Game", game, "RedlineGameRow")
+	return [opt, game, _check(v, "RedlineEqual", "Equal cars: everybody drives the same car, upgrades don't count", bool(Net.settings.get("redline_equal", false)),
 		func(on: bool) -> void: Net.set_setting("redline_equal", on))]
 
 ## Race and Redline share the "track" setting but not their circuits.

@@ -197,6 +197,7 @@ func _on_peer_connected(id: int) -> void:
 		var p := enet.get_peer(id)
 		if p != null:
 			p.set_timeout(0, NetConstants.PEER_TIMEOUT_MIN_MS, NetConstants.PEER_TIMEOUT_MAX_MS)
+			p.throttle_configure(NetConstants.THROTTLE_INTERVAL_MS, NetConstants.THROTTLE_ACCELERATION, NetConstants.THROTTLE_DECELERATION)  # tells the client too
 
 func _on_peer_disconnected(id: int) -> void:
 	if not multiplayer.has_multiplayer_peer() or not multiplayer.is_server():

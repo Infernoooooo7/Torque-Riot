@@ -24,6 +24,11 @@ ART = {
     "rl_neon_bay": ("redline_0a", WIDE, (1.05, 1.15, 1.1), 0.5, 1.0),
     "rl_costa_alta": ("rl_costa_0b", WIDE, (1.08, 1.05, 1.1), 0.5, 1.0),
     "rl_glacier_pass": ("rl_glacier_0a", WIDE, (1.08, 1.05, 1.1), 0.5, 1.0),
+    "rl_arcade": ("drift_1c", WIDE, (1.05, 1.2, 1.1), 0.5, 1.15),
+    "rl_knockout": ("rl_knockout", WIDE, (1.08, 1.05, 1.1), 0.45, 1.1),
+    "rl_speed_trap": ("trap_1b", WIDE, (1.08, 1.05, 1.1), 0.5, 1.05),
+    "rl_drift_attack": ("drift_1b", WIDE, (1.05, 1.2, 1.1), 0.5, 1.15),
+    "rl_beat_the_clock": ("clock_1b", WIDE, (1.08, 1.08, 1.1), 0.5, 1.1),
 }
 for m in "desert galactic harbor jungle neon sakura scrapyard underwater volcano winter".split():
     ART["map_" + m] = ("map_%s_0%s" % (m, "b" if m == "winter" else "a"), WIDE, (1.12, 1.3 if m in ("harbor", "volcano") else 1.1, 1.15), 0.5, 1.6 if m == "winter" else 1.05)

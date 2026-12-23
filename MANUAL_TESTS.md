@@ -221,3 +221,9 @@ you are set back rolling. At the end both phones show the same order and times.
 1. One race on each circuit on your usual graphics setting, FPS counter on. Compare the number with 2.0.3.
 2. Neon Bay: lamps and signs slide over the car's roof and sides; the car keeps its colour. No flicker.
 3. Costa Alta: drive through the village; walls, shutters and roof tiles look right close up, without shimmering.
+
+## REDLINE Arcade 2.0.5
+1. REDLINE > Arcade: play each of the four games once. The rules must be clear without asking anybody.
+2. Knockout: "YOU ARE LAST" shows in time to do something about it. Drift Attack: is 90 seconds the right length?
+3. Beat the Clock: how many gates with your usual car? Bronze is 8, silver 13, gold 18.
+4. Career and Quick Race still play as before.

@@ -357,3 +357,13 @@ allows. Owner picked a Cup of circuits (each race on one themed track) and respa
 - The street in the paint is drawn from a formula (lamps every N metres, lit fronts of a given height), not from the real
   scene: a live reflection probe would draw the world again six times.
 - Heat haze behind the exhaust is four times weaker: the chase camera looks through it at the car, which looked melted.
+
+## 2026-12-23 — 2.0.5: arcade games beside the race
+- The owner wrote "they should interfere with authentic race mode"; taken as "should not": own page, own classes, and the
+  race code only got neutral hooks (finish_place, _place_at_flag, _players_grace).
+- Beat the Clock's gates pay the car's own ideal time times a shrinking factor, so slow and fast cars get equally far.
+- Speed Trap and Drift Attack rank by points. Rivals still on the road at the end of Speed Trap are credited their average
+  for the cameras they have left; players only get what they drove.
+- Drift Attack's rivals use RedlineDriver.show_off (0 everywhere else): they slide wherever the car will.
+- ENet no longer throttles unreliable packets (NetConstants.THROTTLE_*): our traffic is small and only the newest packet
+  matters, so dropping them after a loading pause only made the start jerky.

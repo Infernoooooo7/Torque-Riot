@@ -130,6 +130,17 @@ func test_lobby_offers_redline_with_track_laps_and_equal_cars() -> void:
 	assert_eq(tracks.item_count, RedlineCareer.playable_tracks().size())
 	equal.button_pressed = true
 	assert_true(Net.settings["redline_equal"])
+	var game := lobby.find_child("RedlineGame", true, false) as OptionButton  # 2.0.5
+	assert_true(RedlineArcade.of(Net.settings) == null, "a race unless the host picks something else")
+	var names := range(game.item_count).map(func(i: int) -> String: return game.get_item_text(i))
+	assert_eq(names, ["Race", "Knockout", "Speed Trap", "Drift Attack"], "what several people can play")
+	game.item_selected.emit(1)
+	assert_eq(RedlineArcade.of(Net.settings).id, "knockout")
+	assert_true((lobby.get("summary") as Label).text.contains("Knockout"), "guests read it too")
+	assert_false((lobby.find_child("LapsRow", true, false) as Control).visible, "it has its own length")
+	game.item_selected.emit(0)
+	assert_true((lobby.find_child("LapsRow", true, false) as Control).visible)
+	assert_true(RedlineArcade.of(Net.settings) == null)
 	var race := range(mode.item_count).filter(func(i: int) -> bool: return mode.get_item_text(i) == "Race")
 	mode.item_selected.emit(race[0])
 	assert_false(ResourceLoader.exists("res://data/redline/tracks/%s.tres" % str(Net.settings.get("track", "-"))), "back to a kart circuit or cup")

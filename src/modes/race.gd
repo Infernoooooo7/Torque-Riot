@@ -135,6 +135,9 @@ func positions() -> Array:
 func place_of(kart_id: int) -> int:
 	return _order.find(kart_id) + 1
 
+func _place_at_flag(_kart_id: int) -> int:
+	return finish_order.size() + 1
+
 ## The place a finished kart took, 0 while it still races.
 func finish_place(kart_id: int) -> int:
 	return finish_order.find(kart_id) + 1
@@ -327,7 +330,7 @@ func _crossed_line_forward(id: int, st: Dictionary, gates: int) -> void:
 	st["lap_start"] = race_time
 	session.emit_event("race_lap", [id, int(st["laps"]) + 1, lap_time])
 	if int(st["laps"]) >= def.race_laps:
-		session.emit_event("race_finish", [id, finish_order.size() + 1, race_time])
+		session.emit_event("race_finish", [id, _place_at_flag(id), race_time])
 		if _grace_left < 0.0:
 			_grace_left = def.race_finish_grace
 		var all_done := true

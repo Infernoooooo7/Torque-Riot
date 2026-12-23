@@ -2172,5 +2172,15 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-23: full suite 874 passed, 0 failed; LAN redline 37 ok, basic 18 ok; 1.6 ms of script a tick; whole frames against 2.0.3 on an idle machine (software renderer): Neon Bay 178 ms vs 186, Costa Alta 239 ms vs 231, inside the noise; Glacier Pass viewed but not timed; phone frame rate not measured"
+ },
+ {
+  "id": "REDLINE-ARCADE-205",
+  "milestone": "2.0.5",
+  "description": "Four arcade games in a section of their own (Knockout, Speed Trap, Drift Attack, Beat the Clock); the ordinary races are untouched.",
+  "acceptance": "A race without the arcade setting runs the unchanged RedlineMode; each game is driven through InputFrames to its end and ranks, scores and pays by its own rules; the best per game and circuit survives a restart; the hub page and lobby offer them; points, places and results agree on three separate processes.",
+  "test": "tests/redline/test_arcade.gd; tests/redline/test_career_hub.gd; tests/redline/test_career_flow.gd; scripts/run_lan_test.sh --scenario arcade",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-23: full suite 890 passed, 0 failed; LAN arcade: knockout 34 ok, speed_trap 19 ok, drift_attack 19 ok; LAN redline 37 ok (also with 40 ms +-20 ms, 3% loss); LAN basic 18 ok six times running, 30 snapshots/s from the first second; not yet played on the phone"
  }
 ]

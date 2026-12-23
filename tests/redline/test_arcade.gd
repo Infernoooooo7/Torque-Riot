@@ -97,6 +97,10 @@ func test_speed_trap_adds_up_the_speeds() -> void:
 	var m := _mode(s)
 	var me := s.local_kart_id
 	var hits := CombatHarness.count_events(s, "arcade_points")
+	var flags: Array = []
+	s.event_applied.connect(func(kind: String, a: Array) -> void:
+		if kind == "race_finish":
+			flags.append([a[0], a[1], a[2], m._compute_order().find(int(a[0])) + 1]))
 	var top := 0.0
 	var seen := 0
 	var sum := 0.0
@@ -113,6 +117,8 @@ func test_speed_trap_adds_up_the_speeds() -> void:
 	var n := hits.filter(func(h: Array) -> bool: return int(h[0]) == me).size()
 	assert_eq(n, m.rules.gates_per_lap * m.rules.laps, "every camera once a lap")
 	assert_near(m.points_of(me), sum, 1.0)
+	for f: Array in flags:
+		assert_eq(int(f[1]), int(f[3]), "the flag tells the place by points at that moment")
 	assert_near(float(m.result_for(me)["points"]), sum, 1.0)
 	var rows := m.standings()
 	for i in rows.size() - 1:
@@ -246,3 +252,33 @@ func test_the_display_says_what_matters() -> void:
 			assert_eq(h.clock_label.text, RedlineHud._tenths(_mode(s).clock_left()), want[0])
 		s.queue_free()
 		await physics_frames(2)
+
+func test_from_the_lights_to_the_rewards_and_again() -> void:
+	Prefs.set_value("profile", "howto_seen", 99)
+	Prefs.set_value("profile", "practice_mode", Redline.MODE)
+	for id: String in ["beat_the_clock", "knockout"]:
+		Redline.pending = RedlineArcade.race(id, "glacier_pass", 2, "easy", "clear", LOOK, 17)
+		var d: Node = load("res://src/main/drive_test.tscn").instantiate()
+		add_child(d)
+		await physics_frames(2)
+		var s: MatchSession = d.get("session")
+		s.input_source = func(_t: int) -> InputFrame: return InputFrame.new()  # asleep: out as early as can be
+		assert_true(await _until(s, func() -> bool: return s.mode.over, 60.0), id)
+		var hud := s.hud as RedlineHud
+		assert_true(await _until(s, func() -> bool: return hud.card != null or hud.results != null, 10.0), "the finish card")
+		if hud.results == null:
+			assert_true(RedlineCareerHarness.texts(hud.card).contains(RedlineArcade.by_id(id).title), "with the game's own line")
+			hud.card.closed.emit()
+			await get_tree().process_frame
+		var screen := hud.results as RedlineRewardsScreen
+		assert_true(screen != null, "the rewards")
+		var says := RedlineCareerHarness.texts(screen)
+		assert_true(says.contains(RedlineArcade.by_id(id).title), says)
+		assert_true(says.contains("No medal" if id == "beat_the_clock" else "3rd"), says)
+		(screen.find_child("Again", true, false) as Button).pressed.emit()
+		assert_eq(Redline.pending[RedlineArcade.KEY], id, "the same game again")
+		Redline.pending = {}
+		d.queue_free()
+		await physics_frames(3)
+	Prefs.set_value("profile", "howto_seen", 0)
+	Prefs.set_value("profile", "practice_mode", "scrap_brawl")

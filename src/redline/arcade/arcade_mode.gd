@@ -113,6 +113,9 @@ func host_stop_all() -> void:
 			session.emit_event("race_finish", [id, _rank(id), race_time])
 	_grace_left = rules.end_s
 
+func _place_at_flag(id: int) -> int:
+	return _rank(id)
+
 func _rank(id: int) -> int:
 	return _compute_order().find(id) + 1
 

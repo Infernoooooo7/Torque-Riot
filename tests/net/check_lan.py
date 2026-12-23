@@ -287,6 +287,32 @@ class Checker:
             self.redline_picture(n)
         self.logs_clean()
 
+    def s_arcade(self):
+        names = ("host", "clientA", "clientB")
+        if not self.check(all(self.r.get(n) for n in names), "host, clientA, clientB reports exist"):
+            return
+        h = self.r["host"]
+        fin = [(e["kart_id"], e["place"]) for e in events(h, "race_finish")]
+        total = {n: {} for n in names}
+        res = {n: {str(e["kart_id"]): e["result"] for e in events(self.r[n], "race_result")} for n in names}
+        ends = {n: events(self.r[n], "round_end") for n in names}
+        for n in names:
+            for e in events(self.r[n], "arcade_points"):
+                total[n][e["kart_id"]] = e["points"]
+        self.check(len(res["host"]) == 6, f"a result for all 6 cars ({len(res['host'])})")
+        self.check(sorted(r["place"] for r in res["host"].values()) == [1, 2, 3, 4, 5, 6], "places 1 to 6, each once")
+        self.check(max(total["host"].values(), default=0) > 0, f"somebody scored ({total['host']})")
+        for n in names:
+            theirs = [(e["kart_id"], e["place"]) for e in events(self.r[n], "race_finish")]
+            self.check(theirs == fin, f"{n}: same finishes ({theirs})")
+            self.check(total[n] == total["host"], f"{n}: same points")
+            self.check(res[n] == res["host"], f"{n}: same results")
+            self.check(len(ends[n]) == 1 and ends[n][0]["own_standings"] == ends["host"][0]["standings"], f"{n}: standings from its own state == host's")
+            outs = {e["kart_id"]: e["race_time"] for e in events(self.r[n], "arcade_out")}
+            for e in events(h, "arcade_out"):
+                self.check(abs(outs.get(e["kart_id"], -9) - e["race_time"]) < 0.5, f"{n}: car {e['kart_id']} knocked out at the same moment")
+        self.logs_clean()
+
     def redline_picture(self, n):
         """What the client showed against where the host had it, for 30 s of the race."""
         h, c = self.r["host"]["probe"], self.r[n]["probe"]

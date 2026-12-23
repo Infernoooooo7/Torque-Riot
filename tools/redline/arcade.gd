@@ -1,7 +1,7 @@
 extends Node
 ## What an arcade game's scores look like, no screen: a rival's brain drives the player's car.
 ##   godot --headless --path . --fixed-fps 60 res://tools/redline/arcade.tscn -- [--game=drift_attack] [--track=a,b]
-##     [--difficulty=easy,normal,hard] [--rivals=5] [--seed=5] [--car=falcata_v10]
+##     [--difficulty=easy,normal,hard] [--rivals=5] [--seed=5] [--car=falcata_v10] [--gates=1: only where they stand]
 
 const LIMIT_S := 600.0
 
@@ -26,6 +26,10 @@ func _play(game: String, track: String, difficulty: String, o: Dictionary) -> vo
 	brain.apply_difficulty(BotDifficulty.get_def(difficulty))
 	s.input_source = func(tick: int) -> InputFrame: return brain.think(s.karts[s.local_kart_id], tick)
 	var m := s.mode as RedlineArcadeMode
+	if o.has("gates"):
+		print("gates %s %s: %s of %d m" % [game, track, m.gates, roundi(m.track().path.length)])
+		s.queue_free()
+		return
 	while not m.over and m.race_time < LIMIT_S:
 		await get_tree().physics_frame
 	print("%-15s %-13s %-7s %4.0f s  %s" % [game, track, difficulty, m.race_time,

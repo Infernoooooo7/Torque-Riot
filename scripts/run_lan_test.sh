@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Multi-process LAN test on 127.0.0.1: separate headless host and client processes.
-# Usage: scripts/run_lan_test.sh [--scenario basic|disconnect|full|latejoin|dedicated|hostquit|tolobby|redline|all]
+# Usage: scripts/run_lan_test.sh [--scenario basic|disconnect|full|latejoin|dedicated|hostquit|tolobby|redline|arcade|all]
+#   arcade: LAN_GAME=knockout|speed_trap|drift_attack (default knockout)
 #                                [--dedicated] [--binary path/to/exported_build]
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -85,6 +86,12 @@ run_one() {
       launch host "$dir" --lan-role=host --expect=3 --start-after=2 --bots=3 --mode=redline --track=neon_bay --race-laps=1 --race-grace=30 "${common[@]}" --redline-car=solenne_w16 --redline-level=2 --redline-paint=1f4fbf --rival=9; pids+=($LAST_PID); sleep 1
       launch clientA "$dir" --lan-role=client --port="$cport" "${common[@]}" --redline-car=nocturne_x --redline-level=5 --redline-paint=ff2255 --rival=11 ${LAN_ARGS:-}; pids+=($LAST_PID)
       launch clientB "$dir" --lan-role=client --port="$cport" "${common[@]}" --redline-car=falcata_v10 --redline-level=3 --redline-paint=22ff88 --rival=8 ${LAN_ARGS:-}; pids+=($LAST_PID) ;;
+    arcade)  # a REDLINE arcade game: points, knock-outs, clock, order and results agree on every peer
+      DEADLINE=240
+      local common=(--duration=0 --matches=1 --timeout=60 --script=rival)
+      launch host "$dir" --lan-role=host --expect=3 --start-after=2 --bots=3 --mode=redline --track=costa_alta --arcade="${LAN_GAME:-knockout}" "${common[@]}" --redline-car=solenne_w16 --redline-level=2 --rival=9; pids+=($LAST_PID); sleep 1
+      launch clientA "$dir" --lan-role=client "${common[@]}" --redline-car=nocturne_x --redline-level=5 --rival=11; pids+=($LAST_PID)
+      launch clientB "$dir" --lan-role=client "${common[@]}" --redline-car=falcata_v10 --redline-level=3 --rival=8; pids+=($LAST_PID) ;;
     cup)  # two Cup races back to back: everyone moves to race 2's circuit and venue with the same points
       DEADLINE=200
       launch host "$dir" --lan-role=host --expect=3 --bots=3 --mode=race --cup=riot_cup --race-laps=1 --race-grace=5 --next-race --matches=2 --duration=0; pids+=($LAST_PID); sleep 1
@@ -124,7 +131,7 @@ STATUS=0
 if [ "$SCEN" = "modes" ]; then
   for s in smash crew beacon bolts ticktock race; do run_one "$s" || STATUS=1; done
 elif [ "$SCEN" = "all" ]; then
-  for s in basic dedicated disconnect hostquit full latejoin hoststall clientstall smash crew beacon bolts ticktock tolobby crewpick autofire race cup redline; do run_one "$s" || STATUS=1; done
+  for s in basic dedicated disconnect hostquit full latejoin hoststall clientstall smash crew beacon bolts ticktock tolobby crewpick autofire race cup redline arcade; do run_one "$s" || STATUS=1; done
 else
   run_one "$SCEN" || STATUS=1
 fi
