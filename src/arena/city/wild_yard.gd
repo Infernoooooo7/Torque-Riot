@@ -8,20 +8,23 @@ const LAND := 480.0  ## m: half the ground's size
 const CELL_M := 11.0
 const FLAT := 5.0  ## m past the wall before the ground rises
 const SINK := 60.0  ## m the ground is dropped under the arena's own floor
-const CLOSE := 26.0  ## m from the wall: trees that cast on the floor's edge
+const TRACK_CELL := 15.0  ## m: a circuit has more of its own to draw, so coarser ground and one range
+const TRACK_GROUPS := 420.0  ## m: scenery round a circuit is drawn in fewer, bigger groups
 
 var yard: YardFrame
 var r: Dictionary
 var _hills := FastNoiseLite.new()
 
 ## Recipe: "floor" texture slug + "floor_set" yard.gdshader parameters; "land" slug, "rock" slug,
-## "land_set" terrain.gdshader parameters; "rise" slope of the ground, "lumps" m of hills, "lump_every" m;
+## "land_set" terrain.gdshader parameters; "clear" m past the wall that stay flat, "rise" slope beyond, "lumps" m of hills, "lump_every" m;
 ## "trees_set" tree.gdshader parameters; "woods" [[card, count, near m, far m, scale from, to, tint], ...];
 ## "ranges" [[r0, r1, base, high, seed], ...] and "range_set" terrain parameters of those.
 func raise(frame: YardFrame, recipe: Dictionary) -> Dictionary:
 	yard = frame
 	r = recipe
 	to_sun = yard.to_sun
+	if yard.track != null:
+		coarse = TRACK_GROUPS
 	_hills.seed = rng.seed & 0xFFFF
 	_hills.frequency = 1.0 / float(r.get("lump_every", 160.0))
 	_hills.fractal_octaves = 4
@@ -49,20 +52,21 @@ func _country() -> void:
 	ground_mat = shader("terrain", {"ground_tex": load(land + "albedo.jpg"), "rock_tex": load(rock + "albedo.jpg"),
 		"rock_normal": load(rock + "normal.jpg"), "noise_tex": RedlineWorld.noise_texture()})
 	_set_all(ground_mat, r.get("land_set", {}))
-	ground = RedlineTerrain.new(Vector2.ONE * -LAND, Vector2.ONE * LAND * 2.0, CELL_M, _land)
+	ground = RedlineTerrain.new(Vector2.ONE * -LAND, Vector2.ONE * LAND * 2.0, CELL_M if yard.track == null else TRACK_CELL, _land)
 	ground.build(self, ground_mat, -SINK * 0.5, 0.0)
 	if r.has("ranges"):
 		var far := ground_mat.duplicate() as ShaderMaterial
 		_set_all(far, r.get("range_set", {}))
-		for e: Array in r["ranges"]:
+		for e: Array in r["ranges"].slice(0, 1 if yard.track != null else 9):
 			mountains(e[0], e[1], 0.0, 360.0, e[2], e[3], e[4], far, 1.0)
 
 func _land(x: float, z: float) -> float:
 	var out := yard.beyond(Vector3(x, 0, z))
-	if out < -CELL_M * 1.5:
+	if out < -(CELL_M if yard.track == null else TRACK_CELL) * 1.5:
 		return -SINK
-	var up := clampf(out - FLAT, 0.0, LAND)
-	return -0.12 + up * float(r.get("rise", 0.1)) + absf(_hills.get_noise_2d(x, z)) * float(r.get("lumps", 20.0)) * smoothstep(8.0, 90.0, out)
+	var clear: float = r.get("clear", FLAT)
+	var up := clampf(out - clear, 0.0, LAND)
+	return -0.12 + up * float(r.get("rise", 0.1)) + absf(_hills.get_noise_2d(x, z)) * float(r.get("lumps", 20.0)) * smoothstep(clear, clear + 70.0, out)
 
 ## Ground height where scenery may stand (the arena's own floor is flat).
 func height(p: Vector3) -> float:
@@ -93,10 +97,11 @@ func _beside(deep: float) -> Vector3:
 	return f.origin + f.basis.z * deep + f.basis.x * rng.randf_range(-1.0, 1.0) * (2.0 + deep * 0.9)
 
 ## Pictured trees at given places under a name of their own (one draw).
-func cards(node_name: String, card: String, xforms: Array, tint: Color, quads: int = 3) -> MultiMeshInstance3D:
+func cards(node_name: String, card: String, xforms: Array, tint: Color, quads: int = 3, more: Dictionary = {}) -> MultiMeshInstance3D:
 	var mesh := card_mesh(card, quads)
 	var m := tree_mat if tree_mat != null else shader("tree", {"atlas": load(TREES), "noise_tex": RedlineWorld.noise_texture()})
 	m = m.duplicate() as ShaderMaterial
+	_set_all(m, more)
 	mesh.surface_set_material(0, m)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D

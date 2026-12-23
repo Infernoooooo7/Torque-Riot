@@ -91,7 +91,7 @@ static func dress(arena: GreyboxArena) -> Dictionary:
 			i += 1
 		elif body is StaticBody3D and str(body.name).begins_with("Ramp"):
 			for c in body.get_children():
-				if c is MeshInstance3D:
+				if c is MeshInstance3D and c.name != &"RampMarks":
 					(c as MeshInstance3D).material_override = ramp_material()
 		elif body is StaticBody3D and str(body.name).begins_with("FloodPole"):
 			for c in body.get_children():

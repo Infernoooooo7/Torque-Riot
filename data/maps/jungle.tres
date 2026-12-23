@@ -1,22 +1,22 @@
-[gd_resource type="Resource" script_class="MapTheme" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="RedlineWorldLook" load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://src/arena/map_theme.gd" id="1"]
+[ext_resource type="Script" path="res://src/redline/world/world_look.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
 id = "jungle"
 display_name = "The Jungle"
 tagline = "Amazon ruins under the canopy: macaws, toucans, monkeys"
-hdri = "res://assets/hdri/rainforest_trail_2k.hdr"
-sky_energy = 0.9
+hdri = "res://assets/hdri/kloofendal_48d_partly_cloudy_puresky_2k.hdr"
+sky_energy = 1.2
 ambient_energy = 0.9
 exposure = 1.0
 sun_color = Color(1, 0.93, 0.78, 1)
-sun_energy = 1.6
-sun_rotation_deg = Vector3(-58, 30, 0)
-fog_color = Color(0.42, 0.55, 0.38, 1)
-fog_density = 0.008
-fog_height_density = 0.04
+sun_energy = 2.4
+sun_rotation_deg = Vector3(-48, 40, 0)
+fog_color = Color(0.68, 0.78, 0.74, 1)
+fog_density = 0.0016
+fog_height_density = 0.015
 fog_sky_affect = 0.45
 floor_texture = "forest_leaves_02"
 floor_uv_scale = 0.3
@@ -26,7 +26,16 @@ weather_name = "TROPICAL DOWNPOUR"
 fog_name = "JUNGLE MIST"
 drop_name = "FALLING TIMBER"
 shift_title = "JUNGLE SHIFT"
-grade_shadows = Color(0.92, 1.04, 0.94, 1)
-grade_highlights = Color(1.05, 1.02, 0.92, 1)
+grade_shadows = Color(0.97, 1.02, 0.96, 1)
+grade_highlights = Color(1.03, 1.0, 0.95, 1)
 grade_contrast = 1.08
 grade_saturation = 1.1
+haze = 0.35
+road_gain = 1.35
+road_tint = Color(0.52, 0.66, 0.42, 1)
+base_wetness = 0.12
+sky_low = Color(0.3, 0.42, 0.25, 1)
+mirror_side_height = 14.0
+mirror_dark = Color(0.06, 0.12, 0.05, 0.85)
+sky_turn = -0.294
+sky_tint = Color(1.0, 1.02, 0.92, 1)

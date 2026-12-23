@@ -12,6 +12,7 @@ extends Resource
 @export var hdri: String = ""
 @export var sky_energy: float = 1.0
 @export var ambient_energy: float = 1.0
+@export var ambient_color := Color(0, 0, 0, 0)  ## alpha 1: light the shadows with this, not the sky (a black sky lights nothing)
 @export var exposure: float = 1.0
 @export var sun_color: Color = Color(1, 1, 1)
 @export var sun_energy: float = 1.0

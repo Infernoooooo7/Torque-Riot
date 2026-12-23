@@ -5,6 +5,7 @@ extends RefCounted
 
 const WORLD_LAYER := 1
 const FLOOR_CHUNK := 2  ## floor tiles per visual chunk side
+const FLOOR_ACROSS := 5  ## at most this many chunks along a side: a circuit\'s big floor was 49 draws
 
 ## A floor grid (top surface at y=0): flat visual chunks, per-tile collision. Collision is ONE static body with a
 ## box shape per tile: Jolt's enhanced internal-edge removal only smooths edges between shapes of the
@@ -25,13 +26,14 @@ static func floor_grid(parent: Node3D, tiles_x: int, tiles_z: int, tile_size: fl
 			shape.shape = bs
 			shape.position = origin + Vector3((ix + 0.5) * tile_size, -0.5, (iz + 0.5) * tile_size)
 			body.add_child(shape)
-	# Visuals: flat top-surface chunks of FLOOR_CHUNK x FLOOR_CHUNK tiles, no shadow casting (the floor
+	# Visuals: flat top-surface chunks of `chunk` x `chunk` tiles, no shadow casting (the floor
 	# shades nothing). Fewer draws than one box per tile, small enough that the Mobile renderer's
 	# per-mesh light limit still picks the lights near each chunk.
-	for cx in range(0, tiles_x, FLOOR_CHUNK):
-		for cz in range(0, tiles_z, FLOOR_CHUNK):
-			var nx := mini(FLOOR_CHUNK, tiles_x - cx)
-			var nz := mini(FLOOR_CHUNK, tiles_z - cz)
+	var chunk := maxi(FLOOR_CHUNK, ceili(float(maxi(tiles_x, tiles_z)) / FLOOR_ACROSS))
+	for cx in range(0, tiles_x, chunk):
+		for cz in range(0, tiles_z, chunk):
+			var nx := mini(chunk, tiles_x - cx)
+			var nz := mini(chunk, tiles_z - cz)
 			var pm := PlaneMesh.new()
 			pm.size = Vector2(nx * tile_size, nz * tile_size)
 			if mat != null:

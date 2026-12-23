@@ -7,11 +7,20 @@ extends RefCounted
 const SEED := 127
 const HEAPS := 16
 const TYRES := 20
+const WRECKS := 420
+const WRECKS_TRACK := 170  ## round a circuit, which has more of its own to draw
+const WRECK_HIGH := 0.95  ## m a wreck adds to a stack
 const FIRES := 6
 const CAR_COLORS: Array[Color] = [Color(0.6, 0.12, 0.1), Color(0.15, 0.3, 0.55), Color(0.7, 0.68, 0.62),
 	Color(0.2, 0.4, 0.25), Color(0.75, 0.55, 0.15), Color(0.25, 0.25, 0.28)]
+## The country round it, built with REDLINE's tools (2.1; see WildYard).
+const WILD := {"floor": "brown_mud_rocks_01", "floor_set": {"uv_scale": 0.26, "bump": 0.9},
+	"land": "brown_mud_rocks_01", "rock": "dark_rock_02", "land_set": {"ground_a": Color(0.85, 0.76, 0.6), "ground_b": Color(0.6, 0.62, 0.42), "ground_gain": 1.2, "rock_tint": Color(1.0, 0.82, 0.68), "rock_gain": 1.4},
+	"clear": 30.0, "rise": 0.04, "lumps": 24.0, "lump_every": 170.0, "trees_set": {"gain": 1.2, "glow_through": 0.4},
+	"woods": [["olive", 110, 36.0, 230.0, 1.0, 1.9, Color(1.0, 0.8, 0.45)], ["cypress_b", 40, 40.0, 220.0, 0.6, 1.0, Color(0.9, 0.75, 0.5)]],
+	"ranges": [[430.0, 1100.0, -30.0, 230.0, 6]], "range_set": {"ground_gain": 0.8}}
 
-static func dress(arena: GreyboxArena, _theme: MapTheme) -> Dictionary:
+static func dress(arena: GreyboxArena, theme: MapTheme) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = SEED
 	var half := arena.tiles * arena.tile_size * 0.5
@@ -21,7 +30,10 @@ static func dress(arena: GreyboxArena, _theme: MapTheme) -> Dictionary:
 		_crushed_stack(b, rng)
 	for b in ThemeKit.bodies(arena, "FloodPole"):
 		_magnet_tower(b)
-	_heaps(arena, half, rng)
+	var wild := WildYard.new()
+	var out := wild.raise(YardFrame.new(arena, theme as RedlineWorldLook, wild), WILD)
+	_wrecks(wild, rng)
+	_heaps(arena, half, rng, wild)
 	_tyres(arena, half, rng)
 	_crane(arena, half)
 	_fires(arena, half, rng)
@@ -42,7 +54,8 @@ static func dress(arena: GreyboxArena, _theme: MapTheme) -> Dictionary:
 		ThemeKit.flap(dog.get_node(leg), "x", 28.0 if leg in ["LegFL", "LegRR"] else -28.0, 0.45)
 	ThemeKit.weather(arena, Vector2(0.025, 0.7), Color(0.75, 0.75, 0.8, 0.35), 24.0, 4.0)  # storm rain
 	Audio.play_ambience(SfxSynth.wind_ambience("scrap", 0.5, 260.0))
-	return {"life": life}
+	out["life"] = life
+	return out
 
 ## A crushed car: a flattened, dented slab in a faded colour with dark window strips.
 static var _crushed_dark: Material  ## one trim material for every crushed car (1.0.7: 4 draws a stack, was 6)
@@ -87,7 +100,40 @@ static func _magnet_tower(body: StaticBody3D) -> void:
 	body.add_child(mi)
 
 ## Mountains of scrap outside the walls.
-static func _heaps(arena: GreyboxArena, half: float, rng: RandomNumberGenerator) -> void:
+## Wrecks stacked in rows behind the walls: one mesh, one draw a quarter.
+static func _wrecks(wild: WildYard, rng: RandomNumberGenerator) -> void:
+	var skin := Color(1, 1, 1, 0.65)
+	var dark := Color(0.05, 0.05, 0.055, 0.5)
+	var parts: Array = [[RedlineKit.box(Vector3(4.3, 0.5, 1.75)), RedlineKit.at(0, 0.34, 0), skin, 0.0, 0.3],
+		[RedlineKit.box(Vector3(3.9, 0.26, 1.6)), RedlineKit.at(0, 0.12, 0), dark],
+		[RedlineKit.box(Vector3(2.1, 0.3, 1.5)), RedlineKit.at(-0.2, 0.7, 0, Basis(Vector3.BACK, 0.05)), dark],
+		[RedlineKit.box(Vector3(1.7, 0.1, 1.42)), RedlineKit.at(-0.2, 0.88, 0, Basis(Vector3.BACK, 0.07)), skin, 0.0, 0.3],
+		[RedlineKit.box(Vector3(1.0, 0.08, 1.66)), RedlineKit.at(1.55, 0.64, 0, Basis(Vector3.BACK, -0.16)), skin, 0.0, 0.3]]
+	for x: float in [-1.35, 1.35]:
+		for z: float in [-0.86, 0.86]:
+			parts.append([RedlineKit.tube(0.33, 0.33, 0.14, 10), RedlineKit.at(x, 0.24, z, Basis(Vector3.RIGHT, PI * 0.5)), dark])
+	for z: float in [-0.6, 0.6]:
+		parts.append([RedlineKit.box(Vector3(0.05, 0.14, 0.34)), RedlineKit.at(2.16, 0.42, z), Color(0.6, 0.6, 0.58, 0.3), 0.0, 0.5])
+	var limit := WRECKS if wild.yard.track == null else WRECKS_TRACK
+	var xf: Array[Transform3D] = []
+	var col := PackedColorArray()
+	for run: Array[Transform3D] in wild.yard.fronts:
+		var k := 1
+		while k < run.size() and xf.size() < limit:
+			var f := run[k]
+			k += 3 if rng.randf() < 0.8 else 7
+			for row in 2:
+				var p := f.origin + f.basis.z * (4.0 + row * 3.4)
+				if wild.gap(p, 12.0) < 2.8:
+					continue
+				for level in rng.randi_range(1, 3 + row * 2):
+					var turn := Basis(Vector3.UP, rng.randf_range(-0.12, 0.12) + (PI if rng.randf() < 0.5 else 0.0)) * Basis(Vector3.BACK, rng.randf_range(-0.04, 0.04))
+					xf.append(Transform3D(f.basis * turn, p + Vector3.UP * (level * WRECK_HIGH - 0.05)))
+					var c: Color = CAR_COLORS[rng.randi() % CAR_COLORS.size()]
+					col.append(c.lerp(Color(0.32, 0.17, 0.09), rng.randf_range(0.1, 0.65)))
+	wild.scatter("Wrecks", RedlineKit.build(parts), xf, 420.0, col)
+
+static func _heaps(arena: GreyboxArena, half: float, rng: RandomNumberGenerator, wild: WildYard) -> void:
 	var rust := ThemeKit.pbr("rusty_metal_02", 0.3, Color(0.75, 0.6, 0.5), 0.9)
 	var heap := ThemeKit.compose([[ThemeKit.sphere(1.0, 0.9, 7), ThemeKit.xf(Vector3.ZERO), rust],
 		[ThemeKit.box(Vector3(0.9, 0.3, 0.5)), ThemeKit.xf(Vector3(0.4, 0.4, 0.2), Vector3(20, 30, 10)), ThemeKit.flat(Color(0.5, 0.15, 0.1), 0.7, 0.4)],
@@ -97,7 +143,7 @@ static func _heaps(arena: GreyboxArena, half: float, rng: RandomNumberGenerator)
 		var w := rng.randf_range(5.0, 11.0)
 		var p := ThemeKit.outside(q, half + w + 1.0)
 		xs.append(ThemeKit.xf(p, Vector3(0, rng.randf() * 360.0, 0), Vector3(w, rng.randf_range(3.0, 7.0), w * rng.randf_range(0.7, 1.1))))
-	ThemeKit.scatter(arena, "ScrapHeaps", heap, xs)
+	ThemeKit.scatter(arena, "ScrapHeaps", heap, wild.settle(xs))
 
 static func _tyres(arena: GreyboxArena, half: float, rng: RandomNumberGenerator) -> void:
 	var rubber := ThemeKit.flat(Color(0.05, 0.05, 0.05), 0.85)

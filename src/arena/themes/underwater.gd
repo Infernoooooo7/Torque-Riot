@@ -10,8 +10,12 @@ const REEF_COUNT := 36
 const FISH_PER_SCHOOL := 28
 const BUBBLE_COUNT := 160
 const BUBBLE_MARGIN := 1.12  ## bubble radius over the arena's corner distance
+## The country round it, built with REDLINE's tools (2.1; see WildYard).
+const WILD := {"floor": "coral_gravel", "floor_set": {"uv_scale": 0.24, "bump": 0.9},
+	"land": "coral_gravel", "rock": "mossy_rock", "land_set": {"ground_a": Color(0.9, 0.95, 0.8), "ground_b": Color(0.7, 0.62, 0.7), "ground_gain": 1.1, "rock_tint": Color(0.7, 0.9, 1.0), "rock_gain": 1.2},
+	"clear": 36.0, "rise": 0.12, "lumps": 60.0, "lump_every": 90.0}
 
-static func dress(arena: GreyboxArena, _theme: MapTheme) -> Dictionary:
+static func dress(arena: GreyboxArena, theme: MapTheme) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = SEED
 	var half := arena.tiles * arena.tile_size * 0.5
@@ -23,10 +27,12 @@ static func dress(arena: GreyboxArena, _theme: MapTheme) -> Dictionary:
 		_coral_head(b, rng)
 	for b in ThemeKit.bodies(arena, "FloodPole"):
 		_coral_spire(b, rng)
+	var wild := WildYard.new()
+	var out := wild.raise(YardFrame.new(arena, theme as RedlineWorldLook, wild), WILD)
 	_bubble(arena, radius)
 	_caustics(arena, half)
-	_kelp(arena, radius, rng)
-	_reef(arena, radius, rng)
+	_kelp(arena, radius, rng, wild)
+	_reef(arena, radius, rng, wild)
 	_rising_bubbles(arena, radius)
 	var life := Node3D.new()
 	life.name = "SeaLife"
@@ -56,7 +62,8 @@ static func dress(arena: GreyboxArena, _theme: MapTheme) -> Dictionary:
 	# Bubble leak: water streams in from the roof.
 	ThemeKit.weather(arena, Vector2(0.03, 0.9), Color(0.6, 0.85, 1.0, 0.4), 20.0, 4.0)
 	Audio.play_ambience(SfxSynth.ocean_ambience())
-	return {"life": life}
+	out["life"] = life
+	return out
 
 ## The air bubble: a wobbling soap-film sphere, centred under the floor so its wall clears the corners.
 static func _bubble(arena: GreyboxArena, radius: float) -> void:
@@ -140,7 +147,7 @@ static func _coral_spire(body: StaticBody3D, rng: RandomNumberGenerator) -> void
 	body.add_child(mi)
 
 ## Kelp forest just outside the bubble (vertex-shader sway, one MultiMesh).
-static func _kelp(arena: GreyboxArena, radius: float, rng: RandomNumberGenerator) -> void:
+static func _kelp(arena: GreyboxArena, radius: float, rng: RandomNumberGenerator, wild: WildYard) -> void:
 	var blade := BoxMesh.new()
 	blade.size = Vector3(0.45, 16.0, 0.04)
 	blade.subdivide_height = 10
@@ -151,10 +158,10 @@ static func _kelp(arena: GreyboxArena, radius: float, rng: RandomNumberGenerator
 		var s := rng.randf_range(0.6, 1.4)
 		xs.append(ThemeKit.xf(p + Vector3(0, 8.0 * s, 0), Vector3(0, rng.randf() * 180.0, 0), Vector3(1, s, 1)))
 	var mesh := ThemeKit.compose([[blade, ThemeKit.xf(Vector3.ZERO), m], [blade, ThemeKit.xf(Vector3.ZERO, Vector3(0, 90, 0)), m]])
-	ThemeKit.scatter(arena, "Kelp", mesh, xs)
+	ThemeKit.scatter(arena, "Kelp", mesh, wild.settle(xs))
 
 ## Coral reef mounds on the sea floor around the bubble.
-static func _reef(arena: GreyboxArena, radius: float, rng: RandomNumberGenerator) -> void:
+static func _reef(arena: GreyboxArena, radius: float, rng: RandomNumberGenerator, wild: WildYard) -> void:
 	var cols: Array = [Color(0.95, 0.45, 0.3), Color(0.7, 0.35, 0.8), Color(0.95, 0.8, 0.35), Color(0.3, 0.75, 0.7)]
 	var parts: Array = [[ThemeKit.sphere(2.2, 2.0, 10), ThemeKit.xf(Vector3.ZERO), ThemeKit.flat(Color(0.75, 0.65, 0.6))]]
 	for k in 6:
@@ -166,7 +173,7 @@ static func _reef(arena: GreyboxArena, radius: float, rng: RandomNumberGenerator
 	var xs: Array = []
 	for p in ThemeKit.ring(REEF_COUNT, radius + 1.0, radius + 26.0, rng):
 		xs.append(ThemeKit.xf(p, Vector3(0, rng.randf() * 360.0, 0), Vector3.ONE * rng.randf_range(0.7, 1.6)))
-	ThemeKit.scatter(arena, "Reef", ThemeKit.compose(parts), xs)
+	ThemeKit.scatter(arena, "Reef", ThemeKit.compose(parts), wild.settle(xs))
 
 ## Columns of air bubbles rising from vents in the sea floor around the dome.
 static func _rising_bubbles(arena: GreyboxArena, radius: float) -> void:

@@ -7,6 +7,7 @@ uniform sampler2D noise_tex : hint_default_white, filter_linear_mipmap, repeat_e
 uniform float gain = 1.0;
 uniform float snow = 0.0;
 uniform float glow_through = 0.35;
+uniform float dye = 0.0;  // 1: the instance colour replaces the leaf's own (blossom)
 varying vec3 wpos;
 
 void vertex() {
@@ -20,7 +21,8 @@ void fragment() {
 	vec4 c = texture(atlas, UV);
 	ALPHA = c.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.42;
-	vec3 col = c.rgb * COLOR.rgb * gain;
+	vec3 leaf = mix(c.rgb, vec3(0.25 + dot(c.rgb, vec3(0.9))), dye);
+	vec3 col = leaf * COLOR.rgb * gain;
 	float lum = dot(c.rgb, vec3(0.33));
 	float n = texture(noise_tex, UV * vec2(9.0, 5.0) + wpos.xz * 0.013).a;
 	col = mix(col, vec3(0.84, 0.9, 1.0), snow * smoothstep(0.42, 0.62, n * 0.7 + lum * 1.4));

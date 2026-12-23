@@ -1,21 +1,21 @@
-[gd_resource type="Resource" script_class="MapTheme" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="RedlineWorldLook" load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://src/arena/map_theme.gd" id="1"]
+[ext_resource type="Script" path="res://src/redline/world/world_look.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
 id = "sakura"
 display_name = "Sakura Temple"
 tagline = "A temple courtyard in blossom season: pagodas, koi, cranes, falling petals"
-hdri = "res://assets/hdri/chinese_garden_2k.hdr"
-sky_energy = 1.0
+hdri = "res://assets/hdri/kloofendal_48d_partly_cloudy_puresky_2k.hdr"
+sky_energy = 1.25
 ambient_energy = 1.0
 exposure = 1.0
 sun_color = Color(1, 0.86, 0.78, 1)
-sun_energy = 1.7
-sun_rotation_deg = Vector3(-30, 205, 0)
-fog_color = Color(0.92, 0.8, 0.82, 1)
-fog_density = 0.005
+sun_energy = 2.5
+sun_rotation_deg = Vector3(-34, 40, 0)
+fog_color = Color(0.93, 0.84, 0.9, 1)
+fog_density = 0.0011
 fog_height_density = 0.03
 fog_sky_affect = 0.25
 floor_texture = "bicolour_gravel"
@@ -32,3 +32,11 @@ grade_shadows = Color(0.95, 0.97, 1.04, 1)
 grade_highlights = Color(1.06, 0.99, 1.0, 1)
 grade_contrast = 1.05
 grade_saturation = 1.05
+haze = 0.4
+road_gain = 1.25
+road_tint = Color(0.95, 0.97, 0.92, 1)
+sky_low = Color(0.6, 0.55, 0.6, 1)
+mirror_side_height = 7.0
+mirror_dark = Color(0.35, 0.18, 0.22, 0.6)
+sky_turn = -0.294
+sky_tint = Color(1.0, 0.95, 1.05, 1)

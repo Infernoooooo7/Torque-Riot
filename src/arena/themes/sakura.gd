@@ -6,6 +6,7 @@ extends RefCounted
 
 const SEED := 113
 const TREES := 34
+const GROVE := 110  ## blossom on the hills
 const BAMBOO := 60
 const TORII := 4
 const LANTERNS := 12
@@ -13,9 +14,15 @@ const PETALS := 180
 const KOI := 4
 const LACQUER := Color(0.75, 0.1, 0.06)
 const ROOF := Color(0.16, 0.17, 0.2)
-const BLOSSOM: Array[Color] = [Color(1.0, 0.75, 0.83), Color(0.98, 0.65, 0.76), Color(1.0, 0.86, 0.9)]
+const BLOSSOM := Color(1.0, 0.56, 0.72)  ## dyes the pictured crowns
+## The country round it, built with REDLINE's tools (2.1; see WildYard).
+const WILD := {"floor": "bicolour_gravel", "floor_set": {"uv_scale": 0.3, "bump": 0.7},
+	"land": "aerial_grass_rock", "rock": "dark_rock_02", "land_set": {"ground_a": Color(0.72, 0.9, 0.42), "ground_b": Color(0.5, 0.72, 0.32), "ground_gain": 1.45, "rock_gain": 1.6, "bands": 0.3},
+	"clear": 14.0, "rise": 0.17, "lumps": 38.0, "lump_every": 150.0, "trees_set": {"gain": 1.4, "glow_through": 0.5},
+	"woods": [["olive", 90, 20.0, 170.0, 1.6, 2.6, Color(0.75, 1.0, 0.5)], ["pine", 130, 16.0, 220.0, 0.7, 1.2, Color(0.8, 1.05, 0.7)], ["fir_a", 240, 40.0, 260.0, 0.7, 1.3, Color(0.8, 1.0, 0.75)]],
+	"ranges": [[430.0, 950.0, -20.0, 300.0, 9], [1000.0, 2300.0, -60.0, 900.0, 21]], "range_set": {"ground_gain": 0.75, "snow_line": 330.0, "snow_soft": 90.0}}
 
-static func dress(arena: GreyboxArena, _theme: MapTheme) -> Dictionary:
+static func dress(arena: GreyboxArena, theme: MapTheme) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = SEED
 	var half := arena.tiles * arena.tile_size * 0.5
@@ -26,8 +33,10 @@ static func dress(arena: GreyboxArena, _theme: MapTheme) -> Dictionary:
 		_shrine(b)
 	for b in ThemeKit.bodies(arena, "FloodPole"):
 		_pagoda(b)
-	_trees(arena, half, rng)
-	_bamboo(arena, half, rng)
+	var wild := WildYard.new()
+	var out := wild.raise(YardFrame.new(arena, theme as RedlineWorldLook, wild), WILD)
+	_trees(arena, half, rng, wild)
+	_bamboo(half, rng, wild)
 	_torii(arena, half)
 	_lanterns(arena, half, rng)
 	var life := Node3D.new()
@@ -44,7 +53,8 @@ static func dress(arena: GreyboxArena, _theme: MapTheme) -> Dictionary:
 	_petals(arena)
 	ThemeKit.weather(arena, Vector2(0.02, 0.6), Color(0.8, 0.85, 0.95, 0.3), 20.0, 3.0)  # spring shower
 	Audio.play_ambience(SfxSynth.temple_ambience())
-	return {"life": life}
+	out["life"] = life
+	return out
 
 ## Red lacquered beam and a little tiled roof along the top of every wall.
 static func _wall_caps(arena: GreyboxArena) -> void:
@@ -104,29 +114,32 @@ static func _pagoda(body: StaticBody3D) -> void:
 	body.add_child(mi)
 
 ## Cherry trees in full bloom around the courtyard (trunks + lumpy pink crowns).
-static func _trees(arena: GreyboxArena, half: float, rng: RandomNumberGenerator) -> void:
-	var trunk := ThemeKit.compose([[ThemeKit.cone(0.35, 0.2, 4.0, 7), ThemeKit.xf(Vector3(0, 2.0, 0), Vector3(0, 0, 8)), ThemeKit.flat(Color(0.25, 0.16, 0.13), 0.9)],
-		[ThemeKit.cone(0.15, 0.08, 2.4, 6), ThemeKit.xf(Vector3(0.7, 3.8, 0), Vector3(0, 0, -40)), ThemeKit.flat(Color(0.25, 0.16, 0.13), 0.9)]])
-	var lobes: Array = []
-	for k in 8:
-		var a := TAU * k / 8.0
-		var r := 0.0 if k == 0 else rng.randf_range(1.2, 2.1)
-		lobes.append([ThemeKit.sphere(rng.randf_range(1.3, 2.0), rng.randf_range(1.0, 1.6), 8),
-			ThemeKit.xf(Vector3(cos(a) * r, 5.0 + rng.randf_range(-0.5, 0.9), sin(a) * r)), ThemeKit.flat(BLOSSOM[k % BLOSSOM.size()], 0.8)])
-	var crown := ThemeKit.compose(lobes)
+static func _trees(arena: GreyboxArena, half: float, rng: RandomNumberGenerator, wild: WildYard) -> void:
+	var bark := ThemeKit.pbr("dark_rock_02", 0.6, Color(0.6, 0.42, 0.36), 0.9)
+	var trunk := ThemeKit.compose([[ThemeKit.cone(0.34, 0.18, 3.6, 7), ThemeKit.xf(Vector3(0, 1.7, 0), Vector3(0, 0, 8)), bark],
+		[ThemeKit.cone(0.15, 0.07, 2.6, 6), ThemeKit.xf(Vector3(0.8, 3.5, 0), Vector3(0, 0, -42)), bark],
+		[ThemeKit.cone(0.13, 0.06, 2.4, 6), ThemeKit.xf(Vector3(-0.7, 3.6, 0.3), Vector3(14, 0, 40)), bark]])
 	var xs: Array = []
+	var crowns: Array = []
 	for p in ThemeKit.ring(TREES, half + 4.0, half + 26.0, rng):
-		xs.append(ThemeKit.xf(p, Vector3(0, rng.randf() * 360.0, 0), Vector3.ONE * rng.randf_range(0.8, 1.4)))
-	ThemeKit.scatter(arena, "SakuraTrees", trunk, xs)
-	ThemeKit.scatter(arena, "Blossoms", crown, xs)
+		if wild.gap(p, 8.0) < 2.6:
+			continue
+		var s := rng.randf_range(0.9, 1.5)
+		xs.append(ThemeKit.xf(p, Vector3(0, rng.randf() * 360.0, 0), Vector3.ONE * s))
+		for k in 3:
+			var w := s * rng.randf_range(1.2, 1.6)
+			crowns.append(ThemeKit.xf(p + Vector3(rng.randf_range(-1, 1), 2.3 + k * 0.8, rng.randf_range(-1, 1)) * s, Vector3(0, rng.randf() * 360.0, 0), Vector3(w, w * 0.7, w)))
+	ThemeKit.scatter(arena, "SakuraTrees", trunk, wild.settle(xs, 0.1))
+	for p in ThemeKit.ring(GROVE, half + 26.0, half + 150.0, rng):
+		var w := rng.randf_range(1.7, 2.8)
+		crowns.append(ThemeKit.xf(p, Vector3(0, rng.randf() * 360.0, 0), Vector3(w, w * 0.85, w)))
+	wild.cards("Blossoms", "olive", wild.settle(crowns, 0.0), BLOSSOM, 3, {"dye": 1.0, "gain": 1.0})
 
-static func _bamboo(arena: GreyboxArena, half: float, rng: RandomNumberGenerator) -> void:
-	var cane := ThemeKit.compose([[ThemeKit.cone(0.07, 0.06, 9.0, 6), ThemeKit.xf(Vector3(0, 4.5, 0)), ThemeKit.flat(Color(0.45, 0.62, 0.25), 0.6)],
-		[ThemeKit.sphere(0.6, 1.8, 6), ThemeKit.xf(Vector3(0.2, 8.6, 0)), ThemeKit.flat(Color(0.3, 0.55, 0.2), 0.8)]])
+static func _bamboo(half: float, rng: RandomNumberGenerator, wild: WildYard) -> void:
 	var xs: Array = []
 	for p in ThemeKit.ring(BAMBOO, half + 2.0, half + 10.0, rng):
-		xs.append(ThemeKit.xf(p, Vector3(rng.randf_range(-4, 4), rng.randf() * 360.0, rng.randf_range(-4, 4)), Vector3.ONE * rng.randf_range(0.7, 1.2)))
-	ThemeKit.scatter(arena, "Bamboo", cane, xs)
+		xs.append(ThemeKit.xf(p, Vector3(rng.randf_range(-4, 4), rng.randf() * 360.0, rng.randf_range(-4, 4)), Vector3(1.0, 0.7, 1.0) * rng.randf_range(0.6, 1.0)))
+	wild.cards("Bamboo", "cypress_a", xs, Color(1.5, 1.9, 0.8), 2)
 
 ## Red torii gates standing outside each side of the courtyard.
 static func _torii(arena: GreyboxArena, half: float) -> void:

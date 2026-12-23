@@ -7,8 +7,15 @@ extends RefCounted
 const SEED := 41
 const TREE_COUNT := 46
 const FERN_COUNT := 60
+const TRUNK := 15.0  ## m
+## The country round it, built with REDLINE's tools (2.1; see WildYard).
+const WILD := {"floor": "forest_leaves_02", "floor_set": {"uv_scale": 0.24, "bump": 0.8},
+	"land": "aerial_grass_rock", "rock": "mossy_rock", "land_set": {"ground_a": Color(0.42, 0.62, 0.24), "ground_b": Color(0.28, 0.45, 0.16), "ground_gain": 1.3, "rock_gain": 1.3, "rock_tint": Color(0.75, 0.9, 0.65), "bands": 0.3},
+	"clear": 27.0, "rise": 0.3, "lumps": 46.0, "lump_every": 140.0, "trees_set": {"gain": 1.25, "glow_through": 0.55},
+	"woods": [["olive", 190, 2.5, 30.0, 1.2, 2.4, Color(0.5, 0.95, 0.36)], ["olive", 420, 14.0, 190.0, 2.8, 4.8, Color(0.42, 0.82, 0.32)], ["pine", 130, 8.0, 200.0, 1.1, 1.9, Color(0.6, 1.0, 0.45)]],
+	"ranges": [[420.0, 900.0, -20.0, 330.0, 5]], "range_set": {"ground_gain": 0.8}}
 
-static func dress(arena: GreyboxArena, _theme: MapTheme) -> Dictionary:
+static func dress(arena: GreyboxArena, theme: MapTheme) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = SEED
 	var stone := ThemeKit.pbr("mossy_rock", 0.35, Color(0.85, 0.9, 0.8))
@@ -19,7 +26,9 @@ static func dress(arena: GreyboxArena, _theme: MapTheme) -> Dictionary:
 	for b in ThemeKit.bodies(arena, "FloodPole"):
 		_kapok(b, rng)
 	var half := arena.tiles * arena.tile_size * 0.5
-	_forest(arena, half, rng)
+	var wild := WildYard.new()
+	var out := wild.raise(YardFrame.new(arena, theme as RedlineWorldLook, wild), WILD)
+	_forest(arena, half, rng, wild)
 	_ferns(arena, half, rng)
 	_shafts(arena, rng)
 	var life := Node3D.new()
@@ -54,7 +63,8 @@ static func dress(arena: GreyboxArena, _theme: MapTheme) -> Dictionary:
 		ThemeKit.flap(jaguar.get_node(leg), "x", 25.0 if leg in ["LegFL", "LegRR"] else -25.0, 0.9)
 	ThemeKit.weather(arena, Vector2(0.025, 0.7), Color(0.75, 0.85, 0.8, 0.35), 26.0, 3.0)
 	Audio.play_ambience(SfxSynth.jungle_ambience())
-	return {"life": life}
+	out["life"] = life
+	return out
 
 ## Cover box → a stack of mossy temple stones with a vine or two.
 static func _ruin_block(body: StaticBody3D, stone: Material, rng: RandomNumberGenerator) -> void:
@@ -81,43 +91,39 @@ static func _ruin_block(body: StaticBody3D, stone: Material, rng: RandomNumberGe
 static func _kapok(body: StaticBody3D, rng: RandomNumberGenerator) -> void:
 	var size := ThemeKit.hide_box(body)
 	var bark := ThemeKit.flat(Color(0.32, 0.25, 0.18), 0.95)
-	var leaf := ThemeKit.flat(Color(0.12, 0.38, 0.1), 0.85)
 	var parts: Array = []
 	parts.append([ThemeKit.cone(1.1, 0.6, size.y + 4.0, 10), ThemeKit.xf(Vector3(0, 2.0, 0)), bark])
 	for k in 4:
 		parts.append([ThemeKit.box(Vector3(0.25, 1.6, 1.8)), ThemeKit.xf(Vector3(0, -size.y * 0.5 + 0.8, 0), Vector3(0, k * 90.0 + 20.0, 0)), bark])
-	for k in 5:
-		parts.append([ThemeKit.sphere(rng.randf_range(2.8, 3.8), rng.randf_range(2.0, 2.8)),
-			ThemeKit.xf(Vector3(rng.randf_range(-2.5, 2.5), size.y * 0.5 + 4.0 + rng.randf_range(0, 2.0), rng.randf_range(-2.5, 2.5))), leaf])
 	var mi := MeshInstance3D.new()
 	mi.name = "Kapok"
 	mi.mesh = ThemeKit.compose(parts)
 	body.add_child(mi)
 
-## A wall of rainforest outside the ruins: trunks + layered canopies, two MultiMeshes.
-static func _forest(arena: GreyboxArena, half: float, rng: RandomNumberGenerator) -> void:
-	var trunk := ThemeKit.cone(0.55, 0.35, 14.0, 7)
-	trunk.material = ThemeKit.flat(Color(0.3, 0.24, 0.17), 0.95)
-	var lobes: Array = []
-	var greens := [Color(0.1, 0.33, 0.09), Color(0.16, 0.45, 0.12), Color(0.08, 0.28, 0.08), Color(0.2, 0.4, 0.1)]
-	for k in 7:  # a lumpy, layered crown instead of one disc
-		var a := TAU * float(k) / 7.0
-		var r := 0.0 if k == 0 else rng.randf_range(1.6, 2.6)
-		lobes.append([ThemeKit.sphere(rng.randf_range(2.0, 3.2), rng.randf_range(1.6, 2.6), 8),
-			ThemeKit.xf(Vector3(cos(a) * r, rng.randf_range(-0.6, 1.6), sin(a) * r)), ThemeKit.flat(greens[k % greens.size()])])
-	var crown := ThemeKit.compose(lobes)
+## Forest giants round the ruins: buttressed trunks under wide crowns, over the thicket (WILD's woods).
+static func _forest(arena: GreyboxArena, half: float, rng: RandomNumberGenerator, wild: WildYard) -> void:
+	var bark := ThemeKit.pbr("mossy_rock", 0.4, Color(0.62, 0.5, 0.36), 0.95)
+	var parts: Array = [[ThemeKit.cone(0.62, 0.36, TRUNK, 9), ThemeKit.xf(Vector3(0, TRUNK * 0.5, 0)), bark]]
+	for k in 4:
+		parts.append([ThemeKit.cone(0.5, 0.05, 3.4, 5), ThemeKit.xf(Vector3(cos(k * PI * 0.5 + 0.4), 1.2, sin(k * PI * 0.5 + 0.4)) * 0.62 + Vector3(0, 0.6, 0)), bark])
 	var trunks: Array = []
 	var crowns: Array = []
-	for p in ThemeKit.ring(TREE_COUNT, half + 4.0, half + 18.0, rng):
-		var s := rng.randf_range(0.8, 1.3)
-		trunks.append(ThemeKit.xf(p + Vector3(0, 7.0 * s, 0), Vector3.ZERO, Vector3.ONE * s))
-		crowns.append(ThemeKit.xf(p + Vector3(0, 14.0 * s, 0), Vector3(0, rng.randf() * 360.0, 0), Vector3.ONE * s))
-	for p in ThemeKit.ring(TREE_COUNT, half + 20.0, half + 40.0, rng):  # taller back row closes the horizon
-		var s := rng.randf_range(1.4, 2.0)
-		trunks.append(ThemeKit.xf(p + Vector3(0, 7.0 * s, 0), Vector3.ZERO, Vector3.ONE * s))
-		crowns.append(ThemeKit.xf(p + Vector3(0, 14.0 * s, 0), Vector3(0, rng.randf() * 360.0, 0), Vector3.ONE * s * 1.2))
-	ThemeKit.scatter(arena, "Trunks", trunk, trunks)
-	ThemeKit.scatter(arena, "Canopy", crown, crowns)
+	for p in ThemeKit.ring(TREE_COUNT, half + 4.0, half + 24.0, rng):
+		if wild.gap(p, 8.0) < 3.0:
+			continue
+		var s := rng.randf_range(0.8, 1.35)
+		trunks.append(ThemeKit.xf(p, Vector3(0, rng.randf() * 360.0, 0), Vector3.ONE * s))
+		for k in 3:  # a crown is three pictures at three heights
+			var w := s * rng.randf_range(2.3, 3.2)
+			crowns.append(ThemeKit.xf(p + Vector3(rng.randf_range(-2, 2), (TRUNK * 0.62 + k * 1.6) * s, rng.randf_range(-2, 2)), Vector3(0, rng.randf() * 360.0, 0), Vector3(w, w * 0.72, w)))
+	var kapoks: Array = []
+	for b in ThemeKit.bodies(arena, "FloodPole"):  # the kapoks' own crowns, on the corners
+		for k in 3:
+			kapoks.append(ThemeKit.xf(b.position + Vector3(rng.randf_range(-1, 1), 3.5 + k * 1.5, rng.randf_range(-1, 1)), Vector3(0, rng.randf() * 360.0, 0), Vector3(2.6, 1.5, 2.6)))
+	ThemeKit.scatter(arena, "Trunks", ThemeKit.compose(parts), wild.settle(trunks, 0.1))
+	wild.cards("Canopy", "olive", wild.settle(crowns, 0.0), Color(0.46, 0.9, 0.34), 2)
+	if not kapoks.is_empty():
+		wild.cards("KapokCrowns", "olive", kapoks, Color(0.46, 0.9, 0.34))
 
 static func _ferns(arena: GreyboxArena, half: float, rng: RandomNumberGenerator) -> void:
 	var fern := ThemeKit.compose([[ThemeKit.cone(0.0, 0.9, 0.7, 6), ThemeKit.xf(Vector3(0, 0.35, 0)), ThemeKit.flat(Color(0.18, 0.5, 0.14))],

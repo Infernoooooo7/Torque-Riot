@@ -10,8 +10,13 @@ const SEED := 79
 const ASTEROIDS := 70
 const ROCKS := 40
 const CRATERS := 18
+## The country round it, built with REDLINE's tools (2.1; see WildYard).
+const WILD := {"floor": "moon_dusted_01", "floor_set": {"uv_scale": 0.2, "bump": 1.0},
+	"land": "moon_dusted_01", "rock": "moon_dusted_01", "land_set": {"ground_gain": 1.25, "rock_gain": 1.25, "bands": 0.35},
+	"clear": 40.0, "rise": 0.02, "lumps": 42.0, "lump_every": 130.0,
+	"ranges": [[420.0, 1000.0, -30.0, 300.0, 3], [1000.0, 2100.0, -80.0, 620.0, 19]]}
 
-static func dress(arena: GreyboxArena, _theme: MapTheme) -> Dictionary:
+static func dress(arena: GreyboxArena, theme: MapTheme) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = SEED
 	var half := arena.tiles * arena.tile_size * 0.5
@@ -23,8 +28,10 @@ static func dress(arena: GreyboxArena, _theme: MapTheme) -> Dictionary:
 		_crystals(b, rng)
 	for b in ThemeKit.bodies(arena, "FloodPole"):
 		_pylon(b)
-	_craters(arena, half, rng)
-	_rocks(arena, half, rng)
+	var wild := WildYard.new()
+	var out := wild.raise(YardFrame.new(arena, theme as RedlineWorldLook, wild), WILD)
+	_craters(arena, half, rng, wild)
+	_rocks(arena, half, rng, wild)
 	_asteroids(arena, rng)
 	_station(arena)
 	var sky := Node3D.new()
@@ -42,7 +49,8 @@ static func dress(arena: GreyboxArena, _theme: MapTheme) -> Dictionary:
 	arena._rain.direction = Vector3(0.55, -1.0, 0.25)
 	(arena._rain.mesh.material as StandardMaterial3D).blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	Audio.play_ambience(SfxSynth.space_ambience())
-	return {"sky": sky}
+	out["sky"] = sky
+	return out
 
 ## Cyan light strip along the top edge of every barrier.
 static func _wall_strips(arena: GreyboxArena) -> void:
@@ -111,7 +119,7 @@ static func _pylon(body: StaticBody3D) -> void:
 	body.add_child(light)
 
 ## Impact craters (visual rims, flat enough to drive over) outside the ring.
-static func _craters(arena: GreyboxArena, half: float, rng: RandomNumberGenerator) -> void:
+static func _craters(arena: GreyboxArena, half: float, rng: RandomNumberGenerator, wild: WildYard) -> void:
 	var rim := TorusMesh.new()
 	rim.inner_radius = 0.75
 	rim.outer_radius = 1.0
@@ -123,9 +131,9 @@ static func _craters(arena: GreyboxArena, half: float, rng: RandomNumberGenerato
 		var s := rng.randf_range(3.0, 9.0)
 		var p := ThemeKit.outside(q, half + s + 1.0)
 		xs.append(ThemeKit.xf(p, Vector3(0, rng.randf() * 180.0, 0), Vector3(s, s * 0.12, s)))
-	ThemeKit.scatter(arena, "Craters", rim, xs)
+	ThemeKit.scatter(arena, "Craters", rim, wild.settle(xs))
 
-static func _rocks(arena: GreyboxArena, half: float, rng: RandomNumberGenerator) -> void:
+static func _rocks(arena: GreyboxArena, half: float, rng: RandomNumberGenerator, wild: WildYard) -> void:
 	var boulder := ThemeKit.sphere(1.0, 1.6, 6)
 	boulder.rings = 4
 	boulder.material = ThemeKit.pbr("moon_dusted_01", 0.8, Color(0.55, 0.55, 0.58), 0.95)
@@ -133,7 +141,7 @@ static func _rocks(arena: GreyboxArena, half: float, rng: RandomNumberGenerator)
 	for p in ThemeKit.ring(ROCKS, half + 4.0, half + 40.0, rng):
 		xs.append(ThemeKit.xf(p, Vector3(rng.randf() * 40.0, rng.randf() * 360.0, rng.randf() * 40.0),
 			Vector3(rng.randf_range(0.8, 3.0), rng.randf_range(0.6, 2.0), rng.randf_range(0.8, 3.0))))
-	ThemeKit.scatter(arena, "Rocks", boulder, xs)
+	ThemeKit.scatter(arena, "Rocks", boulder, wild.settle(xs))
 
 ## A belt of tumbling rocks wheeling slowly across the sky.
 static func _asteroids(arena: GreyboxArena, rng: RandomNumberGenerator) -> void:

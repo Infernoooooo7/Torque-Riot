@@ -15,8 +15,13 @@ const VOLCANO_POS := Vector3(-50, 0, -150)
 const VOLCANO_SIZE := Vector2(80.0, 95.0)  ## base radius, height
 const LAVA_RIVERS := 6
 const MOAT_WIDTH := 16.0
+## The country round it, built with REDLINE's tools (2.1; see WildYard).
+const WILD := {"floor": "burned_ground_01", "floor_set": {"uv_scale": 0.22, "bump": 1.0},
+	"land": "burned_ground_01", "rock": "dark_rock_02", "land_set": {"ground_a": Color(0.6, 0.5, 0.48), "ground_b": Color(0.42, 0.36, 0.36), "ground_gain": 1.1, "rock_tint": Color(0.8, 0.62, 0.56), "rock_gain": 1.2},
+	"clear": 46.0, "rise": 0.12, "lumps": 60.0, "lump_every": 120.0,
+	"ranges": [[420.0, 1100.0, -20.0, 480.0, 12]]}
 
-static func dress(arena: GreyboxArena, _theme: MapTheme) -> Dictionary:
+static func dress(arena: GreyboxArena, theme: MapTheme) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = SEED
 	var half := arena.tiles * arena.tile_size * 0.5
@@ -27,10 +32,12 @@ static func dress(arena: GreyboxArena, _theme: MapTheme) -> Dictionary:
 		_basalt_columns(b, rng)
 	for b in ThemeKit.bodies(arena, "FloodPole"):
 		_vent(b, rng)
+	var wild := WildYard.new()
+	var out := wild.raise(YardFrame.new(arena, theme as RedlineWorldLook, wild), WILD)
 	_veins(arena, half, rng)
 	var moat_r := half * sqrt(2.0) + 3.0
 	_moat(arena, moat_r)
-	_rocks(arena, moat_r + MOAT_WIDTH, rng)
+	_rocks(arena, moat_r + MOAT_WIDTH, rng, wild)
 	_volcano(arena)
 	_ash(arena)
 	_embers(arena, moat_r)
@@ -39,7 +46,7 @@ static func dress(arena: GreyboxArena, _theme: MapTheme) -> Dictionary:
 	ThemeKit.weather(arena, Vector2(0.12, 0.12), Color(0.55, 0.52, 0.5, 0.9), 9.0, 25.0, BaseMaterial3D.BILLBOARD_ENABLED)
 	arena._rain.direction = Vector3(0.6, -1.0, 0.2)
 	Audio.play_ambience(SfxSynth.volcano_ambience())
-	return {}
+	return out
 
 ## Cover box → a cluster of hexagonal basalt columns with glowing seams at their feet.
 static func _basalt_columns(body: StaticBody3D, rng: RandomNumberGenerator) -> void:
@@ -106,7 +113,7 @@ static func _moat(arena: GreyboxArena, r: float) -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	arena.add_child(mi)
 
-static func _rocks(arena: GreyboxArena, r_min: float, rng: RandomNumberGenerator) -> void:
+static func _rocks(arena: GreyboxArena, r_min: float, rng: RandomNumberGenerator, wild: WildYard) -> void:
 	var boulder := ThemeKit.sphere(1.0, 1.4, 6)
 	boulder.rings = 4
 	boulder.material = ThemeKit.pbr("dark_rock_02", 0.6, Color(0.45, 0.42, 0.42), 0.9)
@@ -114,7 +121,7 @@ static func _rocks(arena: GreyboxArena, r_min: float, rng: RandomNumberGenerator
 	for p in ThemeKit.ring(ROCKS, r_min, r_min + 40.0, rng):
 		xs.append(ThemeKit.xf(p, Vector3(rng.randf() * 40.0, rng.randf() * 360.0, rng.randf() * 40.0),
 			Vector3(rng.randf_range(1.5, 5.0), rng.randf_range(1.0, 3.5), rng.randf_range(1.5, 5.0))))
-	ThemeKit.scatter(arena, "VolcanoRocks", boulder, xs)
+	ThemeKit.scatter(arena, "VolcanoRocks", boulder, wild.settle(xs))
 
 ## The volcano on the horizon: a rock cone, a glowing crater and a smoke column.
 static func _volcano(arena: GreyboxArena) -> void:

@@ -10,8 +10,14 @@ const DRIFT_COUNT := 40
 const ICE_PATCHES := 9
 const ICE_MAX_RADIUS := 6.0  ## the largest ice sheet's half-length
 const SNOWFALL := 260
+## The country round it, built with REDLINE's tools (2.1; see WildYard).
+const WILD := {"floor": "snow_02", "floor_set": {"uv_scale": 0.2, "bump": 0.8},
+	"land": "aerial_grass_rock", "rock": "dark_rock_02", "land_set": {"ground_gain": 1.4, "rock_gain": 1.8, "rock_tint": Color(0.84, 0.92, 1.02), "snow_line": -30.0, "snow_soft": 12.0, "bands": 0.4},
+	"clear": 27.0, "rise": 0.2, "lumps": 40.0, "lump_every": 160.0, "trees_set": {"gain": 1.3, "glow_through": 0.2, "snow": 0.75},
+	"woods": [["fir_a", 330, 14.0, 250.0, 0.7, 1.4, Color(0.75, 0.9, 0.9)], ["fir_b", 260, 12.0, 220.0, 0.7, 1.4, Color(0.8, 0.95, 0.9)]],
+	"ranges": [[430.0, 1100.0, -20.0, 520.0, 13], [1100.0, 2300.0, -60.0, 980.0, 4]], "range_set": {"ground_gain": 0.6, "rock_gain": 1.3, "snow_line": 60.0, "snow_soft": 90.0}}
 
-static func dress(arena: GreyboxArena, _theme: MapTheme) -> Dictionary:
+static func dress(arena: GreyboxArena, theme: MapTheme) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = SEED
 	var snow_wall := ThemeKit.pbr("snow_02", 0.4, Color(0.92, 0.95, 1.0), 0.8)
@@ -23,8 +29,10 @@ static func dress(arena: GreyboxArena, _theme: MapTheme) -> Dictionary:
 	for b in ThemeKit.bodies(arena, "FloodPole"):
 		_snow_pine(b, rng)
 	var half := arena.tiles * arena.tile_size * 0.5
+	var wild := WildYard.new()
+	var out := wild.raise(YardFrame.new(arena, theme as RedlineWorldLook, wild), WILD)
 	_ice_sheets(arena, half, rng)
-	_forest(arena, half, rng)
+	_forest(arena, half, rng, wild)
 	_drifts(arena, half, rng)
 	_snowfall(arena)
 	var life := Node3D.new()
@@ -52,7 +60,8 @@ static func dress(arena: GreyboxArena, _theme: MapTheme) -> Dictionary:
 	ThemeKit.weather(arena, Vector2(0.14, 0.14), Color(1, 1, 1, 0.85), 16.0, 20.0, BaseMaterial3D.BILLBOARD_ENABLED)
 	arena._rain.direction = Vector3(0.9, -0.45, 0.2)
 	Audio.play_ambience(SfxSynth.wind_ambience("winter", 0.9, 520.0))
-	return {"life": life}
+	out["life"] = life
+	return out
 
 static func _ice_material() -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -134,16 +143,16 @@ static func _ice_sheets(arena: GreyboxArena, half: float, rng: RandomNumberGener
 	ThemeKit.scatter(arena, "IcePatches", disc, xs)
 
 ## Spruce forest outside the walls: needles and their snow load as two MultiMeshes.
-static func _forest(arena: GreyboxArena, half: float, rng: RandomNumberGenerator) -> void:
-	var green := _pine_mesh(12.0, 1.0, false)
-	var snow_load := ThemeKit.compose(_snow_tiers(12.0))
+static func _forest(_arena: GreyboxArena, half: float, rng: RandomNumberGenerator, wild: WildYard) -> void:
 	var a: Array = []
-	for p in ThemeKit.ring(TREE_COUNT, half + 4.0, half + 16.0, rng):
-		a.append(ThemeKit.xf(p, Vector3(0, rng.randf() * 360.0, 0), Vector3.ONE * rng.randf_range(0.8, 1.3)))
-	for p in ThemeKit.ring(TREE_COUNT, half + 18.0, half + 40.0, rng):
-		a.append(ThemeKit.xf(p, Vector3(0, rng.randf() * 360.0, 0), Vector3.ONE * rng.randf_range(1.3, 2.0)))
-	ThemeKit.scatter(arena, "Pines", green, a)
-	ThemeKit.scatter(arena, "PineSnow", snow_load, a)
+	var b: Array = []
+	for p in ThemeKit.ring(TREE_COUNT * 2, half + 3.5, half + 15.0, rng):
+		if wild.gap(p, 8.0) < 2.4:
+			continue
+		var xf := ThemeKit.xf(p, Vector3(0, rng.randf() * 360.0, 0), Vector3.ONE * rng.randf_range(0.6, 1.2))
+		(a if rng.randf() < 0.55 else b).append(xf)
+	wild.cards("Pines", "fir_a", wild.settle(a), Color(0.8, 0.94, 0.92))
+	(wild.cards("PineSnow", "fir_b", wild.settle(b), Color(0.85, 0.97, 0.95)).multimesh.mesh.surface_get_material(0) as ShaderMaterial).set_shader_parameter("snow", 1.0)
 
 static func _snow_tiers(height: float) -> Array:
 	var snow := ThemeKit.flat(Color(0.95, 0.97, 1.0), 0.85)

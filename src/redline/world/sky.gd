@@ -17,6 +17,8 @@ static func material(theme: MapTheme) -> Material:
 			m.set_shader_parameter("bloom", look.sun_bloom)
 			m.set_shader_parameter("haze_amount", look.haze)
 		return m
+	if theme.sky_mode != "night":  # RIOT's own skies: space, deep sea, volcano
+		return ThemeKit.procedural_sky(theme)
 	var n := ShaderMaterial.new()
 	n.shader = load("res://src/shaders/redline/sky_%s.gdshader" % theme.sky_mode)
 	n.set_shader_parameter("noise_tex", RedlineWorld.noise_texture())

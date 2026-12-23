@@ -1,6 +1,6 @@
-[gd_resource type="Resource" script_class="MapTheme" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="RedlineWorldLook" load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://src/arena/map_theme.gd" id="1"]
+[ext_resource type="Script" path="res://src/redline/world/world_look.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
@@ -8,14 +8,14 @@ id = "volcano"
 display_name = "Volcano Core"
 tagline = "A black-rock ring in a lava moat under an erupting volcano"
 sky_mode = "volcano"
-sky_energy = 0.45
-ambient_energy = 1.0
-exposure = 1.1
-sun_color = Color(1, 0.72, 0.52, 1)
-sun_energy = 1.4
+sky_energy = 0.7
+ambient_energy = 0.75
+exposure = 1.15
+sun_color = Color(1, 0.8, 0.66, 1)
+sun_energy = 1.9
 sun_rotation_deg = Vector3(-25, 160, 0)
-fog_color = Color(0.22, 0.1, 0.07, 1)
-fog_density = 0.0035
+fog_color = Color(0.3, 0.13, 0.08, 1)
+fog_density = 0.0016
 fog_height_density = 0.03
 fog_sky_affect = 0.25
 floor_texture = "burned_ground_01"
@@ -33,5 +33,12 @@ kick_up = "dust"
 kick_color = Color(0.27, 0.25, 0.24, 0.55)
 grade_shadows = Color(1.05, 0.9, 0.85, 1)
 grade_highlights = Color(1.1, 0.98, 0.85, 1)
-grade_contrast = 1.15
-grade_saturation = 1.08
+grade_contrast = 1.06
+grade_saturation = 1.0
+road_gain = 1.6
+road_tint = Color(0.95, 0.9, 0.9, 1)
+sky_low = Color(0.5, 0.1, 0.03, 1)
+mirror_side = Color(1.5, 0.35, 0.05, 1)
+mirror_side_height = 5.0
+mirror_dark = Color(0.03, 0.02, 0.02, 0.8)
+ambient_color = Color(0.62, 0.4, 0.36, 1)

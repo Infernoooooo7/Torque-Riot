@@ -25,6 +25,11 @@ func _collision_signature(a: GreyboxArena) -> Array:
 	sig.sort_custom(func(x: Array, y: Array) -> bool: return str(x) < str(y))
 	return sig
 
+## The picture in the arena's sky (2.1: REDLINE's panorama shader, which turns and tints it).
+func _panorama(a: GreyboxArena) -> String:
+	var sky := a._env.sky.sky_material as ShaderMaterial
+	return (sky.get_shader_parameter("pano") as Texture2D).resource_path if sky != null and sky.shader.resource_path.ends_with("sky_panorama.gdshader") else ""
+
 func test_every_map_keeps_the_collision_layout() -> void:
 	var base := _collision_signature(_arena("harbor", false))
 	for id in BUILT:
@@ -45,8 +50,7 @@ func test_jungle_has_wildlife_and_forest() -> void:
 	var p0 := bird.global_position
 	await get_tree().create_timer(0.3).timeout
 	assert_gt(bird.global_position.distance_to(p0), 0.05, "the macaws fly")
-	var sky := a._env.sky.sky_material as PanoramaSkyMaterial
-	assert_true(sky != null and sky.panorama.resource_path.contains("rainforest"), "rainforest sky")
+	assert_true(_panorama(a).contains("puresky"), "rainforest sky")
 	a.queue_free()
 
 func test_session_uses_the_lobby_map_and_its_shifts() -> void:
@@ -84,8 +88,7 @@ func test_winter_is_snow_and_ice_with_snowfall_and_wildlife() -> void:
 	var p0 := owl.global_position
 	await get_tree().create_timer(0.3).timeout
 	assert_gt(owl.global_position.distance_to(p0), 0.05, "the owls fly")
-	var sky := a._env.sky.sky_material as PanoramaSkyMaterial
-	assert_true(sky != null and sky.panorama.resource_path.contains("frozen"), "frozen-lake sky")
+	assert_true(_panorama(a).contains("puresky"), "frozen-lake sky")
 	a.queue_free()
 
 ## Same input (full throttle, then a hard turn) slides wider on ice than on the harbor's asphalt.
@@ -178,8 +181,7 @@ func test_desert_has_dunes_sandstorm_and_wildlife() -> void:
 	var p0 := weed.global_position
 	await get_tree().create_timer(0.3).timeout
 	assert_gt(weed.global_position.distance_to(p0), 0.05, "tumbleweeds roll")
-	var sky := a._env.sky.sky_material as PanoramaSkyMaterial
-	assert_true(sky != null and sky.panorama.resource_path.contains("goegap"), "desert sky")
+	assert_true(_panorama(a).contains("goegap"), "desert sky")
 	a.queue_free()
 
 func test_sandstorm_thickens_the_air() -> void:
@@ -333,8 +335,7 @@ func test_sakura_temple_has_blossoms_pagodas_koi_and_cranes() -> void:
 	var p0 := crane.global_position
 	await get_tree().create_timer(0.3).timeout
 	assert_gt(crane.global_position.distance_to(p0), 0.05, "the cranes fly")
-	var sky := a._env.sky.sky_material as PanoramaSkyMaterial
-	assert_true(sky != null and sky.panorama.resource_path.contains("chinese_garden"), "garden sky")
+	assert_true(_panorama(a).contains("puresky"), "clear sky over the garden")
 	a.queue_free()
 
 func test_scrapyard_has_scrap_heaps_a_magnet_crane_and_fires() -> void:
@@ -349,6 +350,5 @@ func test_scrapyard_has_scrap_heaps_a_magnet_crane_and_fires() -> void:
 	var r0 := arm.rotation.y
 	await get_tree().create_timer(0.4).timeout
 	assert_ne(arm.rotation.y, r0, "the crane swings its wreck")
-	var sky := a._env.sky.sky_material as PanoramaSkyMaterial
-	assert_true(sky != null and sky.panorama.resource_path.contains("industrial_sunset"), "industrial sunset sky")
+	assert_true(_panorama(a).contains("industrial_sunset"), "industrial sunset sky")
 	a.queue_free()

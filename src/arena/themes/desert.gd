@@ -9,9 +9,16 @@ const SEED := 89
 const DUNES := 30
 const CACTI := 40
 const MESAS := 8
+const MESA_SINK := 17.0  ## m into the slope they stand on
 const BLOWING_SAND := 140
+## The country round it, built with REDLINE's tools (2.1; see WildYard).
+const WILD := {"floor": "aerial_sand", "floor_set": {"uv_scale": 0.22, "bump": 0.9},
+	"land": "aerial_sand", "rock": "sandstone_cracks", "land_set": {"ground_a": Color(1.0, 0.86, 0.66), "ground_b": Color(0.95, 0.72, 0.5), "ground_gain": 1.3, "rock_tint": Color(1.0, 0.68, 0.46), "rock_gain": 1.35},
+	"clear": 38.0, "rise": 0.05, "lumps": 34.0, "lump_every": 120.0, "trees_set": {"gain": 1.5},
+	"woods": [["olive", 90, 4.0, 150.0, 0.25, 0.6, Color(1.5, 1.25, 0.8)], ["olive", 24, 20.0, 150.0, 0.9, 1.4, Color(1.1, 1.05, 0.6)]],
+	"ranges": [[420.0, 980.0, -30.0, 330.0, 8], [1000.0, 2200.0, -60.0, 620.0, 17]], "range_set": {"ground_a": Color(1.0, 0.7, 0.48), "ground_b": Color(0.9, 0.58, 0.4)}}
 
-static func dress(arena: GreyboxArena, _theme: MapTheme) -> Dictionary:
+static func dress(arena: GreyboxArena, theme: MapTheme) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = SEED
 	var half := arena.tiles * arena.tile_size * 0.5
@@ -23,9 +30,11 @@ static func dress(arena: GreyboxArena, _theme: MapTheme) -> Dictionary:
 		_hoodoo(b, rng)
 	for b in ThemeKit.bodies(arena, "FloodPole"):
 		_saguaro_on(b, rng)
-	_dunes(arena, half, rng)
-	_cacti(arena, half, rng)
-	_mesas(arena, half, rng)
+	var wild := WildYard.new()
+	var out := wild.raise(YardFrame.new(arena, theme as RedlineWorldLook, wild), WILD)
+	_dunes(arena, half, rng, wild)
+	_cacti(arena, half, rng, wild)
+	_mesas(arena, half, rng, wild)
 	_blowing_sand(arena)
 	var life := Node3D.new()
 	life.name = "DesertLife"
@@ -62,7 +71,8 @@ static func dress(arena: GreyboxArena, _theme: MapTheme) -> Dictionary:
 	ThemeKit.weather(arena, Vector2(0.9, 0.9), Color(0.85, 0.68, 0.45, 0.5), 18.0, 25.0, BaseMaterial3D.BILLBOARD_ENABLED)
 	arena._rain.direction = Vector3(1.0, -0.25, 0.3)
 	Audio.play_ambience(SfxSynth.wind_ambience("desert", 0.6, 320.0))
-	return {"life": life}
+	out["life"] = life
+	return out
 
 ## Cover box → a sandstone hoodoo: stacked, weathered slabs with a cap rock.
 static func _hoodoo(body: StaticBody3D, rng: RandomNumberGenerator) -> void:
@@ -109,7 +119,7 @@ static func _saguaro_on(body: StaticBody3D, rng: RandomNumberGenerator) -> void:
 	mi.position.y = -size.y * 0.5
 	body.add_child(mi)
 
-static func _dunes(arena: GreyboxArena, half: float, rng: RandomNumberGenerator) -> void:
+static func _dunes(arena: GreyboxArena, half: float, rng: RandomNumberGenerator, wild: WildYard) -> void:
 	var dune := ThemeKit.sphere(1.0, 1.0, 16)
 	dune.material = ThemeKit.pbr("aerial_sand", 0.08, Color(1.0, 0.9, 0.72), 0.95)
 	var xs: Array = []
@@ -117,24 +127,24 @@ static func _dunes(arena: GreyboxArena, half: float, rng: RandomNumberGenerator)
 		var w := rng.randf_range(12.0, 26.0)
 		var p := ThemeKit.outside(q, half + w + 2.0)  # the whole dune stays outside the walls
 		xs.append(ThemeKit.xf(p, Vector3(0, rng.randf() * 180.0, 0), Vector3(w, rng.randf_range(2.5, 7.0), w * rng.randf_range(0.35, 0.6))))
-	ThemeKit.scatter(arena, "Dunes", dune, xs)
+	ThemeKit.scatter(arena, "Dunes", dune, wild.settle(xs))
 
-static func _cacti(arena: GreyboxArena, half: float, rng: RandomNumberGenerator) -> void:
+static func _cacti(arena: GreyboxArena, half: float, rng: RandomNumberGenerator, wild: WildYard) -> void:
 	var xs: Array = []
 	for p in ThemeKit.ring(CACTI, half + 3.0, half + 30.0, rng):
 		xs.append(ThemeKit.xf(p, Vector3(0, rng.randf() * 360.0, 0), Vector3.ONE * rng.randf_range(0.5, 1.2)))
-	ThemeKit.scatter(arena, "Cacti", _saguaro(6.0, 2, rng), xs)
+	ThemeKit.scatter(arena, "Cacti", _saguaro(6.0, 2, rng), wild.settle(xs))
 
 ## Flat-topped mesas on the horizon.
-static func _mesas(arena: GreyboxArena, half: float, rng: RandomNumberGenerator) -> void:
+static func _mesas(arena: GreyboxArena, half: float, rng: RandomNumberGenerator, wild: WildYard) -> void:
 	var rock := ThemeKit.pbr("sandstone_cracks", 0.05, Color(0.85, 0.55, 0.38), 0.95)
 	var mesa := ThemeKit.compose([[ThemeKit.cone(1.0, 0.85, 1.0, 9), ThemeKit.xf(Vector3(0, 0.5, 0)), rock],
 		[ThemeKit.cone(1.3, 1.0, 0.25, 9), ThemeKit.xf(Vector3(0, 0.12, 0)), rock]])
 	var xs: Array = []
 	for p in ThemeKit.ring(MESAS, half + 90.0, half + 130.0, rng):
 		var w := rng.randf_range(18.0, 40.0)
-		xs.append(ThemeKit.xf(p, Vector3(0, rng.randf() * 360.0, 0), Vector3(w, rng.randf_range(18.0, 35.0), w * rng.randf_range(0.6, 1.0))))
-	ThemeKit.scatter(arena, "Mesas", mesa, xs)
+		xs.append(ThemeKit.xf(p, Vector3(0, rng.randf() * 360.0, 0), Vector3(w, rng.randf_range(34.0, 52.0), w * rng.randf_range(0.6, 1.0))))
+	ThemeKit.scatter(arena, "Mesas", mesa, wild.settle(xs, MESA_SINK))
 
 ## Sand always drifting low across the floor.
 static func _blowing_sand(arena: GreyboxArena) -> void:
