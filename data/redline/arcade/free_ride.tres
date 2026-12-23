@@ -14,6 +14,7 @@ best_format = "%s in one chain"
 rivals_min = 0
 rivals_default = 4
 offline = true
+traffic = "light"
 prize_laps = 1
 gates_per_lap = 3
 gate_run_up = 260.0

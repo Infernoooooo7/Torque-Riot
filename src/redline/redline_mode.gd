@@ -4,7 +4,8 @@ extends RaceMode
 ## finish at full-size speeds, no weapons. Adds the launch, putting cars back on the road, wrong-way
 ## calls, and the results: measured by the host, sent as events, the same on every phone.
 ## Events: "car_launch" [id, m/s], "car_reset" [id, reason], "car_ghost" [id, on], "wrong_way" [id, on], "car_stunt" [id, kind, dir, turns, s],
-## "car_nitro" [id, strength], "car_wreck" [victim, wrecker, side], "race_result" [id, {...}].
+## "car_nitro" [id, strength], "car_wreck" [victim, wrecker, side], "race_result" [id, {...}],
+## "civ_clock" [tick of GO], "civ_hit" [id, RedlineCivilians.pack()...], "civ_back" [car].
 
 const RULES: RedlineRaceRules = preload("res://data/redline/race_rules.tres")
 const KMH := 3.6
@@ -17,15 +18,20 @@ const AIRBORNE := "air"
 const LOST := "wrong_way"
 const ASKED := "asked"
 const WRECKED := "wrecked"
+const BACK_EVERY := 1.0  ## s between looks for hit cars that may drive again
 const RESET_LANES: Array[float] = [0.0, 1.0, -1.0, 2.0, -2.0]
 
 var traffic: RedlineTraffic  ## host: where everybody is this tick (shared with the rivals)
+var civilians: RedlineCivilians  ## ordinary traffic, null = none
 var results: Dictionary = {}  ## kart_id -> the finished numbers, on every peer
 var ghosts: Dictionary = {}  ## kart_id -> s since it was set back
 var wrong_way: Dictionary = {}  ## kart_id -> true while driving the wrong way
 var resets: Dictionary = {}  ## kart_id -> times set back this race
 var wreck_ease: float = 1.0  ## an arcade game may ask for less than RULES.wreck_closing
 var _seen: Dictionary = {}  ## host: kart_id -> Tally
+var _go_tick: int = -1  ## host tick of GO, as a phone was told
+var _back_in: float = 0.0
+var _street_view: RedlineCivilianView
 
 ## What the host measures while a car races.
 class Tally:
@@ -49,6 +55,14 @@ func setup(p_session: MatchSession, p_def: ModeDef, p_lives: int = 0) -> void:
 	super.setup(p_session, p_def, p_lives)
 	if track() != null:
 		traffic = RedlineTraffic.new(RedlineRaceLine.of(track()))
+		var amount := RedlineCivilians.wanted(session.settings)
+		if amount > 0:
+			civilians = RedlineCivilians.new(track(), amount, int(session.settings.get("seed", 0)))
+			civilians.time = -countdown_left
+			if GreyboxArena.wants_dressing():
+				_street_view = RedlineCivilianView.new()
+				_street_view.setup(civilians, track() as RedlineTrack)
+				track().add_child(_street_view)
 
 func fire_locked(_kart_id: int) -> bool:
 	return true  # Fire is nitro here; RedlineCar reads it from the InputFrame
@@ -56,17 +70,24 @@ func fire_locked(_kart_id: int) -> bool:
 func add_kart(kart_id: int) -> void:
 	super.add_kart(kart_id)
 	resets[kart_id] = 0
+	var car := session.karts[kart_id] as RedlineCar
+	car.civilians = civilians
 	if not session.is_host:
 		return
 	var t := Tally.new()
 	_seen[kart_id] = t
-	var car := session.karts[kart_id] as RedlineCar
+	car.civilian_hit.connect(func(which: int, hit: RedlineCivilians.Hit, _closing: float, wrecks: bool) -> void:
+		session.emit_event("civ_hit", [kart_id] + RedlineCivilians.pack(which, hit))
+		if wrecks and go and not over and not t.done:
+			session.emit_event("car_wreck", [kart_id, -1, -signi(hit.flips)]))
 	car.near_miss.connect(func(_o: RedlineCar) -> void: t.near += 0 if t.done or not go else 1)
 	car.nitro_started.connect(func() -> void: t.nitro += 0 if t.done else 1)
 	car.stunt_started.connect(func(kind: int, dir: int, turns: int, secs: float) -> void:
 		session.emit_event("car_stunt", [kart_id, kind, dir, turns, secs]))
 	car.nitro_leveled.connect(func(level: int) -> void: session.emit_event("car_nitro", [kart_id, level]))
-	car.car_hit.connect(func(other: RedlineCar, closing: float) -> void: _meet(car, other, closing))
+	car.car_hit.connect(func(other: RedlineCar, closing: float) -> void:
+		if other != null:
+			_meet(car, other, closing))
 	car.stunt_landed.connect(func(_kind: int, turns: int) -> void: t.tricks += 0 if t.done else turns)
 	car.wall_hit.connect(func(speed: float) -> void:
 		if speed >= RULES.hard_wall and not t.done and not car.is_wrecked():
@@ -74,6 +95,8 @@ func add_kart(kart_id: int) -> void:
 			t.hits += 1)
 
 func remove_kart(kart_id: int) -> void:
+	if civilians != null and session.karts.has(kart_id):
+		civilians.forget(session.karts[kart_id] as RedlineCar)
 	_seen.erase(kart_id)
 	ghosts.erase(kart_id)
 	wrong_way.erase(kart_id)
@@ -132,6 +155,32 @@ func _launch(id: int, speed: float) -> void:
 	var car := session.karts.get(id) as RedlineCar
 	if car != null and not car.remote:
 		car.push(car.forward_dir() * maxf(0.0, speed - car.get_speed()))
+
+# ------------------------------------------------------------------ ordinary traffic
+
+func host_tick(delta: float) -> void:
+	_run_street(delta)
+	super.host_tick(delta)
+
+func client_tick(delta: float) -> void:
+	_run_street(delta)
+	super.client_tick(delta)
+
+## The street's clock: ticks since GO. A phone counts the host's ticks as they are shown.
+func _run_street(delta: float) -> void:
+	if civilians == null:
+		return
+	civilians.time += delta
+	if not session.is_host:
+		civilians.settle()
+		if _go_tick >= 0 and session.net_view != null and session.net_view.shown >= 0.0:
+			civilians.time = (session.net_view.shown - _go_tick) * delta
+		return
+	_back_in -= delta
+	if _back_in <= 0.0 and traffic != null:
+		_back_in = BACK_EVERY
+		for i in civilians.ready_again(traffic.s):
+			session.emit_event("civ_back", [i])
 
 # ------------------------------------------------------------------ host, every tick
 
@@ -238,7 +287,7 @@ func _alone(k: int) -> bool:
 	for o in traffic.cars.size():
 		if o != k and not traffic.cars[o].disabled and traffic.cars[o].get_kart_position().distance_to(p) < RULES.ghost_clear:
 			return false
-	return true
+	return civilians == null or civilians.gap_at(traffic.s[k], traffic.lat[k]) > RULES.ghost_clear
 
 ## Set a car back on the road where it left it, rolling, untouchable for a moment. Also what the reset
 ## button does (InputFrame.rear_modifier held; nobody has a rear gun here).
@@ -278,7 +327,7 @@ func _lane_free(me: int, s: float, x: float) -> bool:
 		var gap := fposmod(traffic.s[o] - s + length * 0.5, length) - length * 0.5
 		if absf(gap) < RULES.reset_clear and absf(traffic.lat[o] - x) < RULES.reset_lane * 0.75:
 			return false
-	return true
+	return civilians == null or civilians.gap_at(s, x) > RULES.reset_clear
 
 # ------------------------------------------------------------------ results
 
@@ -366,6 +415,19 @@ func apply_event(kind: String, a: Array) -> void:
 					_grace_left = _players_grace() if _grace_left < 0.0 else minf(_grace_left, _players_grace())
 		"race_result":
 			results[int(a[0])] = a[1]
+		"race_go":
+			if civilians != null:
+				civilians.time = 0.0
+				if session.is_host:
+					session.emit_event("civ_clock", [session.tick])
+		"civ_clock":
+			_go_tick = int(a[0])
+		"civ_hit":
+			if civilians != null:
+				civilians.knock(int(a[1]), RedlineCivilians.unpack(a.slice(1)))
+		"civ_back":
+			if civilians != null:
+				civilians.back(int(a[0]))
 		"car_stunt":  # our own car (and the host's cars) did it already
 			var flyer := session.karts.get(int(a[0])) as RedlineCar
 			if flyer != null and flyer.remote and not flyer.predicted:

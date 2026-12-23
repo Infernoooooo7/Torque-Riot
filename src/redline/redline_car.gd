@@ -16,7 +16,8 @@ signal nitro_gained(reason: StringName, amount: float)
 signal landed(speed: float)  ## m/s into the road
 signal wall_hit(speed: float)  ## m/s into the wall
 signal car_hit(other: RedlineCar, speed: float)
-signal near_miss(other: RedlineCar)
+signal near_miss(other: RedlineCar)  ## null = an ordinary car
+signal civilian_hit(which: int, hit: RedlineCivilians.Hit, closing: float, wrecks: bool)
 signal gear_changed(gear: int)
 signal stunt_started(kind: int, dir: int, turns: int, secs: float)
 signal stunt_landed(kind: int, turns: int)
@@ -116,6 +117,7 @@ var _jolt_at: float = -INF
 var _touching: Dictionary = {}  ## cars in contact
 var _touch_at: Dictionary = {}  ## car -> time of the last contact
 var _hit_at: Dictionary = {}  ## car -> time of the last car_hit
+var civilians: RedlineCivilians  ## ordinary traffic on this road, if there is any
 var _pass_at: Dictionary = {}  ## car -> time of the last near miss
 var _along: Dictionary = {}  ## car -> m it was ahead last tick
 var _draft_time: float = 0.0
@@ -410,6 +412,8 @@ func _physics_process(delta: float) -> void:
 		_ramp_at = NAN
 	else:
 		_ramp_at = NAN
+	if civilians != null and not ghost and not is_wrecked():
+		vt = civilians.meet(self, pos, vt)
 	vt = _walls(pos, vt, delta)
 	_follow_road(pos, vt, vn, delta)
 	_tame_ramp(was, delta)
@@ -830,6 +834,19 @@ func _wall_turn(delta: float) -> float:
 	if absf(side.dot(_wall_normal)) < 0.15 and absf(_input.steer) > 0.1:
 		right_turn = _input.steer > 0.0  # nose to the wall: the stick picks the way out
 	return asin(minf(1.0, into)) * (1.0 - exp(-HANDLING.wall_straighten * delta)) * (1.0 if right_turn else -1.0)
+
+## Passed an ordinary car with `gap` m between us, `faster` m/s quicker than it.
+func pass_close(gap: float, faster: float) -> void:
+	var h := HANDLING
+	if gap < h.near_lateral - h.hull_width and get_speed() > h.near_speed and faster > h.near_relative:
+		near_miss.emit(null)
+		add_nitro(h.fill_near_miss, GAIN_NEAR)
+
+func meet_civilian(which: int, hit: RedlineCivilians.Hit, closing: float, wrecks: bool) -> void:
+	hit.sure = not predicted
+	civilians.knock(which, hit)
+	civilian_hit.emit(which, hit, closing, wrecks)
+	car_hit.emit(null, closing)
 
 func _on_touch(body: Node) -> void:
 	var other := body.get_parent() as RedlineCar

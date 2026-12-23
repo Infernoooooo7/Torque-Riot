@@ -21,6 +21,7 @@ const BLOCK_COST := 6.0  ## per share of speed lost behind a car in that lane
 const BESIDE_COST := 60.0  ## a lane somebody is in
 const TOW_MIN := 6.0  ## m
 const TOW_MAX := 30.0  ## m
+const STREET := -10  ## ordinary traffic in the plan: STREET - its number
 const TAP_TICKS := 4  ## a tap on nitro, released on the last ones
 const OUT_PEDAL := -0.02
 const FAR := 10000.0
@@ -179,7 +180,9 @@ func _plan(car: RedlineCar, me: int) -> void:
 	var fast := line.offsets[ahead_i]
 	var half := line.half[ahead_i]
 	var nose := RedlineCar.HANDLING.hull_length + NOSE_GAP
-	var near: Array[int] = []
+	var near: Array[int] = []  ## slots; what follows holds the same cars, racing or not
+	var lats := PackedFloat32Array()
+	var speeds := PackedFloat32Array()
 	var gaps := PackedFloat32Array()
 	var lanes := PackedFloat32Array([fast])
 	_prey = _pick_prey(me) if _hunts else -1
@@ -202,20 +205,25 @@ func _plan(car: RedlineCar, me: int) -> void:
 		if gap > 0.0 and gap < d.scan_min + maxf(0.0, closing) * d.scan_time + v * 0.12:
 			near.append(k)
 			gaps.append(gap)
+			lats.append(t.lat[k])
+			speeds.append(t.speed[k])
 			var at := t.lat[k] + t.side[k] * 0.4
 			lanes.append(at - wide)
 			lanes.append(at + wide)
 		elif gap < 0.0 and gap > -d.defend_gap and gap < -d.beside and closing < -1.0 and aggression > 0.6 \
 				and absf(line.curve[ahead_i]) < RedlineRaceLine.BEND and absf(t.lat[k] - here) > 1.0:
 			lanes[0] = clampf(fast + signf(t.lat[k] - here) * d.defend_shift * aggression, -half, half)  # cover that side a little
+	_see_street(me, v, room, near, gaps, lats, speeds, lanes)
 	if near.is_empty():
 		_passing = -1
 		_lane = lanes[0] if lanes[0] != fast else NAN
 		return
-	var first := near[0]
+	var closest := 0
 	for n in near.size():
-		if gaps[n] < t.ahead(me, first):
-			first = near[n]
+		if gaps[n] < gaps[closest]:
+			closest = n
+	var first := near[closest]
+	var first_lat := lats[closest]
 	var best := 0
 	var best_cost := INF
 	var want := minf(car.stats.top_speed, _v_line[ahead_i] * _pace)
@@ -226,14 +234,13 @@ func _plan(car: RedlineCar, me: int) -> void:
 		var cost := absf(x - fast) * LANES_COST + absf(x - here) * MOVE_COST
 		if x > _hi or x < _lo:
 			cost += BESIDE_COST
-		if first == _passing and signf(x - t.lat[first]) != _pass_side:
+		if first == _passing and signf(x - first_lat) != _pass_side:
 			cost += CHANGE_MIND_COST
 		for n in near.size():
-			var k := near[n]
-			var over := 1.0 - absf(x - t.lat[k]) / room
+			var over := 1.0 - absf(x - lats[n]) / room
 			if over <= 0.01:
 				continue
-			var slower := (want - t.speed[k]) / maxf(want, 10.0)
+			var slower := (want - speeds[n]) / maxf(want, 10.0)
 			if slower > 0.02 or gaps[n] < d.gap:
 				cost += BLOCK_COST * (0.3 + clampf(slower * 5.0, 0.0, 2.0)) * minf(1.0, over * 3.0) * (1.0 if gaps[n] < d.scan_min * 2.0 else 0.5)
 			elif gaps[n] > TOW_MIN and gaps[n] < TOW_MAX and v > RedlineCar.HANDLING.draft_speed:
@@ -243,20 +250,48 @@ func _plan(car: RedlineCar, me: int) -> void:
 			best = l
 	_lane = lanes[best] if best_cost < INF else NAN
 	_passing = first
-	_pass_side = signf(lanes[best] - t.lat[first])
+	_pass_side = signf(lanes[best] - first_lat)
 	# Whoever is still in front of where we are, or of where we are going, sets our speed.
 	var goal := _lane if not is_nan(_lane) else fast
 	for n in near.size():
-		var k := near[n]
-		var x := t.lat[k]
+		var x := lats[n]
 		var in_way := absf(x - here) < RedlineCar.HANDLING.hull_width + 0.25 or (absf(x - goal) < room * 0.75 and gaps[n] < d.scan_min)
 		if not in_way:
 			continue
-		if t.speed[k] < d.creep * 0.5 and v < d.creep * 1.5:
+		if speeds[n] < d.creep * 0.5 and v < d.creep * 1.5:
 			_dodging = true
-		var keep := d.gap + (d.gap_human if t.human[k] == 1 else 0.0)
+		var keep := d.gap + (d.gap_human if near[n] >= 0 and t.human[near[n]] == 1 else 0.0)
 		var least := d.creep if absf(goal - x) > room * 0.75 and gaps[n] > nose else 0.0  # round a standing car
-		_cap = minf(_cap, maxf(least, t.speed[k] + (gaps[n] - keep) * d.follow_rate))
+		_cap = minf(_cap, maxf(least, speeds[n] + (gaps[n] - keep) * d.follow_rate))
+
+## Ordinary cars ahead go into the same plan, numbered from STREET down.
+func _see_street(me: int, v: float, room: float, near: Array[int], gaps: PackedFloat32Array, lats: PackedFloat32Array, speeds: PackedFloat32Array,
+		lanes: PackedFloat32Array) -> void:
+	var mode := session.mode as RedlineMode
+	var street := mode.civilians if mode != null else null
+	if street == null:
+		return
+	for i in street.count():
+		if not street.driving(i):
+			continue
+		var gap := street.ahead(traffic.s[me], i) - RedlineCivilians.RULES.length[street.kind[i]] * 0.5
+		var speed := street.speed_of(i)
+		if gap < -DRIVING.beside or gap > DRIVING.scan_min + maxf(0.0, v - speed) * DRIVING.scan_time + v * 0.12:
+			continue
+		var x := street.lat_of(i, street.s_of(i) + speed * 0.4)
+		if gap < RedlineCar.HANDLING.hull_length:  # beside us: that side is taken
+			_crowded = true
+			if x > traffic.lat[me]:
+				_hi = minf(_hi, x - room)
+			else:
+				_lo = maxf(_lo, x + room)
+			continue
+		near.append(STREET - i)
+		gaps.append(gap)
+		lats.append(x)
+		speeds.append(speed)
+		lanes.append(x - room)
+		lanes.append(x + room)
 
 ## The nearest car in front that can be hit now; -1 = nobody in reach.
 func _pick_prey(me: int) -> int:

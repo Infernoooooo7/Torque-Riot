@@ -13,6 +13,7 @@ extends Resource
 @export var rivals_max: int = 7  ## 0 = you drive alone
 @export var rivals_default: int = 5
 @export var offline: bool = false  ## not in the Wi-Fi lobby
+@export var traffic: String = "none"  ## RedlineCivilians.RULES.amounts
 @export var laps: int = 0  ## 0 = as many as the clock allows
 @export var prize_laps: int = 2  ## pays like a race of this many laps
 @export var end_s: float = 3.0  ## s from the last player's finish to the results

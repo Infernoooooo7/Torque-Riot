@@ -94,7 +94,7 @@ static func parts() -> ShaderMaterial:
 		var p: Array = l[4] if l.size() > 4 else [0.0, 1.0, 1.0, Color.BLACK]
 		pattern.append(Vector4(p[0], p[1], p[2], 0.0))
 		dark.append(p[3])
-		glow.append(_glow(kind))
+		glow.append(glow_of(kind))
 	_parts.set_shader_parameter(&"look_color", color)
 	_parts.set_shader_parameter(&"look_dark", dark)
 	_parts.set_shader_parameter(&"look_glow", glow)
@@ -106,7 +106,7 @@ static func parts() -> ShaderMaterial:
 static func _packed(v: Array[Vector4]) -> PackedVector4Array:
 	return PackedVector4Array(v)
 
-static func _glow(kind: String) -> Vector3:
+static func glow_of(kind: String) -> Vector3:
 	match kind:
 		"light_head":
 			return _light(RULES.head_color, RULES.head_energy)

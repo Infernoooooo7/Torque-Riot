@@ -50,6 +50,8 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--arcade="):  # one of the arcade games
 			Redline.pending[RedlineArcade.KEY] = a.substr(9)
+		elif a.begins_with("--traffic="):  # none | light | busy
+			Redline.pending[RedlineCivilians.KEY] = a.substr(10)
 	var scene := (load("res://src/main/drive_test.tscn") as PackedScene).instantiate()
 	scene.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(scene)

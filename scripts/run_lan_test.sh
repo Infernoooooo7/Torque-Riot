@@ -83,7 +83,7 @@ run_one() {
         cport=$((PORT + 7)); python3 -I "$ROOT/tests/net/udp_relay.py" "$cport" "$PORT" "$LAN_DELAY_MS" "${LAN_JITTER_MS:-0}" "${LAN_LOSS:-0}" & relay=$!
       fi
       local common=(--probe=6:36 --duration=0 --matches=1 --timeout=60 --script=rival)
-      launch host "$dir" --lan-role=host --expect=3 --start-after=2 --bots=3 --mode=redline --track=neon_bay --race-laps=1 --race-grace=30 "${common[@]}" --redline-car=solenne_w16 --redline-level=2 --redline-paint=1f4fbf --rival=9; pids+=($LAST_PID); sleep 1
+      launch host "$dir" --lan-role=host --expect=3 --start-after=2 --bots=3 --mode=redline --track=neon_bay --traffic=busy --race-laps=1 --race-grace=30 "${common[@]}" --redline-car=solenne_w16 --redline-level=2 --redline-paint=1f4fbf --rival=9; pids+=($LAST_PID); sleep 1
       launch clientA "$dir" --lan-role=client --port="$cport" "${common[@]}" --redline-car=nocturne_x --redline-level=5 --redline-paint=ff2255 --rival=11 ${LAN_ARGS:-}; pids+=($LAST_PID)
       launch clientB "$dir" --lan-role=client --port="$cport" "${common[@]}" --redline-car=falcata_v10 --redline-level=3 --redline-paint=22ff88 --rival=8 ${LAN_ARGS:-}; pids+=($LAST_PID) ;;
     arcade)  # a REDLINE arcade game: points, knock-outs, clock, order and results agree on every peer

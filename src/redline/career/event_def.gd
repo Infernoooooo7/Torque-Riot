@@ -8,6 +8,7 @@ extends Resource
 @export var track: String = ""  ## a RedlineTrackDef id; a missing one falls back to the first track
 @export var laps: int = 2
 @export var weather: String = "clear"  ## RaceMode.WEATHERS
+@export var traffic: String = "none"  ## RedlineCivilians.RULES.amounts
 @export var difficulty: String = "normal"  ## BotDifficulty.IDS
 @export var bots: int = 5
 @export var max_tier: String = ""  ## "" = any car; "C" = C or lower

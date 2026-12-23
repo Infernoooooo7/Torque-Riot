@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="RedlineCivilianRules" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/redline/civilian_rules.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+amounts = Array[String](["none", "light", "busy"])
+amount_names = Array[String](["Off", "Light", "Busy"])
+per_km = Array[float]([0.0, 4.5, 9.0])
+most = 36
+lanes = Array[float]([-0.78, -0.27, 0.27, 0.78])
+lane_speed = Array[float]([34.0, 30.0, 27.0, 23.0])
+clear_from = 260.0
+clear_to = 220.0
+ramp_reach = 90.0
+ramp_room = 1.9
+edge_room = 1.5
+ease_m = 70.0
+kinds = Array[String](["saloon", "suv", "van", "truck"])
+weights = Array[float]([5.0, 4.0, 2.0, 1.5])
+length = Array[float]([4.76, 4.56, 5.24, 6.22])
+width = Array[float]([1.84, 1.88, 1.98, 2.16])
+height = Array[float]([1.45, 1.67, 2.13, 3.11])
+axles = Array[Vector3]([Vector3(-1.38, 1.38, 0.33), Vector3(-1.35, 1.35, 0.365), Vector3(-1.65, 1.65, 0.345), Vector3(-1.72, 2.38, 0.4)])
+colors = Array[Color]([Color(0.82, 0.83, 0.84, 1), Color(0.5, 0.52, 0.54, 1), Color(0.16, 0.17, 0.18, 1), Color(0.05, 0.05, 0.055, 1), Color(0.1, 0.18, 0.34, 1), Color(0.42, 0.05, 0.05, 1), Color(0.62, 0.58, 0.48, 1), Color(0.12, 0.24, 0.2, 1)])
+side_deep = 0.5
+side_push = 4.0
+side_keep = 0.94
+ram_keep = Array[float]([0.5, 0.8, 0.88, 0.95, 1.0])
+wreck_from = 62.0
+knock = 0.85
+knock_side = 0.14
+knock_up = 0.12
+knock_up_max = 8.0
+flip_from = Array[float]([22.0, 42.0, 60.0])
+drag = 0.9
+lies_s = 5.0
+back_clear = 280.0

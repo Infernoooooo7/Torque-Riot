@@ -329,12 +329,12 @@ func _add_shadow() -> void:
 	q.size = Vector2(_box.size.x, _box.size.z) + Vector2.ONE * RULES.shadow_grow * 2.0
 	_shadow.mesh = q
 	_shadow.position = Vector3(_box.get_center().x, 0.015, _box.get_center().z)
-	_shadow.material_override = _shadow_material()
+	_shadow.material_override = shadow_material()
 	_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_body.add_child(_shadow)
 
 static var _shadow_mat: StandardMaterial3D
-static func _shadow_material() -> StandardMaterial3D:
+static func shadow_material() -> StandardMaterial3D:
 	if _shadow_mat == null:
 		var img := Image.create(SHADOW_TEX.x, SHADOW_TEX.y, false, Image.FORMAT_LA8)
 		var half := Vector2(0.5, 0.5)

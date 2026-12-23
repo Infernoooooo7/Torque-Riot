@@ -9,7 +9,7 @@ const MODES := [["scrap_brawl", "Scrap Brawl"], ["crew_brawl", "Crew Brawl"], ["
 
 ## Only the rules that matter for the chosen game are shown (2.0.1).
 const RACE_ONLY: Array[String] = ["RaceEventRow"]
-const REDLINE_ONLY: Array[String] = ["RedlineTrackRow", "RedlineGameRow", "RedlineEqual"]
+const REDLINE_ONLY: Array[String] = ["RedlineTrackRow", "RedlineGameRow", "RedlineTrafficRow", "RedlineEqual"]
 const RACING: Array[String] = ["LapsRow", "RaceWeatherRow"]  ## Race and Redline
 const BATTLE: Array[String] = ["MapRow", "TimeLimitRow", "ScoreLimitRow", "LivesRow", "ShiftsCard"]
 const NOT_REDLINE: Array[String] = ["ExtraCard", "WeaponsCard"]
@@ -356,7 +356,12 @@ func _redline_rules(v: VBoxContainer) -> Array:
 		func(i: int) -> void: Net.set_setting(RedlineArcade.KEY, ids[i]))
 	game.name = "RedlineGame"
 	UiKit.row(v, "Game", game, "RedlineGameRow")
-	return [opt, game, _check(v, "RedlineEqual", "Equal cars: everybody drives the same car, upgrades don't count", bool(Net.settings.get("redline_equal", false)),
+	var street := RedlineCivilians.RULES
+	var cars := UiKit.options(street.amount_names, RedlineCivilians.amount_of(Net.settings),
+		func(i: int) -> void: Net.set_setting(RedlineCivilians.KEY, street.amounts[i]))
+	cars.name = "RedlineTraffic"
+	UiKit.row(v, "Traffic (races only)", cars, "RedlineTrafficRow")
+	return [opt, game, cars, _check(v, "RedlineEqual", "Equal cars: everybody drives the same car, upgrades don't count", bool(Net.settings.get("redline_equal", false)),
 		func(on: bool) -> void: Net.set_setting("redline_equal", on))]
 
 ## Race and Redline share the "track" setting but not their circuits.

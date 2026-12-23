@@ -275,6 +275,10 @@ class Checker:
             self.check(theirs == fin, f"{n}: same finish order")
             self.check(res[n] == res["host"], f"{n}: same results")
             self.check(len(ends[n]) == 1 and ends[n][0]["own_standings"] == ends["host"][0]["standings"], f"{n}: standings from its own state == host's")
+        street = {n: [(e["kart_id"], e["car"]) for e in events(self.r[n], "civ_hit")] for n in names}
+        self.check(bool(street["host"]), f"ordinary traffic is on the road ({len(street['host'])} cars hit)")
+        for n in names:
+            self.check(street[n] == street["host"], f"{n}: the same cars of the traffic were hit")
         for r in res["host"].values():
             ok = 100 < r["top_speed"] < 520 and r["drift_m"] >= 0 and (r["time"] > 20 or not r["finished"])
             if not ok:
