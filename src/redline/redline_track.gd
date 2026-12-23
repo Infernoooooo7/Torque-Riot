@@ -44,6 +44,7 @@ func _ready() -> void:
 	theme_id = theme.id
 	_build_surface()
 	_build_walls()
+	RedlineRamps.build(self)
 	_build_lighting()
 	_build_weather()
 	if wants_dressing():

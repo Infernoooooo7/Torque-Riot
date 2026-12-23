@@ -94,3 +94,5 @@ extends Resource
 
 func level(id: String) -> int:
 	return maxi(0, ids.find(id)) if ids.has(id) else ids.find("normal")
+@export_range(0.0, 1.0) var trick_min: float  ## chance that the driver with the least flair does a trick off a jump
+@export var ramp_from: float  ## m before a ramp's lip that a rival who wants it lines up

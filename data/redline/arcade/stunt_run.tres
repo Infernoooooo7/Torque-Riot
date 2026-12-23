@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="RedlineArcadeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/redline/arcade/arcade_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "stunt_run"
+order = 4
+title = "Stunt Run"
+blurb = "Rolls and spins for points"
+how = "You have 100 seconds and extra ramps. In the air, steer for a barrel roll or hold drift for a flat spin. Every trick you land makes the next one worth more, until you crash."
+points_format = "%s pts"
+best_format = "%s points"
+rivals_min = 1
+prize_laps = 1
+time_s = 100.0
+mult_max = 5
+rivals_show_off = 1.0
+chain_s = 30.0
+loses_at = 6.0
+roll_points = 1000.0
+spin_points = 1200.0
+ramp_seekers = true

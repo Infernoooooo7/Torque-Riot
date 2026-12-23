@@ -18,6 +18,8 @@ signal wall_hit(speed: float)  ## m/s into the wall
 signal car_hit(other: RedlineCar, speed: float)
 signal near_miss(other: RedlineCar)
 signal gear_changed(gear: int)
+signal stunt_started(kind: int, dir: int, turns: int, secs: float)
+signal stunt_landed(kind: int, turns: int)
 
 const HANDLING: RedlineHandling = preload("res://data/redline/handling.tres")
 const G := RedlineHandling.G
@@ -26,6 +28,10 @@ const GAIN_DRAFT := &"draft"
 const GAIN_NEAR := &"near_miss"
 const GAIN_AIR := &"air"
 const GAIN_CLEAN := &"clean"
+const GAIN_STUNT := &"stunt"
+const STUNT_ROLL := 1  ## over its long axis
+const STUNT_SPIN := 2  ## flat, round the vertical
+const GROUND_LOOK := 80.0  ## m down that a flight looks for the road
 const TANK_STEPS := 255.0  ## the tank's level in a snapshot byte
 const SLOW := 8.0  ## m/s: below this sideways speed is simply rubbed off
 const WALL_DOT := 0.6  ## a surface leaning less than this against the road's up is a wall
@@ -80,6 +86,12 @@ var _brake_steer_time: float = 0.0
 var _shoved: float = 0.0  ## s left of giving way to a push
 var _flick_time: float = 0.0
 var tail: float = 0.0  ## rad the power holds the tail out on a wet road, + = nose left of the travel
+var stunt: int = 0  ## the trick being done (STUNT_*), 0 = none
+var stunt_dir: int = 0  ## +1 right, -1 left
+var stunt_turns: int = 0
+var stunt_done: float = 0.0  ## 0..1 of it
+var _stunt_secs: float = 0.0  ## a remote car's trick runs by the clock
+var _tricked: bool = false  ## one trick a jump
 var _pending: Dictionary = {}  ## reason -> tank gained but not yet reported
 var _clock: float = 0.0
 var _jolt_at: float = -INF
@@ -272,6 +284,9 @@ func respawn_at(pos: Vector3, p_heading: float) -> void:
 	visual.snap_to_kart()
 
 func _reset_motion() -> void:
+	stunt = 0
+	stunt_done = 0.0
+	_tricked = false
 	_stop_nitro()
 	_sent = Vector3.ZERO
 	_carry = Vector3.ZERO
@@ -360,6 +375,7 @@ func _physics_process(delta: float) -> void:
 		vt += g_air - _up * g_air.dot(_up)
 	vt = _walls(pos, vt, delta)
 	_follow_road(pos, vt, vn, delta)
+	_update_stunt(inp, delta)
 
 	var forward_now := vt.dot(_forward(_up))
 	accel_long = lerpf(accel_long, (forward_now - before) / delta, minf(1.0, delta * ACCEL_FOLLOW))
@@ -387,7 +403,7 @@ func _take_velocity() -> Vector3:
 ## measured against the new heading.
 func _drive(inp: InputFrame, vf: float, vr: float, delta: float) -> Vector2:
 	var h := HANDLING
-	var control := 1.0 if grounded else h.air_steer
+	var control := 1.0 if grounded else (h.air_steer if stunt == 0 else 0.0)
 	var speed := Vector2(vf, vr).length()
 	var steer := inp.steer
 	if _wall_time > 0.0 and signf(steer) * _forward(_up).cross(_up).dot(_wall_normal) < 0.0:
@@ -651,6 +667,10 @@ func _walls(pos: Vector3, vt: Vector3, delta: float) -> Vector3:
 	_wall_quiet = maxf(0.0, _wall_quiet - delta)
 	if _wall_time <= 0.0:
 		wall_side = 0.0
+	else:  # leaning on it is never the quick way round
+		var v := vt.length()
+		if v > 0.001:
+			vt *= maxf(0.0, v - h.wall_scrape * clampf(v / h.wall_scrape_speed, 0.0, 1.0) * delta) / v
 	if _seen_roster != _roster_version:
 		_seen_roster = _roster_version
 		var others: Array[RID] = []
@@ -659,6 +679,7 @@ func _walls(pos: Vector3, vt: Vector3, delta: float) -> Vector3:
 				others.append(c.ball.get_rid())
 		_motion.exclude_bodies = others
 	_motion.from = Transform3D(body_basis(), pos + _up * (h.body_height + SWEEP_LIFT))
+	var fresh := _wall_time <= 0.0  # a long barrier is hit once, then leaned on
 	var worst := 0.0
 	for i in SWEEPS:
 		if vt.length_squared() < 0.0001:
@@ -686,7 +707,8 @@ func _walls(pos: Vector3, vt: Vector3, delta: float) -> Vector3:
 		vt += n * into
 		var speed := vt.length()
 		if speed > 0.001:
-			vt *= maxf(0.0, speed - h.wall_friction * into) / speed
+			var crash := clampf((into - h.wall_crash_from) / (h.wall_crash_full - h.wall_crash_from), 0.0, 1.0) if fresh else 0.0
+			vt *= maxf(0.0, speed - h.wall_friction * into) / speed * (1.0 - h.wall_crash_loss * pow(crash, h.wall_crash_curve) * (1.0 if grounded else h.wall_crash_air))
 		worst = maxf(worst, into)
 		_wall_normal = n
 		_wall_time = h.wall_contact_time
@@ -694,6 +716,8 @@ func _walls(pos: Vector3, vt: Vector3, delta: float) -> Vector3:
 	if worst > h.wall_report:
 		vt += _wall_normal * minf(h.wall_bounce_max, worst * h.wall_bounce)
 		_carry -= _wall_normal * minf(h.wall_bounce_max, worst * h.wall_bounce)
+		if worst > h.wall_nitro_out:
+			_stop_nitro()
 		if worst > h.wall_drift_end:
 			_end_car_drift()
 		if _wall_quiet <= 0.0:
@@ -799,6 +823,70 @@ func _follow_road(pos: Vector3, vt: Vector3, vn: float, delta: float) -> void:
 	_pose(pos, _up.lerp(level, 1.0 - exp(-h.air_level * delta)).normalized())
 	_send(v)
 
+# ---------------------------------------------------------------- tricks in the air
+
+## Steering over in the air rolls the car, holding drift spins it flat. Only what you see turns: the hull
+## flies on level, and the turn is paced to be complete just before the wheels touch.
+func _update_stunt(inp: InputFrame, delta: float) -> void:
+	var r := RedlineRamps.RULES
+	if grounded:
+		if stunt != 0:
+			_land_stunt()
+		_tricked = false
+		return
+	if stunt != 0:
+		var left := maxf(flight_left() - r.done_early, delta)
+		stunt_done = minf(1.0, stunt_done + (1.0 - stunt_done) * delta / left)
+		return
+	if _tricked or air_time < r.from_air or not (inp.drift or absf(inp.steer) >= r.roll_steer):
+		return
+	var secs := flight_left() - r.done_early
+	if secs < r.min_left - r.done_early:
+		return
+	var kind := STUNT_SPIN if inp.drift else STUNT_ROLL
+	var turns := clampi(int(secs / (r.spin_s if kind == STUNT_SPIN else r.roll_s)), 1, r.max_turns)
+	_end_car_drift()
+	_tricked = true
+	show_stunt(kind, -1 if inp.steer < 0.0 else 1, turns, secs)
+
+## Start a trick (clients: one the host says another car is doing).
+func show_stunt(kind: int, dir: int, turns: int, secs: float) -> void:
+	stunt = kind
+	stunt_dir = dir
+	stunt_turns = turns
+	stunt_done = 0.0
+	_stunt_secs = maxf(secs, 0.1)
+	stunt_started.emit(kind, dir, turns, secs)
+
+func _land_stunt() -> void:
+	var kind := stunt
+	var good := stunt_done >= RedlineRamps.RULES.counts_from
+	stunt = 0
+	stunt_done = 0.0
+	if good:
+		stunt_landed.emit(kind, stunt_turns)
+		add_nitro(RedlineRamps.RULES.pay * stunt_turns, GAIN_STUNT)
+
+## Rad the trick has turned the car so far, + = clockwise from behind (roll) or from above (spin).
+func stunt_angle() -> float:
+	return stunt_dir * stunt_turns * TAU * stunt_done if stunt != 0 else 0.0
+
+## s until the wheels are back on the road, from the height over it here and where the car comes down.
+func flight_left() -> float:
+	var v := get_velocity() if remote else _last_velocity
+	var pos := get_kart_position()
+	var g := G * HANDLING.gravity
+	var secs := 0.0
+	for _k in 3:
+		var at := pos + Vector3(v.x, 0.0, v.z) * secs
+		var q := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 3.0, at + Vector3.DOWN * GROUND_LOOK, ArenaBuilder.WORLD_LAYER)
+		var hit := get_world_3d().direct_space_state.intersect_ray(q)
+		if hit.is_empty():
+			break
+		var high := maxf(0.0, pos.y - (hit["position"] as Vector3).y)
+		secs = (v.y + sqrt(v.y * v.y + 2.0 * g * high)) / g if v.y * v.y + 2.0 * g * high > 0.0 else 0.0
+	return maxf(0.0, secs)
+
 func _send(v: Vector3) -> void:
 	_last_velocity = v
 	_sent = v + _carry
@@ -833,6 +921,10 @@ func _after(speed: float, throttle: float, delta: float) -> void:
 
 ## Clients: everything the host doesn't send, read from what it does.
 func _remote_tick(delta: float) -> void:
+	if stunt != 0:
+		stunt_done = minf(1.0, stunt_done + delta / _stunt_secs)
+		if stunt_done >= 1.0:
+			stunt = 0
 	var h := HANDLING
 	var v := get_velocity()
 	var speed := get_speed()

@@ -77,3 +77,5 @@ stuck_ticks = 60
 back_ticks = 50
 react_min = 0.05
 react_max = 0.4
+trick_min = 0.35
+ramp_from = 150.0

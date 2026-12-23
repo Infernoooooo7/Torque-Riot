@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Crop, lift the contrast of and compress key_art.gd's pictures into assets/ui/art/*.webp.
 
-usage: pack_art.py  (reads builds/shots/art; skips pictures that aren't rendered yet)
+usage: pack_art.py [name ...]  (reads builds/shots/art; skips pictures that aren't rendered yet)
 """
 import os
+import sys
 from PIL import Image, ImageEnhance
 
 SRC, OUT = "builds/shots/art", "assets/ui/art"
@@ -28,6 +29,7 @@ ART = {
     "rl_knockout": ("rl_knockout", WIDE, (1.08, 1.05, 1.1), 0.45, 1.1),
     "rl_speed_trap": ("trap_1b", WIDE, (1.08, 1.05, 1.1), 0.5, 1.05),
     "rl_drift_attack": ("drift_1b", WIDE, (1.05, 1.2, 1.1), 0.5, 1.15),
+    "rl_stunt_run": ("rl_stunt_run", WIDE, (1.08, 1.05, 1.1), 0.72, 1.45),
     "rl_beat_the_clock": ("clock_1b", WIDE, (1.08, 1.08, 1.1), 0.5, 1.1),
 }
 for m in "desert galactic harbor jungle neon sakura scrapyard underwater volcano winter".split():
@@ -36,6 +38,8 @@ for m in "desert galactic harbor jungle neon sakura scrapyard underwater volcano
 os.makedirs(OUT, exist_ok=True)
 missing, total = [], 0
 for name, (src, size, (con, bri, sat), focus, zoom) in ART.items():
+    if sys.argv[1:] and name not in sys.argv[1:]:
+        continue
     path = f"{SRC}/{src}.png"
     if not os.path.exists(path):
         missing.append(name)

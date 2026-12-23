@@ -70,7 +70,7 @@ func push(k: float) -> void:
 		p.pitch_scale = 1.0 + LIBRARY.push_pitch * k
 
 func playing() -> bool:
-	return not track.is_empty() and _players[_now].playing
+	return not track.is_empty() and _loading.is_empty() and _players[_now].playing
 
 func _level() -> float:
 	return LIBRARY.menu_db if pool.begins_with("menu") else LIBRARY.match_db
@@ -92,10 +92,10 @@ func _process(_delta: float) -> void:
 		elif state != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			_loading = ""
 		return
-	if pool.is_empty() or not _players[_now].playing:
-		return
 	var p := _players[_now]
-	if p.stream.get_length() - p.get_playback_position() < LIBRARY.fade_s:
+	if pool.is_empty() or p.stream == null:
+		return
+	if not p.playing or p.stream.get_length() - p.get_playback_position() < LIBRARY.fade_s:
 		next()
 
 func _start(stream: AudioStream) -> void:

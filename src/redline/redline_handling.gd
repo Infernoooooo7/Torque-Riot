@@ -152,6 +152,14 @@ extends Resource
 
 @export_group("Contact")
 @export var wall_friction: float  ## speed lost along the wall per m/s into it
+@export var wall_crash_from: float  ## m/s into the wall that is still a brush
+@export var wall_crash_full: float  ## m/s into it that costs the most
+@export var wall_crash_loss: float  ## share of the speed that hit costs
+@export var wall_crash_curve: float  ## below 1 = the first m/s cost the most
+@export var wall_crash_air: float  ## share of that when a jump ends against one
+@export var wall_scrape: float  ## m/s² lost while leaning on it
+@export var wall_scrape_speed: float  ## m/s from which it takes all of that
+@export var wall_nitro_out: float  ## m/s into it that puts the nitro out
 @export var wall_bounce: float  ## share of the speed into the wall given back
 @export var wall_bounce_max: float  ## m/s
 @export var wall_straighten: float  ## 1/s nose turning along the wall
@@ -180,6 +188,7 @@ extends Resource
 @export var cam_pull: float  ## m per m/s² the camera falls back (or comes in, braking)
 @export var cam_pull_max: float  ## m
 @export var cam_pull_rate: float  ## 1/s
+@export var cam_stunt_pull: float  ## m further back during a trick
 @export var cam_nitro_pull: float  ## m further back on nitro
 @export var cam_yaw_rate: float  ## 1/s
 @export var cam_travel: float  ## 0 = follow the nose, 1 = the direction of travel (shows the slide)

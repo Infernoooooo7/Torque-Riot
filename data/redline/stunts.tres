@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="RedlineStuntRules" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/redline/stunt_rules.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+min_left = 0.8
+from_air = 0.08
+roll_s = 0.7
+spin_s = 0.75
+max_turns = 3
+roll_steer = 0.55
+done_early = 0.1
+counts_from = 0.85
+pay = 0.16
+width = 4.6
+length = 16.0
+height = 1.7
+curve = 1.5
+flank_deg = 49.0
+per_lap = 3
+apart = 240.0
+per_lap_all = 7
+apart_all = 190.0
+from_start = 140.0
+run_up = 60.0
+run_up_deg = 9.0
+line_gap = 0.6
+land_room = 1.2
+land_deg = 26.0
+try_speeds = Array[float]([50.0, 62.0, 75.0])
+headroom = 13.0

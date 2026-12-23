@@ -39,6 +39,10 @@ extends Resource
 @export_range(0.0, 1.0) var rivals_show_off: float = 0.0  ## RedlineDriver.show_off
 @export var chain_s: float = 0.0  ## s between slides that still belong together
 @export var loses_at: float = 0.0  ## m/s into a wall that loses the run
+@export_group("Stunts")
+@export var roll_points: float = 0.0
+@export var spin_points: float = 0.0
+@export var ramp_seekers: bool = false  ## rivals drive for the ramps
 
 ## 0 none, 1 bronze, 2 silver, 3 gold.
 func medal(points: int) -> int:

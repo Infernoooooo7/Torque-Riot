@@ -68,6 +68,15 @@ func test_it_plays_and_goes_on_to_the_next_track() -> void:
 	assert_near(deck.pitch_scale, 1.0, 0.001)
 	assert_true(Audio.music.playing(), "plays on under the results")
 
+func test_a_hitch_at_the_end_does_not_silence_it() -> void:
+	Audio.match_music({"mode": "scrap_brawl"})
+	var first := Audio.music.track
+	await _until(Audio.music.playing)
+	(Audio.music._players[Audio.music._now] as AudioStreamPlayer).stop()  # it ran out while the phone was busy
+	await _until(func() -> bool: return Audio.music.track != first and Audio.music.playing())
+	assert_ne(Audio.music.track, first, "the next one")
+	assert_true(Audio.music.playing(), "and it plays")
+
 func test_no_more_beeps() -> void:
 	for n: String in ["beep", "pickup"]:
 		assert_false(SfxSynth.NAMES.has(n), "%s is gone" % n)

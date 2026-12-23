@@ -116,6 +116,8 @@ func _physics_process(delta: float) -> void:
 	var pull := clampf(car.accel_long * H.cam_pull, -H.cam_pull_max, H.cam_pull_max)
 	if car.nitro_active:
 		pull += H.cam_nitro_pull
+	if car.stunt != 0:  # room to see it turn
+		pull += H.cam_stunt_pull
 	_pull = lerpf(_pull, pull * calm, 1.0 - exp(-H.cam_pull_rate * delta))
 	_arm.spring_length = _arm_length() + (_pull if view != "hood" else 0.0)
 	var yaw := _desired_yaw()

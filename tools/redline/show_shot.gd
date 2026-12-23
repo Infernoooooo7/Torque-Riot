@@ -2,10 +2,12 @@ extends Node
 ## Renders of REDLINE's show in one run (the first frames of a software renderer take minutes, so every
 ## picture comes from the same process): the fly-by, nitro, a drift, the barrier, a wet road, the finish,
 ## its card. Usage: scripts/screenshot.sh with SCENE=res://tools/redline/show_shot.tscn and
+##   --clean: without the HUD (tile art)
 ##   --count: draw calls of each piece after every picture
 ##   --cost: how long a frame takes with and without each piece (software renderer: shares, not phone times)
-##   --arcade=knockout|speed_trap|drift_attack|beat_the_clock
+##   --arcade=knockout|speed_trap|drift_attack|beat_the_clock|stunt_run
 ##   --shots=intro,nitro,drift,scrape,wet,finish,card (any part, in this order)  --dir=screenshots/redline
+##   "ramp@0", "stunt@0", "spin@0": the first ramp of the circuit ahead, and a trick off it
 ##   "nitro@1900" first puts the car on the road 1900 m round the lap (circuits: --track=neon_bay)
 ## plus drive_test.gd's own arguments. It drives through InputFrames like any driver; only the tank is
 ## topped up, the weather switched and the finish announced.
@@ -18,7 +20,9 @@ const SPOT_SPEED := 62.0  ## m/s a car starts at on a spot
 const COST_FRAMES := 8
 const FULL_FRAMES := 14  ## drawn at full size before a picture
 ## name -> ticks this part lasts; its picture is its last frame
-const PARTS := {"intro": 110, "nitro": 430, "drift": 330, "scrape": 200, "wet": 330, "finish": 70, "card": 170}
+const PARTS := {"intro": 110, "nitro": 430, "drift": 330, "scrape": 200, "wet": 330, "finish": 70, "card": 170, "ramp": 48, "stunt": 270, "spin": 270}
+const RAMP_RUN := 75.0  ## m
+const TRICKS: Array[String] = ["ramp", "stunt", "spin"]
 
 var session: MatchSession
 var shots: PackedStringArray = PackedStringArray(PARTS.keys())
@@ -27,6 +31,7 @@ var part: int = -1
 var left: int = 0
 var tick_no: int = 0
 var weather: String = ""
+var ramp_lane: float = 0.0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -61,11 +66,17 @@ func _next() -> void:
 		return
 	left = PARTS[_kind()]
 	if shots[part].contains("@"):
-		left = SPOT_TICKS
+		left = SPOT_TICKS if _kind() != "ramp" else int(PARTS["ramp"])
 		var path := (session.arena as RaceTrack).path
 		var s := shots[part].get_slice("@", 1).to_float()
-		(session.karts[session.local_kart_id] as RedlineCar).respawn_at(path.pos_at(s), path.heading_at(s))
-		(session.karts[session.local_kart_id] as RedlineCar)._sent = path.dir_at(s) * SPOT_SPEED
+		var lane := 0.0
+		if _kind() in TRICKS:
+			var q := RedlineRamps.spots(session.arena as RedlineTrack, true)[int(s)]
+			s = float(q["from"]) - RAMP_RUN
+			lane = float(q["lane"])
+			ramp_lane = lane
+		(session.karts[session.local_kart_id] as RedlineCar).respawn_at(path.surface_point(s, lane), path.heading_at(s))
+		(session.karts[session.local_kart_id] as RedlineCar).push(path.dir_at(s) * (72.0 if ramp_lane != 0.0 else SPOT_SPEED))
 	if _kind() == "nitro" and session.redline_fx.intro.running:
 		session.redline_fx.intro.skip()
 		(session.mode as RaceMode).countdown_left = 0.5
@@ -77,10 +88,14 @@ func _next() -> void:
 		session.emit_event("race_finish", [session.local_kart_id, 1, 143.18])
 
 func _process(_delta: float) -> void:
+	if OS.get_cmdline_user_args().has("--clean"):  # tile art: no HUD
+		session.hud.set("visible", false)
 	get_viewport().scaling_3d_scale = GraphicsSettings.current.render_scale if left < FULL_FRAMES else RUN_UP_SCALE
 
 func _physics_process(_delta: float) -> void:
 	left -= 1
+	if _kind() in ["stunt", "spin"] and left > FULL_FRAMES and (session.karts[session.local_kart_id] as RedlineCar).stunt_done > 0.12:
+		left = FULL_FRAMES - 1
 	if left != 0:
 		return
 	await RenderingServer.frame_post_draw
@@ -165,9 +180,11 @@ func _drive(_tick: int) -> InputFrame:
 	var rt := track as RedlineTrack
 	if now != "scrape" and rt.is_3d():
 		lane = rt.line_offset(j)
+	if now in TRICKS:
+		lane = ramp_lane
 	var to := track.path.pos_at(s) + track.path.right_at(j) * lane - car.get_kart_position()
 	var err := wrapf(car.heading - atan2(-to.x, -to.z), -PI, PI)
-	var f := InputFrame.make(1.0, clampf(err * STEER_GAIN, -1.0, 1.0))
+	var f := InputFrame.make(1.0, clampf(err * STEER_GAIN * (3.0 if now in TRICKS else 1.0), -1.0, 1.0))
 	if rt.is_3d():
 		var v := car.get_speed()
 		for k in 6:  # brake for the bend that needs it
@@ -175,6 +192,9 @@ func _drive(_tick: int) -> InputFrame:
 			var most := rt.line_speed(track.path.index_at(track.path.dist_of(i) + m), car.stats.grip)
 			if v * v - most * most > 2.0 * 9.0 * m:
 				f.throttle = -1.0
+	if now in ["stunt", "spin"] and car.air_time > 0.0:
+		f.steer = 1.0
+		f.drift = now == "spin"
 	if now == "drift":
 		f.throttle = 1.0 if car.get_speed() < 48.0 else -0.2
 		f.drift = left < 200 and car.get_speed() > 25.0

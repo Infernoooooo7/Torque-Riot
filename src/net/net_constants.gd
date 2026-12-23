@@ -5,7 +5,7 @@ extends RefCounted
 const GAME_PORT := 47800  ## ENet UDP
 const DISCOVERY_PORT := 47801  ## UDP broadcast beacons
 const PING_PORT := 47802  ## UDP ping replies for the host list
-const PROTOCOL_VERSION := "tr-net-6"  ## 2: garage looks; 3: lobby ready/team flags; 4: cars; 5: REDLINE; 6: its cars and cities in RIOT
+const PROTOCOL_VERSION := "tr-net-7"  ## 2: garage looks; 3: lobby ready/team flags; 4: cars; 5: REDLINE; 6: its cars and cities in RIOT; 7: ramps, wet roads
 const GAME_ID := "torque_riot"
 const MAX_KARTS := 8  ## host + clients + bots
 const MAX_CLIENT_CONNECTIONS := 8  ## one spare so a 9th human can be told "lobby full"

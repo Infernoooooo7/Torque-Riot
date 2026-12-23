@@ -18,12 +18,18 @@ ORM_TEX_LIMIT = 512  # px: AO/roughness/metal maps of props and terrain roughnes
 FULL_SIZE = ["assets/models/service_pistol/*", "assets/models/bolt_action_rifle_7_62/*",
              "assets/models/ammo_box/*", "assets/textures/asphalt_track/*", "assets/textures/rusty_metal_02/*"]
 
+# Bump maps of things a car drives past in a blink (2.2): half size.
+SMALL_PROPS = ["tool_cart", "plastic_crate_01", "barrel_03", "old_tyre", "rusted_wheel_rim_01", "wooden_crate_02",
+               "old_military_crate", "industrial_pastic_container", "painted_wooden_bench", "modular_street_seating"]
+
 
 def _limit(rel: str) -> int:
     """Longest-side limit for a texture (path relative to the project), 0 = none."""
     is_model = rel.startswith("assets/models/")
     if any(fnmatch.fnmatch(rel, g) for g in FULL_SIZE):
         return MODEL_TEX_LIMIT if is_model else 0
+    if is_model and "_nor_gl_" in rel and rel.split("/")[2] in SMALL_PROPS:
+        return ORM_TEX_LIMIT
     if is_model:
         return ORM_TEX_LIMIT if ("_arm_" in rel or "_rough_" in rel) else MODEL_TEX_LIMIT
     return ORM_TEX_LIMIT if rel.endswith("_roughness.jpg") else 0
@@ -44,6 +50,13 @@ for imp in imports:
     new = _set(new, "process/size_limit", str(_limit(rel)))
     if "_normal." in imp.name or "_nor_gl_" in imp.name:
         new = _set(new, "compress/normal_map", "1")
+    if new != s:
+        imp.write_text(new)
+        changed += 1
+# Menu pictures are WebP already: keeping them lossless on top of that only costs download (2.2).
+for imp in sorted((ROOT / "assets" / "ui" / "art").glob("*.webp.import")):
+    s = imp.read_text()
+    new = _set(_set(s, "compress/mode", "1"), "compress/lossy_quality", "0.9")
     if new != s:
         imp.write_text(new)
         changed += 1

@@ -156,8 +156,11 @@ func test_nothing_goes_through_a_wall() -> void:
 		assert_lt(past, x0 - 0.7, "%.0f deg: stays on its side" % deg)
 		assert_lt(nose, x0 + 0.15, "%.0f deg: the nose too" % deg)
 		assert_lt(absf(c.get_kart_position().y), 0.1, "%.0f deg: on the ground" % deg)
-		if deg <= 10.0:
+		if deg <= 2.0:
 			assert_gt(after, 118.0 * 0.85, "%.0f deg: a graze keeps the speed" % deg)
+		elif deg >= 10.0:  # 2.2: a crash slows you down
+			assert_lt(after, 118.0 * 0.75, "%.0f deg: a crash costs speed" % deg)
+		if deg <= 10.0:
 			assert_lt(rad_to_deg(absf(c.heading)), 3.0, "%.0f deg: straightened along the wall" % deg)
 		if deg >= 89.0:
 			assert_lt(after, 6.0, "head-on stops you")

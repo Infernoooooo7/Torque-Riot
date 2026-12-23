@@ -28,6 +28,8 @@ var _casters: Array[MeshInstance3D] = []  ## stand-ins that only cast the near c
 var _steer_shown: float = 0.0
 var _travel: float = 0.0  ## m driven (wrapped): the street slides through the lacquer with it
 var _box: AABB
+var _flip_axis: Vector3 = Vector3.FORWARD
+var _flip: float = 0.0  ## rad a trick has turned the car, as shown
 
 # ---------------------------------------------------------------- KartVisual's public API
 
@@ -374,8 +376,29 @@ func _lean(delta: float) -> void:
 	_chassis.position.y = lerpf(_chassis.position.y, -minf(absf(side_g), 1.5) * RULES.heave_per_g, w)
 	_shadow.transparency = clampf(car.air_time / RULES.shadow_fade_air, 0.0, 1.0)
 
+## A trick turns everything you see of the car about its middle.
+func _tumble(delta: float) -> void:
+	var car := _kart as RedlineCar
+	if car == null:
+		return
+	if car.stunt != 0:
+		_flip = car.stunt_angle()
+	elif _flip != 0.0:  # the last few degrees, if it touched down early
+		_flip = wrapf(_flip, -PI, PI) * exp(-RULES.flip_settle * delta)
+		_flip = 0.0 if absf(_flip) < 0.002 else _flip
+	if car.stunt != 0:
+		_flip_axis = Vector3.FORWARD if car.stunt == RedlineCar.STUNT_ROLL else Vector3.DOWN
+	var b := Basis(_flip_axis, _flip)
+	var mid := Vector3(0.0, _box.get_center().y, 0.0)
+	_body.transform = Transform3D(b, mid - b * mid)
+
+## The roof's direction as shown (tests).
+func shown_up() -> Vector3:
+	return _body.global_basis.y.normalized()
+
 func _animate_wheels(delta: float) -> void:
 	_lean(delta)
+	_tumble(delta)
 	var car := _kart as RedlineCar
 	var speed := _kart.get_speed()
 	var slip_speed := car.wheelspin * RULES.burnout_speed if car != null else 0.0

@@ -105,3 +105,4 @@ extends Resource
 @export var orbit_height: float = 1.7
 @export var orbit_speed: float = 0.42  ## rad/s
 @export var card_after_s: float = 2.6  ## real seconds after the line
+@export var stunt_whoosh_db: float = -4.0  ## the air as the car turns over

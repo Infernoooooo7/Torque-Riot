@@ -99,7 +99,7 @@ func test_the_surface_is_smooth_at_speed() -> void:
 		for k in range(0, int(p.length), 1):
 			var x := 3.0 * sin(k * 0.01)
 			var want := p.surface_point(float(k) + 0.37, x)
-			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(want + Vector3.UP * 1.5, want + Vector3.DOWN * 1.5, 1))
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(want + Vector3.UP * 1.5, want + Vector3.DOWN * 1.5, 1, _ramps(t)))
 			if hit.is_empty():
 				holes += 1
 				continue
@@ -123,10 +123,10 @@ func test_walls_are_solid_all_the_way_round() -> void:  # and tall: cars hop low
 		for i in range(0, t.path.count(), 3):
 			for side: float in [-1.0, 1.0]:
 				var high := t.path.positions[i] + Vector3.UP * 5.5
-				if space.intersect_ray(PhysicsRayQueryParameters3D.create(high, high + t.path.right_at(i) * side * 30.0, 1)).is_empty():
+				if space.intersect_ray(PhysicsRayQueryParameters3D.create(high, high + t.path.right_at(i) * side * 30.0, 1, _ramps(t))).is_empty():
 					missed += 1
 				var from := t.path.positions[i] + t.path.up_at(i)
-				var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + t.path.across_at(i) * side * 30.0, 1))
+				var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + t.path.across_at(i) * side * 30.0, 1, _ramps(t)))
 				if hit.is_empty():
 					missed += 1
 					print("no wall: ", d.id, " sample ", i, " side ", side, " bank ", t.path.bank_at(i))
@@ -182,3 +182,11 @@ func test_tunnels_and_replay_cameras() -> void:
 		for c in t.tv_points():
 			assert_gt(c.y, t.path.positions[t.path.closest(c)].y + 1.0, "above the road")
 		t.queue_free()
+
+## The stunt ramps standing on the road are not the road (test_stunts.gd checks them).
+func _ramps(t: RedlineTrack) -> Array[RID]:
+	var b := t.get_node_or_null(RedlineRamps.NODE) as StaticBody3D
+	var out: Array[RID] = []
+	if b != null:
+		out.append(b.get_rid())
+	return out

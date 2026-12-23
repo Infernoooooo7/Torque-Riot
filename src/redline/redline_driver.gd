@@ -63,6 +63,10 @@ var _rest: int = 0  ## ticks before the nitro is lit again
 var _go_ticks: int = 0
 var _react: int = 0
 var _phase: float = 0.0
+var _seeks_ramps: bool = false
+var _flying: bool = false
+var _flair: bool = false  ## this jump gets a trick
+var _flair_spin: bool = false
 
 ## Who this is: an index into RedlineRivals (-1 = nobody in particular), and the race they are in.
 func setup_race(p_session: MatchSession, p_kart_id: int, p_rival: int) -> void:
@@ -79,6 +83,7 @@ func setup_race(p_session: MatchSession, p_kart_id: int, p_rival: int) -> void:
 	var arcade := RedlineArcade.of(session.settings)
 	if arcade != null:
 		show_off = arcade.rivals_show_off
+		_seeks_ramps = arcade.ramp_seekers
 	_phase = _rng.randf() * TAU
 	_react = roundi(lerpf(DRIVING.react_max, DRIVING.react_min, skill) * NetConstants.TICK_RATE)
 
@@ -252,6 +257,8 @@ func _drive(car: RedlineCar, me: int, f: InputFrame, done: bool, mode: RedlineMo
 	var fast := line.offsets[j]
 	var half := line.half[j]
 	var goal := _lane if not is_nan(_lane) else fast + sin(_phase + _go_ticks * DT * TAU * WANDER_HZ) * d.wander * (1.0 - skill)
+	if _seeks_ramps:
+		goal = _to_ramp(path.dist_of(i), goal)
 	goal = clampf(goal, _lo, _hi) if _lo <= _hi else (_lo + _hi) * 0.5
 	goal = clampf(goal, -half, half)
 	var settle := lerpf(d.grid_lane_rate, d.lane_rate, clampf(_go_ticks * DT / d.grid_s, 0.0, 1.0))
@@ -309,8 +316,30 @@ func _drive(car: RedlineCar, me: int, f: InputFrame, done: bool, mode: RedlineMo
 		f.throttle = maxf(f.throttle, -d.limit_pedal)
 
 	_slide(car, me, f, i, v, limit, use, done)
+	_trick(car, f)
 	_boost(car, f, i, v, use, pace, done, mode)
 	_get_going(car, f, travel.dot(to) > 0.0)
+
+## The lane of a ramp coming up (Stunt Run), else `lane`.
+func _to_ramp(s: float, lane: float) -> float:
+	for q in RedlineRamps.spots(session.arena as RedlineTrack, true):
+		var to := fposmod(float(q["to"]) - s, line.path.length)
+		if to < DRIVING.ramp_from:
+			return float(q["lane"])
+	return lane
+
+## Off a ramp or a big crest some of them show off.
+func _trick(car: RedlineCar, f: InputFrame) -> void:
+	if car.air_time <= 0.0:
+		_flying = false
+		return
+	if not _flying:
+		_flying = true
+		_flair = _rng.randf() < lerpf(DRIVING.trick_min, 1.0, maxf(show_off, drift_love))
+		_flair_spin = _rng.randf() < 0.4
+	if _flair and car.stunt == 0:
+		f.steer = 1.0 if f.steer >= 0.0 else -1.0
+		f.drift = _flair_spin
 
 # ---------------------------------------------------------------- sliding
 

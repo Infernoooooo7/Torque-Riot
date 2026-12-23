@@ -36,6 +36,7 @@ extends Resource
 @export var shadow_alpha: float = 0.85  ## darkness under the car
 @export var shadow_grow: float = 0.35  ## m the soft shadow reaches past the body
 @export var shadow_fade_air: float = 0.6  ## s in the air until the contact shadow is gone
+@export var flip_settle: float = 14.0  ## 1/s the last of a trick eases out after an early touchdown
 @export_group("Upgrades you can see")
 ## Stock rim colour per car id (the rest: rim_plain).
 @export var rim_stock: Dictionary = {

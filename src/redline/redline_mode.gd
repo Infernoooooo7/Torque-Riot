@@ -3,7 +3,7 @@ extends RaceMode
 ## REDLINE race rules (docs/redline/CONTRACT.md, "Rivals and rules"): RaceMode's laps, gates, order and
 ## finish at full-size speeds, no weapons. Adds the launch, putting cars back on the road, wrong-way
 ## calls, and the results: measured by the host, sent as events, the same on every phone.
-## Events: "car_launch" [id, m/s], "car_reset" [id, reason], "car_ghost" [id, on], "wrong_way" [id, on], "race_result" [id, {...}].
+## Events: "car_launch" [id, m/s], "car_reset" [id, reason], "car_ghost" [id, on], "wrong_way" [id, on], "car_stunt" [id, kind, dir, turns, s], "race_result" [id, {...}].
 
 const RULES: RedlineRaceRules = preload("res://data/redline/race_rules.tres")
 const KMH := 3.6
@@ -33,6 +33,7 @@ class Tally:
 	var nitro: int = 0
 	var clean: bool = true
 	var hits: int = 0
+	var tricks: int = 0  ## turns landed
 	var stuck: float = 0.0
 	var over: float = 0.0
 	var wrong: float = 0.0
@@ -58,6 +59,9 @@ func add_kart(kart_id: int) -> void:
 	var car := session.karts[kart_id] as RedlineCar
 	car.near_miss.connect(func(_o: RedlineCar) -> void: t.near += 0 if t.done or not go else 1)
 	car.nitro_started.connect(func() -> void: t.nitro += 0 if t.done else 1)
+	car.stunt_started.connect(func(kind: int, dir: int, turns: int, secs: float) -> void:
+		session.emit_event("car_stunt", [kart_id, kind, dir, turns, secs]))
+	car.stunt_landed.connect(func(_kind: int, turns: int) -> void: t.tricks += 0 if t.done else turns)
 	car.wall_hit.connect(func(speed: float) -> void:
 		if speed >= RULES.hard_wall and not t.done:
 			t.clean = false
@@ -252,7 +256,7 @@ func _result(id: int, t: Tally) -> Dictionary:
 	return {"place": finish_place(id) if finished else place_of(id), "finished": finished,
 		"time": float(st.get("finish_time", 0.0)) if finished else 0.0, "best_lap": float(st.get("best_lap", 0.0)),
 		"top_speed": t.top * KMH, "drift_m": t.drift_m, "near_misses": t.near, "air_s": t.air,
-		"nitro_uses": t.nitro, "clean": t.clean, "wall_hits": t.hits, "resets": int(resets.get(id, 0))}
+		"nitro_uses": t.nitro, "clean": t.clean, "wall_hits": t.hits, "tricks": t.tricks, "resets": int(resets.get(id, 0))}
 
 ## A car's race in numbers (top_speed in km/h; time 0 and finished false = did not finish). The host can
 ## ask any time; clients have it from the moment the car crosses the line, {} before.
@@ -322,6 +326,10 @@ func apply_event(kind: String, a: Array) -> void:
 					_grace_left = _players_grace() if _grace_left < 0.0 else minf(_grace_left, _players_grace())
 		"race_result":
 			results[int(a[0])] = a[1]
+		"car_stunt":  # our own car (and the host's cars) did it already
+			var flyer := session.karts.get(int(a[0])) as RedlineCar
+			if flyer != null and flyer.remote and not flyer.predicted:
+				flyer.show_stunt(int(a[1]), int(a[2]), int(a[3]), float(a[4]))
 		"car_ghost":
 			var id := int(a[0])
 			if bool(a[1]):

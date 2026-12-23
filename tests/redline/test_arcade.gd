@@ -45,7 +45,7 @@ func test_the_ordinary_race_is_untouched() -> void:
 	assert_false(quick.has(RedlineArcade.KEY))
 	assert_eq(Redline.make_mode(quick).get_script(), RedlineMode)
 	assert_eq(Redline.make_mode({RedlineArcade.KEY: "nonsense"}).get_script(), RedlineMode, "an unknown kind is a race")
-	assert_eq(RedlineArcade.all().size(), 4)
+	assert_eq(RedlineArcade.all().size(), 5)
 	for d in RedlineArcade.all():
 		var m := Redline.make_mode(RedlineArcade.race(d.id, "neon_bay", 3, "normal", "clear", LOOK, 1))
 		assert_true(m is RedlineArcadeMode, d.id)
@@ -172,6 +172,36 @@ func test_drift_attack_runs_out_of_time() -> void:
 	print("  drift attack: ", rows)
 	assert_gt(m.points_of(m.standings()[0][0]), 0.0, "somebody drifted")
 	assert_gt(m.points_of(m.standings()[2][0]), 0.0, "rivals drift too")
+	s.queue_free()
+
+func test_stunt_run_pays_for_tricks_and_chains_them() -> void:
+	var s := _start("stunt_run", 0, {"bots": 1})
+	var m := _mode(s) as RedlineStuntRun
+	var me := s.local_kart_id
+	await _until(s, func() -> bool: return m.go, 10.0)
+	await physics_frames(5)
+	assert_near(m.clock_left(), m.rules.time_s, 0.3)
+	var car := s.karts[me] as RedlineCar
+	car.stunt_landed.emit(RedlineCar.STUNT_ROLL, 1)
+	assert_near(m.points_of(me), 1000.0, 0.1)
+	assert_eq(m.times_of(me), 2)
+	car.stunt_landed.emit(RedlineCar.STUNT_SPIN, 2)
+	assert_near(m.points_of(me), 1000.0 + 3600.0 * 2.0, 0.1, "a double, times two")
+	car.wall_hit.emit(12.0)
+	assert_eq(m.times_of(me), 1, "a crash ends the chain")
+	assert_near(m.points_of(me), 8200.0, 0.1, "not the points")
+	var t := s.arena as RedlineTrack
+	assert_gt(RedlineRamps.spots(t, true).size(), RedlineRamps.spots(t).size(), "more ramps than a race")
+	s.queue_free()
+
+func test_rivals_fly_in_stunt_run() -> void:
+	var s := _start("stunt_run", 4)
+	_drive(s)
+	var m := _mode(s)
+	assert_true(await _until(s, func() -> bool: return m.over, 180.0))
+	print("  stunt run: ", m.standings().map(func(r: Array) -> String: return "%s: %d" % [r[0], int(m.points_of(r[0]))]))
+	var scored := m.standings().filter(func(r: Array) -> bool: return m.points_of(r[0]) > 0.0)
+	assert_gt(scored.size(), 2, "most of them do tricks")
 	s.queue_free()
 
 func test_beat_the_clock_gives_time_at_gates() -> void:

@@ -4,7 +4,7 @@ extends RedlineTab
 ## works, what you have done there before, and starts it.
 
 const PANEL_W := 480.0
-const TILE_SHARE := 0.5
+const ROWS := 2
 
 static var choice: Dictionary = {}  ## kept while the game runs
 
@@ -31,19 +31,24 @@ func build() -> void:
 	grid.offset_right = -(PANEL_W + GAP)
 	add_child(grid)
 	var i := 0
-	for d in RedlineArcade.all():
+	var games := RedlineArcade.all()
+	var top := games.size() / ROWS  # the longer row goes below
+	for d in games:
+		var row_no := 0 if i < top else 1
+		var cols := top if row_no == 0 else games.size() - top
+		var share := Vector2(1.0 / cols, 1.0 / ROWS)
 		var b := PictureTile.make(grid, "Mode_" + d.id, d.title, d.blurb, MenuArt.pic("rl_" + d.id), pick.bind(d.id), "RlTileButton")
 		b.toggle_mode = true
 		b.dim_unless_pressed = true
-		var at := Vector2(i % 2, i / 2) * TILE_SHARE
+		var at := Vector2(i - row_no * top, row_no) * share
 		b.anchor_left = at.x
 		b.anchor_top = at.y
-		b.anchor_right = at.x + TILE_SHARE
-		b.anchor_bottom = at.y + TILE_SHARE
+		b.anchor_right = at.x + share.x
+		b.anchor_bottom = at.y + share.y
 		b.offset_left = GAP * at.x
 		b.offset_top = GAP * at.y
-		b.offset_right = -GAP * (TILE_SHARE - at.x)
-		b.offset_bottom = -GAP * (TILE_SHARE - at.y)
+		b.offset_right = -GAP * (1.0 - share.x - at.x)
+		b.offset_bottom = -GAP * (1.0 - share.y - at.y)
 		_tiles[d.id] = b
 		i += 1
 	var v := side_panel(PANEL_W, true)

@@ -19,6 +19,8 @@ var near_misses: int = 0
 var air_s: float = 0.0
 var nitro_uses: int = 0
 var passes: int = 0
+var tricks: int = 0  ## full turns landed
+var _trick: StringName = &""
 var _drift_now: float = 0.0
 var _air_now: float = 0.0
 var _draft_now: float = 0.0
@@ -43,6 +45,8 @@ func _bind(k: Kart) -> void:
 		car.connect(&"nitro_gained", _on_nitro_gained)
 	if car.has_signal(&"nitro_surged"):
 		car.connect(&"nitro_surged", func() -> void: callouts.land(&"surge"))
+	if car.has_signal(&"stunt_landed"):
+		car.connect(&"stunt_landed", _on_stunt)
 	if car.has_signal(&"car_hit"):
 		car.connect(&"car_hit", _on_car_hit)
 
@@ -110,8 +114,16 @@ func _on_near_miss(..._args: Array) -> void:
 	near_misses += 1
 	callouts.land(&"near_miss")
 
+func _on_stunt(kind: int, turns: int) -> void:
+	tricks += turns
+	_trick = RedlineCallouts.trick(kind, turns)
+	callouts.land(_trick)
+
 func _on_nitro_gained(...args: Array) -> void:
 	if args.size() < 2:
+		return
+	if StringName(args[0]) == RedlineCar.GAIN_STUNT:
+		callouts.earn(_trick, float(args[1]))
 		return
 	var kind := kind_of(str(args[0]))
 	if kind == &"":
@@ -159,7 +171,7 @@ func result() -> Dictionary:
 	var st := r.state(me) if r != null else {}
 	var out := {"place": (r.finish_place(me) if r.finish_place(me) > 0 else r.place_of(me)) if r != null else 0,
 		"time": float(st.get("finish_time", 0.0)), "best_lap": float(st.get("best_lap", 0.0)), "top_speed": top_speed * RedlineDriveState.KMH,
-		"drift_m": drift_m, "near_misses": near_misses, "air_s": air_s, "nitro_uses": nitro_uses}
+		"drift_m": drift_m, "near_misses": near_misses, "air_s": air_s, "nitro_uses": nitro_uses, "tricks": tricks}
 	if r != null and r.has_method(&"result_for"):
 		var own: Variant = r.call(&"result_for", me)
 		if own is Dictionary:

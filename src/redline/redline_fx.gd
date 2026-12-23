@@ -107,6 +107,11 @@ func _add_car(id: int) -> void:
 	_listen(k, &"car_hit", func(...a: Array) -> void: _on_hit(c, float(a[1]) if a.size() > 1 else 0.0, false))
 	if id == session.local_kart_id:
 		_listen(k, &"near_miss", func(..._a: Array) -> void: buzz(TUNING.haptic_near_miss))
+	_listen(k, &"stunt_started", func(..._a: Array) -> void:
+		if sound != null:
+			sound.whoosh(c.last_xform.origin, TUNING.stunt_whoosh_db, 0.8)
+		if c.local:
+			buzz(TUNING.haptic_near_miss))
 	_listen(k, &"landed", func(...a: Array) -> void: _on_landed(c, float(a[0]) if a.size() > 0 else 0.0))
 	if intro != null:
 		intro.on_car()

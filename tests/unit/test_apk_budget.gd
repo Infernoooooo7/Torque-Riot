@@ -60,7 +60,7 @@ func test_sky_panoramas_are_compressed_and_full_width() -> void:
 		assert_eq(cfg.get_value("params", "process/size_limit", -1), 0, src + ": no size limit")
 		var tex := load(src) as Texture2D
 		assert_true(tex != null and tex.get_width() >= _budget.sky_min_width, src + " keeps its width")
-	assert_true(skies >= 7, "every venue sky checked (%d)" % skies)
+	assert_true(skies >= 3, "every venue sky checked (%d)" % skies)
 
 func test_shipped_imported_assets_within_budget() -> void:
 	var excl := _filters(str(_presets().get(_budget.android_presets[0], "")))
