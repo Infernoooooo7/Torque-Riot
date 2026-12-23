@@ -1078,3 +1078,7 @@ Next: phone report on 2.1.0, then speed or more RIOT content depending on it.
 - RedlineKit computes shape arrays itself: reading surfaces back from the renderer stalls and fails off the main thread.
 - RIOT's weapon models: src/combat/ordnance.gd. Every map in GreyboxArena.MAPS must host a cup race and have map_<id> art.
 - At most two renders at once here (memory). Phone frame rate still unknown: ask for a phone report.
+
+## 2026-12-23 — 2.2.1: button sounds
+- Owner: "why is it a wood slab being hit on a wall, make it something ear soothing like a neon beep". SfxSynth._neon makes the
+  five ui_* clips; test_audio pins them soft, short and tonal. "Remove the beep" (2.2) meant sounds during play, not the menus.

@@ -61,14 +61,11 @@ static func _make(sfx_name: String) -> AudioStreamWAV:
 			return _render(0.5, func(t: float, _rng: RandomNumberGenerator) -> float:
 				var f := 900.0 + 300.0 * sin(TAU * 7.0 * t)
 				return sin(TAU * f * t) * 0.3 * minf(1.0, (0.5 - t) * 8.0))
-		"ui_error":  # a dull double-width knock
-			var e1 := [0.0, 0.0]
-			return _render(0.16, func(t: float, rng: RandomNumberGenerator) -> float:
-				return _reson(e1, rng.randf_range(-1, 1), 300.0, 200.0) * exp(-t * 40.0) * 0.5 + sin(TAU * 90.0 * t) * exp(-t * 28.0) * 0.5)
-		"ui_back":  # a soft knock, lower than a click
-			var b1 := [0.0, 0.0]
-			return _render(0.08, func(t: float, rng: RandomNumberGenerator) -> float:
-				return _reson(b1, rng.randf_range(-1, 1), 650.0, 500.0) * exp(-t * 75.0) * 0.4 + sin(TAU * 130.0 * t) * exp(-t * 60.0) * 0.3)
+		# 2.2.1: the menus' voice: one soft neon synth, gliding between two notes (B4 and E5, a fourth apart)
+		"ui_error":  # low and gentle: no
+			return _neon(0.3, 293.7, 261.6, 0.2)
+		"ui_back":  # the confirm note the other way
+			return _neon(0.22, 659.3, 493.9, 0.13)
 		"turret_shot":  # sharp crack, low thump, a short mechanical clack of the action
 			return _render(0.22, func(t: float, rng: RandomNumberGenerator) -> float:
 				var crack := rng.randf_range(-1, 1) * exp(-t * 70.0)
@@ -206,18 +203,12 @@ static func _make(sfx_name: String) -> AudioStreamWAV:
 				var c2 := exp(-maxf(0.0, t - 0.3) * 70.0) * (1.0 if t >= 0.3 else 0.0)
 				var ring := sin(TAU * 1900.0 * t) * 0.5 + sin(TAU * 3100.0 * t) * 0.3
 				return (c1 + c2 * 1.3) * (ring + rng.randf_range(-0.5, 0.5)) * 0.5)
-		"ui_tick":  # a fingertip on a table
-			var k1 := [0.0, 0.0]
-			return _render(0.03, func(t: float, rng: RandomNumberGenerator) -> float:
-				return _reson(k1, rng.randf_range(-1, 1), 1100.0, 900.0) * exp(-t * 190.0) * 0.22 + sin(TAU * 180.0 * t) * exp(-t * 150.0) * 0.1)
-		"ui_click":  # a soft key
-			var k2 := [0.0, 0.0]
-			return _render(0.06, func(t: float, rng: RandomNumberGenerator) -> float:
-				return _reson(k2, rng.randf_range(-1, 1), 950.0, 700.0) * exp(-t * 100.0) * 0.4 + sin(TAU * 170.0 * t) * exp(-t * 85.0) * 0.25)
-		"ui_confirm":  # a heavier switch going home
-			var k3 := [0.0, 0.0]
-			return _render(0.14, func(t: float, rng: RandomNumberGenerator) -> float:
-				return _reson(k3, rng.randf_range(-1, 1), 720.0, 520.0) * exp(-t * 48.0) * 0.5 + sin(TAU * 85.0 * t) * exp(-t * 30.0) * 0.5)
+		"ui_tick":
+			return _neon(0.1, 784.0, 784.0, 0.07)
+		"ui_click":
+			return _neon(0.16, 659.3, 659.3, 0.12)
+		"ui_confirm":
+			return _neon(0.26, 493.9, 659.3, 0.16)
 	return _render(0.05, func(_t: float, _rng: RandomNumberGenerator) -> float: return 0.0)
 
 ## Original "Let's go!" shout for the meme car: a pitched glottal buzz pushed through vowel
@@ -252,6 +243,24 @@ static func lets_go() -> AudioStreamWAV:
 		return clampf(v * 0.9 * env, -1.0, 1.0))
 	_cache.put("lets_go", w)
 	return w
+
+const NEON_RISE := 0.006  ## s to fade in: no click at the start
+const NEON_GLIDE := 0.035  ## s from the first note to the second
+const NEON_ECHO := 0.055  ## s
+const NEON_DETUNE := 1.004  ## two voices a hair apart shimmer
+
+## A soft synth note gliding from `from` to `to` Hz, `loud` 0..1, with one faint echo.
+static func _neon(seconds: float, from: float, to: float, loud: float) -> AudioStreamWAV:
+	var voice := func(t: float) -> float:
+		if t <= 0.0:
+			return 0.0
+		var ph := TAU * (to * t + (from - to) * NEON_GLIDE * (1.0 - exp(-t / NEON_GLIDE)))  # the glide, in phase
+		var body := sin(ph) * 0.55 + sin(ph * NEON_DETUNE) * 0.45
+		var glass := sin(ph * 2.0) * 0.16 * exp(-t * 28.0)
+		return (body + glass) * smoothstep(0.0, NEON_RISE, t) * exp(-t * 3.2 / seconds)
+	return _render(seconds, func(t: float, _rng: RandomNumberGenerator) -> float:
+		var end := smoothstep(seconds, seconds * 0.6, t)
+		return (float(voice.call(t)) + 0.22 * float(voice.call(t - NEON_ECHO))) * end * loud)
 
 ## Two-pole resonator (formant), state = [y1, y2].
 static func _reson(st: Array, x: float, freq: float, bw: float) -> float:
