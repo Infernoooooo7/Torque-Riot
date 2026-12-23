@@ -71,7 +71,7 @@ func _graphics() -> void:
 	preset.name = "Preset"
 	UiKit.row(main, "Quality preset%s" % (" (customised)" if not gs.overrides.is_empty() else ""), preset)
 	UiKit.note(main, "LOW for long battery life, MEDIUM for 60 fps, HIGH for 120 fps, ULTRA and RTX UNLOCKED run at your display's full refresh rate (RTX UNLOCKED: every effect at maximum).")
-	var cur := gs.current
+	var cur := gs.effective()  # what the player chose, whatever the phone had to give up meanwhile
 	var rs := UiKit.slider(0.5, 1.0, 0.05, cur.render_scale, func(v: float) -> void: gs.set_override("render_scale", v))
 	rs.name = "RenderScale"
 	UiKit.row(main, "Render scale", rs)

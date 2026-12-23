@@ -205,12 +205,7 @@ func _add_shield_pickup(sid: int, at: Vector3) -> void:
 	cyl.bottom_radius = 0.45
 	cyl.height = 0.12
 	cyl.radial_segments = 6
-	var m := StandardMaterial3D.new()
-	m.albedo_color = SHIELD_COLOR
-	m.emission_enabled = true
-	m.emission = SHIELD_COLOR
-	m.emission_energy_multiplier = 2.5
-	cyl.material = m
+	cyl.material = FxLooks.material("token", SHIELD_COLOR)
 	token.mesh = cyl
 	token.position.y = CRATE_HOVER + 0.2
 	token.rotation_degrees.x = 90.0
@@ -223,13 +218,7 @@ func _add_shield_pickup(sid: int, at: Vector3) -> void:
 	bc.radial_segments = 8
 	bc.cap_top = false
 	bc.cap_bottom = false
-	var bm := StandardMaterial3D.new()
-	bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	bm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	bm.cull_mode = BaseMaterial3D.CULL_DISABLED
-	bm.albedo_color = Color(SHIELD_COLOR, 0.22)
-	bc.material = bm
+	bc.material = FxLooks.material("beam", Color(SHIELD_COLOR, 0.22))
 	beam.mesh = bc
 	beam.position.y = CRATE_BEAM_HEIGHT * 0.5
 	root.add_child(beam)
@@ -1269,13 +1258,7 @@ func _make_telegraph(at: Vector3, radius: float) -> Node3D:
 	var ring := TorusMesh.new()
 	ring.inner_radius = radius * 0.85
 	ring.outer_radius = radius
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(1.0, 0.4, 0.05)
-	mat.emission_enabled = true
-	mat.emission = Color(1.0, 0.4, 0.05)
-	mat.emission_energy_multiplier = 2.5
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	ring.material = mat
+	ring.material = FxLooks.material("telegraph", Color(1.0, 0.4, 0.05))
 	mi.mesh = ring
 	add_child(mi)
 	mi.global_position = at + Vector3.UP * 0.05

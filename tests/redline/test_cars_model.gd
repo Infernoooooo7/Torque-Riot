@@ -216,3 +216,38 @@ func test_your_car_stays_in_full_detail_and_rivals_switch_by_distance() -> void:
 			assert_eq(v.lod_body(0).visibility_range_end, preset.car_lod_distance * RedlineCarVisual.RULES.lod1_share, "the preset decides where")
 			assert_eq(v.lod_body(2).visibility_range_end, 0.0, "the last one never disappears")
 	s.queue_free()
+
+## 2.2.3: what a car costs in the sun's shadow map (triangles, draws) seen from this far.
+func _shadow_cost(v: RedlineCarVisual, distance: float) -> Vector2i:
+	var out := Vector2i.ZERO
+	for n in v.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		var far := mi.visibility_range_end > 0.0 and distance >= mi.visibility_range_end
+		if mi.is_visible_in_tree() and mi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and not far and distance >= mi.visibility_range_begin:
+			out += Vector2i(RenderBudget.mesh_tris(mi.mesh), mi.mesh.get_surface_count())
+	return out
+
+func test_a_rivals_shadow_is_cheap_and_never_missing() -> void:
+	for s in RedlineCars.cars():
+		var v := RedlineCarVisual.new()
+		v.preview_only = false
+		add_child(v)
+		v.show_car(s)
+		v._apply_far_distance(GraphicsSettings.PRESETS.find("MEDIUM"))
+		for d: float in [4.0, 12.0, 20.0, 40.0, 60.0]:
+			var c := _shadow_cost(v, d)
+			assert_true(c.x > 200, "%s casts a shadow at %d m" % [s.id, d])
+			assert_true(c.x < 5000 and c.y <= 4, "%s at %d m: %d triangles in %d draws" % [s.id, d, c.x, c.y])
+		v.is_local = true
+		v._apply_far_distance(GraphicsSettings.PRESETS.find("MEDIUM"))
+		assert_true(_shadow_cost(v, 6.0).x > 5000, "your own car keeps its fine one")
+		v.free()
+
+func test_a_rivals_wheels_get_simple_before_its_body() -> void:
+	var v := RedlineCarVisual.new()
+	add_child(v)
+	v.show_car(RedlineCars.cars()[0])
+	v._apply_far_distance(GraphicsSettings.PRESETS.find("MEDIUM"))
+	assert_true(v._wheel_meshes[0].visibility_range_end < v._bodies[0].visibility_range_end)
+	assert_near(v._wheel_meshes[1].visibility_range_begin, v._wheel_meshes[0].visibility_range_end, 0.001, "no gap between the two")
+	v.free()

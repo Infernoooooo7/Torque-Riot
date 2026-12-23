@@ -231,6 +231,7 @@ func create_presentation(with_touch: bool) -> Hud:
 	add_child(hud)
 	hud.setup(self, with_touch)
 	Audio.match_music(settings)
+	BlackBox.watch(self)
 	if hud.touch != null:
 		_local_input.touch = hud.touch
 	if redline():
@@ -246,7 +247,13 @@ func create_presentation(with_touch: bool) -> Hud:
 	var overlay := DebugOverlay.new()
 	overlay.name = "DebugOverlay"
 	add_child(overlay)
+	_warm_up.call_deferred()
 	return hud
+
+## Everything the match may show later is drawn once, unseen, while it opens.
+func _warm_up() -> void:
+	if is_inside_tree() and GreyboxArena.wants_dressing():
+		WarmUp.run(self, get_viewport().get_camera_3d(), [] as Array[GeometryInstance3D] if redline() else FxLooks.samples())
 
 ## Host: add a kart at a given spot (practice extras, tests). owner 0 = bot driven by `driver`
 ## (null = idle). Returns the kart id.

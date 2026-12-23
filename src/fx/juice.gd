@@ -74,9 +74,7 @@ func _explode_car(victim: int) -> void:
 	var wreck := Node3D.new()
 	wreck.name = "Wreck%d" % victim
 	session.add_child(wreck)
-	var charred := StandardMaterial3D.new()
-	charred.albedo_color = WRECK_TINT
-	charred.roughness = 0.95
+	var charred := FxLooks.material("charred", WRECK_TINT)
 	var copies := {}  ## car mesh -> its charred copy
 	for node in k.visual.find_children("*", "MeshInstance3D", true, false):
 		var mi := node as MeshInstance3D
@@ -119,14 +117,7 @@ func _wreck_fire(at: Vector3) -> CPUParticles3D:
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	p.emission_sphere_radius = 0.6
 	var q := QuadMesh.new()
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.vertex_color_use_as_albedo = true
-	m.albedo_texture = HarborLife._puff_texture()
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	q.material = m
+	q.material = FxLooks.material("fire")
 	p.mesh = q
 	var ramp := Gradient.new()
 	ramp.set_color(0, Color(1.0, 0.8, 0.3, 1.0))
@@ -269,6 +260,8 @@ func _impact(to: Vector3, impact: int) -> void:
 					break
 			Audio.play_at("hit_metal", to, IMPACT_DB)
 
+static var _streak := BoxMesh.new()  ## 1 m each way; a tracer is this, stretched
+
 ## Straight bullet line (owner: bullets must fly straight). 0.14.3: a bright streak that travels from
 ## the muzzle at the round's speed (GunLook) and calls `arrived` when it gets there.
 func _tracer(from: Vector3, to: Vector3, look: GunLook, arrived: Callable) -> void:
@@ -280,21 +273,15 @@ func _tracer(from: Vector3, to: Vector3, look: GunLook, arrived: Callable) -> vo
 	var dir := (to - from) / length
 	var mi := MeshInstance3D.new()
 	mi.name = "Tracer"
-	var box := BoxMesh.new()
-	box.size = Vector3(look.tracer_width, look.tracer_width, streak)
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	mat.albedo_color = look.tracer_color
-	box.material = mat
-	mi.mesh = box
+	mi.mesh = _streak
+	mi.material_override = FxLooks.material("tracer", look.tracer_color)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	session.add_child(mi)
 	var a := from + dir * streak * 0.5
 	var b := to - dir * streak * 0.5
 	mi.global_position = a
 	mi.look_at(to, Vector3.UP if absf(dir.y) < 0.99 else Vector3.RIGHT)
+	mi.scale = Vector3(look.tracer_width, look.tracer_width, streak)
 	var tw := mi.create_tween()
 	tw.tween_property(mi, "global_position", b, length / look.tracer_speed)
 	tw.tween_callback(arrived)
@@ -320,10 +307,7 @@ func _ring(at: Vector3, radius: float) -> void:
 	var t := TorusMesh.new()
 	t.inner_radius = 0.85
 	t.outer_radius = 1.0
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color = Color(1.0, 0.7, 0.35, 0.8)
+	var mat := FxLooks.own("ring", Color(1.0, 0.7, 0.35, 0.8))
 	t.material = mat
 	mi.mesh = t
 	session.add_child(mi)
@@ -489,8 +473,6 @@ func _process(delta: float) -> void:
 
 const SHIELD_RADIUS := 1.7  ## m, bubble around the car (full shield: Bulwark Plate, spawn shield)
 const SHIELD_COLOR := Color(0.35, 0.85, 1.0, 0.22)
-var _shield_mat: ShaderMaterial
-var _shield_plate_mat: StandardMaterial3D
 
 ## A glowing bubble while a car is fully shielded, a glowing plate behind it for the rear shield.
 func _update_shields() -> void:
@@ -512,18 +494,10 @@ func _update_shields() -> void:
 		(k.get_node("RearShield") as Node3D).visible = rear and not full
 
 func _make_shield(k: Node3D) -> MeshInstance3D:
-	if _shield_mat == null:
-		_shield_mat = ShaderMaterial.new()
-		_shield_mat.shader = load("res://src/shaders/shield.gdshader")
-		_shield_plate_mat = StandardMaterial3D.new()
-		_shield_plate_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_shield_plate_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_shield_plate_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		_shield_plate_mat.albedo_color = SHIELD_COLOR
 	var s := SphereMesh.new()
 	s.radius = SHIELD_RADIUS
 	s.height = SHIELD_RADIUS * 1.5
-	s.material = _shield_mat
+	s.material = FxLooks.shield()
 	var bubble := MeshInstance3D.new()
 	bubble.name = "ShieldBubble"
 	bubble.mesh = s
@@ -537,7 +511,7 @@ func _make_shield(k: Node3D) -> MeshInstance3D:
 	plate.name = "RearShield"
 	var b := BoxMesh.new()
 	b.size = Vector3(2.0, 1.1, 0.08)
-	b.material = _shield_plate_mat
+	b.material = FxLooks.material("tracer", SHIELD_COLOR)  # the same kind of light
 	plate.mesh = b
 	plate.position = Vector3(0, 0.7, 1.5)  # behind the car (it faces -Z)
 	plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -659,13 +633,7 @@ func _make_smoke(k: Node3D) -> CPUParticles3D:
 	p.scale_amount_max = 1.6
 	var q := QuadMesh.new()
 	q.size = Vector2(0.7, 0.7)
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	m.albedo_texture = HarborLife._puff_texture()
-	m.albedo_color = SMOKE_COLOR
-	q.material = m
+	q.material = FxLooks.material("tyre_smoke", SMOKE_COLOR)
 	p.mesh = q
 	k.add_child(p)
 	return p
@@ -893,13 +861,7 @@ func _make_kick_up(k: Node3D) -> CPUParticles3D:
 	p.scale_amount_max = 1.4
 	var q := QuadMesh.new()
 	q.size = Vector2(0.55, 0.55)
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	m.vertex_color_use_as_albedo = true
-	m.albedo_texture = HarborLife._puff_texture()
-	q.material = m
+	q.material = FxLooks.material("dust")
 	p.mesh = q
 	k.add_child(p)
 	return p

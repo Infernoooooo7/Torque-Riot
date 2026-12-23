@@ -1,0 +1,138 @@
+extends Node
+## Autoload "BlackBox" (2.2.3): what a phone report needs after a crash or a slow match. It keeps where the
+## player is in a small file, so a game that stopped without being closed knows about it at the next start,
+## and how the last matches ran. Nothing leaves the phone: Settings > Copy phone report shows it.
+
+const SECTION := "run"
+const HISTORY := "history"
+const KEEP_MATCHES := 4
+const WRITE_EVERY := 10.0  ## s between writes during a match
+const SETTLE := 3.0  ## s of a match that don't count: the light still opens onto it
+const SAMPLE_EVERY := 15  ## frames between looks at the engine's own clocks
+
+var save_path: String = "user://black_box.cfg"
+var last_stop: String = ""  ## "" = the game has always been closed properly
+var matches: PackedStringArray = []  ## newest first
+var errors := ErrorTrail.new()
+
+var _file := ConfigFile.new()
+var _session: MatchSession
+var _place: String = ""
+var _stats: RunStats
+var _age: float = 0.0
+var _since_write: float = 0.0
+var _last_us: int = 0
+var _sums := {"gpu": 0.0, "draw": 0.0, "logic": 0.0, "physics": 0.0}
+var _samples: int = 0
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	process_priority = 1000
+	OS.add_logger(errors)
+	open()
+	at("start")
+
+func _exit_tree() -> void:
+	close()
+	OS.remove_logger(errors)
+
+func open() -> void:
+	if _file.load(save_path) == OK:
+		last_stop = str(_file.get_value(HISTORY, "stop", ""))
+		matches = _file.get_value(HISTORY, "matches", PackedStringArray())
+		if bool(_file.get_value(SECTION, "open", false)):
+			last_stop = "%s in %s" % [_file.get_value(SECTION, "version", "?"), _file.get_value(SECTION, "place", "?")]
+			var before: PackedStringArray = _file.get_value(SECTION, "errors", PackedStringArray())
+			if not before.is_empty():
+				last_stop += " after " + before[0]
+	_store(true)
+
+## Where the player is now. Written at once: the next moment may be the last.
+func at(place: String) -> void:
+	_place = place
+	_store(true)
+
+func close() -> void:
+	_finish_match()
+	_store(false)
+
+func _store(is_open: bool) -> void:
+	var place := _place
+	if _stats != null:
+		place += ", %d s in, %d MB" % [int(_age), int(OS.get_static_memory_usage() / 1048576.0)]
+	_file.set_value(SECTION, "open", is_open)
+	_file.set_value(SECTION, "version", str(ProjectSettings.get_setting("application/config/version", "")))
+	_file.set_value(SECTION, "place", place)
+	_file.set_value(SECTION, "errors", errors.lines())
+	_file.set_value(HISTORY, "stop", last_stop)
+	_file.set_value(HISTORY, "matches", matches)
+	_file.save(save_path)
+	_since_write = 0.0
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
+		_store(false)
+	elif what == NOTIFICATION_APPLICATION_RESUMED:
+		_last_us = 0
+		_store(true)
+
+## A match begins on this screen.
+func watch(session: MatchSession) -> void:
+	_finish_match()
+	_session = session
+	_stats = RunStats.new()
+	_age = 0.0
+	_samples = 0
+	for k: String in _sums:
+		_sums[k] = 0.0
+	at(_name_of(session))
+	session.tree_exiting.connect(func() -> void:
+		if _session == session:
+			_finish_match()
+			at("menu"))
+
+static func _name_of(s: MatchSession) -> String:
+	var parts: PackedStringArray = [str(s.settings.get("mode", "?"))]
+	for key: String in ["arcade", "map", "track", "weather"]:
+		var v := str(s.settings.get(key, ""))
+		if not v.is_empty() and not v in parts:
+			parts.append(v)
+	if not s.is_host:
+		parts.append("LAN guest")
+	return " ".join(parts)
+
+func _process(_delta: float) -> void:
+	var now := Time.get_ticks_usec()
+	var delta := (now - _last_us) / 1000000.0 if _last_us > 0 else 0.0
+	_last_us = now
+	if _stats == null or get_tree().paused:
+		return
+	_age += delta
+	_since_write += delta
+	if _since_write >= WRITE_EVERY:
+		_store(true)
+	if _age < SETTLE:
+		return
+	_stats.add(delta)
+	if _stats.frames % SAMPLE_EVERY == 0:
+		var vp := get_viewport().get_viewport_rid()
+		_sums.gpu += RenderingServer.viewport_get_measured_render_time_gpu(vp)
+		_sums.draw += RenderingServer.viewport_get_measured_render_time_cpu(vp) + RenderingServer.get_frame_setup_time_cpu()
+		_sums.logic += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
+		_sums.physics += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
+		_samples += 1
+
+func _finish_match() -> void:
+	if _stats != null and _stats.frames > 0:
+		matches.insert(0, summary())
+		matches = matches.slice(0, KEEP_MATCHES)
+	_stats = null
+	_session = null
+
+## One line about the match so far.
+func summary() -> String:
+	var g := GraphicsSettings
+	var n := maxf(1.0, _samples)
+	return "%s: %d s, %d FPS, slowest 1%% %d FPS, %d stutters, worst %d ms, GPU %.1f, draw %.1f, logic %.1f, physics %.1f ms, %s at %.2f, eased %d, cap %d" % [
+		_place, int(_stats.seconds), roundi(_stats.average_fps()), roundi(_stats.low_fps()), _stats.stutters, roundi(_stats.worst_ms()),
+		_sums.gpu / n, _sums.draw / n, _sums.logic / n, _sums.physics / n, g.preset_name, g.adaptive_scale, g.relief, g.effective_fps_cap()]

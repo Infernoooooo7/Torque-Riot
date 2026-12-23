@@ -2308,7 +2308,7 @@
   "milestone": "2.2.2",
   "description": "Changing worlds never stops the game",
   "acceptance": "Entering, passing or leaving a ring before the next world is ready keeps frames coming; every mode and map can be entered and left without errors",
-  "test": "tests/redline/test_free_ride_build.gd, tools/soak/soak.tscn",
+  "test": "tests/redline/test_free_ride_build.gd, tools/robot/robot.tscn",
   "verify": "auto",
   "passes": true,
   "evidence": "Reproduced on 2.2.1 (hung for good on the first try); 2026-12-23 fixed: 12 rings in a row and 31 matches over every mode and map in the real renderer, no errors, no stuck screens"

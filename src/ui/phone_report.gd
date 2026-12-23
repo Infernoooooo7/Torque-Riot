@@ -22,7 +22,7 @@ const KEYS: PackedStringArray = ["game_version", "godot_version",
 	"preset", "preset_custom", "render_scale", "adaptive_scale", "adaptive_on",
 	"tex_etc2", "tex_astc", "tex_astc_hdr", "skies_loaded", "skies_total",
 	"steering", "tilt_sensitivity", "tilt_neutral", "gravity",
-	"photos", "photo_public"]
+	"photos", "photo_public", "matches", "last_stop", "errors"]
 ## android.os.PowerManager THERMAL_STATUS_* names, from ThermalGuard.UNAVAILABLE (-1) up.
 const THERMAL_NAMES: PackedStringArray = ["UNAVAILABLE", "NONE", "LIGHT", "MODERATE", "SEVERE",
 	"CRITICAL", "EMERGENCY", "SHUTDOWN"]
@@ -66,6 +66,12 @@ static func build(s: Dictionary) -> String:
 		"neutral %s°" % _num(s.get("tilt_neutral"), 1), "gravity " + _vec(s.get("gravity"))]))
 	out.append(_line("Photos", ["%s saved" % _v(s, "photos"),
 		"last capture also in Pictures: " + _yes_no(s.get("photo_public"))]))
+	for m: String in s.get("matches", PackedStringArray()):
+		out.append("Match: " + m)
+	var stop := str(s.get("last_stop", ""))
+	out.append("Stopped by itself: " + (stop if not stop.is_empty() else "no"))
+	for e: String in s.get("errors", PackedStringArray()):
+		out.append("Error: " + e)
 	return "\n".join(out)
 
 static func thermal_name(status: int) -> String:
@@ -191,6 +197,9 @@ static func collect() -> Dictionary:
 	s["tilt_sensitivity"] = float(Prefs.get_value("access", "tilt_sensitivity"))
 	s["tilt_neutral"] = float(Prefs.get_value("access", "tilt_neutral"))
 	s["gravity"] = TiltSteer.read_gravity() if steering == "tilt" else null
+	s["matches"] = BlackBox.matches
+	s["last_stop"] = BlackBox.last_stop
+	s["errors"] = BlackBox.errors.lines()
 	s["photos"] = photo_count()
 	s["photo_public"] = null if PhotoMode.last_saved_path.is_empty() else not PhotoMode.last_public_path.is_empty()
 	return s

@@ -192,3 +192,21 @@ sdfgi = true
 script = ExtResource("2")
 presets = [SubResource("LOW"), SubResource("MEDIUM"), SubResource("HIGH"), SubResource("ULTRA"), SubResource("RTX"), SubResource("CINEMATIC")]
 default_preset = "MEDIUM"
+relief = Array[Dictionary]([{
+"fxaa": true,
+"msaa": 0
+}, {
+"headlight_shadows": false,
+"rival_headlights": false,
+"shadow_atlas": 1024,
+"shadow_distance": 30.0,
+"soft_shadows": 0
+}, {
+"fog_cards": false,
+"glow": false,
+"light_cones": false,
+"particle_scale": 0.5
+}, {
+"blob_shadows": true,
+"moon_shadows": false
+}])

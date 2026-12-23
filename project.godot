@@ -22,6 +22,7 @@ Audio="*res://src/autoload/audio.gd"
 GraphicsSettings="*res://src/autoload/graphics_settings.gd"
 Prefs="*res://src/autoload/prefs.gd"
 Transition="*res://src/autoload/transition.gd"
+BlackBox="*res://src/autoload/black_box.gd"
 
 [display]
 

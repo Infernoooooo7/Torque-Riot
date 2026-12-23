@@ -25,6 +25,7 @@ var _rim: Color
 var _caliper: Color
 var _shadow: MeshInstance3D
 var _casters: Array[MeshInstance3D] = []  ## stand-ins that only cast the near car's sun shadow
+var _far_caster: MeshInstance3D  ## a rival's: the far mesh, wheels and all in one (2.2.3)
 var _steer_shown: float = 0.0
 var _travel: float = 0.0  ## m driven (wrapped): the street slides through the lacquer with it
 var _box: AABB
@@ -300,7 +301,7 @@ func _add_headlight() -> void:
 	_chassis.add_child(_headlight)
 
 ## The sun's shadow of the full-detail car comes from its LOD1 meshes: a third of the triangles in every shadow
-## pass, and solid panes, so no light falls through the cabin.
+## pass, and solid panes, so no light falls through the cabin. A rival's comes from the far mesh, a sixth of that.
 func _add_casters() -> void:
 	for pair: Array in [[_bodies[0], _bodies[1]], [_wheel_meshes[0], _wheel_meshes[1]]]:
 		var near := pair[0] as MeshInstance3D
@@ -312,6 +313,12 @@ func _add_casters() -> void:
 		_casters.append(stand_in)
 		if near == _wheel_meshes[0]:
 			_dressed.append(stand_in)
+	_far_caster = null
+	if _bodies[2] != null:
+		_far_caster = _bodies[2].duplicate() as MeshInstance3D
+		_far_caster.name = "Body_FarShadow"
+		_far_caster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		_bodies[2].get_parent().add_child(_far_caster)
 
 ## A soft dark patch on the road under the car: one blended quad, on every preset (the sun's shadow map is
 ## too coarse for the last few centimetres).
@@ -441,14 +448,22 @@ func _apply_far_distance(p: GraphicsPreset) -> void:
 	if on:
 		_range(_bodies[1], d1, d2)
 		_range(_bodies[2], d2, 0.0)
-	_range(_wheel_meshes[0], 0.0, d1)
-	for c in _casters:
-		_range(c, 0.0, d1)
+	var dw := d1 * RULES.wheel_share
+	_range(_wheel_meshes[0], 0.0, dw)
 	_wheel_meshes[1].visible = on
 	if on:
-		_range(_wheel_meshes[1], d1, d2)
+		_range(_wheel_meshes[1], dw, d2)
+		_range(_far_caster, 0.0, d2)
 	for u in _ups:
 		_range(u, 0.0, d2 if _seen_far(u) else d1)
+	for c in _casters:
+		c.visible = not on
+	if _far_caster != null:
+		_far_caster.visible = on
+	var own_shadow := GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if on else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	for mi: MeshInstance3D in [_bodies[1], _wheel_meshes[1]] + _ups:
+		if mi != null:
+			mi.cast_shadow = own_shadow
 
 ## Wings change the silhouette, so they stay to the end of LOD1; the small parts go with full detail.
 static func _seen_far(u: MeshInstance3D) -> bool:

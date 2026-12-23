@@ -57,3 +57,47 @@ func test_a_badly_slow_race_may_go_below_the_presets_floor() -> void:
 	for i in 40:  # 31 FPS, no timing: ends at the rescue floor
 		scale = g.next_render_scale(scale, g.busy_ms(0.0, 31.0), 1000.0 / 60.0, g.floor_scale(usual, i), 1.0)
 	assert_near(scale, g.RESCUE_SCALE, 0.001)
+
+## 2.2.3: a race that stays slow at the softest picture gives up effects, the dear ones first.
+func test_effects_go_only_when_the_picture_cannot_get_softer() -> void:
+	var gs := GraphicsSettings
+	var many: int = gs.RELIEF_AFTER
+	assert_true(gs.relief_due(30.0, many, 0.5), "slow for long, at the floor")
+	assert_false(gs.relief_due(30.0, many, 0.7), "resolution first")
+	assert_false(gs.relief_due(30.0, many - 1, 0.5), "a moment is not enough")
+	assert_false(gs.relief_due(8.0, many, 0.5), "the graphics chip isn't what is slow")
+
+func test_every_step_of_relief_costs_less_and_never_touches_the_choice() -> void:
+	var set_: GraphicsPresetSet = load("res://data/graphics_presets.tres")
+	var ultra := set_.find("ULTRA")
+	assert_true(set_.relief.size() >= 3, "several steps")
+	var first := set_.relieved(ultra, 1)
+	assert_true(ultra.msaa > 0 and first.msaa == 0 and first.fxaa, "edge smoothing goes first")
+	var last := set_.relieved(ultra, 99)
+	assert_false(last.moon_shadows, "the sun's shadows go last")
+	assert_true(last.blob_shadows, "and cars still stand on something")
+	assert_false(last.glow)
+	assert_true(ultra.glow and ultra.moon_shadows, "the preset itself is unchanged")
+	for step: Dictionary in set_.relief:
+		for key: String in step:
+			assert_true(key in ultra, "a real setting: " + key)
+
+func test_choosing_again_brings_everything_back() -> void:
+	var gs := GraphicsSettings
+	var was: String = gs.preset_name
+	var over: Dictionary = gs.overrides.duplicate()
+	var path: String = gs.save_path
+	gs.save_path = "user://test_relief.cfg"
+	gs.set_preset("HIGH")
+	gs.relieve()
+	assert_eq(gs.relief, 1)
+	assert_eq(gs.current.msaa, 0)
+	assert_true(gs.effective().msaa > 0, "the player's own choice still stands")
+	gs.set_preset("HIGH")
+	assert_eq(gs.relief, 0)
+	assert_true(gs.current.msaa > 0)
+	gs.save_path = path
+	gs.preset_name = was
+	gs.overrides = over
+	gs.apply()
+	DirAccess.remove_absolute("user://test_relief.cfg")

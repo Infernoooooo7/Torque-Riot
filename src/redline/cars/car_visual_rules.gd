@@ -5,6 +5,7 @@ extends Resource
 @export_group("Level of detail")
 @export var lod1_share: float = 0.4  ## of the preset's car_lod_distance: the coarser body from here (14 m on MEDIUM)
 @export var lod2_share: float = 1.3  ## the far mesh (wheels baked in) from here (45 m on MEDIUM)
+@export var wheel_share: float = 0.5  ## of the way to lod1_share: rivals' wheels get simple from here
 @export var lod_margin: float = 1.5  ## m of hysteresis
 @export var far_part_height: float = 0.2  ## m: upgrade parts at least this tall show at LOD1 too
 @export_group("Wheels")

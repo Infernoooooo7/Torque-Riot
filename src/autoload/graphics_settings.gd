@@ -29,6 +29,11 @@ const FALLBACK_HZ := 60.0
 const RESCUE_FPS := 48.0
 const RESCUE_AFTER := 4
 const RESCUE_SCALE := 0.5
+## Still that slow at the softest picture (2.2.3): after RELIEF_AFTER slow periods the next step of the presets'
+## `relief` goes, until the player chooses graphics again.
+const RELIEF_AFTER := 10
+const RELIEF_GPU_MS := 1000.0 / RESCUE_FPS * 0.9  ## a graphics chip busier than this is what holds the race up
+var relief: int = 0  ## steps given up now
 var _slow_periods: int = 0
 var adaptive_scale: float = 1.0  ## the scale in use now (<= the preset's render_scale)
 var _adapt_clock: float = 0.0
@@ -66,6 +71,21 @@ static func busy_ms(gpu_ms: float, fps: float) -> float:
 static func floor_scale(preset_floor: float, slow_periods: int) -> float:
 	return minf(preset_floor, RESCUE_SCALE) if slow_periods >= RESCUE_AFTER else preset_floor
 
+## Pure rule (tested): time to give up the next effect?
+static func relief_due(gpu_ms: float, slow_periods: int, scale: float) -> bool:
+	return slow_periods >= RELIEF_AFTER and scale <= RESCUE_SCALE + 0.001 and gpu_ms > RELIEF_GPU_MS
+
+func relieve() -> void:
+	if relief >= PRESETS.relief.size():
+		return
+	relief += 1
+	var soft := adaptive_scale
+	apply()
+	adaptive_scale = minf(soft, current.render_scale)
+	if get_viewport() != null:
+		get_viewport().scaling_3d_scale = adaptive_scale
+	_slow_periods = 0
+
 ## Target frame rate: the cap, or the display's refresh rate when uncapped.
 func target_fps() -> float:
 	var cap := effective_fps_cap()
@@ -92,10 +112,12 @@ func _process(delta: float) -> void:
 	_gpu_samples = 0
 	if gpu_ms <= 0.0:
 		return  # no GPU timing on this device, and smooth: leave the scale alone
-	var next := next_render_scale(adaptive_scale, gpu_ms, 1000.0 / target_fps(), floor_scale(current.adaptive_min_scale, _slow_periods), current.render_scale)
+	var next := next_render_scale(adaptive_scale, gpu_ms, 1000.0 / target_fps(), minf(floor_scale(current.adaptive_min_scale, _slow_periods), adaptive_scale), current.render_scale)  # out of a rescue step by step, never in one jump
 	if not is_equal_approx(next, adaptive_scale):
 		adaptive_scale = next
 		vp.scaling_3d_scale = adaptive_scale
+	if relief_due(gpu_ms, _slow_periods, adaptive_scale):
+		relieve()
 
 ## The 3D car in a menu costs what the player's graphics choice allows (2.0.1: it used to draw at the
 ## phone's full resolution, with 4x edge smoothing in REDLINE, whatever the preset said).
@@ -142,6 +164,7 @@ func effective() -> GraphicsPreset:
 	return p
 
 func set_preset(p_name: String, clear_custom: bool = true) -> void:
+	relief = 0
 	preset_name = p_name
 	if clear_custom:
 		overrides.clear()
@@ -150,13 +173,14 @@ func set_preset(p_name: String, clear_custom: bool = true) -> void:
 
 func set_override(field: String, value: Variant) -> void:
 	overrides[field] = value
+	relief = 0
 	apply()
 	save_settings()
 
 var shadow_quality: int = RenderingServer.SHADOW_QUALITY_HARD  ## last applied sun shadow filter (0.14.1)
 
 func apply() -> void:
-	current = effective()
+	current = PRESETS.relieved(effective(), relief)
 	var vp := get_viewport()
 	if vp != null:
 		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR  # FSR is Forward+-only (DECISIONS audit)
@@ -218,7 +242,7 @@ func refresh_frame_cap() -> void:
 	var cap := effective_fps_cap()
 	var vp := get_viewport()
 	if vp != null:
-		RenderingServer.viewport_set_measure_render_time(vp.get_viewport_rid(), adaptive_active())
+		RenderingServer.viewport_set_measure_render_time(vp.get_viewport_rid(), true)  # the phone report tells it too
 		if not adaptive_active() and not is_equal_approx(adaptive_scale, current.render_scale):
 			adaptive_scale = current.render_scale  # cooled down: the preset's scale again
 			vp.scaling_3d_scale = adaptive_scale

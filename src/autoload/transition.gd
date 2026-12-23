@@ -45,6 +45,7 @@ func go(scene_path: String) -> void:
 	if busy:
 		return
 	busy = true
+	BlackBox.at("opening " + scene_path.get_file().get_basename())
 	if scene_path == MATCH and not Prefs.reduced_motion():
 		await _into_match()
 		busy = false
@@ -52,6 +53,8 @@ func go(scene_path: String) -> void:
 	await fade(1.0).finished
 	await RedlineWorldAhead.settle()  # one that Free Ride no longer needs
 	get_tree().change_scene_to_file(scene_path)
+	if scene_path != MATCH:
+		BlackBox.at(scene_path.get_file().get_basename())
 	await get_tree().process_frame
 	fade(0.0)
 	busy = false
@@ -88,6 +91,7 @@ func warp(def: RedlineTrackDef, kicker: String, glow: Color, ready_up: Callable)
 	if busy:
 		return
 	busy = true
+	BlackBox.at("the tunnel to " + str(def.id))
 	var tree := get_tree()
 	var w := RedlineWarp.make(def, kicker, glow)
 	add_child(w)
