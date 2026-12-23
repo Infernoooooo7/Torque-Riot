@@ -309,6 +309,8 @@ func _build_weather() -> void:
 	var dm := StandardMaterial3D.new()
 	dm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	dm.albedo_color = Color(1, 1, 1, 0.75) if snowy else Color(0.82, 0.87, 0.95, 0.2)
+	if theme.kick_up == "dust":  # a sandstorm
+		dm.albedo_color = Color(theme.kick_color, 0.6)
 	dm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	dm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED if snowy else BaseMaterial3D.BILLBOARD_FIXED_Y
 	dm.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA  # none right in front of the lens
@@ -336,10 +338,13 @@ static func _flake() -> GradientTexture2D:
 	return tex
 
 func _process(_delta: float) -> void:
-	if not is_3d() or not is_raining():
+	if not is_3d() or world == null and not is_raining():
 		return
 	var cam := get_viewport().get_camera_3d()
-	if cam != null:
+	if cam != null and world != null and world.drift != null:
+		var ahead := -cam.global_basis.z
+		world.drift.global_position = cam.global_position + Vector3(ahead.x, 0.0, ahead.z).normalized() * RedlineWorld.DRIFT_AHEAD + Vector3.UP * 4.0
+	if cam != null and is_raining():
 		_rain.visible = not in_tunnel(cam.global_position)  # dry under a roof
 		_rain.global_position = cam.global_position - cam.global_basis.z * RAIN_AHEAD + Vector3.UP * RAIN_UP
 

@@ -29,6 +29,7 @@ var _halo_col := PackedColorArray()
 var _halos: Array[Node3D] = []
 var coarse: float = 0.0  ## m: smallest square scenery is grouped into (a RIOT yard sees it all at once)
 var _scaled: Array = []  ## [MultiMesh, count]: scenery thinned by the preset
+var drift: CPUParticles3D  ## petals, dust: always in the air ahead of the camera (null = clear air)
 static var _noise: ImageTexture
 
 static func create(track: RedlineTrack) -> RedlineWorld:
@@ -129,8 +130,51 @@ func _finish_light() -> void:
 func apply_graphics(p: GraphicsPreset) -> void:
 	for h in _halos:
 		h.visible = p.light_cones
+	if drift != null:
+		drift.emitting = p.prop_density > 0.5
+		drift.visible = drift.emitting
 	for e: Array in _scaled:
 		(e[0] as MultiMesh).visible_instance_count = -1 if p.prop_density >= 1.0 else int(ceil(int(e[1]) * p.prop_density))
+
+const DRIFT_BOX := Vector3(26, 7, 46)
+const DRIFT_AHEAD := 52.0  ## m
+
+## Small things that hang in the air: `amount` quads of `size`, falling at `fall`, blown by `wind`.
+func drifting(amount: int, size: Vector2, colors: Gradient, wind: Vector3, tumble: float, life: float) -> void:
+	drift = CPUParticles3D.new()
+	drift.name = "Drift"
+	drift.amount = amount
+	drift.lifetime = life
+	drift.preprocess = life
+	drift.local_coords = false
+	drift.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	drift.emission_box_extents = DRIFT_BOX
+	drift.direction = wind.normalized()
+	drift.spread = 24.0
+	drift.gravity = Vector3.ZERO
+	drift.initial_velocity_min = wind.length() * 0.6
+	drift.initial_velocity_max = wind.length() * 1.3
+	drift.angle_max = 360.0
+	drift.angular_velocity_min = -tumble
+	drift.angular_velocity_max = tumble
+	drift.scale_amount_min = 0.6
+	drift.scale_amount_max = 1.4
+	drift.color_initial_ramp = colors
+	var q := QuadMesh.new()
+	q.size = size
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.vertex_color_use_as_albedo = true
+	m.albedo_texture = RedlineTrack._flake()
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	m.distance_fade_min_distance = 2.0
+	m.distance_fade_max_distance = 6.0
+	q.material = m
+	drift.mesh = q
+	drift.custom_aabb = AABB(-DRIFT_BOX * 4.0, DRIFT_BOX * 8.0)
+	root.add_child(drift)
 
 # ------------------------------------------------------------------ road and barriers
 

@@ -203,25 +203,8 @@ func _markers() -> void:
 	scatter("Flags", cloth, flags, 420.0, cols)
 	var at := 0
 	for e: Array in [[330.0, 7], [780.0, 4], [1640.0, 0], [2230.0, 6]]:
-		_board(e[0], e[1], at)
+		board_over(e[0], e[1], at, Color(0.2, 0.21, 0.23, 0.5), Color(0.86, 0.9, 0.97, 0.8))
 		at += 1
-
-func _board(s: float, cell: int, k: int) -> void:
-	var i := path.index_at(s)
-	if t.covered_at(i):
-		return
-	var w := t.wall_line(i) + 1.0
-	var fr := Color(0.2, 0.21, 0.23, 0.5)
-	var parts: Array = [[RedlineKit.box(Vector3(w * 2.0, 0.4, 0.5)), RedlineKit.at(0, 7.4, 0), fr, 0.0, 0.5], [RedlineKit.box(Vector3(w * 2.0, 0.5, 0.9)), RedlineKit.at(0, 11.4, 0), Color(0.86, 0.9, 0.97, 0.8)]]
-	for side: float in [-1.0, 1.0]:
-		parts.append([RedlineKit.box(Vector3(0.6, 14.0, 0.7)), RedlineKit.at(side * w, 4.6, 0), fr, 0.0, 0.5])
-	add_mesh(RedlineKit.build(parts), null, "BoardFrame%d" % k, 520.0, true).transform = Transform3D(facing(i), path.positions[i])
-	var b := QuadMesh.new()
-	b.size = Vector2(w * 0.96, 3.6)
-	for x: float in [-0.5, 0.5]:
-		var c := (cell + int(x > 0.0) * 5) % 8
-		var m := add_mesh(b, shader("board", {"atlas": load("res://assets/textures/redline/signs.jpg"), "cell": Vector4((c % 2) * 0.25, (c / 2) * 0.25, 0.25, 0.25)}), "Board%d_%d" % [k, int(x + 1.0)], 520.0)
-		m.transform = Transform3D(facing(i), path.positions[i] + facing(i) * Vector3(x * w * 0.98, 9.3, 0.3))
 
 ## Chalets with their lamps lit, and a cable car over the pass.
 func _life() -> void:

@@ -14,6 +14,12 @@ const HUES: Array[float] = [0.5, 0.92, 0.56, 0.78, 0.08, 0.86]
 
 var facade: ShaderMaterial
 var signs: ShaderMaterial
+var paint := {  ## surface colours; Crown City gives this city a sunny set
+	"ground": Color(0.055, 0.055, 0.07, 0.35), "quay": Color(0.12, 0.12, 0.14, 0.8), "deck": Color(0.3, 0.31, 0.35, 1.0), "deck_line": Color(0.15, 0.4, 1.0, 0.0),
+	"deck_glow": 2.2, "pier": Color(0.27, 0.28, 0.31, 0.85), "ledge_a": Color(0.17, 0.17, 0.21), "ledge_b": Color(0.3, 0.26, 0.26),
+	"tile": Color(0.34, 0.36, 0.42, 0.25), "vault": Color(0.07, 0.075, 0.09, 0.6), "line_l": Color(0.1, 0.8, 1.0, 0.0), "line_r": Color(1.0, 0.15, 0.55, 0.0),
+	"rib_a": Color(0.75, 0.9, 1.0), "rib_b": Color(1.0, 0.3, 0.65), "shell": Color(0.2, 0.2, 0.23, 1.0), "portal": Color(0.1, 0.1, 0.13, 0.5), "portal_line": Color(1.0, 0.1, 0.45, 0.3)}
+var sunlit := false  ## the towers throw shadows
 var _occ: Dictionary = {}
 var _b_xf: Array[Transform3D] = []
 var _b_data := PackedColorArray()
@@ -83,7 +89,7 @@ func _ground() -> void:
 			var q := [p, p + Vector3(S, 0, 0), p + Vector3(S, 0, S), p, p + Vector3(S, 0, S), p + Vector3(0, 0, S)]
 			for e: Vector3 in q:
 				v.append(e)
-				c.append(Color(0.055, 0.055, 0.07, 0.35))
+				c.append(paint["ground"])
 	add_mesh(_plain(v, c), RedlineKit.material(), "Ground")
 	var quay := PackedVector3Array()
 	var qc := PackedColorArray()
@@ -98,8 +104,11 @@ func _ground() -> void:
 					var down := Vector3.UP * (WATER_Y - 1.0)
 					for e: Vector3 in [a, b, b + down, a, b + down, a + down, b, a, a + down, b, a + down, b + down]:
 						quay.append(e)
-						qc.append(Color(0.12, 0.12, 0.14, 0.8))
+						qc.append(paint["quay"])
 	add_mesh(_plain(quay, qc), RedlineKit.material(), "Quay")
+	_open_water()
+
+func _open_water() -> void:
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(3200, 3200)
 	var water := shader("water", {"noise_tex": RedlineWorld.noise_texture(), "city": 1.0, "ripple": 0.3})
@@ -119,9 +128,10 @@ static func _plain(v: PackedVector3Array, c: PackedColorArray) -> ArrayMesh:
 
 ## The road's body wherever it stands off the ground: fascia with a light line, soffit, and piers.
 func _deck() -> void:
-	var con := Color(0.3, 0.31, 0.35, 1.0)
-	var line := Color(0.15, 0.4, 1.0, 0.0)
-	var prof := [[0.3, 0.7, con, 0.0], [0.75, 0.7, con, 0.0], [0.95, 0.1, con, 0.0], [0.95, -0.7, con, 0.0], [0.97, -0.74, line, 2.2], [0.97, -0.86, line, 2.2],
+	var con: Color = paint["deck"]
+	var line: Color = paint["deck_line"]
+	var glow: float = paint["deck_glow"]
+	var prof := [[0.3, 0.7, con, 0.0], [0.75, 0.7, con, 0.0], [0.95, 0.1, con, 0.0], [0.95, -0.7, con, 0.0], [0.97, -0.74, line, glow], [0.97, -0.86, line, glow],
 		[0.9, -0.95, con, 0.0], [-1.6, -1.9, con, 0.0], [-INF, -1.9, con, 0.0]]
 	var n := path.count()
 	for from in range(0, n, CHUNK):
@@ -140,7 +150,7 @@ func _deck() -> void:
 			a = maxi(b, a + 2)
 		if not strip.is_empty():
 			add_mesh(strip.commit(), strip_mat, "Deck%d" % (from / CHUNK), 620.0)
-	var con2 := Color(0.27, 0.28, 0.31, 0.85)
+	var con2: Color = paint["pier"]
 	var pier := RedlineKit.build([
 		[RedlineKit.tube(1.5, 1.3, 1.0, 10), RedlineKit.at(0, 0.5, 0), con2],
 		[RedlineKit.box(Vector3(3.4, 0.03, 3.4)), RedlineKit.at(0, 0.02, 0), Color(0.2, 0.5, 1.0, 0.5), 0.6]])
@@ -176,11 +186,11 @@ func _road_under(p: Vector3, i: int) -> float:
 
 func _tunnel() -> void:
 	var sp := span(def.piece("tunnel"))
-	var tile := Color(0.34, 0.36, 0.42, 0.25)
-	var dark := Color(0.07, 0.075, 0.09, 0.6)
-	var cyan := Color(0.1, 0.8, 1.0, 0.0)
-	var pink := Color(1.0, 0.15, 0.55, 0.0)
-	var out := Color(0.2, 0.2, 0.23, 1.0)
+	var tile: Color = paint["tile"]
+	var dark: Color = paint["vault"]
+	var cyan: Color = paint["line_l"]
+	var pink: Color = paint["line_r"]
+	var out: Color = paint["shell"]
 	var a := sp.x
 	while a < sp.y:
 		var b := mini(a + CHUNK, sp.y)
@@ -201,7 +211,7 @@ func _tunnel() -> void:
 	var k := 0
 	while s < float(def.piece("tunnel")["to"]) - 3.0:
 		var i := path.index_at(s)
-		var c := Color(0.75, 0.9, 1.0).lerp(Color(1.0, 0.3, 0.65), 0.5 + 0.5 * sin(k * 0.24))
+		var c := (paint["rib_a"] as Color).lerp(paint["rib_b"], 0.5 + 0.5 * sin(k * 0.24))
 		ribs.append(Transform3D(facing(i) * Basis.from_scale(Vector3(t.wall_line(i), 1, 1)), path.positions[i]))
 		tint.append(c)
 		light.pool(s, 0.5, 8.5, 0.95, c * 1.5)
@@ -220,8 +230,8 @@ func _tunnel() -> void:
 	for end: int in [sp.x, sp.y]:
 		var i := posmod(end, path.count())
 		var w := t.wall_line(i)
-		var fr := Color(0.1, 0.1, 0.13, 0.5)
-		var red := Color(1.0, 0.1, 0.45, 0.3)
+		var fr: Color = paint["portal"]
+		var red: Color = paint["portal_line"]
 		var parts: Array = [
 			[RedlineKit.box(Vector3(9.0, 13.0, 3.0)), RedlineKit.at(-w - 4.7, 6.0, 0), fr], [RedlineKit.box(Vector3(9.0, 13.0, 3.0)), RedlineKit.at(w + 4.7, 6.0, 0), fr],
 			[RedlineKit.box(Vector3(w * 2.0 + 18.0, 5.2, 3.0)), RedlineKit.at(0, TUNNEL_TOP + 2.8, 0), fr]]
@@ -342,7 +352,7 @@ func _relief(xf: Transform3D, w: float, d: float, kind: Vector2, towards: Vector
 	var z := signf((xf.affine_inverse() * towards).z)
 	var f := FLOORS.x if kind.x < 0.4 else (FLOORS.y if kind.x < 0.72 else FLOORS.z)
 	var front := z * d * 0.5
-	var stone := Color(0.17, 0.17, 0.21).lerp(Color(0.3, 0.26, 0.26), rng.randf())
+	var stone := (paint["ledge_a"] as Color).lerp(paint["ledge_b"], rng.randf())
 	var top := minf(kind.y, 60.0)
 	_block(xf, Vector3(0, 5.5, front + z * 0.35), Vector3(w + 0.5, 0.45, 0.9), stone)
 	var y := f * 4.0
@@ -368,6 +378,10 @@ func _relief(xf: Transform3D, w: float, d: float, kind: Vector2, towards: Vector
 			var c := SIGN_COLORS[rng.randi() % 16].darkened(0.45)
 			_block(xf, Vector3((k + 0.5) * 6.0 - w * 0.5, 3.75, front + z * 0.95), Vector3(4.8, 0.1, 1.9), c, z * 0.28)
 
+## Where no buildings stand by the road.
+func _unbuilt(i: int, side: float) -> bool:
+	return t.in_piece(i, "bridge", 40.0) or t.in_piece(i, "waterfront", 20.0) and side > 0.0
+
 ## Buildings shoulder to shoulder along the road, signs out over the pavement.
 func _canyon() -> void:
 	for side: float in [-1.0, 1.0]:
@@ -376,7 +390,7 @@ func _canyon() -> void:
 			var w := rng.randf_range(17.0, 30.0)
 			var d := rng.randf_range(16.0, 26.0)
 			var i := path.index_at(s + w * 0.5)
-			if t.in_piece(i, "bridge", 40.0) or t.in_piece(i, "waterfront", 20.0) and side > 0.0:
+			if _unbuilt(i, side):
 				s += 20.0
 				continue
 			var main := t.in_piece(i, "canyon")
@@ -440,6 +454,8 @@ func _wide(xf: Transform3D, cell: int, bright: float) -> void:
 	_w_col.append(Color(bright, 0, 0))
 	_w_cell.append(Color((cell % 2) * 0.25, (cell / 2) * 0.25, 0.25, 0.25))
 
+var core_at := Vector2(120, 120)  ## plan: the middle of town
+
 ## The blocks behind: a jittered grid, tallest in the middle of town.
 func _city() -> void:
 	const S := 46.0
@@ -457,7 +473,7 @@ func _city() -> void:
 				continue
 			_claim(xf, w, d)
 			var q := plan(p)
-			var core := exp(-(q - Vector2(120, 120)).length_squared() / 160000.0)
+			var core := exp(-(q - core_at).length_squared() / 160000.0)
 			_tower(xf, w, d, rng.randf_range(38.0, 90.0) + core * rng.randf_range(20.0, 150.0), rng.randf_range(0.2, 0.65))
 
 ## Far shores and suburbs: one draw of boxes beyond the fogged city.
@@ -547,10 +563,10 @@ func _arches() -> void:
 	scatter("Arches", mesh, xf, 520.0, tint)
 
 ## LED boards: on frames over the road, and on the fronts of buildings that face the traffic.
-func _boards() -> void:
+func _boards(over: Array[float] = [455.0, 880.0, 1240.0, 1660.0, 2380.0, 2700.0, 3330.0], on_walls: int = 26) -> void:
 	var fr := Color(0.07, 0.075, 0.09, 0.5)
 	var k := 0
-	for s: float in [455.0, 880.0, 1240.0, 1660.0, 2380.0, 2700.0, 3330.0]:
+	for s in over:
 		var i := path.index_at(s)
 		var w := t.wall_line(i) + 0.9
 		var parts: Array = [[RedlineKit.box(Vector3(w * 2.0, 0.5, 0.7)), RedlineKit.at(0, 7.4, 0), fr, 0.0, 0.5], [RedlineKit.box(Vector3(w * 2.0, 0.4, 0.5)), RedlineKit.at(0, 11.9, 0), fr, 0.0, 0.5]]
@@ -567,8 +583,8 @@ func _boards() -> void:
 			light.mirror(signf(x), s - 1.5, s + 1.5, 7.0, 13.0, BOARD_COLORS[c] * 1.3)
 		k += 1
 	# Boards on walls, turned towards the cars.
-	for j in 26:
-		var s := 120.0 + j * (path.length - 200.0) / 26.0 + rng.randf_range(-20, 20)
+	for j in on_walls:
+		var s := 120.0 + j * (path.length - 200.0) / on_walls + rng.randf_range(-20, 20)
 		var i := path.index_at(s)
 		if t.in_piece(i, "tunnel", 20.0) or t.in_piece(i, "bridge", 20.0):
 			continue
@@ -712,7 +728,7 @@ func _beams_at(spots: Array[Vector2]) -> void:
 func _flush() -> void:
 	var brick := RedlineKit.build([[RedlineKit.box(Vector3.ONE), Transform3D(), Color(1, 1, 1, 0.75)]])
 	scatter("Relief", brick, _r_xf, 230.0, _r_col, [], false, false, 160.0)
-	scatter("Buildings", _unit(), _b_xf, 1100.0, [], _b_data, false, false, 300.0)
+	scatter("Buildings", _unit(), _b_xf, 1100.0, [], _b_data, false, sunlit, 300.0)
 	scatter("TallSigns", _sign_mesh(true), _s_xf, 420.0, _s_col, _s_cell)
 	scatter("Boards", _sign_mesh(false), _w_xf, 620.0, _w_col, _w_cell, false, false, 400.0)
 

@@ -3,7 +3,7 @@ extends TestCase
 ## drift in the air) that always comes round before the landing, and pays nitro.
 
 const RAMP_FROM := 200.0
-const TRACKS: Array[String] = ["neon_bay", "costa_alta", "glacier_pass"]
+const TRACKS: Array[String] = ["neon_bay", "costa_alta", "glacier_pass", "red_mesa", "sakura_heights", "crown_city"]
 
 var world: Node3D
 

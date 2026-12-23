@@ -11,7 +11,7 @@ const OVER_NEAR := 22.0  ## m (level) within which a road above is in the way
 var r: RedlineStuntRules = load("res://data/redline/stunts.tres")
 
 func _ready() -> void:
-	var tracks: PackedStringArray = ["neon_bay", "costa_alta", "glacier_pass"]
+	var tracks: PackedStringArray = ["neon_bay", "costa_alta", "glacier_pass", "red_mesa", "sakura_heights", "crown_city"]
 	var write := false
 	for a in OS.get_cmdline_user_args():
 		var kv := a.trim_prefix("--").split("=")

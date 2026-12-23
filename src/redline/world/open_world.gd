@@ -13,6 +13,7 @@ const CARDS := {
 	"cypress_b": [0.875, 0.25, 0.125, 0.75, 14.22, 0.72, 4.74],
 	"olive": [0.5, 0.0, 0.25, 0.5, 4.28, 0.99, 4.28],
 	"pine": [0.5, 0.5, 0.25, 0.5, 15.03, 0.86, 15.03],
+	"cherry": [0.0, 0.0, 1.0, 1.0, 8.5, 1.0, 8.5],  # its own picture: cherry.png
 }
 const TUBE := 7.0  ## m: gallery ceiling over the road
 const BAY := 9.0  ## m between gallery pillars
@@ -151,10 +152,17 @@ static func card_mesh(card: String, quads: int) -> ArrayMesh:
 	st.generate_normals()
 	return st.commit()
 
-func flush_trees(far: float, quads: int = 3) -> void:
+## `own`: card -> shader settings that differ from the other trees'.
+func flush_trees(far: float, quads: int = 3, own: Dictionary = {}) -> void:
 	for card: String in _tree_xf:
 		var m := card_mesh(card, quads)
-		m.surface_set_material(0, tree_mat)
+		var mat := tree_mat
+		if own.has(card):
+			mat = tree_mat.duplicate()
+			for k: String in own[card]:
+				mat.set_shader_parameter(k, own[card][k])
+			storm_mats.append(mat)
+		m.surface_set_material(0, mat)
 		var order := range(_tree_xf[card].size())
 		var xf: Array[Transform3D] = []
 		var col := PackedColorArray()
@@ -394,3 +402,112 @@ func mountains(r0: float, r1: float, from_deg: float, to_deg: float, base: float
 					st.add_index(e)
 		st.generate_normals()
 		add_mesh(st.commit(), mat, "Mountains%d_%d" % [seed_value, sl])
+
+# ------------------------------------------------------------------ dressing
+
+## A sponsor's board over the road from distance `s`; `cap` colours its top beam.
+func board_over(s: float, cell: int, k: int, fr: Color, cap: Color) -> void:
+	var i := path.index_at(s)
+	if t.covered_at(i):
+		return
+	var w := t.wall_line(i) + 1.0
+	var parts: Array = [[RedlineKit.box(Vector3(w * 2.0, 0.4, 0.5)), RedlineKit.at(0, 7.4, 0), fr, 0.0, 0.5], [RedlineKit.box(Vector3(w * 2.0, 0.5, 0.9)), RedlineKit.at(0, 11.4, 0), cap]]
+	for side: float in [-1.0, 1.0]:
+		parts.append([RedlineKit.box(Vector3(0.6, 14.0, 0.7)), RedlineKit.at(side * w, 4.6, 0), fr, 0.0, 0.5])
+	add_mesh(RedlineKit.build(parts), null, "BoardFrame%d" % k, 520.0, true).transform = Transform3D(facing(i), path.positions[i])
+	var b := QuadMesh.new()
+	b.size = Vector2(w * 0.96, 3.6)
+	for x: float in [-0.5, 0.5]:
+		var c := (cell + int(x > 0.0) * 5) % 8
+		var m := add_mesh(b, shader("board", {"atlas": load("res://assets/textures/redline/signs.jpg"), "cell": Vector4((c % 2) * 0.25, (c / 2) * 0.25, 0.25, 0.25)}), "Board%d_%d" % [k, int(x + 1.0)], 520.0)
+		m.transform = Transform3D(facing(i), path.positions[i] + facing(i) * Vector3(x * w * 0.98, 9.3, 0.3))
+
+## Flags on poles along both barriers; runs: [from m, to m, m between two].
+func flag_rows(runs: Array, hues: Array[Color], far: float = 360.0) -> void:
+	var pole := RedlineKit.build([[RedlineKit.tube(0.07, 0.05, 7.5, 6), RedlineKit.at(0, 3.75, 0), Color(0.75, 0.75, 0.78, 0.4), 0.0, 0.6]])
+	var cloth := QuadMesh.new()
+	cloth.size = Vector2(1.5, 3.6)
+	cloth.subdivide_width = 4
+	cloth.subdivide_depth = 2
+	cloth.material = shader("flag", {})
+	var poles: Array[Transform3D] = []
+	var flags: Array[Transform3D] = []
+	var cols := PackedColorArray()
+	for run: Array in runs:
+		var s: float = run[0]
+		var k := 0
+		while s < float(run[1]):
+			var i := path.index_at(s)
+			for side: float in [-1.0, 1.0]:
+				var p := edge(i, side, 0.9)
+				poles.append(Transform3D(facing(i), p))
+				flags.append(Transform3D(facing(i) * Basis(Vector3.UP, 0.25), p + Vector3.UP * 5.6 + facing(i) * Vector3(0.8, 0, 0)))
+				cols.append(hues[(k + int(side > 0.0)) % hues.size()])
+			s += float(run[2])
+			k += 1
+	scatter("FlagPoles", pole, poles, far)
+	scatter("Flags", cloth, flags, far, cols)
+
+## The barrier line of another, higher stretch of road over this one: m of headroom (INF = open sky).
+func headroom(i: int) -> float:
+	var p := path.positions[posmod(i, path.count())]
+	var best := INF
+	for k in range(0, path.count(), 4):
+		var q := path.positions[k]
+		if q.y > p.y + 5.0 and Vector2(q.x - p.x, q.z - p.z).length() < t.wall_line(k) + t.wall_line(posmod(i, path.count())) + 14.0:
+			best = minf(best, q.y - p.y)
+	return best
+
+## Rock standing right behind the barrier, `high` m, leaning and ledged, joined to the hill above.
+## Uses the ground's own material, so the layers run on through both.
+func cliff(node_name: String, from: int, to: int, side: float, high: Callable, relief: FastNoiseLite) -> void:
+	const ROWS: Array[Vector2] = [Vector2(0.35, -0.06), Vector2(0.5, 0.05), Vector2(0.9, 0.16), Vector2(0.3, 0.3), Vector2(1.5, 0.42), Vector2(1.0, 0.56), Vector2(2.4, 0.7), Vector2(1.9, 0.84), Vector2(4.2, 0.95), Vector2(9.0, 1.0), Vector2(20.0, 1.0)]
+	const STEP := 2
+	var a := from
+	while a < to:
+		var b := mini(a + CHUNK, to)
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var cols := 0
+		var i := a
+		while true:
+			var k := mini(i, b)
+			var h: float = high.call(k)
+			var s := path.dists[posmod(k, path.count())]
+			var ease := smoothstep(0.0, 14.0, float(k - from)) * smoothstep(0.0, 14.0, float(to - k))
+			for r in ROWS.size():
+				var q := ROWS[r]
+				var y := q.y * h
+				var out := q.x + (relief.get_noise_2d(s, y * 2.6 + side * 400.0) * 3.4 + 1.2) * clampf(r * 0.4, 0.0, 1.0)
+				out = maxf(out, 0.35) + (1.0 - ease) * r * 1.6
+				var p := edge(k, side, out)
+				p.y = path.positions[posmod(k, path.count())].y + y * lerpf(0.25, 1.0, ease)
+				if r >= ROWS.size() - 2:
+					var hill := ground.at(p.x, p.z)
+					p.y = hill - 1.2 if r == ROWS.size() - 1 else lerpf(p.y, hill + 0.5, 0.5)
+				st.add_vertex(p)
+			cols += 1
+			if k >= b:
+				break
+			i += STEP
+		var n := ROWS.size()
+		for c in cols - 1:
+			for r in n - 1:
+				var v := c * n + r
+				for e: int in ([v, v + n, v + 1, v + 1, v + n, v + n + 1] if side > 0.0 else [v, v + 1, v + n, v + 1, v + n + 1, v + n]):
+					st.add_index(e)
+		st.generate_normals()
+		add_mesh(st.commit(), ground_mat, "%s%d_%d" % [node_name, int(side), a], 700.0, true)
+		a = b
+
+## Hot-air balloons: [x, z, height, hue].
+func _balloons(spots: Array) -> void:
+	var skin := ThemeKit.sphere(1.0, -1.0, 16)
+	var k2 := 0
+	for q: Array in spots:
+		var c := Color.from_hsv(q[3], 0.85, 0.85)
+		c.a = 0.8
+		var parts: Array = [[skin, RedlineKit.at(0, 0, 0, Basis.from_scale(Vector3(9, 10, 9))), c, 0.12], [skin, RedlineKit.at(0, 0, 0, Basis.from_scale(Vector3(9.06, 2.0, 9.06))), Color(0.92, 0.88, 0.8, 0.8), 0.1],
+			[RedlineKit.tube(1.4, 5.6, 6.0, 14), RedlineKit.at(0, -10.6, 0), c, 0.12], [RedlineKit.box(Vector3(2.0, 1.6, 2.0)), RedlineKit.at(0, -17.0, 0), Color(0.3, 0.18, 0.08, 0.9)]]
+		add_mesh(RedlineKit.build(parts), null, "Balloon%d" % k2).position = from_plan(q[0], q[1], q[2])
+		k2 += 1

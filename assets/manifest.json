@@ -282,6 +282,18 @@
       "slug": "kloofendal_48d_partly_cloudy_puresky",
       "kind": "hdri",
       "res": "2k"
+    },
+    {
+      "source": "polyhaven",
+      "slug": "table_mountain_1_puresky",
+      "kind": "hdri",
+      "res": "2k"
+    },
+    {
+      "source": "polyhaven",
+      "slug": "belfast_sunset_puresky",
+      "kind": "hdri",
+      "res": "2k"
     }
   ]
 }

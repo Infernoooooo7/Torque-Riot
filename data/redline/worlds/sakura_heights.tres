@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="RedlineWorldLook" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/redline/world/world_look.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "sakura_heights"
+display_name = "Sakura Heights"
+tagline = "First light on ten thousand blossoms"
+sky_mode = "hdri"
+hdri = "res://assets/hdri/belfast_sunset_puresky_2k.hdr"
+sky_energy = 0.62
+sky_turn = -0.09
+sky_tint = Color(1, 0.95, 1.02, 1)
+sun_bloom = Color(0.8, 0.45, 0.36, 1)
+haze = 0.75
+ambient_energy = 1.45
+exposure = 0.98
+sun_color = Color(1, 0.83, 0.7, 1)
+sun_energy = 2.7
+sun_rotation_deg = Vector3(-19, 110, 0)
+fog_color = Color(0.86, 0.72, 0.8, 1)
+fog_density = 0.0009
+fog_sky_affect = 0.0
+grade_shadows = Color(0.94, 0.95, 1.12, 1)
+grade_highlights = Color(1.05, 0.99, 0.97, 1)
+grade_contrast = 1.05
+grade_saturation = 1.08
+lamp_color = Color(1, 0.72, 0.42, 1)
+weather_name = "SPRING STORM"
+weather_fog_mult = 4.0
+road_gain = 3.0
+road_tint = Color(0.98, 0.97, 1.03, 1)
+kerb_a = Color(0.72, 0.06, 0.04, 1)
+kerb_b = Color(0.92, 0.88, 0.86, 1)
+sky_low = Color(0.8, 0.62, 0.68, 1)
+mirror_side_height = 9.0
+mirror_dark = Color(0.2, 0.16, 0.17, 0.8)

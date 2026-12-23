@@ -9,7 +9,7 @@ func _ready() -> void:
 	var o := LanTestAgent.parse_args(OS.get_cmdline_user_args())
 	var games: Array = RedlineArcade.all().map(func(d: RedlineArcadeDef) -> String: return d.id)
 	for g: String in str(o.get("game", ",".join(PackedStringArray(games)))).split(","):
-		for t: String in str(o.get("track", "neon_bay,costa_alta,glacier_pass")).split(","):
+		for t: String in str(o.get("track", "neon_bay,costa_alta,glacier_pass,red_mesa,sakura_heights,crown_city")).split(","):
 			for d: String in str(o.get("difficulty", "normal")).split(","):
 				await _play(g, t, d, o)
 	get_tree().quit()

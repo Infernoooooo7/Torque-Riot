@@ -659,6 +659,36 @@
       "license": "original",
       "date_fetched": "2026-12-23",
       "modifications": "synthesised by tools/audio/startup.py, no samples"
+    },
+    {
+      "path": "assets/hdri/table_mountain_1_puresky_2k.hdr",
+      "name": "Table Mountain 1 (Pure Sky)",
+      "source": "Poly Haven",
+      "url": "https://polyhaven.com/a/table_mountain_1_puresky",
+      "author": "Greg Zaal, Jarod Guest",
+      "license": "CC0-1.0",
+      "date_fetched": "2026-12-23",
+      "modifications": "none"
+    },
+    {
+      "path": "assets/hdri/belfast_sunset_puresky_2k.hdr",
+      "name": "Belfast Sunset (Pure Sky)",
+      "source": "Poly Haven",
+      "url": "https://polyhaven.com/a/belfast_sunset_puresky",
+      "author": "Greg Zaal, Dimitrios Savva, Jarod Guest",
+      "license": "CC0-1.0",
+      "date_fetched": "2026-12-23",
+      "modifications": "none"
+    },
+    {
+      "path": "assets/textures/redline/cherry.png",
+      "name": "Cherry tree card",
+      "source": "Torque Riot project",
+      "url": "tools/audio/startup.py",
+      "author": "Torque Riot",
+      "license": "original",
+      "date_fetched": "2026-12-23",
+      "modifications": "drawn by tools/redline/make_cherry.py"
     }
   ]
 }

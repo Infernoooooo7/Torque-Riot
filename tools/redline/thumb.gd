@@ -9,7 +9,7 @@ func _ready() -> void:
 	var o := LanTestAgent.parse_args(OS.get_cmdline_user_args())
 	for kv: String in str(o.get("set", "")).split(",", false):  # try a handling value without editing the data
 		RedlineCar.HANDLING.set(kv.get_slice(":", 0), str_to_var(kv.get_slice(":", 1)))
-	for t: String in str(o.get("track", "neon_bay,costa_alta,glacier_pass")).split(","):
+	for t: String in str(o.get("track", "neon_bay,costa_alta,glacier_pass,red_mesa,sakura_heights,crown_city")).split(","):
 		for c: String in str(o.get("car", "brisk_rs,falcata_v10")).split(","):
 			for b: String in str(o.get("brakes", "0,1")).split(","):
 				await _lap(t, c, b == "1", o)

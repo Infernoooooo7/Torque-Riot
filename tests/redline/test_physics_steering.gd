@@ -66,7 +66,7 @@ func test_the_car_answers_a_thumb_at_once() -> void:
 
 ## The whole thing: laps driven by LEFT and RIGHT with a person's reaction time.
 func test_a_thumb_gets_round_the_circuits() -> void:
-	for track: String in ["neon_bay", "costa_alta", "glacier_pass"]:
+	for track: String in ["neon_bay", "costa_alta", "glacier_pass", "red_mesa", "sakura_heights", "crown_city"]:
 		var p := RedlineThumbPlayer.race(self, track, "falcata_v10", true, 1)
 		while not p.finished() and p.mode.race_time < 200.0:
 			await get_tree().physics_frame

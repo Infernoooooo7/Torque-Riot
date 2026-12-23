@@ -415,15 +415,3 @@ func _lighthouse(at: Vector3) -> void:
 	house.append([RedlineKit.tube(1.5, 1.5, 2.6, 10), RedlineKit.at(0, 39.6, 0), Color(1.0, 0.85, 0.5, 0.2), 5.0])
 	house.append([RedlineKit.tube(2.0, 0.1, 1.8, 12), RedlineKit.at(0, 41.8, 0), red])
 	add_mesh(RedlineKit.build(house), null, "Lighthouse", 0.0).position = at
-
-## Hot-air balloons: [x, z, height, hue].
-func _balloons(spots: Array) -> void:
-	var skin := ThemeKit.sphere(1.0, -1.0, 16)
-	var k2 := 0
-	for q: Array in spots:
-		var c := Color.from_hsv(q[3], 0.85, 0.85)
-		c.a = 0.8
-		var parts: Array = [[skin, RedlineKit.at(0, 0, 0, Basis.from_scale(Vector3(9, 10, 9))), c, 0.12], [skin, RedlineKit.at(0, 0, 0, Basis.from_scale(Vector3(9.06, 2.0, 9.06))), Color(0.92, 0.88, 0.8, 0.8), 0.1],
-			[RedlineKit.tube(1.4, 5.6, 6.0, 14), RedlineKit.at(0, -10.6, 0), c, 0.12], [RedlineKit.box(Vector3(2.0, 1.6, 2.0)), RedlineKit.at(0, -17.0, 0), Color(0.3, 0.18, 0.08, 0.9)]]
-		add_mesh(RedlineKit.build(parts), null, "Balloon%d" % k2).position = from_plan(q[0], q[1], q[2])
-		k2 += 1
