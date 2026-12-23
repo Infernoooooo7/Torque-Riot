@@ -18,6 +18,7 @@ uniform float flake_cell = 0.0014;  // m
 uniform int livery = 0;  // RIOT: 1 = racing stripes, 2 = hazard chevrons
 uniform vec3 livery_a : source_color = vec3(0.93, 0.93, 0.9);
 uniform vec3 livery_b : source_color = vec3(0.02);
+uniform float ground_shade : hint_range(0.0, 1.0) = 0.6;  // panels that face the road get that much less sky
 uniform float flake_far = 3.5;  // m: flakes fade out here (they would only shimmer)
 
 instance uniform float travel : instance_index(6) = 0.0;  // m driven: what stands by the road slides through the lacquer
@@ -73,6 +74,7 @@ void fragment() {
 	METALLIC = metal;
 	ROUGHNESS = gloss_rough;
 	SPECULAR = lacquer * mix(0.4, 1.0, ao) * seen;
-	AO = ao * seen;
+	float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
+	AO = ao * seen * (1.0 - ground_shade * (1.0 - smoothstep(-0.4, 0.9, up)) * mix(1.0, 0.6, smoothstep(0.25, 0.95, v_pos.y)));
 	AO_LIGHT_AFFECT = 0.4;
 }

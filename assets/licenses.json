@@ -681,6 +681,16 @@
       "modifications": "none"
     },
     {
+      "path": "assets/textures/redline/bamboo.png",
+      "name": "Bamboo leaf sprays",
+      "source": "Torque Riot project",
+      "url": "tools/redline/make_bamboo.py",
+      "author": "Torque Riot",
+      "license": "original",
+      "date_fetched": "2026-12-23",
+      "modifications": "drawn by tools/redline/make_bamboo.py"
+    },
+    {
       "path": "assets/textures/redline/cherry.png",
       "name": "Cherry tree card",
       "source": "Torque Riot project",

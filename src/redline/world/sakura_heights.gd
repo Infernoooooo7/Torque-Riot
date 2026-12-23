@@ -2,6 +2,8 @@ extends RedlineOpenWorld
 ## Sakura Heights: a mountain in blossom at first light. Past the temple by the lake, through a tunnel of
 ## red gates, up between the cherry trees, along a timber gallery and down through tall bamboo.
 
+const BAMBOO := "res://assets/textures/redline/bamboo.png"
+const SPRAYS := 11  ## cards of leaves on one bamboo stem
 const HALF := Vector2(1700, 1560)
 const LAKE_Y := 9.0
 const RED := Color(0.78, 0.1, 0.045, 0.45)
@@ -299,45 +301,8 @@ func _village() -> void:
 
 ## Tall green stems crowding the road, their tops leaning in over it.
 func _bamboo(q: Dictionary) -> void:
-	var g := Color(0.3, 0.48, 0.12, 0.45)
-	var leaf := Color(0.36, 0.58, 0.14, 0.7)
-	var kinds: Array[ArrayMesh] = []
-	for kind in 2:
-		var parts: Array = []
-		var base := Vector3.ZERO
-		var lean := 0.0
-		for k in 4:
-			var next := base + Vector3(lean, 4.2, 0)
-			parts.append([RedlineKit.tube(0.14 - k * 0.022, 0.12 - k * 0.022, 4.25, 5), Transform3D(Basis(Vector3.BACK, -lean / 4.2), (base + next) * 0.5), g.lightened(0.06 * (k % 2))])
-			base = next
-			lean += 0.35 + 0.2 * kind
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var r := RandomNumberGenerator.new()
-		r.seed = 5 + kind
-		for k in 46:  # sprays of leaves, thicker towards the top
-			var u := 1.0 - pow(r.randf(), 1.6) * 0.62
-			var y := 16.8 * u
-			var c := Vector3(pow(u, 2.0) * (2.7 + kind), y, 0)
-			var dir := Vector3(r.randf_range(-1, 1), r.randf_range(-0.5, 0.25), r.randf_range(-1, 1)).normalized()
-			var w := dir.cross(Vector3.UP).normalized() * r.randf_range(0.22, 0.42)
-			var tip := c + dir * r.randf_range(1.2, 2.6)
-			for face in 2:
-				for v: Vector3 in ([c - w * 0.3, c + dir * 0.7 + w, tip] if face == 0 else [c + w * 0.3, tip, c + dir * 0.7 - w]):
-					st.set_normal((Vector3.UP * 0.8 + dir * 0.5).normalized())
-					st.add_vertex(v)
-		st.index()
-		parts.append([st.commit_to_arrays(), Transform3D(), leaf])
-		var m := RedlineKit.build(parts)
-		var mat := StandardMaterial3D.new()
-		mat.vertex_color_use_as_albedo = true
-		mat.vertex_color_is_srgb = false
-		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		mat.roughness = 0.6
-		mat.backlight_enabled = true
-		mat.backlight = Color(0.3, 0.42, 0.08)
-		m.surface_set_material(0, mat)
-		kinds.append(m)
+	var mat := shader("bamboo", {"leaves": load(BAMBOO)})
+	var kinds: Array[ArrayMesh] = [_bamboo_stem(0, mat), _bamboo_stem(1, mat)]
 	var sp := span(q)
 	var xf: Array = [[] as Array[Transform3D], [] as Array[Transform3D]]
 	for k in 1500:
@@ -360,6 +325,49 @@ func _bamboo(q: Dictionary) -> void:
 	while s < to - 10.0:  # flecks of sun that get through
 		light.pool(s, rng.randf(), rng.randf_range(1.2, 3.6), rng.randf_range(0.08, 0.3), Color(1.0, 0.86, 0.58) * rng.randf_range(0.5, 1.4))
 		s += rng.randf_range(1.6, 4.4)
+
+## One bent stem and the sprays of leaves on its upper two thirds.
+func _bamboo_stem(kind: int, mat: ShaderMaterial) -> ArrayMesh:
+	const SIDES := 5
+	const RISE := 4.2  # m, one length of stem
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_uv2(Vector2.ZERO)
+	var at: Array[Vector3] = [Vector3.ZERO]
+	for k in 4:
+		at.append(at[k] + Vector3(k * (0.35 + 0.2 * kind), RISE, 0))
+	for k in at.size():
+		for j in SIDES + 1:
+			var out := Vector3.RIGHT.rotated(Vector3.UP, TAU * j / SIDES)
+			st.set_normal(out)
+			st.set_uv(Vector2(float(j) / SIDES, at[k].y))
+			st.add_vertex(at[k] + out * (0.12 - k * 0.022))
+	for k in at.size() - 1:
+		for j in SIDES:
+			var a := k * (SIDES + 1) + j
+			for v: int in [a, a + 1, a + SIDES + 1, a + 1, a + SIDES + 2, a + SIDES + 1]:
+				st.add_index(v)
+	st.set_uv2(Vector2.RIGHT)
+	var r := RandomNumberGenerator.new()
+	r.seed = 5 + kind
+	var n := at.size() * (SIDES + 1)
+	for k in SPRAYS:
+		var u := lerpf(0.34, 1.0, (k + r.randf()) / SPRAYS) * (at.size() - 1.001)
+		var from := at[int(u)].lerp(at[int(u) + 1], fposmod(u, 1.0))
+		var dir := Vector3.RIGHT.rotated(Vector3.UP, k * 2.4 + r.randf_range(-0.4, 0.4))
+		var up := Vector3.UP.rotated(dir, r.randf_range(-0.9, 0.9))
+		var size := r.randf_range(2.5, 3.7)
+		var cell := 0.5 * (k % 2)
+		st.set_normal(dir.cross(up).normalized())
+		for c: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
+			st.set_uv(Vector2(cell + 0.002 + c.x * 0.496, c.y))
+			st.add_vertex(from + dir * c.x * size + up * (0.44 - c.y) * size)
+		for v: int in [0, 1, 2, 0, 2, 3]:
+			st.add_index(n + v)
+		n += 4
+	var m := st.commit()
+	m.surface_set_material(0, mat)
+	return m
 
 func _blossom() -> void:
 	tree_mat.set_shader_parameter("gain", 1.2)
