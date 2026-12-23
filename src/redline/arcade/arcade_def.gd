@@ -45,6 +45,12 @@ extends Resource
 @export var spin_points: float = 0.0
 @export var ramp_seekers: bool = false  ## rivals drive for the ramps
 
+@export_group("Wrecks")
+@export var wreck_points: float = 0.0
+@export var wreck_ease: float = 1.0  ## how fast a car must come in to wreck another, against a race
+@export var tank_per_s: float = 0.0  ## nitro that comes back by itself
+@export var hunters: bool = false  ## rivals drive at whoever is in front of them
+
 @export_group("Free Ride")
 @export var near_points: float = 0.0
 @export var air_points: float = 0.0  ## per s

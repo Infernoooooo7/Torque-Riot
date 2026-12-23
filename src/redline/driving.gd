@@ -87,6 +87,14 @@ extends Resource
 @export var defend_gap: float  ## m behind
 @export var defend_shift: float  ## m moved over, times aggression
 
+@export_group("Hunting")
+@export var hunt_range: float  ## m ahead a car is worth going after (Wreck Run)
+@export var hunt_strike: float  ## m: nearer than this the nitro goes on
+@export var hunt_line: float  ## m beside the prey that still hits
+@export var hunt_tank: Array[float]  ## a tank worth striking with, per difficulty
+@export var hunt_strong: Array[float]  ## chance of a second tap for more force
+@export var hunt_wait: float  ## share of the speed kept with nobody in reach: the others come up
+
 @export_group("Trouble")
 @export var stuck_speed: float  ## m/s
 @export var stuck_ticks: int

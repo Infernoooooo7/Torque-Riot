@@ -45,7 +45,7 @@ func test_the_ordinary_race_is_untouched() -> void:
 	assert_false(quick.has(RedlineArcade.KEY))
 	assert_eq(Redline.make_mode(quick).get_script(), RedlineMode)
 	assert_eq(Redline.make_mode({RedlineArcade.KEY: "nonsense"}).get_script(), RedlineMode, "an unknown kind is a race")
-	assert_eq(RedlineArcade.all().size(), 6)
+	assert_eq(RedlineArcade.all().size(), 7)
 	for d in RedlineArcade.all():
 		var m := Redline.make_mode(RedlineArcade.race(d.id, "neon_bay", 3, "normal", "clear", LOOK, 1))
 		assert_true(m is RedlineArcadeMode, d.id)
@@ -204,6 +204,53 @@ func test_rivals_fly_in_stunt_run() -> void:
 	assert_gt(scored.size(), 2, "most of them do tricks")
 	s.queue_free()
 
+func test_wreck_run_pays_for_wrecks_and_chains_them() -> void:
+	var s := _start("wreck_run", 2)
+	var m := _mode(s) as RedlineWreckRun
+	var me := s.local_kart_id
+	await _until(s, func() -> bool: return m.go, 10.0)
+	await physics_frames(5)
+	assert_near(m.clock_left(), m.rules.time_s, 0.3)
+	var others := s.karts.keys().filter(func(id: int) -> bool: return id != me)
+	var pay := m.rules.wreck_points
+	m.host_wreck(me, others[0])
+	assert_near(m.points_of(me), pay, 0.1)
+	m.host_wreck(me, others[1])
+	assert_near(m.points_of(me), pay * 3.0, 0.1, "the second in a row counts twice")
+	assert_eq(m.times_of(me), 3)
+	m.host_wreck(others[0], me)
+	assert_eq(m.times_of(me), 1, "wrecked yourself: the chain is gone")
+	assert_near(m.points_of(me), pay * 3.0, 0.1, "not the points")
+	m.host_wreck(me, others[1])
+	await physics_frames(int(m.rules.chain_s * 60.0) + 10)
+	assert_eq(m.times_of(me), 1, "and it doesn't wait for ever")
+	s.queue_free()
+
+func test_a_tank_fills_by_itself_in_wreck_run() -> void:
+	var s := _start("wreck_run", 1)
+	var m := _mode(s)
+	await _until(s, func() -> bool: return m.go, 10.0)
+	var car := s.karts[s.local_kart_id] as RedlineCar
+	car.nitro = 0.0
+	await physics_frames(120)
+	assert_gt(car.nitro, m.rules.tank_per_s * 1.8, "standing still, too")
+	s.queue_free()
+
+func test_rivals_hunt_in_wreck_run() -> void:
+	var s := _start("wreck_run", 5)
+	_drive(s)
+	var m := _mode(s)
+	var wrecks := CombatHarness.count_events(s, "car_wreck")
+	var resets := CombatHarness.count_events(s, "car_reset")
+	assert_true(await _until(s, func() -> bool: return m.over, 180.0))
+	assert_near(float(m.result_for(s.local_kart_id)["time"]), m.rules.time_s, 0.1)
+	var by_rivals := wrecks.filter(func(w: Array) -> bool: return int(w[1]) != s.local_kart_id)
+	var strays := resets.filter(func(w: Array) -> bool: return str(w[1]) != RedlineMode.WRECKED)
+	print("  wreck run: %d wrecks, %d by rivals, %d cars lost otherwise, %s" % [wrecks.size(), by_rivals.size(), strays.size(), m.race_rows()])
+	assert_gt(by_rivals.size(), 5, "they are after each other, and you")
+	assert_lt(strays.size(), 6, "without losing the road over it")
+	s.queue_free()
+
 func test_beat_the_clock_gives_time_at_gates() -> void:
 	var s := _start("beat_the_clock", 0)
 	_drive(s)
@@ -270,7 +317,7 @@ func test_again_is_the_same_kind() -> void:
 	assert_eq((a["redline_field"] as Array).size(), 4)
 
 func test_the_display_says_what_matters() -> void:
-	for want: Array in [["knockout", "CARS LEFT"], ["speed_trap", "LAP 1/"], ["drift_attack", "DRIFT ATTACK"], ["beat_the_clock", "NEXT GATE"]]:
+	for want: Array in [["knockout", "CARS LEFT"], ["speed_trap", "LAP 1/"], ["drift_attack", "DRIFT ATTACK"], ["wreck_run", "WRECK RUN"], ["beat_the_clock", "NEXT GATE"]]:
 		var s := _start(want[0], 0 if want[0] == "beat_the_clock" else 3)
 		var h := s.create_presentation(false) as RedlineHud
 		await _until(s, func() -> bool: return _mode(s).go, 10.0)

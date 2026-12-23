@@ -24,6 +24,7 @@ var results: Dictionary = {}  ## kart_id -> the finished numbers, on every peer
 var ghosts: Dictionary = {}  ## kart_id -> s since it was set back
 var wrong_way: Dictionary = {}  ## kart_id -> true while driving the wrong way
 var resets: Dictionary = {}  ## kart_id -> times set back this race
+var wreck_ease: float = 1.0  ## an arcade game may ask for less than RULES.wreck_closing
 var _seen: Dictionary = {}  ## host: kart_id -> Tally
 
 ## What the host measures while a car races.
@@ -201,7 +202,7 @@ func _look_after(id: int, k: int, t: Tally, delta: float) -> void:
 ## Two cars touched, `closing` m/s: the stronger nitro (or the spinning one) may wreck the other.
 func _meet(car: RedlineCar, other: RedlineCar, closing: float) -> void:
 	if not go or over or car.is_wrecked() or other.is_wrecked() or strength(other) >= strength(car) \
-			or closing < RULES.wreck_closing[strength(car)]:
+			or closing < RULES.wreck_closing[strength(car)] * wreck_ease:
 		return
 	var a := traffic.cars.find(car)
 	var b := traffic.cars.find(other)
@@ -215,6 +216,10 @@ func _meet(car: RedlineCar, other: RedlineCar, closing: float) -> void:
 	var side := (other.get_kart_position() - car.get_kart_position()).dot(car.forward_dir().cross(Vector3.UP))
 	session.emit_event("car_wreck", [victim, id, 1 if side >= 0.0 else -1])
 	car.add_nitro(RULES.wreck_nitro, RedlineCar.GAIN_WRECK)
+	host_wreck(id, victim)
+
+func host_wreck(_wrecker: int, _victim: int) -> void:
+	pass
 
 ## How hard this car hits: its nitro's strength; spinning on the road counts as a blast.
 static func strength(car: RedlineCar) -> int:

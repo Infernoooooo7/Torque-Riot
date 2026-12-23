@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="RedlineArcadeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/redline/arcade/arcade_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "wreck_run"
+order = 5
+title = "Wreck Run"
+blurb = "Take them out before they get you"
+how = "90 seconds. Hit cars with nitro burning to wreck them. Quick ones in a row count more. In front? Slow down and let them come."
+points_format = "%s pts"
+best_format = "%s points"
+rivals_min = 2
+rivals_default = 7
+prize_laps = 2
+time_s = 90.0
+mult_max = 5
+chain_s = 9.0
+wreck_points = 1000.0
+wreck_ease = 0.6
+tank_per_s = 0.07
+hunters = true
