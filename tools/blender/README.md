@@ -25,6 +25,8 @@ made here), import again.
 ## Files
 - `redline_kit.py`: curves, smooth joins, meshing a solid, cutting along design curves, simplifying, glTF.
 - `redline_body.py`: `BodyDef`, a body from height, plan and section curves.
+- `redline_super.py`: `Super`, a mid-engined car from curves and outlines only: mouths, vents, lamps, tail, shut lines,
+  wings. `cars/tyrfing_r.py` shows most of it; a new car starts as a copy of the nearest one.
 - `redline_parts.py`: wheels, brakes, cabin, lamps, shut lines, wings, exhausts.
 - `build.py`: puts a car together, bakes occlusion into the vertices, makes the levels of detail. `KINDS` must
   match `RedlineMaterials.KINDS`.

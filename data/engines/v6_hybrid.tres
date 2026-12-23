@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="EngineVoice" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/audio/engine_voice.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Twin-turbo V6 hybrid"
+cylinders = 6
+idle_rpm = 900.0
+redline_rpm = 8600.0
+gears = 5
+first_gear_top = 0.4
+uneven = 0.0
+rough = 0.16
+body_order = 2.1
+body_q = 3.6
+rasp = 0.26
+turbo = 0.75
+crackle = 0.3
+volume_db = 0.0

@@ -152,6 +152,8 @@ def rim(r, w, style, seg=40, tris=1750):
             d = v - width * (0.75 + 0.55 * t)
         elif kind == "dish":  # thick five-spoke, classic
             d = v - width * (0.85 + 0.75 * (2 * t - 1) ** 2)
+        elif kind == "aero":  # a nearly closed disc with slim slots, for top speed
+            d = np.where(t < 0.42, -0.02, width * 0.5 - q * np.sin(np.maximum(sec / 2 - np.abs(a), 0)))
         else:  # "multi": plain slim spokes
             d = v - width * (0.55 - 0.08 * t)
         fx = face_x(q)
@@ -391,6 +393,8 @@ def mirror(c, size=(0.105, 0.062, 0.062), arm_to=None, tris=420):
     lo = np.minimum([cx - a - 0.02, cy - b - 0.02, cz - d * 2.0], np.array(arm_to if arm_to else c) - 0.03)
     hi = np.maximum([cx + a + 0.02, cy + b + 0.02, cz + d], np.array(arm_to if arm_to else c) + 0.03)
     m = iso(f, lo, hi, 0.006, "paint", project=1)
+    if arm_to is not None:  # the painted cap ends in a clean line
+        split(m, np.minimum(m.v[:, 1] - (cy - b * 0.12 + 0.1 * (m.v[:, 0] - cx)), m.v[:, 0] - (cx - a * 0.97)))
     q = mid(m)
     inner = (np.abs(q[:, 2] - cz - d * 0.12) < 0.003) & (np.abs(q[:, 0] - cx) < a * 0.86) & (np.abs(q[:, 1] - cy) < b * 0.9)
     m.mat[inner] = "chrome"

@@ -16,11 +16,19 @@ static func load_dir(dir: String) -> Array:
 	out.sort_custom(func(a: Resource, b: Resource) -> bool: return int(a.get("order")) < int(b.get("order")))
 	return out
 
-## Every car, in showroom order.
+## Every car, by its LAN index (`order`).
 static func cars() -> Array[RedlineCarSpec]:
 	if _cars.is_empty():
 		_cars.assign(load_dir(CAR_DIR))
 	return _cars
+
+## The same cars as a row to flick through: class by class, cheapest first.
+static func showroom() -> Array[RedlineCarSpec]:
+	var out := cars().duplicate()
+	out.sort_custom(func(a: RedlineCarSpec, b: RedlineCarSpec) -> bool:
+		var d := RedlineCarSpec.TIERS.find(a.tier) - RedlineCarSpec.TIERS.find(b.tier)
+		return d < 0 or (d == 0 and a.price < b.price))
+	return out
 
 static func car(id: String) -> RedlineCarSpec:
 	for c in cars():

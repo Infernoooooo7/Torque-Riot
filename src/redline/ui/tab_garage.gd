@@ -45,7 +45,7 @@ func build() -> void:
 	shelf.add_child(_strip)
 	_next = button(shelf, "›", "NextCar", step.bind(1), "RlArrowButton", Vector2(ARROW_W, CARD.y))
 	var line := row(_strip)
-	for c in RedlineCars.cars():
+	for c in RedlineCars.showroom():
 		var id := str(c.id)
 		var b := card(line, "Car_" + id, CARD, id == shown, pick.bind(id))
 		var box := inside(b, true)

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="RedlineCarSpec" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/redline/car_spec.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cuchilla_v12"
+display_name = "Cuchilla V12"
+tier = "S"
+body_type = "V12 supercar"
+tagline = "Folded, not drawn"
+order = 14
+price = 255000
+model = "res://assets/models/redline/cuchilla_v12.glb"
+engine_voice = "v12_na"
+default_paint = Color(0.86, 0.52, 0.01, 1)
+top_speed_kmh = 352.0
+accel_0_100 = 2.7
+grip = 1.36
+brake_g = 1.38
+nitro_capacity = 2.8
+nitro_kmh = 54.0
+mass = 1590.0
+drift = 0.45
+gears = 7
+drive = "AWD"

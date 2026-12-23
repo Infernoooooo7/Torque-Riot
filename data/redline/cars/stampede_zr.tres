@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="RedlineCarSpec" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/redline/car_spec.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"stampede_zr"
+display_name = "Stampede ZR"
+tier = "A"
+body_type = "Mid-engine muscle"
+tagline = "Loud first, polite never"
+order = 10
+price = 138000
+model = "res://assets/models/redline/stampede_zr.glb"
+engine_voice = "v8_supercharged"
+default_paint = Color(0.015, 0.12, 0.6, 1)
+top_speed_kmh = 318.0
+accel_0_100 = 2.9
+grip = 1.27
+brake_g = 1.3
+nitro_capacity = 2.7
+nitro_kmh = 52.0
+mass = 1560.0
+drift = 0.65
+gears = 8
+drive = "RWD"

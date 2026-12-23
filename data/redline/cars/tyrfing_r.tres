@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="RedlineCarSpec" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/redline/car_spec.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"tyrfing_r"
+display_name = "Tyrfing R"
+tier = "S"
+body_type = "Track megacar"
+tagline = "All wing, sixteen hundred horses"
+order = 18
+price = 520000
+model = "res://assets/models/redline/tyrfing_r.glb"
+engine_voice = "v8_mega_tt"
+default_paint = Color(0.8, 0.81, 0.82, 1)
+top_speed_kmh = 392.0
+accel_0_100 = 2.5
+grip = 1.47
+brake_g = 1.48
+nitro_capacity = 3.0
+nitro_kmh = 58.0
+mass = 1390.0
+drift = 0.4
+gears = 9
+drive = "RWD"

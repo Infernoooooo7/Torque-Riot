@@ -345,3 +345,10 @@ allows. Owner picked a Cup of circuits (each race on one themed track) and respa
 - TouchScroll (one node_added hook) instead of setting mouse filters by hand on every card.
 - The display's refresh rate left the FPS counter; Copy phone report still has it.
 - Real cars asked for (Jesko, Absolut): the public repo gets original cars inspired by them, own names, no badges.
+
+## 2026-12-23 — 2.0.3: twelve cars
+- Tyrfing R and Tyrfing Vmax are the owner's "Jesko and Absolut": own shapes, names and details in that spirit, because
+  the repo and the APK are public. No real names or badges anywhere.
+- `Super` (tools/blender/redline_super.py): a car is one file of curves and outlines; the base cuts and dresses it.
+- New cars take LAN indices 8-19. The garage shows `RedlineCars.showroom()` (class, then price), not the index order.
+- Menus no longer prepare every car's engine: 11 voices x 3 layers cost seconds of a phone's CPU.

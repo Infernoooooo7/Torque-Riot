@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="RedlineCarSpec" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/redline/car_spec.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"sirocco_lmh"
+display_name = "Sirocco LMH"
+tier = "S"
+body_type = "Le Mans prototype"
+tagline = "Twenty-four hours, no rest"
+order = 17
+price = 420000
+model = "res://assets/models/redline/sirocco_lmh.glb"
+engine_voice = "v6_hybrid"
+default_paint = Color(0.85, 0.2, 0.02, 1)
+top_speed_kmh = 346.0
+accel_0_100 = 2.4
+grip = 1.58
+brake_g = 1.58
+nitro_capacity = 3.1
+nitro_kmh = 56.0
+mass = 1080.0
+drift = 0.3
+gears = 7
+drive = "AWD"

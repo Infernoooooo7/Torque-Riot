@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="EngineVoice" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/audio/engine_voice.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Megacar twin-turbo V8"
+cylinders = 8
+idle_rpm = 950.0
+redline_rpm = 8500.0
+gears = 5
+first_gear_top = 0.4
+uneven = 0.0
+rough = 0.26
+body_order = 1.5
+body_q = 2.6
+rasp = 0.42
+turbo = 0.9
+crackle = 0.45
+volume_db = 0.0

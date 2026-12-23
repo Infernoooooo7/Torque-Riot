@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="EngineVoice" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/audio/engine_voice.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Electric motors"
+cylinders = 10
+idle_rpm = 1500.0
+redline_rpm = 15000.0
+gears = 1
+first_gear_top = 0.4
+uneven = 0.0
+rough = 0.02
+body_order = 1.0
+body_q = 9.0
+rasp = 0.02
+turbo = 0.0
+crackle = 0.0
+volume_db = -3.0

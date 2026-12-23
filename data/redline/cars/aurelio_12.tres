@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="RedlineCarSpec" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/redline/car_spec.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"aurelio_12"
+display_name = "Aurelio 12"
+tier = "S"
+body_type = "Boutique hypercar"
+tagline = "Built by hand, one a month"
+order = 16
+price = 365000
+model = "res://assets/models/redline/aurelio_12.glb"
+engine_voice = "v12_tt"
+default_paint = Color(0.02, 0.16, 0.08, 1)
+top_speed_kmh = 368.0
+accel_0_100 = 2.6
+grip = 1.42
+brake_g = 1.42
+nitro_capacity = 2.9
+nitro_kmh = 56.0
+mass = 1350.0
+drift = 0.5
+gears = 7
+drive = "RWD"

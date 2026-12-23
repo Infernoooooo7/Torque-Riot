@@ -1010,3 +1010,9 @@ Owner: can't reach the last car, remove the 60 Hz text, the floating stick is aw
 TouchScroll (src/ui/touch_scroll.gd) lets a drag start on any button or card; garage arrows; fixed LEFT/RIGHT arrows
 in REDLINE (Settings > Controls: arrows or fixed stick); FPS counter without the refresh rate. 871 tests, LAN basic and
 redline pass. Next: hypercars, graphics/speed, extra modes in their own section (2.0 updates are REDLINE only).
+
+## 2.0.3 (2026-12-23)
+Twelve new REDLINE cars (20 in all), tools/blender/redline_super.py; Tyrfing R / Tyrfing Vmax are the owner's "Jesko and
+Absolut" as original designs. New engine voices v6_hybrid, v8_mega_tt, electric. Ten more rivals. Paint no longer glitters
+along the edges of openings (paint.gdshader). 872 tests, LAN redline and basic pass (basic must run on an idle machine).
+Next: graphics and speed of REDLINE, then extra modes in their own section that leave the normal races alone.

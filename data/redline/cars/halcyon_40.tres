@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="RedlineCarSpec" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/redline/car_spec.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"halcyon_40"
+display_name = "Halcyon 40"
+tier = "A"
+body_type = "Endurance classic"
+tagline = "Sixties shape, this year's engine"
+order = 8
+price = 98000
+model = "res://assets/models/redline/halcyon_40.glb"
+engine_voice = "v8_crossplane"
+default_paint = Color(0.86, 0.87, 0.88, 1)
+top_speed_kmh = 292.0
+accel_0_100 = 3.3
+grip = 1.21
+brake_g = 1.24
+nitro_capacity = 2.6
+nitro_kmh = 48.0
+mass = 1240.0
+drift = 0.6
+gears = 6
+drive = "RWD"

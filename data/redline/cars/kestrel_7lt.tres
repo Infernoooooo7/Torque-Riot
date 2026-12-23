@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="RedlineCarSpec" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/redline/car_spec.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"kestrel_7lt"
+display_name = "Kestrel 7LT"
+tier = "A"
+body_type = "Lightweight supercar"
+tagline = "Nothing on it that isn't needed"
+order = 12
+price = 176000
+model = "res://assets/models/redline/kestrel_7lt.glb"
+engine_voice = "v8_flatplane_tt"
+default_paint = Color(0.02, 0.24, 0.62, 1)
+top_speed_kmh = 322.0
+accel_0_100 = 2.8
+grip = 1.36
+brake_g = 1.4
+nitro_capacity = 2.7
+nitro_kmh = 50.0
+mass = 1250.0
+drift = 0.45
+gears = 7
+drive = "RWD"

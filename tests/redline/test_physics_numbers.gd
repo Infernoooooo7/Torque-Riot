@@ -13,7 +13,7 @@ func _field(levels: Dictionary = {}) -> Array[RedlineCar]:
 	RedlineCourse.flat(w, 12000.0)
 	var out: Array[RedlineCar] = []
 	for spec in RedlineCars.cars():
-		out.append(RedlineCourse.car(w, str(spec.id), Vector3((out.size() - 3.5) * LANE, 0, 5500), 0.0, levels))
+		out.append(RedlineCourse.car(w, str(spec.id), Vector3((out.size() - (RedlineCars.cars().size() - 1) * 0.5) * LANE, 0, 5500), 0.0, levels))
 	await physics_frames(20)
 	return out
 

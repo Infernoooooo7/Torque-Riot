@@ -30,7 +30,8 @@ float hash(vec3 p) {
 }
 
 void fragment() {
-	float ndv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	float facing = dot(NORMAL, VIEW);
+	float ndv = clamp(facing, 0.0, 1.0);
 	float g = 1.0 - ndv;
 	float peak = max(paint.r, max(paint.g, max(paint.b, 0.001)));
 	vec3 base = peak * pow(paint / peak, vec3(rich));
@@ -40,13 +41,16 @@ void fragment() {
 		float h = hash(floor(v_pos / flake_cell) + 64.0);
 		base *= 1.0 + near * (h * h * h * 2.4 - 0.55);
 	}
+	// where the paint rolls into an opening its normal turns away from the eye: no mirror there, or
+	// the full grazing reflection glitters in the few pixels it covers
+	float seen = smoothstep(-0.2, 0.0, facing);
 	float ao = COLOR.r;
 	ALBEDO = base * pigment * mix(0.6, 1.0, ao);
 	RADIANCE = road_in_mirror(NORMAL, VIEW, INV_VIEW_MATRIX, 0.02);
-	EMISSION = skyline_in_mirror(NORMAL, VIEW, INV_VIEW_MATRIX, 0.10) * ao;
+	EMISSION = skyline_in_mirror(NORMAL, VIEW, INV_VIEW_MATRIX, 0.10) * ao * seen;
 	METALLIC = metal;
 	ROUGHNESS = gloss_rough;
-	SPECULAR = lacquer * mix(0.4, 1.0, ao);
-	AO = ao;
+	SPECULAR = lacquer * mix(0.4, 1.0, ao) * seen;
+	AO = ao * seen;
 	AO_LIGHT_AFFECT = 0.4;
 }

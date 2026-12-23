@@ -211,3 +211,8 @@ you are set back rolling. At the end both phones show the same order and times.
 2. Race: LEFT and RIGHT stay where they are; slide the thumb from one to the other without lifting it.
 3. Settings > Controls > REDLINE left thumb: Fixed stick. Its base must not move. Then try left-handed.
 4. FPS counter on: it shows the frame rate only.
+
+## REDLINE cars 2.0.3
+1. REDLINE > Garage: step through all 20 cars. Each one appears quickly, looks right from every side, no holes.
+2. Drive Tyrfing Vmax (owner login gives every car) on Neon Bay's long straight: it must stay controllable flat out.
+3. Listen to Ionis E, Raijin NX and Tyrfing R: electric whine, hybrid V6, deep V8.

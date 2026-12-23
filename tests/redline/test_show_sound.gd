@@ -49,7 +49,7 @@ func test_every_effect_clip_is_clean() -> void:
 		_check(kind, RedlineSynth.clip(kind))
 
 func test_engine_loops_sing_at_the_firing_rate() -> void:
-	for id: String in ["i4_turbo", "v8_crossplane", "v10_formula"]:
+	for id: String in ["i4_turbo", "v8_crossplane", "v10_formula", "v6_hybrid", "v8_mega_tt", "electric"]:
 		var v: EngineVoice = load("res://data/engines/%s.tres" % id)
 		for layer: String in ["low", "high"]:
 			var w := RedlineSynth.engine(v, layer)

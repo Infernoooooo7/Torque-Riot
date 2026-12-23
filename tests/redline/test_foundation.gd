@@ -10,7 +10,7 @@ func _session(extra: Dictionary = {}, look: Dictionary = {}) -> MatchSession:
 	return s
 
 func test_roster_is_complete() -> void:
-	assert_gt(RedlineCars.cars().size(), 7, "eight cars to start with")
+	assert_gt(RedlineCars.cars().size(), 19, "eight cars to start with and twelve hypercars and supercars from 2.0.3")
 	var orders := {}
 	for c in RedlineCars.cars():
 		assert_false(orders.has(c.order), "%s: its own LAN index" % c.id)
@@ -18,6 +18,17 @@ func test_roster_is_complete() -> void:
 		assert_true(RedlineCarSpec.TIERS.has(c.tier), "%s: a real tier" % c.id)
 		assert_true(ResourceLoader.exists("res://data/engines/%s.tres" % c.engine_voice), "%s: has an engine voice" % c.id)
 	assert_eq(RedlineCars.cars()[0].price, 0, "the first car is free")
+
+## 2.0.3: the garage row and "money buys speed" both rely on this.
+func test_the_showroom_goes_up_in_class_and_price() -> void:
+	var row := RedlineCars.showroom()
+	assert_eq(row.size(), RedlineCars.cars().size(), "every car is in the row")
+	for i in range(1, row.size()):
+		assert_true(RedlineCarSpec.TIERS.find(row[i].tier) >= RedlineCarSpec.TIERS.find(row[i - 1].tier), "%s: classes in order" % row[i].id)
+		assert_gt(row[i].price, row[i - 1].price, "%s: dearer than the one before" % row[i].id)
+	assert_eq(str(row[-1].id), "tyrfing_vmax", "the fastest car is the last to win")
+	var tops := RedlineCars.cars().map(func(c: RedlineCarSpec) -> float: return c.top_speed_kmh)
+	assert_eq(float(tops.max()), RedlineCars.car("tyrfing_vmax").top_speed_kmh, "nothing has a higher top speed")
 
 func test_every_upgrade_helps_and_costs_more_each_level() -> void:
 	for c in RedlineCars.cars():

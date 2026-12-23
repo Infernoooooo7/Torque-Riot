@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="RedlineCarSpec" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/redline/car_spec.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"raijin_nx"
+display_name = "Raijin NX"
+tier = "A"
+body_type = "Hybrid supercar"
+tagline = "Three motors and a V6"
+order = 13
+price = 198000
+model = "res://assets/models/redline/raijin_nx.glb"
+engine_voice = "v6_hybrid"
+default_paint = Color(0.62, 0.02, 0.03, 1)
+top_speed_kmh = 314.0
+accel_0_100 = 2.7
+grip = 1.33
+brake_g = 1.36
+nitro_capacity = 2.9
+nitro_kmh = 54.0
+mass = 1720.0
+drift = 0.4
+gears = 9
+drive = "AWD"

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="RedlineCarSpec" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/redline/car_spec.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"bellona_v12"
+display_name = "Bellona V12"
+tier = "A"
+body_type = "Super grand tourer"
+tagline = "Across a continent before dinner"
+order = 11
+price = 155000
+model = "res://assets/models/redline/bellona_v12.glb"
+engine_voice = "v12_na"
+default_paint = Color(0.3, 0.015, 0.045, 1)
+top_speed_kmh = 328.0
+accel_0_100 = 3.0
+grip = 1.22
+brake_g = 1.28
+nitro_capacity = 2.8
+nitro_kmh = 50.0
+mass = 1630.0
+drift = 0.5
+gears = 8
+drive = "RWD"

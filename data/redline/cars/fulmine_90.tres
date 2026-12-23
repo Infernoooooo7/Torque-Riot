@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="RedlineCarSpec" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/redline/car_spec.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"fulmine_90"
+display_name = "Fulmine 90"
+tier = "A"
+body_type = "Poster wedge"
+tagline = "The one on the bedroom wall"
+order = 9
+price = 112000
+model = "res://assets/models/redline/fulmine_90.glb"
+engine_voice = "v8_flatplane_tt"
+default_paint = Color(0.62, 0.012, 0.012, 1)
+top_speed_kmh = 302.0
+accel_0_100 = 3.2
+grip = 1.2
+brake_g = 1.22
+nitro_capacity = 2.7
+nitro_kmh = 50.0
+mass = 1280.0
+drift = 0.55
+gears = 6
+drive = "RWD"

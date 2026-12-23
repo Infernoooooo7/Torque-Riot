@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="RedlineCarSpec" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/redline/car_spec.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"tyrfing_vmax"
+display_name = "Tyrfing Vmax"
+tier = "S"
+body_type = "Top speed megacar"
+tagline = "The long tail that goes on accelerating"
+order = 19
+price = 600000
+model = "res://assets/models/redline/tyrfing_vmax.glb"
+engine_voice = "v8_mega_tt"
+default_paint = Color(0.1, 0.115, 0.135, 1)
+top_speed_kmh = 430.0
+accel_0_100 = 2.5
+grip = 1.31
+brake_g = 1.4
+nitro_capacity = 3.0
+nitro_kmh = 60.0
+mass = 1360.0
+drift = 0.3
+gears = 9
+drive = "RWD"

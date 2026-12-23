@@ -2152,5 +2152,15 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-22: test_show_touch 13 passed, test_show_hud 13 passed; race HUD render viewed; full suite 871 passed, 0 failed; LAN basic and redline PASS"
+ },
+ {
+  "id": "REDLINE-CARS-20",
+  "milestone": "2.0.3",
+  "description": "Twelve new supercars and hypercars, two of them track and top-speed megacars.",
+  "acceptance": "20 cars or more, each with its own model inside the contract's budgets, engine voice, price and LAN index; every one measured on its stats (0-100, top speed, braking, cornering) stock and fully upgraded; the garage row goes up in class and price; rivals drive them.",
+  "test": "tests/redline/test_foundation.gd; tests/redline/test_cars_model.gd; tests/redline/test_physics_numbers.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-23: full suite 872 passed, 0 failed; LAN redline 37 ok, basic 18 ok; 8 fully upgraded Tyrfing Vmax raced 2 laps on all three circuits, 0 resets; every car viewed in the game's renderer"
  }
 ]

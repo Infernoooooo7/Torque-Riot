@@ -62,8 +62,7 @@ static func ensure_bus() -> int:
 static func warm() -> void:
 	if DisplayServer.get_name() != "headless":
 		request_all()
-		for c in RedlineCars.cars():
-			RedlineEngineSound.request(load("res://data/engines/%s.tres" % c.engine_voice))
+		RedlineEngineSound.request(load("res://data/engines/%s.tres" % RedlineCars.car(RedlineProfile.selected).engine_voice))
 
 static func request_all() -> void:
 	for kind in RedlineSynth.CLIPS:

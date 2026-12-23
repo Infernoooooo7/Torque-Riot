@@ -260,9 +260,11 @@ func test_repeated_runs_are_identical() -> void:
 		await physics_frames(2)
 	assert_lt(ends[0].distance_to(ends[1]), 0.001, "deterministic")
 
-## Eight cars, thumbs mashed at random, on a hilly banked road between two barriers.
+## Every car, thumbs mashed at random, on a hilly banked road between two barriers. The crests throw a car
+## as high as its speed says (v * slope, squared, over 2 g), so the barriers are taller than the fastest can jump.
 func test_mashed_inputs_never_leave_the_road() -> void:
 	const HALF := 11.0
+	const TALL := 24.0
 	var height := func(s: float) -> float: return 7.0 * (1.0 - cos(maxf(s, 0.0) * TAU / 260.0))
 	var bank := func(s: float) -> float: return 14.0 * sin(maxf(s, 0.0) * TAU / 700.0)
 	RedlineCourse.road(world, 3600.0, HALF * 2.0 + 2.0, height, bank)
@@ -273,7 +275,7 @@ func test_mashed_inputs_never_leave_the_road() -> void:
 			var b := deg_to_rad(float(bank.call(s)))
 			var p := Vector3(side * cos(b), float(height.call(s)) - side * sin(b) - 0.2, -s)
 			if last != Vector3.INF:
-				RedlineCourse.wall(world, last, p, 12.0)  # tall: the crests throw cars higher than a kerbside rail
+				RedlineCourse.wall(world, last, p, TALL)
 			last = p
 	for x: float in [18.0, -3500.0]:
 		RedlineCourse.wall(world, Vector3(-20, -5, x), Vector3(20, -5, x), 40.0)
@@ -281,7 +283,9 @@ func test_mashed_inputs_never_leave_the_road() -> void:
 	rng.seed = 4
 	var cars: Array[RedlineCar] = []
 	for spec in RedlineCars.cars():
-		cars.append(RedlineCourse.car(world, str(spec.id), Vector3((cars.size() % 4) * 4.0 - 6.0, 0.05, -(cars.size() / 4) * 8.0)))
+		var at := Vector3((cars.size() % 4) * 4.0 - 6.0, 0.0, -(cars.size() / 4) * 8.0)
+		at.y = float(height.call(-at.z)) - at.x * tan(deg_to_rad(float(bank.call(-at.z)))) + 0.1  # on the road, however long the grid is
+		cars.append(RedlineCourse.car(world, str(spec.id), at))
 	await physics_frames(10)
 	for c in cars:
 		c.set_input(InputFrame.make(1.0))
@@ -303,7 +307,7 @@ func test_mashed_inputs_never_leave_the_road() -> void:
 			var up := p.y - (float(height.call(s)) - p.x * tan(b))
 			top = maxf(top, c.get_velocity().length())
 			worst_slip = maxf(worst_slip, absf(c.slip))
-			if absf(p.x) > HALF or up < -0.4 or up > 12.0 or not p.is_finite():
+			if absf(p.x) > HALF or up < -0.4 or up > TALL or not p.is_finite():
 				fail("%s left the road at tick %d: %s, %.1f m above it" % [c.spec.id, i, p, up])
 				return
 	assert_gt(hits[0], 20, "the barriers were used")

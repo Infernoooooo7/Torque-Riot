@@ -39,7 +39,11 @@ extends Resource
 @export var rim_stock: Dictionary = {
 	"falcata_v10": Color(0.19, 0.19, 0.2), "roadhammer_440": Color(0.32, 0.32, 0.33), "brisk_rs": Color(0.35, 0.35, 0.36),
 	"tanuki_s": Color(0.68, 0.53, 0.33), "halden_gt": Color(0.58, 0.58, 0.59), "kitsura_r": Color(0.26, 0.26, 0.27),
-	"solenne_w16": Color(0.53, 0.53, 0.54), "nocturne_x": Color(0.25, 0.25, 0.26)}
+	"solenne_w16": Color(0.53, 0.53, 0.54), "nocturne_x": Color(0.25, 0.25, 0.26),
+	"halcyon_40": Color(0.66, 0.66, 0.67), "fulmine_90": Color(0.6, 0.6, 0.6), "stampede_zr": Color(0.16, 0.16, 0.17),
+	"bellona_v12": Color(0.42, 0.42, 0.44), "kestrel_7lt": Color(0.2, 0.2, 0.21), "raijin_nx": Color(0.14, 0.14, 0.15),
+	"cuchilla_v12": Color(0.1, 0.1, 0.105), "ionis_e": Color(0.4, 0.41, 0.43), "aurelio_12": Color(0.6, 0.46, 0.28),
+	"sirocco_lmh": Color(0.12, 0.12, 0.125), "tyrfing_r": Color(0.13, 0.13, 0.14), "tyrfing_vmax": Color(0.36, 0.36, 0.38)}
 @export var rim_plain: Color = Color(0.3, 0.3, 0.31)
 @export var rim_levels: Array[int] = [2, 4]  ## tyre levels that change the rims
 @export var rim_colors: Array[Color] = [Color(0.03, 0.03, 0.033), Color(0.42, 0.27, 0.12)]
