@@ -2200,7 +2200,7 @@
   "acceptance": "Every REDLINE car can be picked in RIOT's garage and is shown in matches and over LAN with a gun on its roof, driving exactly like every other car; every RIOT map is dressed with REDLINE's worlds, skies and materials; Neon Bay, Costa Alta and Glacier Pass are RIOT maps and host the Redline Cup; every circuit stays within 230 draws and 280,000 triangles on MEDIUM.",
   "test": "tests/integration/test_redline_cars_in_riot.gd; tests/integration/test_city_maps.gd; tests/integration/test_maps.gd; tests/integration/test_render_budget.gd; tests/integration/test_race_cup.gd; tests/integration/test_garage.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "2026-12-23: scripts/run_tests_parallel.sh 919 passed, 0 failed; LAN basic 18 ok, redline 37 ok, arcade 34 ok; pictures of every map and circuit reviewed; updater fetched the real 195 MB 2.0.7 asset with the same hash; frame rate not yet measured on the phone"
  }
 ]
