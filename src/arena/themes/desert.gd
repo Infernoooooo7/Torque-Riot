@@ -8,8 +8,8 @@ extends RefCounted
 const SEED := 89
 const DUNES := 30
 const CACTI := 40
-const MESAS := 8
-const MESA_SINK := 17.0  ## m into the slope they stand on
+const MESA := preload("res://src/redline/world/red_mesa.gd")
+const MESAS := 13
 const BLOWING_SAND := 140
 ## The country round it, built with REDLINE's tools (2.1; see WildYard).
 const WILD := {"floor": "aerial_sand", "floor_set": {"uv_scale": 0.22, "bump": 0.9},
@@ -137,14 +137,22 @@ static func _cacti(arena: GreyboxArena, half: float, rng: RandomNumberGenerator,
 
 ## Flat-topped mesas on the horizon.
 static func _mesas(arena: GreyboxArena, half: float, rng: RandomNumberGenerator, wild: WildYard) -> void:
-	var rock := ThemeKit.pbr("sandstone_cracks", 0.05, Color(0.85, 0.55, 0.38), 0.95)
-	var mesa := ThemeKit.compose([[ThemeKit.cone(1.0, 0.85, 1.0, 9), ThemeKit.xf(Vector3(0, 0.5, 0)), rock],
-		[ThemeKit.cone(1.3, 1.0, 0.25, 9), ThemeKit.xf(Vector3(0, 0.12, 0)), rock]])
-	var xs: Array = []
-	for p in ThemeKit.ring(MESAS, half + 90.0, half + 130.0, rng):
-		var w := rng.randf_range(18.0, 40.0)
-		xs.append(ThemeKit.xf(p, Vector3(0, rng.randf() * 360.0, 0), Vector3(w, rng.randf_range(34.0, 52.0), w * rng.randf_range(0.6, 1.0))))
-	ThemeKit.scatter(arena, "Mesas", mesa, wild.settle(xs, MESA_SINK))
+	var relief := FastNoiseLite.new()
+	relief.seed = SEED
+	relief.frequency = 0.034
+	relief.fractal_octaves = 3
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var base := 0
+	for p in ThemeKit.ring(MESAS, half + 80.0, half + 170.0, rng):
+		var r := rng.randf_range(13.0, 27.0)
+		if wild.gap(p, 120.0) < r * 2.0:
+			continue
+		p.y = wild.height(p) - 2.0
+		base = MESA.butte(st, base, p, r, rng.randf_range(38.0, 74.0), rng.randf() * 100.0, relief)
+	if base > 0:
+		st.generate_normals()
+		wild.add_mesh(st.commit(), wild.ground_mat, "Mesas", 0.0, true)
 
 ## Sand always drifting low across the floor.
 static func _blowing_sand(arena: GreyboxArena) -> void:

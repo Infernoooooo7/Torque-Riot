@@ -3,7 +3,7 @@ extends TestCase
 ## Glacier Pass as RIOT maps, built by REDLINE's own world builders round the same yard (and round
 ## every circuit), with REDLINE's skies, wet ground and light.
 
-const CITY: Array[String] = ["neon_bay", "costa_alta", "glacier_pass"]
+const CITY: Array[String] = ["neon_bay", "costa_alta", "glacier_pass", "crown_city"]
 const DRAWS_MEDIUM := 230
 const TRIS_MEDIUM := 280000
 

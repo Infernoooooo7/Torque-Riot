@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="RedlineWorldLook" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/redline/world/world_look.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "crown_city"
+display_name = "Crown City"
+tagline = "A sunlit plaza between mirror-glass towers, open to the river"
+sky_mode = "hdri"
+hdri = "res://assets/hdri/kloofendal_48d_partly_cloudy_puresky_2k.hdr"
+sky_energy = 1.3
+sky_turn = -0.238
+sky_tint = Color(0.98, 0.98, 1, 1)
+sun_bloom = Color(0.6, 0.52, 0.4, 1)
+haze = 0.55
+ambient_energy = 1.0
+exposure = 1.0
+sun_color = Color(1, 0.91, 0.76, 1)
+sun_energy = 3.5
+sun_rotation_deg = Vector3(-44, 60, 0)
+fog_color = Color(0.84, 0.84, 0.86, 1)
+fog_density = 0.0007
+fog_sky_affect = 0.0
+grade_shadows = Color(0.98, 0.98, 1.03, 1)
+grade_highlights = Color(1.06, 1, 0.92, 1)
+grade_contrast = 1.05
+grade_saturation = 1.1
+lamp_color = Color(1, 0.88, 0.66, 1)
+weather_name = "CLOUDBURST"
+weather_fog_mult = 3.6
+road_gain = 3.0
+road_tint = Color(0.9, 0.96, 1.07, 1)
+kerb_a = Color(0.02, 0.2, 0.5, 1)
+kerb_b = Color(0.92, 0.92, 0.9, 1)
+sky_low = Color(0.62, 0.74, 0.88, 1)
+mirror_side_height = 16.0
+mirror_dark = Color(0.2, 0.24, 0.29, 0.8)
+floor_texture = "concrete_block_wall"
+floor_uv_scale = 0.2
+shifts = Array[String](["fog", "rain", "crane"])
+fog_name = "RIVER MIST"
+drop_name = "FALLING GLASS"
+shift_title = "CITY ALERT"

@@ -97,6 +97,9 @@ func _crown() -> void:
 	for x in range(-4, 5):
 		for z in range(-4, 5):
 			_occ[Vector2i(floori(at.x / OCC) + x, floori(at.z / OCC) + z)] = true
+	add_mesh(crown_mesh(), null, "CrownTower").position = at
+
+static func crown_mesh() -> ArrayMesh:
 	var parts: Array = [[RedlineKit.box(Vector3(74, 9, 74)), RedlineKit.at(0, 4.5, 0), Color(0.75, 0.71, 0.64, 0.7)], [RedlineKit.box(Vector3(78, 1.4, 78)), RedlineKit.at(0, 9.4, 0), WHITE]]
 	const FLOORS_N := 52
 	for k in FLOORS_N:
@@ -112,7 +115,7 @@ func _crown() -> void:
 		parts.append([RedlineKit.box(Vector3.ONE), RedlineKit.beam(out * 13.0 + Vector3.UP * (top - 3.0), out * 19.0 + Vector3.UP * (top + 26.0 + 8.0 * (k % 2)), 2.2), GOLD, 0.0, 0.95])
 	parts.append([RedlineKit.tube(15.5, 15.5, 4.0, 24), RedlineKit.at(0, top + 2.0, 0), GOLD, 0.0, 0.95])
 	parts.append([RedlineKit.tube(1.0, 0.3, 60.0, 8), RedlineKit.at(0, top + 28.0, 0), GOLD, 0.0, 0.95])
-	add_mesh(RedlineKit.build(parts), null, "CrownTower").position = at
+	return RedlineKit.build(parts)
 
 ## White pylons over the river, fans of stays down to the deck.
 func _bridge() -> void:
@@ -260,13 +263,7 @@ func _flush_trees() -> void:
 	scatter("Trees", m, _t_xf, 460.0, _t_col, [], true)
 
 func _people() -> void:
-	var skin := Color(0.62, 0.44, 0.34, 0.8)
-	var parts: Array = [[RedlineKit.tube(0.2, 0.25, 0.62, 7), RedlineKit.at(0, 1.16, 0, Basis.from_scale(Vector3(1, 1, 0.62))), Color(1, 1, 1, 0.9)],
-		[ThemeKit.sphere(0.125, -1.0, 7), RedlineKit.at(0, 1.66, 0), skin], [ThemeKit.sphere(0.135, -1.0, 7), RedlineKit.at(0, 1.7, 0.025), Color(0.06, 0.045, 0.04, 0.9)]]
-	for x: float in [-1.0, 1.0]:
-		parts.append([RedlineKit.tube(0.075, 0.095, 0.88, 5), RedlineKit.at(x * 0.1, 0.44, x * 0.09, Basis(Vector3.RIGHT, x * 0.2)), Color(0.09, 0.1, 0.14, 0.9)])
-		parts.append([RedlineKit.tube(0.05, 0.06, 0.6, 5), RedlineKit.at(x * 0.28, 1.14, -x * 0.07, Basis(Vector3.RIGHT, -x * 0.25)), Color(0.9, 0.9, 0.9, 0.9)])
-	var mesh := RedlineKit.build(parts)
+	var mesh := person()
 	var xf: Array[Transform3D] = []
 	var tint := PackedColorArray()
 	for k in 700:
@@ -280,3 +277,13 @@ func _people() -> void:
 		xf.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3.ONE * rng.randf_range(0.9, 1.08)), p))
 		tint.append(Color.from_hsv(rng.randf(), rng.randf_range(0.1, 0.7), rng.randf_range(0.15, 0.8)))
 	scatter("People", mesh, xf, 170.0, tint, [], true)
+
+## Someone out for a walk; the instance colour is the shirt.
+static func person() -> ArrayMesh:
+	var skin := Color(0.62, 0.44, 0.34, 0.8)
+	var parts: Array = [[RedlineKit.tube(0.2, 0.25, 0.62, 7), RedlineKit.at(0, 1.16, 0, Basis.from_scale(Vector3(1, 1, 0.62))), Color(1, 1, 1, 0.9)],
+		[ThemeKit.sphere(0.125, -1.0, 7), RedlineKit.at(0, 1.66, 0), skin], [ThemeKit.sphere(0.135, -1.0, 7), RedlineKit.at(0, 1.7, 0.025), Color(0.06, 0.045, 0.04, 0.9)]]
+	for x: float in [-1.0, 1.0]:
+		parts.append([RedlineKit.tube(0.075, 0.095, 0.88, 5), RedlineKit.at(x * 0.1, 0.44, x * 0.09, Basis(Vector3.RIGHT, x * 0.2)), Color(0.09, 0.1, 0.14, 0.9)])
+		parts.append([RedlineKit.tube(0.05, 0.06, 0.6, 5), RedlineKit.at(x * 0.28, 1.14, -x * 0.07, Basis(Vector3.RIGHT, -x * 0.25)), Color(0.9, 0.9, 0.9, 0.9)])
+	return RedlineKit.build(parts)

@@ -2,7 +2,7 @@ extends TestCase
 ## 0.8.2+: themed maps (owner request). Every map keeps the yard's collision layout (bots, spawns,
 ## modes unchanged) and brings its own sky, ground, cover, weather and wildlife.
 
-const BUILT: PackedStringArray = ["harbor", "jungle", "winter", "underwater", "galactic", "desert", "volcano", "neon", "sakura", "scrapyard", "neon_bay", "costa_alta", "glacier_pass"]  ## grows as each map lands
+const BUILT: PackedStringArray = ["harbor", "jungle", "winter", "underwater", "galactic", "desert", "volcano", "neon", "sakura", "scrapyard", "neon_bay", "costa_alta", "glacier_pass", "crown_city"]  ## grows as each map lands
 
 func after_each() -> void:
 	GreyboxArena.force_dressing = false
