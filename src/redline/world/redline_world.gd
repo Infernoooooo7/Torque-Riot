@@ -302,6 +302,17 @@ const TIERS := 7
 const CLOTHES: Array[Color] = [Color(0.04, 0.045, 0.06), Color(0.5, 0.5, 0.52), Color(0.06, 0.09, 0.2), Color(0.35, 0.03, 0.03),
 	Color(0.14, 0.13, 0.12), Color(0.5, 0.36, 0.1), Color(0.05, 0.17, 0.16), Color(0.25, 0.27, 0.3)]
 
+## Someone in the stands, feet at the origin, looking down -Z (RIOT's stands use it too).
+static func person_mesh(crowd: Material) -> ArrayMesh:
+	var torso := CapsuleMesh.new()
+	torso.radius = 0.21
+	torso.height = 0.95
+	torso.radial_segments = 6
+	torso.rings = 1
+	return RedlineKit.build([[torso, RedlineKit.at(0, 0.46, 0), Color.WHITE], [ThemeKit.sphere(0.12, -1.0, 6), RedlineKit.at(0, 1.05, 0), Color.WHITE, 1.0],
+		[ThemeKit.sphere(0.125, -1.0, 6), RedlineKit.at(0, 1.1, 0.03), Color.WHITE, 2.0],
+		[RedlineKit.box(Vector3(0.09, 0.5, 0.09)), RedlineKit.at(0.24, 0.95, -0.05, Basis(Vector3.BACK, -0.3)), Color.WHITE]], crowd)
+
 ## A covered stand full of people beside the road from distance `s` on.
 func grandstand(s: float, side: float, out: float = 3.0, deep: float = 0.0) -> void:
 	var a := edge(path.index_at(s), side, out)
@@ -334,14 +345,7 @@ func grandstand(s: float, side: float, out: float = 3.0, deep: float = 0.0) -> v
 			parts.append([RedlineKit.box(Vector3(2.2, 0.08, 0.3)), RedlineKit.at(x * 0.9, top + 3.35, 2.0), Color(1, 0.95, 0.85, 0.3), 3.0])
 	add_mesh(RedlineKit.build(parts), null, "Stand", 420.0, true, g)
 	var crowd := shader("crowd", {"lift": 0.35 if look.night else 0.0})
-	var torso := CapsuleMesh.new()
-	torso.radius = 0.21
-	torso.height = 0.95
-	torso.radial_segments = 6
-	torso.rings = 1
-	var person := RedlineKit.build([[torso, RedlineKit.at(0, 0.46, 0), Color.WHITE], [ThemeKit.sphere(0.12, -1.0, 6), RedlineKit.at(0, 1.05, 0), Color.WHITE, 1.0],
-		[ThemeKit.sphere(0.125, -1.0, 6), RedlineKit.at(0, 1.1, 0.03), Color.WHITE, 2.0],
-		[RedlineKit.box(Vector3(0.09, 0.5, 0.09)), RedlineKit.at(0.24, 0.95, -0.05, Basis(Vector3.BACK, -0.3)), Color.WHITE]], crowd)
+	var person := person_mesh(crowd)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true

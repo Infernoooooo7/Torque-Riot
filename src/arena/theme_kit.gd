@@ -31,6 +31,7 @@ static func dress(arena: GreyboxArena, theme: MapTheme) -> Dictionary:
 	probe.position = Vector3(0, PROBE_HEIGHT * 0.25, 0)
 	probe.box_projection = true
 	probe.update_mode = ReflectionProbe.UPDATE_ONCE
+	probe.ambient_mode = ReflectionProbe.AMBIENT_DISABLED  # shadows are lit by the sky, not by this (often dark) picture
 	arena.add_child(probe)
 	out["probe"] = probe
 	var script: GDScript = load("res://src/arena/themes/%s.gd" % theme.id)

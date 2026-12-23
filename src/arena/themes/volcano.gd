@@ -25,7 +25,7 @@ static func dress(arena: GreyboxArena, theme: MapTheme) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = SEED
 	var half := arena.tiles * arena.tile_size * 0.5
-	var basalt := ThemeKit.pbr("dark_rock_02", 0.4, Color(0.55, 0.5, 0.5), 0.9)
+	var basalt := ThemeKit.pbr("dark_rock_02", 0.4, Color(1.0, 0.86, 0.82), 0.9)
 	ThemeKit.reskin(arena, "Wall", basalt)
 	ThemeKit.reskin(arena, "Ramp", ThemeKit.pbr("dark_rock_02", 0.5, Color(0.6, 0.55, 0.52), 0.9))
 	for b in ThemeKit.bodies(arena, "Container"):
@@ -51,7 +51,7 @@ static func dress(arena: GreyboxArena, theme: MapTheme) -> Dictionary:
 ## Cover box → a cluster of hexagonal basalt columns with glowing seams at their feet.
 static func _basalt_columns(body: StaticBody3D, rng: RandomNumberGenerator) -> void:
 	var size := ThemeKit.hide_box(body)
-	var rock := ThemeKit.pbr("dark_rock_02", 0.9, Color(0.45, 0.42, 0.42), 0.85)
+	var rock := ThemeKit.pbr("dark_rock_02", 0.9, Color(1.0, 0.86, 0.82), 0.85)
 	var seam := ThemeKit.flat(Color(1.0, 0.4, 0.05), 0.5, 0.0, 2.5)
 	var parts: Array = []
 	var cols := 5
@@ -70,7 +70,7 @@ static func _basalt_columns(body: StaticBody3D, rng: RandomNumberGenerator) -> v
 ## Corner pillar → a steaming vent: a rock chimney with a glowing throat and a smoke plume.
 static func _vent(body: StaticBody3D, rng: RandomNumberGenerator) -> void:
 	var size := ThemeKit.hide_box(body)
-	var rock := ThemeKit.pbr("dark_rock_02", 0.6, Color(0.5, 0.45, 0.42), 0.9)
+	var rock := ThemeKit.pbr("dark_rock_02", 0.6, Color(1.0, 0.86, 0.82), 0.9)
 	var mi := MeshInstance3D.new()
 	mi.name = "Vent"
 	mi.mesh = ThemeKit.compose([[ThemeKit.cone(1.6, 0.7, size.y, 9), ThemeKit.xf(Vector3.ZERO), rock],
@@ -116,7 +116,7 @@ static func _moat(arena: GreyboxArena, r: float) -> void:
 static func _rocks(arena: GreyboxArena, r_min: float, rng: RandomNumberGenerator, wild: WildYard) -> void:
 	var boulder := ThemeKit.sphere(1.0, 1.4, 6)
 	boulder.rings = 4
-	boulder.material = ThemeKit.pbr("dark_rock_02", 0.6, Color(0.45, 0.42, 0.42), 0.9)
+	boulder.material = ThemeKit.pbr("dark_rock_02", 0.6, Color(0.9, 0.78, 0.74), 0.9)
 	var xs: Array = []
 	for p in ThemeKit.ring(ROCKS, r_min, r_min + 40.0, rng):
 		xs.append(ThemeKit.xf(p, Vector3(rng.randf() * 40.0, rng.randf() * 360.0, rng.randf() * 40.0),
@@ -125,7 +125,7 @@ static func _rocks(arena: GreyboxArena, r_min: float, rng: RandomNumberGenerator
 
 ## The volcano on the horizon: a rock cone, a glowing crater and a smoke column.
 static func _volcano(arena: GreyboxArena) -> void:
-	var rock := ThemeKit.pbr("dark_rock_02", 0.04, Color(0.4, 0.37, 0.36), 0.95)
+	var rock := ThemeKit.pbr("dark_rock_02", 0.04, Color(1.0, 0.82, 0.76), 0.95)
 	var glow := ThemeKit.flat(Color(1.0, 0.4, 0.05), 0.5, 0.0, 5.0)
 	var mi := MeshInstance3D.new()
 	mi.name = "Volcano"

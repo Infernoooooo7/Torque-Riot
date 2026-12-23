@@ -47,8 +47,8 @@ static func floor_material() -> ShaderMaterial:
 
 ## Steel loading ramp: dark worn metal with the rusty-metal detail maps.
 static func ramp_material() -> StandardMaterial3D:
-	var m := container_material(Color(0.22, 0.23, 0.25))
-	m.metallic = 0.75
+	var m := container_material(Color(0.42, 0.44, 0.48))
+	m.metallic = 0.3
 	m.uv1_scale = Vector3.ONE * 0.6
 	return m
 

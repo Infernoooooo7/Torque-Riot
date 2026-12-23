@@ -13,11 +13,10 @@ const LAMP_EVERY := 32.0  ## m between lamp posts (night venues)
 const LAMP_HEIGHT := 7.0
 const LAMP_ARM := 2.6
 const LAMP_SETBACK := 0.6  ## m behind the barrier
-const LAMP_POOL_RADIUS := 7.0
-const LAMP_POOL_ALPHA := 0.32
-const POOL_Y := 0.06
+const NIGHT_ROAD := 2.4  ## how bright the tarmac is under the lamps, and by day
+const DAY_ROAD := 1.15
 ## Trackside (0.12.4): grandstand on the start straight, tyre walls outside tight bends, 3-2-1 boards.
-const CROWD_SHADER := preload("res://src/shaders/crowd.gdshader")
+const CROWD_SHADER := preload("res://src/shaders/redline/crowd.gdshader")
 const GRAND_STARTS: Array[float] = [8.0, 40.0, -60.0]  ## candidate track distances (m) for the stand
 const GRAND_LENGTH := 30.0
 const GRAND_TIERS := 5
@@ -203,6 +202,7 @@ func _build_road_probes() -> void:
 		p.position = path.pos_at(float(i) * path.length / n) + Vector3.UP * PROBE_SIZE.y * 0.2
 		p.box_projection = true
 		p.update_mode = ReflectionProbe.UPDATE_ONCE
+		p.ambient_mode = ReflectionProbe.AMBIENT_DISABLED  # shadows are lit by the sky, not by this (often dark) picture
 		add_child(p)
 		_road_probes.append(p)
 
@@ -220,8 +220,9 @@ func layout_scale() -> float:
 
 func set_rain(on: bool, p_wetness: float) -> void:
 	super.set_rain(on, p_wetness)
+	var look := theme as RedlineWorldLook
 	if _road_mat != null:
-		_road_mat.set_shader_parameter("wetness", p_wetness if on else 0.0)
+		_road_mat.set_shader_parameter("wetness", maxf(look.base_wetness if look != null else 0.0, p_wetness if on else 0.0))
 
 # ------------------------------------------------------------------ layout getters
 
@@ -281,6 +282,20 @@ func set_start_lights(red: int, go: bool) -> void:
 
 # ------------------------------------------------------------------ builders
 
+## What the road mirrors when it is wet, and the street lamps on it (2.1; see race_road.gdshader).
+func _wet_road(look: RedlineWorldLook) -> void:
+	if look == null:
+		return
+	var out := track_def.road_width * 0.5 + track_def.runoff + BARRIER_THICKNESS + LAMP_SETBACK - LAMP_ARM
+	var lamp := look.lamp_color if look.night else Color.BLACK
+	var set_to := {"noise_tex": RedlineWorld.noise_texture(), "tint": look.road_tint if look.night else Color.WHITE,
+		"gain": NIGHT_ROAD if look.night else DAY_ROAD, "sky_low": look.sky_low * (1.0 if look.night else 0.3),
+		"side_light": look.mirror_side, "side_dark": look.mirror_dark, "side_height": look.mirror_side_height,
+		"lamp_color": lamp, "lamp_every": path.length / int(path.length / LAMP_EVERY), "lamp_out": out, "lamp_high": LAMP_HEIGHT,
+		"lamp_gain": 1.0, "wetness": look.base_wetness}
+	for k: String in set_to:
+		_road_mat.set_shader_parameter(k, set_to[k])
+
 ## The road ribbon in chunks of ROAD_CHUNK samples: the Mobile renderer caps the lights per mesh, so
 ## a lamp lights the stretch it stands by, not one lap-long mesh. All chunks share one material.
 func _build_road() -> void:
@@ -291,6 +306,7 @@ func _build_road() -> void:
 	_road_mat.set_shader_parameter("rough_tex", load(ASPHALT + "roughness.jpg"))
 	_road_mat.set_shader_parameter("road_width", track_def.road_width)
 	_road_mat.set_shader_parameter("lap_length", path.length)
+	_wet_road(theme as RedlineWorldLook)
 	road = MeshInstance3D.new()  # parent of the chunks (tests and themes find "Road")
 	road.name = "Road"
 	add_child(road)
@@ -338,7 +354,6 @@ func _ribbon(from: int, to: int) -> ArrayMesh:
 func _build_lamps() -> void:
 	var n := int(path.length / LAMP_EVERY)
 	var post_xf: Array = []
-	var pool_xf: Array = []
 	var head_off := track_def.road_width * 0.5 + track_def.runoff + BARRIER_THICKNESS + LAMP_SETBACK
 	for i in n:
 		var s := (float(i) + 0.5) * path.length / n
@@ -348,8 +363,6 @@ func _build_lamps() -> void:
 		var base := path.pos_at(s) + r * side * head_off
 		var face := Basis(Vector3.UP, path.heading_at(s) + (PI * 0.5 if side > 0.0 else -PI * 0.5))
 		post_xf.append(Transform3D(face, base))
-		var lit := path.pos_at(s) + r * side * (track_def.road_width * 0.5 - LAMP_POOL_RADIUS * 0.6)
-		pool_xf.append(Transform3D(Basis.from_scale(Vector3.ONE * LAMP_POOL_RADIUS * 2.0), lit + Vector3.UP * POOL_Y))
 	var steel := ThemeKit.flat(Color(0.18, 0.19, 0.2), 0.5, 0.6)
 	var glow := ThemeKit.flat(theme.lamp_color, 0.3, 0.0, 6.0)
 	var post := ThemeKit.compose([
@@ -357,26 +370,6 @@ func _build_lamps() -> void:
 		[ThemeKit.box(Vector3(0.12, 0.12, LAMP_ARM)), ThemeKit.xf(Vector3(0, LAMP_HEIGHT, -LAMP_ARM * 0.5)), steel],
 		[ThemeKit.box(Vector3(0.5, 0.14, 0.9)), ThemeKit.xf(Vector3(0, LAMP_HEIGHT - 0.1, -LAMP_ARM)), glow]])
 	ThemeKit.scatter(self, "LampPosts", post, post_xf)
-	var pool_mat := StandardMaterial3D.new()
-	pool_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	pool_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	pool_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	pool_mat.no_depth_test = false
-	pool_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-	pool_mat.albedo_color = Color(theme.lamp_color, LAMP_POOL_ALPHA)
-	var g := GradientTexture2D.new()
-	g.fill = GradientTexture2D.FILL_RADIAL
-	g.fill_from = Vector2(0.5, 0.5)
-	g.fill_to = Vector2(1.0, 0.5)
-	var grad := Gradient.new()
-	grad.set_color(0, Color(1, 1, 1, 1))
-	grad.set_color(1, Color(1, 1, 1, 0))
-	g.gradient = grad
-	pool_mat.albedo_texture = g
-	var quad := PlaneMesh.new()
-	quad.size = Vector2.ONE
-	quad.material = pool_mat
-	ThemeKit.scatter(self, "LightPools", quad, pool_xf)
 
 func _build_kerbs() -> void:
 	var half_w := track_def.road_width * 0.5
@@ -608,26 +601,29 @@ func _make_grandstand(xform: Transform3D, footprint: Array[Vector3]) -> void:
 	g.transform = xform
 	g.set_meta("footprint", footprint)
 	add_child(g)
-	var concrete := ThemeKit.flat(Color(0.55, 0.55, 0.56), 0.9)
-	var steel := ThemeKit.flat(Color(0.25, 0.27, 0.3), 0.5, 0.6)
-	var roof := ThemeKit.flat(Color(0.8, 0.82, 0.85), 0.6, 0.3)
+	var night := theme is RedlineWorldLook and (theme as RedlineWorldLook).night
+	var con := Color(0.3, 0.3, 0.32, 0.9)
+	var steel := Color(0.12, 0.13, 0.15, 0.45)
 	var depth := GRAND_TIERS * GRAND_TIER_D
-	var top := GRAND_TIERS * GRAND_TIER_H
-	var parts: Array = []
+	var top := GRAND_TIERS * GRAND_TIER_H + GRAND_ROOF_CLEAR
+	var mid := GRAND_LENGTH * 0.5
+	var parts: Array = []  # REDLINE's stand (2.1), at this one's size
 	for t in GRAND_TIERS:
 		var h := GRAND_TIER_H * (t + 1)
-		parts.append([ThemeKit.box(Vector3(GRAND_LENGTH, h, GRAND_TIER_D)),
-			ThemeKit.xf(Vector3(GRAND_LENGTH * 0.5, h * 0.5, GRAND_TIER_D * (t + 0.5))), concrete])
-	parts.append([ThemeKit.box(Vector3(GRAND_LENGTH, top + GRAND_ROOF_CLEAR, 0.3)),
-		ThemeKit.xf(Vector3(GRAND_LENGTH * 0.5, (top + GRAND_ROOF_CLEAR) * 0.5, depth + 0.15)), concrete])
-	parts.append([ThemeKit.box(Vector3(GRAND_LENGTH + 1.0, 0.18, depth + 2.0)),
-		ThemeKit.xf(Vector3(GRAND_LENGTH * 0.5, top + GRAND_ROOF_CLEAR, depth * 0.5 - 0.5), Vector3(-6, 0, 0)), roof])
-	for k in 4:
-		parts.append([ThemeKit.cone(0.12, 0.12, top + GRAND_ROOF_CLEAR, 8),
-			ThemeKit.xf(Vector3(GRAND_LENGTH * k / 3.0, (top + GRAND_ROOF_CLEAR) * 0.5, depth - 0.2)), steel])
+		parts.append([RedlineKit.box(Vector3(GRAND_LENGTH, h, GRAND_TIER_D)), RedlineKit.at(mid, h * 0.5, GRAND_TIER_D * (t + 0.5)), con])
+	parts.append([RedlineKit.box(Vector3(GRAND_LENGTH, top, 0.3)), RedlineKit.at(mid, top * 0.5, depth + 0.15), con])
+	parts.append([RedlineKit.box(Vector3(GRAND_LENGTH + 1.0, 0.18, depth + 2.0)), RedlineKit.at(mid, top, depth * 0.5 - 0.5, Basis(Vector3.RIGHT, -0.105)), steel, 0.0, 0.5])
+	parts.append([RedlineKit.box(Vector3(GRAND_LENGTH + 1.0, 0.26, 0.1)), RedlineKit.at(mid, top - 0.34, -1.5), Color(1.0, 0.08, 0.08, 0.4), 2.2 if night else 0.25])
+	parts.append([RedlineKit.box(Vector3(GRAND_LENGTH, 0.8, 0.1)), RedlineKit.at(mid, 0.6, -0.08), Color(0.5, 0.03, 0.04, 0.5)])
+	for k in 5:
+		var x := GRAND_LENGTH * k / 4.0
+		parts.append([RedlineKit.box(Vector3(0.2, top, 0.2)), RedlineKit.at(x, top * 0.5, depth - 0.1), steel, 0.0, 0.5])
+		parts.append([RedlineKit.box(Vector3.ONE), RedlineKit.beam(Vector3(x, top - 1.6, depth), Vector3(x, top - 0.2, -1.0), 0.16), steel, 0.0, 0.5])
+		if night:
+			parts.append([RedlineKit.box(Vector3(1.8, 0.08, 0.26)), RedlineKit.at(clampf(x, 1.2, GRAND_LENGTH - 1.2), top - 0.3, 1.4), Color(1, 0.95, 0.85, 0.3), 3.0])
 	var mi := MeshInstance3D.new()
 	mi.name = "Stand"
-	mi.mesh = ThemeKit.compose(parts)
+	mi.mesh = RedlineKit.build(parts)
 	g.add_child(mi)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(track_def.id) + 7
@@ -637,22 +633,18 @@ func _make_grandstand(xform: Transform3D, footprint: Array[Vector3]) -> void:
 		var x := CROWD_SPACING * 0.5
 		while x < GRAND_LENGTH:
 			if rng.randf() < CROWD_FILL:
-				xforms.append(Transform3D(Basis(), Vector3(x + rng.randf_range(-0.1, 0.1),
-					GRAND_TIER_H * (t + 1) + 0.42, GRAND_TIER_D * (t + 0.55))))
-				colors.append(CROWD_COLORS[rng.randi() % CROWD_COLORS.size()])
+				var turn := Basis(Vector3.UP, rng.randf_range(-0.5, 0.5)) * Basis.from_scale(Vector3(-1.0 if rng.randf() < 0.5 else 1.0, rng.randf_range(0.92, 1.08), 1.0))
+				xforms.append(Transform3D(turn, Vector3(x + rng.randf_range(-0.1, 0.1),
+					GRAND_TIER_H * (t + 1) - 0.05, GRAND_TIER_D * (t + 0.55))))
+				colors.append(RedlineWorld.CLOTHES[rng.randi() % RedlineWorld.CLOTHES.size()])
 			x += CROWD_SPACING
-	var person := CapsuleMesh.new()
-	person.radius = 0.2
-	person.height = 0.8
-	person.radial_segments = 6
-	person.rings = 2
 	var mat := ShaderMaterial.new()
 	mat.shader = CROWD_SHADER
-	person.material = mat
+	mat.set_shader_parameter("lift", 0.35 if night else 0.0)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
-	mm.mesh = person
+	mm.mesh = RedlineWorld.person_mesh(mat)
 	mm.instance_count = xforms.size()
 	for i in xforms.size():
 		mm.set_instance_transform(i, xforms[i])

@@ -83,9 +83,25 @@ func test_night_venue_gets_lamps_and_the_road_is_chunked() -> void:
 	var lamps := t.find_child("LampPosts", false, false) as MultiMeshInstance3D
 	assert_true(lamps != null, "night venue: lamp posts")
 	assert_gt(lamps.multimesh.instance_count, 15)
-	assert_true(t.find_child("LightPools", false, false) != null, "painted light pools")
+	# 2.1: the road's own shader lays the lamps' light (and their reflection) where the posts stand.
+	var m := t._road_mat
+	assert_gt((m.get_shader_parameter("lamp_color") as Color).get_luminance(), 0.1, "the lamps light the road")
+	assert_near(t.path.length / float(m.get_shader_parameter("lamp_every")), float(lamps.multimesh.instance_count), 0.01, "one pool of light a lamp")
 	t.queue_free()
 	var day := _track("desert")
 	await physics_frames(1)
 	assert_true(day.find_child("LampPosts", false, false) == null, "no lamps by day")
+	assert_near((day._road_mat.get_shader_parameter("lamp_color") as Color).get_luminance(), 0.0, 0.001, "and none of their light")
 	day.queue_free()
+
+func test_a_power_cut_puts_the_road_lamps_out() -> void:
+	GreyboxArena.force_dressing = true
+	var t := _track("harbor")
+	await physics_frames(1)
+	t.set_floodlights(false)
+	assert_lt(float(t._road_mat.get_shader_parameter("lamp_gain")), 0.2, "dark")
+	t.set_floodlights(true)
+	assert_near(float(t._road_mat.get_shader_parameter("lamp_gain")), 1.0, 0.001, "and back")
+	t.queue_free()
+	await physics_frames(1)
+	GreyboxArena.force_dressing = false

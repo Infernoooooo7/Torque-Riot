@@ -26,11 +26,10 @@ static func dress(arena: GreyboxArena, theme: MapTheme) -> Dictionary:
 	var ice := _ice_material()
 	for b in ThemeKit.bodies(arena, "Container"):
 		_ice_block(b, ice, rng)
-	for b in ThemeKit.bodies(arena, "FloodPole"):
-		_snow_pine(b, rng)
 	var half := arena.tiles * arena.tile_size * 0.5
 	var wild := WildYard.new()
 	var out := wild.raise(YardFrame.new(arena, theme as RedlineWorldLook, wild), WILD)
+	_snow_pines(arena, rng, wild)
 	_ice_sheets(arena, half, rng)
 	_forest(arena, half, rng, wild)
 	_drifts(arena, half, rng)
@@ -95,30 +94,13 @@ static func _ice_block(body: StaticBody3D, ice: Material, rng: RandomNumberGener
 	mi.mesh = ThemeKit.compose(parts)
 	body.add_child(mi)
 
-## Corner pillar → a tall snow-loaded spruce.
-static func _snow_pine(body: StaticBody3D, rng: RandomNumberGenerator) -> void:
-	var size := ThemeKit.hide_box(body)
-	var mi := MeshInstance3D.new()
-	mi.name = "SnowPine"
-	mi.mesh = _pine_mesh(size.y + 6.0, 1.0 + rng.randf() * 0.2, true)
-	mi.position.y = -size.y * 0.5
-	body.add_child(mi)
-
-## A spruce: trunk + tiers of needles, each tier dusted with snow on top. Origin at the base.
-static func _pine_mesh(height: float, girth: float, snowy: bool) -> ArrayMesh:
-	var bark := ThemeKit.flat(Color(0.28, 0.2, 0.15), 0.95)
-	var needles := ThemeKit.flat(Color(0.1, 0.24, 0.16), 0.9)
-	var snow := ThemeKit.flat(Color(0.95, 0.97, 1.0), 0.85)
-	var parts: Array = [[ThemeKit.cone(0.35 * girth, 0.2 * girth, height * 0.4, 7), ThemeKit.xf(Vector3(0, height * 0.2, 0)), bark]]
-	var tiers := 5
-	for t in tiers:
-		var f := float(t) / tiers
-		var r := (2.4 - 1.9 * f) * girth
-		var y := height * (0.22 + 0.15 * t)
-		parts.append([ThemeKit.cone(r, 0.05, height * 0.26, 9), ThemeKit.xf(Vector3(0, y, 0)), needles])
-		if snowy:
-			parts.append([ThemeKit.cone(r * 0.78, 0.04, height * 0.17, 9), ThemeKit.xf(Vector3(0, y + height * 0.06, 0)), snow])
-	return ThemeKit.compose(parts)
+## Corner pillars → tall snow-loaded firs.
+static func _snow_pines(arena: GreyboxArena, rng: RandomNumberGenerator, wild: WildYard) -> void:
+	var xs: Array = []
+	for b in ThemeKit.bodies(arena, "FloodPole"):
+		var size := ThemeKit.hide_box(b)
+		xs.append(ThemeKit.xf(b.position - Vector3(0, size.y * 0.5 + 0.2, 0), Vector3(0, rng.randf() * 360.0, 0), Vector3.ONE * rng.randf_range(0.8, 1.0)))
+	wild.cards("SnowPine", "fir_a", xs, Color(0.8, 0.94, 0.92), 4, {"snow": 1.0})
 
 ## Sheets of clear blue ice set into the snow (looks only; the whole lake grips like ice).
 static func _ice_sheets(arena: GreyboxArena, half: float, rng: RandomNumberGenerator) -> void:

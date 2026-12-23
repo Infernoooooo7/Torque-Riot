@@ -257,6 +257,8 @@ func finish() -> Dictionary:
 		ground.set_shader_parameter("mirror_tex", _texture(_mir, MIRROR_PX * 4, MIRROR_ROWS, true))
 		if look.night:
 			power(ground)
+			if track != null:
+				power(track._road_mat)
 	if look.night:
 		power(RedlineKit.material())
 	arena.set_meta(&"city", self)  # keeps the world (and what its signals call) alive as long as the arena
