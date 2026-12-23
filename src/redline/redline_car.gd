@@ -473,13 +473,17 @@ func _drive(inp: InputFrame, vf: float, vr: float, delta: float) -> Vector2:
 	_hold_suspend_ticks = maxi(0, _hold_suspend_ticks - 1)
 	return Vector2(cos(slip), sin(slip)) * speed
 
-## Wet road, gas down, wheel turned: the rear steps out and stays out until you lift or straighten.
+## Wet road, gas down, wheel turned: the rear steps out and stays out until you lift or straighten. You see
+## and hear it; where the car goes is still up to the wheel.
 func _push_tail(gas: float, want: float, speed: float, delta: float) -> void:
 	var h := HANDLING
 	var most := h.wet_tail + h.wet_tail_loose * stats.drift
 	var share := clampf(speed / h.wet_tail_speed, 0.0, 1.0) * gas * wet if grounded and not is_drifting() else 0.0
 	var to := -deg_to_rad(most) * want * share
+	var was := tail
 	tail = lerpf(tail, to, 1.0 - exp(-(h.wet_tail_in if absf(to) > absf(tail) else h.wet_tail_out) * delta))
+	heading += tail - was  # the nose swings, the path doesn't (2.3: it used to steer the car the wrong way first)
+	slip += tail - was
 
 func _long_accel(gas: float, speed: float, limit: float) -> float:
 	var h := HANDLING

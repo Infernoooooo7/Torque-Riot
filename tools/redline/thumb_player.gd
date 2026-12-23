@@ -45,10 +45,11 @@ func think(car: RedlineCar, sample: int) -> InputFrame:
 	return _queue.pop_front()
 
 ## A race alone on `track` with this player at the wheel; the caller waits for finished().
-static func race(parent: Node, track: String, car_id: String, brakes: bool, laps: int, grip: float = 1.0) -> RedlinePace:
+static func race(parent: Node, track: String, car_id: String, brakes: bool, laps: int, weather: String = "clear",
+		grip: float = 1.0) -> RedlinePace:
 	var p := RedlinePace.new()
 	parent.add_child(p)
-	p.start({"track": track, "race_laps": laps, "bots": 0,
+	p.start({"track": track, "race_laps": laps, "bots": 0, "weather": weather,
 		"players": {1: {"name": "Thumb", "look": {RedlineCars.LOOK_KEY: {"car": car_id, "levels": {}}}}}})
 	var s := p.session
 	var car := s.karts[s.local_kart_id] as RedlineCar

@@ -1,8 +1,10 @@
 extends TestCase
-## 2.2: a wet road drives like one. The car slides before it turns, the power pushes the tail out, a
-## drift hangs wider and takes longer to catch, brakes and launches are longer; and it never spins.
+## 2.2: a wet road drives like one. The power pushes the tail out, a drift hangs wider and takes longer to
+## catch, brakes and launches are longer; and it never spins. 2.3: all of that is felt, none of it takes the
+## wheel out of your hands (the owner found it "unbearable to control the car in the rain").
 
-const WET_GRIP := 0.75  ## what a storm gives (ModeDef.rain_grip_mult)
+const MODE: ModeDef = preload("res://data/modes/redline.tres")
+var WET_GRIP: float = MODE.rain_grip_mult  ## what a storm gives
 
 var world: Node3D
 
@@ -37,8 +39,8 @@ func test_power_in_a_wet_bend_steps_the_tail_out() -> void:
 				await RedlineCourse.drive(self, c, InputFrame.make(0.0), 60)
 				assert_lt(absf(rad_to_deg(c.slip)), 2.5, "%s: it comes back" % id)
 			c.queue_free()
-		assert_gt(out[1], out[0] + 4.0, "%s: the tail moves in the wet" % id)
-		assert_lt(out[1], 24.0, "%s: but it never spins" % id)
+		assert_gt(out[1], out[0] + 2.0, "%s: the tail moves in the wet" % id)
+		assert_lt(out[1], 14.0, "%s: but it never spins" % id)
 		print("  %s most slide: dry %.1f, wet %.1f deg" % [id, out[0], out[1]])
 
 func test_a_wet_drift_hangs_wider_and_is_slower_to_catch() -> void:
@@ -57,7 +59,7 @@ func test_a_wet_drift_hangs_wider_and_is_slower_to_catch() -> void:
 		c.queue_free()
 	assert_gt(angle[1], angle[0] + 3.0, "wider")
 	assert_lt(angle[1], 65.0, "no spin")
-	assert_gt(ticks[1], int(ticks[0] * 1.25), "longer to catch")
+	assert_gt(ticks[1], ticks[0], "longer to catch")
 	assert_lt(ticks[1], 120, "caught within two seconds")
 	print("  drift dry/wet: %.0f/%.0f deg, caught in %d/%d ticks" % [angle[0], angle[1], ticks[0], ticks[1]])
 
@@ -80,8 +82,8 @@ func test_brakes_and_launches_are_longer() -> void:
 			n += 1
 		launch.append(n)
 		c.queue_free()
-	assert_gt(stop[1], stop[0] * 1.2, "200-0 takes more road")
-	assert_gt(launch[1], int(launch[0] * 1.2), "0-100 takes longer")
+	assert_gt(stop[1], stop[0] * 1.05, "200-0 takes more road")
+	assert_gt(launch[1], int(launch[0] * 1.1), "0-100 takes longer")
 	assert_lt(launch[1], int(launch[0] * 1.8), "but it still goes")
 	print("  200-0 %.0f/%.0f m, 0-100 %.2f/%.2f s" % [stop[0], stop[1], launch[0] / 60.0, launch[1] / 60.0])
 
@@ -91,3 +93,39 @@ func test_a_storm_race_wets_the_cars_on_the_host_and_the_client_side() -> void:
 	for id: int in s.karts:
 		assert_gt((s.karts[id] as Kart).wet, 0.5, "standing water under every car")
 	s.queue_free()
+
+## 2.3, owner: "It's kinda unbearable to control the car in the rain". What a thumb feels is where the car
+## goes, not where it points: the path has to follow the wheel, and stop turning when the wheel is let go.
+func test_the_car_goes_where_you_steer_in_a_storm() -> void:
+	for id: String in ["brisk_rs", "falcata_v10", "tyrfing_vmax"]:
+		for kmh: float in [120.0, 200.0]:
+			var early: Array[float] = []
+			var after: Array[float] = []
+			for wet: bool in [false, true]:
+				var c := await _start(id, kmh, wet)
+				await RedlineCourse.drive(self, c, InputFrame.make(1.0, 1.0), 24)
+				early.append(_path(c))
+				await RedlineCourse.drive(self, c, InputFrame.make(1.0, 1.0), 36)
+				var at := _path(c)
+				await RedlineCourse.drive(self, c, InputFrame.make(1.0), 60)
+				after.append(_path(c) - at)  # still turning by itself after letting go
+				c.queue_free()
+			print("  %-12s %.0f km/h: path after 0.4 s dry %.1f, wet %.1f deg; runs on %.1f / %.1f deg" % [id, kmh, early[0], early[1], after[0], after[1]])
+			assert_gt(early[1], early[0] * 0.8, "%s at %.0f km/h turns in nearly as well" % [id, kmh])
+			assert_lt(after[1], after[0] + 2.0, "%s at %.0f km/h runs straight when you let go" % [id, kmh])
+
+func _path(c: RedlineCar) -> float:
+	var v := c.get_velocity()
+	return rad_to_deg(atan2(v.x, -v.z))
+
+## A thumb with a person's reaction time, a whole lap in a storm.
+func test_a_thumb_gets_round_in_a_storm() -> void:
+	for track: String in ["glacier_pass", "costa_alta"]:
+		var p := RedlineThumbPlayer.race(self, track, "falcata_v10", true, 1, "storm")
+		while not p.finished() and p.mode.race_time < 200.0:
+			await get_tree().physics_frame
+		print("  %s storm: lap %.1f s, %.1f s on walls, %d hits" % [track, p.mean_lap(), p.total(p.scrape), int(p.total(p.wall_hits))])
+		assert_true(p.finished(), "%s finished" % track)
+		assert_lt(p.total(p.scrape), 2.5, "%s: off the walls" % track)
+		p.queue_free()
+		await get_tree().physics_frame

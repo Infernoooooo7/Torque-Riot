@@ -20,4 +20,4 @@ race_gate_window = 40.0
 race_rocket_speed = 14.0
 race_wheelspin_s = 0.5
 draft_bonus = 0.04
-rain_grip_mult = 0.84
+rain_grip_mult = 0.92

@@ -69,7 +69,7 @@ extends Resource
 @export var oil_grip_mult: float = 0.25
 @export var tar_speed_mult: float = 0.5
 @export var strip_boost_tier: int = 1
-@export var rain_grip_mult: float = 0.75
+@export var rain_grip_mult: float = 0.9
 @export_group("Knockback")
 @export var knockback_speed: float = 9.0  ## m/s away from the hit
 @export var knockback_up: float = 4.0  ## m/s upward

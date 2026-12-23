@@ -16,7 +16,7 @@ func _ready() -> void:
 	get_tree().quit()
 
 func _lap(track: String, id: String, brakes: bool, o: Dictionary) -> void:
-	var p := RedlineThumbPlayer.race(self, track, id, brakes, int(o.get("laps", 2)), float(o.get("grip", 1.0)))
+	var p := RedlineThumbPlayer.race(self, track, id, brakes, int(o.get("laps", 2)), str(o.get("weather", "clear")), float(o.get("grip", 1.0)))
 	while not p.finished() and p.mode.race_time < LIMIT_S:
 		await get_tree().physics_frame
 	print("%-13s %-12s %-10s lap %6.2f s | on walls %5.1f s, %2d hits (%d hard), %d resets" % [track, id, "brakes" if brakes else "flat out",
