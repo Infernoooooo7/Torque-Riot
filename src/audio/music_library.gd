@@ -1,7 +1,7 @@
 class_name MusicLibrary
 extends Resource
 ## The soundtrack (2.2): which tracks play where. Files are assets/music/<id>.ogg, all original
-## (tools/music/compose.py).
+## rock and metal (2.2.3, tools/music/compose.py and metal.py).
 
 const DIR := "res://assets/music/"
 

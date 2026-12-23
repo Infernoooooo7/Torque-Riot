@@ -1090,3 +1090,12 @@ Next: phone report on 2.1.0, then speed or more RIOT content depending on it.
   build finish, so it never saw it. Never block the main thread on a thread that touches the engine: `await finish()/settle()`.
 - New: tools/robot/robot.tscn, a robot player through every mode, map and weather (real renderer: xvfb-run; --rings=N for Free Ride).
 - Next: owner's "a lot of bugs and crashes", "max optimization"; music redone as rock / heavy metal.
+
+## 2026-12-23 — 2.2.3: heavy metal, stability, speed
+- Owner: music "does not match the game theme at all", "Make it somewhat rock or heavy metal"; "Optimize the game and fix things".
+- Music: tools/music/compose.py + metal.py (modelled guitars, amp, kick, snare; cymbals, toms, strings from FluidR3). Needs scipy
+  (a venv is fine). About 7 min for all 22 with --jobs 3. Nobody here can hear it: measured only. Ask the owner how it sounds.
+- Stutters: a StandardMaterial3D's shader is thrown away with its last material, so per-shot materials rebuilt it each burst.
+  FxLooks keeps them; WarmUp draws hidden looks once. PIPELINE_COMPILATIONS_DRAW counts what is left.
+- BlackBox/ErrorTrail/RunStats feed the phone report ("Match", "Stopped by itself", "Error"). Checked by killing a race.
+- Phone frame rate in a race is still unknown: the next phone report will say.

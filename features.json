@@ -2312,5 +2312,25 @@
   "verify": "auto",
   "passes": true,
   "evidence": "Reproduced on 2.2.1 (hung for good on the first try); 2026-12-23 fixed: 12 rings in a row and 31 matches over every mode and map in the real renderer, no errors, no stuck screens"
+ },
+ {
+  "id": "STABLE-223",
+  "milestone": "2.2.3",
+  "description": "Smoother play, and a report that explains slow matches and crashes",
+  "acceptance": "Effects of a fight share their materials and are drawn once while the match opens; a race that stays slow gives up effects step by step; rivals cast one simple shadow; after a sudden stop the phone report names the place, time and last error",
+  "test": "tests/unit/test_warm_up.gd, tests/unit/test_black_box.gd, tests/unit/test_adaptive_resolution.gd, tests/redline/test_cars_model.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-23 full suite 990/990; LAN basic 18, redline 37, arcade 34 ok; race killed mid-way, report after restart names race, time and memory; robot: 14 RIOT matches (40 s each, headless) and 5 REDLINE races (real renderer) without script errors"
+ },
+ {
+  "id": "MUSIC-223",
+  "milestone": "2.2.3",
+  "description": "The soundtrack is rock and heavy metal",
+  "acceptance": "22 original songs with driving guitars and drums, random per map, mode and menu; every song in a pool, over 80 s, -14 LUFS, looping cleanly",
+  "test": "tests/integration/test_music.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-23 test_music 7/7; 22 songs 90-120 s, -14.0 to -14.1 LUFS measured; not heard by a person here"
  }
 ]

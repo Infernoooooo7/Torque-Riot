@@ -642,13 +642,13 @@
     },
     {
       "path": "assets/music/",
-      "name": "Torque Riot soundtrack (22 tracks, instruments from FluidR3 GM by Frank Wen, MIT)",
+      "name": "Torque Riot soundtrack (22 rock and metal tracks; cymbals, toms and strings from FluidR3 GM by Frank Wen, MIT)",
       "source": "Torque Riot",
       "url": "https://github.com/Infernoooooo7/Torque-Riot/blob/main/tools/music/compose.py",
       "author": "Torque Riot",
       "license": "original",
       "date_fetched": "2026-12-23",
-      "modifications": "Composed, mixed and mastered by tools/music/compose.py. Instrument recordings: FluidR3 GM by Frank Wen (MIT licence)."
+      "modifications": "Composed, mixed and mastered by tools/music/compose.py; guitars, bass, kick and snare modelled in tools/music/metal.py. Cymbals, toms and strings: FluidR3 GM by Frank Wen (MIT licence)."
     },
     {
       "path": "assets/audio/",

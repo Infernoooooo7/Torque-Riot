@@ -5,36 +5,36 @@
 [resource]
 script = ExtResource("1")
 titles = {
-"midnight_toll": "Midnight Toll",
-"chrome_horizon": "Chrome Horizon",
-"last_exit": "Last Exit",
-"redshift": "Redshift",
-"slipstream": "Slipstream",
-"apex_hunter": "Apex Hunter",
-"overboost": "Overboost",
-"glass_city": "Glass City",
-"torque_curve": "Torque Curve",
-"scrap_metal": "Scrap Metal",
-"bent_chassis": "Bent Chassis",
-"loose_cannon": "Loose Cannon",
-"full_send": "Full Send",
-"grease_and_gold": "Grease and Gold",
-"backyard_bandits": "Backyard Bandits",
-"oil_slick": "Oil Slick",
-"heavy_haul": "Heavy Haul",
-"crown_of_rust": "Crown of Rust",
-"garage_lights": "Garage Lights",
-"paddock_dawn": "Paddock Dawn",
-"wet_asphalt": "Wet Asphalt",
-"grid_walk": "Grid Walk"
+"rust_hammer": "Rust Hammer",
+"throat_of_the_v8": "Throat of the V8",
+"chain_lightning": "Chain Lightning",
+"burn_the_barricade": "Burn the Barricade",
+"iron_verdict": "Iron Verdict",
+"teeth_and_gears": "Teeth and Gears",
+"last_plate_standing": "Last Plate Standing",
+"scrapyard_sermon": "Scrapyard Sermon",
+"no_brakes": "No Brakes",
+"red_mist": "Red Mist",
+"kerb_crusher": "Kerb Crusher",
+"nitro_saints": "Nitro Saints",
+"black_flag": "Black Flag Lap",
+"redline_reaper": "Redline Reaper",
+"wheels_of_iron": "Wheels of Iron",
+"overrun": "Overrun",
+"thunder_over_asphalt": "Thunder over Asphalt",
+"garage_at_midnight": "Garage at Midnight",
+"cold_chrome": "Cold Chrome",
+"oil_and_ember": "Oil and Ember",
+"denim_and_diesel": "Denim and Diesel",
+"gasoline_hymn": "Gasoline Hymn"
 }
 pools = {
-"menu_riot": ["garage_lights", "paddock_dawn", "grease_and_gold", "backyard_bandits", "oil_slick", "midnight_toll"],
-"menu_redline": ["paddock_dawn", "wet_asphalt", "grid_walk", "chrome_horizon", "glass_city", "last_exit"],
-"battle": ["scrap_metal", "bent_chassis", "loose_cannon", "full_send", "grease_and_gold", "backyard_bandits", "oil_slick", "heavy_haul", "crown_of_rust", "apex_hunter"],
-"race": ["bent_chassis", "loose_cannon", "full_send", "redshift", "slipstream", "apex_hunter", "chrome_horizon", "last_exit", "torque_curve", "heavy_haul"],
-"time_trial": ["midnight_toll", "chrome_horizon", "last_exit", "grid_walk", "slipstream", "glass_city"],
-"redline": ["midnight_toll", "chrome_horizon", "last_exit", "redshift", "slipstream", "apex_hunter", "overboost", "glass_city", "torque_curve", "full_send", "crown_of_rust"]
+"menu_riot": ["garage_at_midnight", "denim_and_diesel", "oil_and_ember", "gasoline_hymn", "thunder_over_asphalt", "scrapyard_sermon"],
+"menu_redline": ["cold_chrome", "garage_at_midnight", "oil_and_ember", "gasoline_hymn", "denim_and_diesel", "overrun"],
+"battle": ["rust_hammer", "throat_of_the_v8", "burn_the_barricade", "iron_verdict", "teeth_and_gears", "last_plate_standing", "scrapyard_sermon", "no_brakes", "kerb_crusher", "red_mist"],
+"race": ["chain_lightning", "no_brakes", "red_mist", "nitro_saints", "black_flag", "wheels_of_iron", "rust_hammer", "kerb_crusher", "overrun", "last_plate_standing"],
+"time_trial": ["black_flag", "overrun", "thunder_over_asphalt", "wheels_of_iron", "denim_and_diesel", "chain_lightning"],
+"redline": ["redline_reaper", "nitro_saints", "chain_lightning", "black_flag", "wheels_of_iron", "overrun", "thunder_over_asphalt", "burn_the_barricade", "red_mist", "teeth_and_gears", "throat_of_the_v8"]
 }
 menu_db = -9.0
 match_db = -7.0
