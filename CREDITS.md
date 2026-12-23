@@ -67,3 +67,7 @@ Torque Riot uses the following assets. Generated from assets/licenses.json — d
 - **REDLINE cars** by Torque Riot (generated) — original — Torque Riot project (tools/blender/build.py)
 - **Menu pictures and switches** by Torque Riot — original — Torque Riot project (tools/screenshot/key_art.gd)
 - **Torque Riot soundtrack (22 tracks, instruments from FluidR3 GM by Frank Wen, MIT)** by Torque Riot — original — Torque Riot (https://github.com/Infernoooooo7/Torque-Riot/blob/main/tools/music/compose.py)
+- **Start-up sound** by Torque Riot — original — Torque Riot project (tools/audio/startup.py)
+- **Table Mountain 1 (Pure Sky)** by Greg Zaal, Jarod Guest — CC0-1.0 — Poly Haven (https://polyhaven.com/a/table_mountain_1_puresky)
+- **Belfast Sunset (Pure Sky)** by Greg Zaal, Dimitrios Savva, Jarod Guest — CC0-1.0 — Poly Haven (https://polyhaven.com/a/belfast_sunset_puresky)
+- **Cherry tree card** by Torque Riot — original — Torque Riot project (tools/audio/startup.py)

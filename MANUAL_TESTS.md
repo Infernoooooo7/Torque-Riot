@@ -242,3 +242,9 @@ you are set back rolling. At the end both phones show the same order and times.
 ## Way back to the menu 2.1.1
 1. REDLINE: finish a Quick Race with 7 rivals and a Knockout. Continue, then Garage / Arcade must lead back.
 2. RIOT: finish a battle, a race and a time trial; Menu must lead back. Once more with the phone's Back gesture.
+
+## 2.2.0 on the phone (PHONE-220)
+1. REDLINE > Free Ride > Start. Drive through a glowing ring: the drive before it and the arrival should be smooth.
+2. Quick Race, weather Storm, then Fog, on Crown City. Watch the frame rate.
+3. Listen to a few matches and the menus: is the music liked, are any beeps left?
+4. Settings > Copy phone report, and send it.

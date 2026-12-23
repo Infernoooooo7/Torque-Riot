@@ -7,5 +7,5 @@ script = ExtResource("1")
 id = &"redline_cup"
 display_name = "Redline Cup"
 tracks = Array[String](["bay_hook", "coast_road", "ice_descent", "skyline_rim"])
-maps = Array[String](["neon_bay", "costa_alta", "glacier_pass", "neon"])
+maps = Array[String](["neon_bay", "costa_alta", "glacier_pass", "crown_city"])
 order = 0

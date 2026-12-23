@@ -14,7 +14,7 @@ const LAMP_HEIGHT := 7.0
 const LAMP_ARM := 2.6
 const LAMP_SETBACK := 0.6  ## m behind the barrier
 const NIGHT_ROAD := 2.4  ## how bright the tarmac is under the lamps, and by day
-const DAY_ROAD := 1.15
+const DAY_ROAD := 1.15  ## at least: the sunny cities ask for more (road_gain)
 const NIGHT_FILL := 1.7  ## x a night map's ambient light on a circuit
 const NIGHT_EXPOSURE := 1.3
 ## Trackside (0.12.4): grandstand on the start straight, tyre walls outside tight bends, 3-2-1 boards.
@@ -295,7 +295,7 @@ func _wet_road(look: RedlineWorldLook) -> void:
 	var out := track_def.road_width * 0.5 + track_def.runoff + BARRIER_THICKNESS + LAMP_SETBACK - LAMP_ARM
 	var lamp := look.lamp_color if look.night else Color.BLACK
 	var set_to := {"noise_tex": RedlineWorld.noise_texture(), "tint": look.road_tint if look.night else Color.WHITE,
-		"gain": NIGHT_ROAD if look.night else DAY_ROAD, "sky_low": look.sky_low * (1.0 if look.night else 0.3),
+		"gain": NIGHT_ROAD if look.night else maxf(DAY_ROAD, look.road_gain), "sky_low": look.sky_low * (1.0 if look.night else 0.3),
 		"side_light": look.mirror_side, "side_dark": look.mirror_dark, "side_height": look.mirror_side_height,
 		"lamp_color": lamp, "lamp_every": path.length / int(path.length / LAMP_EVERY), "lamp_out": out, "lamp_high": LAMP_HEIGHT,
 		"lamp_gain": 1.0, "wetness": look.base_wetness}

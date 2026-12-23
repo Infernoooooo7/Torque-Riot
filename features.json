@@ -2232,5 +2232,75 @@
   "verify": "auto",
   "passes": true,
   "evidence": "scripts/run_tests.sh test_motion: 6 passed; test_finish_flow: 10 passed (2026-12-23)"
+ },
+ {
+  "id": "MUSIC-220",
+  "milestone": "2.2.0",
+  "description": "22 original tracks, random per map, mode and menu; no beeps or tones left",
+  "acceptance": "Every scene has a pool; the same track doesn't follow itself; licence entry for each",
+  "test": "tests/*/test_music.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "scripts/run_tests_parallel.sh: 971 passed, 2 failed (credits file, a circuit for Crown City), both fixed and re-run green (2026-12-23); test_music 7 passed"
+ },
+ {
+  "id": "WEATHER-220",
+  "milestone": "2.2.0",
+  "description": "Wet roads slide, storms and fog banks change how you drive and see",
+  "acceptance": "Less grip and longer slides in the wet, visibility falls in fog, in both games",
+  "test": "tests/*/test_race_weather.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "scripts/run_tests_parallel.sh: 971 passed, 2 failed (credits file, a circuit for Crown City), both fixed and re-run green (2026-12-23); pictures of the new worlds in storm and fog looked at"
+ },
+ {
+  "id": "STUNTS-220",
+  "milestone": "2.2.0",
+  "description": "Ramps on every REDLINE circuit; barrel rolls and flat spins pay nitro; barriers cost speed",
+  "acceptance": "A trick is counted and paid; a square hit costs more than a graze",
+  "test": "tests/redline/test_stunts.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "scripts/run_tests_parallel.sh: 971 passed, 2 failed (credits file, a circuit for Crown City), both fixed and re-run green (2026-12-23); test_stunts 9 passed"
+ },
+ {
+  "id": "WORLDS-220",
+  "milestone": "2.2.0",
+  "description": "Red Mesa, Sakura Heights and Crown City (REDLINE); Crown City battle map and circuit (RIOT)",
+  "acceptance": "Inside the draw and triangle budget; rivals finish laps without resets",
+  "test": "tests/redline/test_track_budget.gd, tests/redline/test_city_maps.gd, tests/integration/test_race_cup.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "scripts/run_tests_parallel.sh: 971 passed, 2 failed (credits file, a circuit for Crown City), both fixed and re-run green (2026-12-23); test_track_budget 4, test_city_maps 10, test_race_cup 8 passed"
+ },
+ {
+  "id": "FREERIDE-220",
+  "milestone": "2.2.0",
+  "description": "Free Ride: all REDLINE worlds in one drive, skill chains, speed traps, rings to the next world",
+  "acceptance": "A ring leads on with points, speed and car kept; the next world is built in the background without errors",
+  "test": "tests/redline/test_free_ride.gd, tests/redline/test_free_ride_build.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "scripts/run_tests_parallel.sh: 971 passed, 2 failed (credits file, a circuit for Crown City), both fixed and re-run green (2026-12-23); test_free_ride 9 passed; tools/redline/thread_soak.tscn in the real renderer: every world, no errors, slowest frame 121 ms on software rendering"
+ },
+ {
+  "id": "ORDNANCE-220",
+  "milestone": "2.2.0",
+  "description": "RIOT's rockets, shells, mines, flares, Tick Charge and spills are models",
+  "acceptance": "Each has a body of the size it hits with; shells fly nose first",
+  "test": "tests/unit/test_weapons.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "scripts/run_tests_parallel.sh: 971 passed, 2 failed (credits file, a circuit for Crown City), both fixed and re-run green (2026-12-23); test_weapons 23 passed"
+ },
+ {
+  "id": "PHONE-220",
+  "milestone": "2.2.0",
+  "description": "2.2.0 on the owner's phone: frame rate in Free Ride and storms, the sound of the music",
+  "acceptance": "Smooth drive through a ring; music liked",
+  "test": "MANUAL_TESTS.md",
+  "verify": "manual",
+  "passes": "needs_manual_check",
+  "evidence": ""
  }
 ]

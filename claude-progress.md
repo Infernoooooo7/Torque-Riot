@@ -1069,3 +1069,12 @@ Next: phone report on 2.1.0, then speed or more RIOT content depending on it.
   RIOT hides the touch controls under the results (hud.gd).
 - tests/integration/test_finish_flow.gd finishes every mode at the phone's shape and taps its way home.
 - RIOT's results fitted and worked before the fix too: its report could not be reproduced here. Ask the owner if it stays.
+
+## 2026-12-23 — 2.2.0: Free Ride, three worlds, stunts, weather, music
+- Owner's list (14:03Z, 14:06Z): beeps out / music in, RIOT silky, animations, walls slow you, stunts, start-up show,
+  Free Ride, more maps, optimise, realism in rain, storm and fog. All in; see docs/release_notes/2.2.0.md.
+- Free Ride builds the next world on a thread (world_ahead.gd). `breathe()` hands over one mesh per frame, or the drive
+  stutters. Headless builds it on the main thread: the dummy renderer has no locks. Real check: tools/redline/thread_soak.tscn.
+- RedlineKit computes shape arrays itself: reading surfaces back from the renderer stalls and fails off the main thread.
+- RIOT's weapon models: src/combat/ordnance.gd. Every map in GreyboxArena.MAPS must host a cup race and have map_<id> art.
+- At most two renders at once here (memory). Phone frame rate still unknown: ask for a phone report.
