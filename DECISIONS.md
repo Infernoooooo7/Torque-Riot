@@ -372,3 +372,9 @@ allows. Owner picked a Cup of circuits (each race on one themed track) and respa
 - Response first, grip second: quicker steering alone took a third to half of the wall hits away; x1.25 grip the rest.
   More (x1.5) made an all-or-nothing arrow overshoot and hit more walls again.
 - No hidden steering assistant: the same physics for thumbs, pads and rivals, so the race stays honest.
+
+## 2026-12-23 — 2.1.0: RIOT with REDLINE's graphics
+- One set of builders: RIOT's maps call REDLINE's world and kit code instead of copying it, so both improve together.
+- REDLINE's cars are looks only in RIOT: every car keeps the same physics and hit ball, so the brawl stays fair.
+- RIOT's own nine cars and all save data stay; the new cars come after them in the list.
+- The Redline Cup reuses four layouts in reverse with new names and pads: new corners without new layout bugs.

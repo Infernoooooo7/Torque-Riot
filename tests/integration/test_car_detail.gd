@@ -24,6 +24,9 @@ func _surfaces(root: Node) -> Dictionary:  ## surface name -> triangles, over th
 func test_road_cars_have_detailed_parts_within_budget() -> void:
 	var cars := Prefs.GARAGE.CARS
 	for i in range(ROAD_CARS_FROM, cars.count()):
+		if not cars.spec(i).is_empty():  # REDLINE's own model: its parts and budget are tests/redline/test_cars_model.gd's
+			assert_eq(cars.models[i], RedlineCars.car(cars.spec(i)).model, "%s is the model checked there" % cars.ids[i])
+			continue
 		var root: Node = (load(cars.models[i]) as PackedScene).instantiate()
 		var surf := _surfaces(root)
 		for n in ["paint", "glass", "interior", "headlight", "taillight", "rubber", "rim", "disc", "caliper"]:

@@ -232,3 +232,9 @@ you are set back rolling. At the end both phones show the same order and times.
 1. One race on each circuit with the arrows. The car must answer at once, and small taps must not throw it about.
 2. Compare a slow car (Brisk RS) with a fast one. Too twitchy or still too heavy? Say which car and circuit.
 3. FPS counter on: after a few seconds of a slow race the picture may soften and the number must rise.
+
+## RIOT with REDLINE's graphics 2.1.0
+1. FPS counter on, usual graphics setting: one battle on Neon Bay, Jungle and Harbor. Then Settings > Graphics > Copy phone report.
+2. Redline Cup: all four races. Roads, puddles and crowd look right, nothing flickers.
+3. Garage: step through all 29 cars with the arrows. Each one appears quickly and its gun sits on the roof.
+4. Two phones on 2.1.0 over Wi-Fi: each sees the other's REDLINE car and paint.

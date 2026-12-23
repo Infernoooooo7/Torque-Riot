@@ -1048,3 +1048,13 @@ the way round. Now ~99% after 0.25 s, 21-33 deg/s, cornering x1.25 for every car
 the same, so ratings stand). Shoved cars give way (grip_rate_shoved). test_physics_steering covers feel and whole laps.
 Adaptive resolution: works without GPU timing and has a rescue floor of 0.5 under 48 FPS. Phone frame rate still unknown.
 Next: 2.1.0, RIOT with REDLINE's map graphics and car models (owner: "make that the major 2.1 update").
+
+## 2.1.0 (2026-12-23)
+Owner: "Add the graphics of maps and models of cars which are in redline to riot. Make that the major 2.1 update". RIOT's
+roster has REDLINE's 20 cars (data/cars.tres `specs`, KartVisual._load_shell wraps RedlineCarVisual, protocol tr-net-6).
+Maps: YardFrame + RedlineWorld builders for the city maps, WildYard recipes (`const WILD` in each theme) for the nature maps;
+three REDLINE worlds are maps now; Redline Cup with four circuits (existing layouts run in reverse). Budget: 230 draws /
+280k triangles on MEDIUM for all circuits (test_render_budget). Shade was near black because ReflectionProbe's default
+ambient mode lights it with its own dark capture: AMBIENT_DISABLED. Unused now: src/shaders/crowd.gdshader, five HDRIs.
+Phone frame rate still unknown: the new maps need a phone report.
+Next: phone report on 2.1.0, then speed or more RIOT content depending on it.

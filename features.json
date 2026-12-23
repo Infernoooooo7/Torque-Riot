@@ -2192,5 +2192,15 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-23: 98-99% of the turning after 0.25 s (was 58-69%), laps with 0.9-1.8 s on walls (was 2.9-5.9); full suite 895 of 896, the last one (a Knockout setup that relied on the old pace) fixed and test_arcade 15/0; LAN redline 37 ok at 40 ms +-20 ms and 3% loss, basic 18 ok, arcade 34 ok; not yet tried on the phone"
+ },
+ {
+  "id": "RIOT-GFX-210",
+  "milestone": "2.1.0",
+  "description": "RIOT has REDLINE's map graphics and car models.",
+  "acceptance": "Every REDLINE car can be picked in RIOT's garage and is shown in matches and over LAN with a gun on its roof, driving exactly like every other car; every RIOT map is dressed with REDLINE's worlds, skies and materials; Neon Bay, Costa Alta and Glacier Pass are RIOT maps and host the Redline Cup; every circuit stays within 230 draws and 280,000 triangles on MEDIUM.",
+  "test": "tests/integration/test_redline_cars_in_riot.gd; tests/integration/test_city_maps.gd; tests/integration/test_maps.gd; tests/integration/test_render_budget.gd; tests/integration/test_race_cup.gd; tests/integration/test_garage.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
  }
 ]

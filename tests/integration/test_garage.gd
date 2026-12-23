@@ -78,3 +78,28 @@ func test_bad_look_from_network_is_clamped() -> void:
 	assert_true(int(l["paint"]) >= 0 and int(l["paint"]) < Prefs.GARAGE.paints.size())
 	assert_true(int(l["decal"]) >= 0 and int(l["decal"]) < Prefs.GARAGE.decal_names.size())
 	assert_eq(int(l["horn"]), 0)
+
+## 2.1: 29 cars are too many for a list alone: the arrows under the car step through all of them.
+func test_arrows_step_through_every_car() -> void:
+	var g: Screen = load("res://src/ui/garage.tscn").instantiate()
+	add_child(g)
+	await get_tree().process_frame
+	_pick(g, "Car", 0)
+	var next := g.find_child("NextCar", true, false) as Button
+	var prev := g.find_child("PrevCar", true, false) as Button
+	var pick := g.find_child("Car", true, false) as OptionButton
+	assert_true(next != null and prev != null, "arrows on both sides of the car's name")
+	if next == null or prev == null:
+		return
+	var seen := {}
+	for i in Prefs.GARAGE.CARS.count():
+		next.pressed.emit()
+		var on := int(Prefs.get_value("profile", "car"))
+		seen[on] = true
+		assert_eq(pick.selected, on, "the name follows")
+		assert_eq((g.get("preview") as KartVisual).car_index, on, "and so does the turntable")
+	assert_eq(seen.size(), Prefs.GARAGE.CARS.count(), "every car comes by")
+	assert_eq(int(Prefs.get_value("profile", "car")), 0, "and round again")
+	prev.pressed.emit()
+	assert_eq(int(Prefs.get_value("profile", "car")), Prefs.GARAGE.CARS.count() - 1, "back from the first to the last")
+	g.queue_free()

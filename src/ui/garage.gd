@@ -14,6 +14,7 @@ var sound_row: HBoxContainer
 var sound_status: Label
 var name_field: LineEdit
 var _pivot: Node3D
+var _car: OptionButton
 
 func _init() -> void:
 	title_text = "Garage"
@@ -40,13 +41,18 @@ func build() -> void:
 	name_field.text_changed.connect(func(t: String) -> void: Prefs.set_value("profile", "name", t.strip_edges()))
 	UiKit.row(me, "Name", name_field, "NameRow")
 	var cars := Prefs.GARAGE.CARS
-	var car := UiKit.options(cars.names, int(Prefs.get_value("profile", "car")), func(i: int) -> void:
+	var shelf := UiKit.hbox(side)
+	shelf.name = "CarShelf"
+	_arrow(shelf, "‹", "PrevCar", -1)
+	_car = UiKit.options(cars.names, int(Prefs.get_value("profile", "car")), func(i: int) -> void:
 		_pick("car", i)
 		tagline.text = car_tagline(i)
 		_refresh_sound_row()
 		hear_engine())
-	car.name = "Car"
-	UiKit.row(car_card, "Car", car)
+	_car.name = "Car"
+	_car.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	shelf.add_child(_car)
+	_arrow(shelf, "›", "NextCar", 1)
 	tagline = UiKit.note(car_card, car_tagline(int(Prefs.get_value("profile", "car"))), "Tagline")
 	UiKit.button(car_card, "Hear engine", hear_engine, "HearEngine", "MenuButton2").custom_minimum_size = SMALL
 	var paint := UiKit.options(g.paint_names, int(Prefs.get_value("profile", "paint")), func(i: int) -> void: _pick("paint", i))
@@ -87,6 +93,14 @@ func build() -> void:
 		"SoundStatus")
 	_refresh_sound_row()
 	_refresh_preview()
+
+## The next car along (or back), round and round.
+func step_car(by: int) -> void:
+	_car.select(posmod(_car.selected + by, _car.item_count))
+	_car.item_selected.emit(_car.selected)
+
+func _arrow(shelf: Control, text: String, id: String, by: int) -> void:
+	RedlineTab.button(shelf, text, id, step_car.bind(by), "MenuArrowButton", Vector2(Picker.ARROW, Picker.PLAIN_H))
 
 func _pick(key: String, i: int) -> void:
 	Prefs.set_value("profile", key, i)

@@ -405,6 +405,8 @@ func _load_body(car: int) -> void:
 		return
 	var color := body_color()
 	_shell = null
+	if _exhaust != null:
+		_exhaust.visibility_parent = NodePath()  # it outlives the body: let go of the old far mesh first
 	if _body != null:
 		remove_child(_body)
 		_body.queue_free()

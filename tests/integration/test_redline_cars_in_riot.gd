@@ -139,3 +139,21 @@ func test_bots_mostly_drive_the_new_cars() -> void:
 	var r := RivalRoster.get_roster()
 	var n := r.cars.filter(func(id: String) -> bool: return ours.has(Prefs.GARAGE.CARS.index_of(id))).size()
 	assert_gt(float(n) / r.count(), 0.6, "%d of %d rivals" % [n, r.count()])
+
+## Changing from a car built for RIOT to one of REDLINE's and back leaves nothing tied to the old body
+## (the exhaust smoke outlives it).
+func test_swapping_between_both_kinds_of_car() -> void:
+	GreyboxArena.force_dressing = true  # smoke is dressing
+	var cars := Prefs.GARAGE.CARS
+	var s := CombatHarness.session(self)
+	var id := CombatHarness.kart(s, Vector3(0, 0.5, 0), 0.0, "Car")
+	var v := (s.karts[id] as Kart).visual
+	for car: int in [1, cars.count() - 1, 2, cars.count() - 2, 0]:
+		v.apply_look({"car": car}, 0)
+		await get_tree().process_frame
+		var smoke := v.exhaust_smoke()
+		assert_eq(smoke.visibility_parent.is_empty(), not cars.spec(car).is_empty(), "%s: smoke tied to a body that is there" % cars.ids[car])
+		if not smoke.visibility_parent.is_empty():
+			assert_eq(smoke.get_node(smoke.visibility_parent), v.far_body())
+	s.queue_free()
+	GreyboxArena.force_dressing = false
