@@ -36,7 +36,7 @@ ART = {
     "rl_stunt_run": ("rl_stunt_run", WIDE, (1.08, 1.05, 1.1), 0.72, 1.45),
     "rl_beat_the_clock": ("clock_1b", WIDE, (1.08, 1.08, 1.1), 0.5, 1.1),
 }
-for m in "desert galactic harbor jungle neon sakura scrapyard underwater volcano winter".split():
+for m in "neon_bay costa_alta glacier_pass crown_city desert galactic harbor jungle neon sakura scrapyard underwater volcano winter".split():
     ART["map_" + m] = ("map_%s_0%s" % (m, "b" if m == "winter" else "a"), WIDE, (1.12, 1.3 if m in ("harbor", "volcano") else 1.1, 1.15), 0.5, 1.6 if m == "winter" else 1.05)
 
 os.makedirs(OUT, exist_ok=True)

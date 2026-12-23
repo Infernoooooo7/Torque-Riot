@@ -1127,7 +1127,9 @@ func update_visuals(host_tick: float) -> void:
 			finished_projectile.emit(p.id)
 			continue
 		if p.node != null:
-			p.node.global_position = p.pos_at(minf(host_tick, float(p.end_at_tick)) if p.end_at_tick >= 0 else host_tick)
+			var at := p.pos_at(minf(host_tick, float(p.end_at_tick)) if p.end_at_tick >= 0 else host_tick)
+			_point_along(p.node, at - p.node.global_position)
+			p.node.global_position = at
 	for cid: int in crates:
 		var n: Node3D = crates[cid]["node"]
 		n.rotation.y = host_tick * 0.02
@@ -1223,76 +1225,41 @@ const CRATE_BEAM_HEIGHT := 9.0
 const CRATE_BEAM_FADE := Vector2(1.0, 5.0)  ## m: invisible inside 1 m of the camera, full from 5 m
 
 func _make_projectile_visual(p: Projectile) -> Node3D:
-	var mi := MeshInstance3D.new()
-	var s := SphereMesh.new()
-	s.radius = 0.22 if p.kind == Projectile.Kind.ROCKET else 0.3
-	s.height = s.radius * 2.0
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(1.0, 0.45, 0.1)
-	mat.emission_enabled = true
-	mat.emission = Color(1.0, 0.5, 0.1)
-	mat.emission_energy_multiplier = 3.0
-	s.material = mat
-	mi.mesh = s
-	add_child(mi)
-	mi.global_position = p.origin
+	var n := Ordnance.rocket() if p.kind == Projectile.Kind.ROCKET else Ordnance.shell()
+	add_child(n)
+	n.global_position = p.origin
+	_point_along(n, p.velocity)
 	if p.kind == Projectile.Kind.SHELL:
 		p.decal = _make_telegraph(p.target, p.splash)
-	return mi
+	return n
+
+## Nose first: along `way` (m, any length).
+func _point_along(n: Node3D, way: Vector3) -> void:
+	if way.length_squared() > 0.0001:
+		n.basis = Basis.looking_at(way, Vector3.UP if absf(way.normalized().y) < 0.98 else Vector3.RIGHT)
 
 var _tick_marker: Node3D
 
-## Telegraph for the Tick Charge: a pulsing orange beacon above whoever holds it.
+const TICK_AT := Vector3(0, 1.75, 0)  ## m, over the gun
+
+## Telegraph for the Tick Charge: the bomb itself, blinking above whoever holds it.
 func _update_tick_marker() -> void:
 	if _tick_marker != null:
 		_tick_marker.queue_free()
 		_tick_marker = null
 	if tick_holder == -1 or not session.karts.has(tick_holder):
 		return
-	var mi := MeshInstance3D.new()
-	mi.name = "TickMarker"
-	var s := SphereMesh.new()
-	s.radius = 0.35
-	s.height = 0.7
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(1.0, 0.35, 0.05)
-	mat.emission_enabled = true
-	mat.emission = Color(1.0, 0.35, 0.05)
-	mat.emission_energy_multiplier = 4.0
-	s.material = mat
-	mi.mesh = s
-	kart(tick_holder).visual.add_child(mi)
-	mi.position = Vector3(0, 1.7, 0)
-	var tw := mi.create_tween().set_loops()
-	tw.tween_property(mi, "scale", Vector3.ONE * 1.5, 0.2)
-	tw.tween_property(mi, "scale", Vector3.ONE, 0.2)
-	_tick_marker = mi
+	_tick_marker = Ordnance.tick()
+	_tick_marker.name = "TickMarker"
+	_tick_marker.position = TICK_AT
+	kart(tick_holder).visual.add_child(_tick_marker)
 
-## Flat decal-like disc for Surface Shots: oil (black gloss), tar (brown), boost strip (cyan).
+## Surface Shots: oil, tar or a boost strip on the ground.
 func _make_zone_visual(e: WorldEntity) -> Node3D:
-	var mi := MeshInstance3D.new()
-	var disc := CylinderMesh.new()
-	disc.top_radius = e.radius
-	disc.bottom_radius = e.radius
-	disc.height = 0.02
-	var mat := StandardMaterial3D.new()
-	match e.kind:
-		WorldEntity.Kind.OIL:
-			mat.albedo_color = Color(0.02, 0.02, 0.03)
-			mat.roughness = 0.05
-			mat.metallic = 0.3
-		WorldEntity.Kind.TAR:
-			mat.albedo_color = Color(0.12, 0.07, 0.03)
-			mat.roughness = 0.6
-		_:
-			mat.albedo_color = Color(0.1, 0.9, 1.0)
-			mat.emission_enabled = true
-			mat.emission = Color(0.1, 0.9, 1.0)
-			mat.emission_energy_multiplier = 1.5
-	disc.material = mat
-	mi.mesh = disc
+	var look := 0 if e.kind == WorldEntity.Kind.OIL else 1 if e.kind == WorldEntity.Kind.TAR else 2
+	var mi := Ordnance.spill(look, e.radius)
 	add_child(mi)
-	mi.global_position = e.pos + Vector3.UP * 0.02
+	mi.global_position = e.pos + Vector3.UP * Ordnance.SPILL_LIFT
 	return mi
 
 ## Pulsing orange ground ring where a big threat lands (SPEC §4 telegraphs).
@@ -1326,27 +1293,8 @@ func _make_entity_visual(e: WorldEntity) -> Node3D:
 		var ring := _make_telegraph(e.pos, e.radius)  # big threat: telegraphed (SPEC §4)
 		ring.name = "MagnetRing"
 		return ring
-	var mi := MeshInstance3D.new()
-	var mat := StandardMaterial3D.new()
-	mat.emission_enabled = true
-	if e.kind == WorldEntity.Kind.MINE:
-		var c := CylinderMesh.new()
-		c.top_radius = 0.35
-		c.bottom_radius = 0.45
-		c.height = 0.2
-		mat.albedo_color = Color(0.2, 0.2, 0.2)
-		mat.emission = Color(1.0, 0.3, 0.05)  # orange = danger
-		c.material = mat
-		mi.mesh = c
-	else:  # decoy flare
-		var s := SphereMesh.new()
-		s.radius = 0.3
-		s.height = 0.6
-		mat.albedo_color = Color(1.0, 0.2, 0.6)
-		mat.emission = Color(1.0, 0.3, 0.6)
-		mat.emission_energy_multiplier = 4.0
-		s.material = mat
-		mi.mesh = s
+	var mi := Ordnance.mine() if e.kind == WorldEntity.Kind.MINE \
+		else Ordnance.tick() if e.kind == WorldEntity.Kind.TICK_TRAP else Ordnance.flare()
 	add_child(mi)
 	mi.global_position = e.pos + Vector3.UP * 0.15
 	return mi

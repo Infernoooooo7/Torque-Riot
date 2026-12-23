@@ -285,3 +285,25 @@ func test_tick_rear_trap_catches_rival() -> void:
 	await physics_frames(50)
 	await CombatHarness.frames(self, s, v, InputFrame.make(0.8), 90)
 	assert_eq(s.combat.tick_holder, v, "rival picked it up")
+
+# ------------------------------------------------------------------ things, not glowing balls (2.2)
+func test_what_is_thrown_has_a_body() -> void:
+	for made: Node3D in [Ordnance.rocket(), Ordnance.shell(), Ordnance.mine(), Ordnance.flare(), Ordnance.tick()]:
+		add_child(made)
+		var body := made.get_node("Body") as MeshInstance3D
+		assert_gt(float(body.mesh.surface_get_array_len(0)), 100.0)
+		assert_lt(body.mesh.get_aabb().size.length(), 1.6, "still the size the hit test means")
+		made.queue_free()
+
+func test_a_shell_flies_nose_first() -> void:
+	CombatHarness.give(s, a, &"mortar_pod")
+	await CombatHarness.fire(self, s, a)
+	var shells := _projectiles_of(Projectile.Kind.SHELL)
+	assert_true(shells.size() > 0, "a shell is up")
+	if shells.is_empty():
+		return
+	var n: Node3D = (shells[0] as Projectile).node
+	var was := n.global_position
+	await physics_frames(4)
+	if is_instance_valid(n):
+		assert_gt((-n.global_basis.z).dot((n.global_position - was).normalized()), 0.9)
