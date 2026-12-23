@@ -51,6 +51,8 @@ func build() -> void:
 	_index_path()
 	_materials()
 	for step: Array in [["road", _road], ["barriers", _barriers], ["scenery", dress], ["trackside", _trackside], ["gantry", _gantry], ["light", _finish_light]]:
+		if RedlineWorldAhead.given_up():
+			return
 		var t0 := Time.get_ticks_usec()
 		(step[1] as Callable).call()
 		timings[step[0]] = (Time.get_ticks_usec() - t0) / 1000.0

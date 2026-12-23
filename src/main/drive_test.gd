@@ -148,5 +148,6 @@ func _rematch() -> void:
 		DailyChallenge.pending = DailyChallenge.pick(date)
 	elif session.mode is RaceMode:
 		RaceMode.practice_next = RaceMode.after_race(session.settings, session.mode.standings())
-	if get_tree().current_scene == self:
+	await RedlineWorldAhead.settle()  # Free Ride may be building the next world
+	if is_inside_tree() and get_tree().current_scene == self:
 		get_tree().reload_current_scene()

@@ -1082,3 +1082,11 @@ Next: phone report on 2.1.0, then speed or more RIOT content depending on it.
 ## 2026-12-23 — 2.2.1: button sounds
 - Owner: "why is it a wood slab being hit on a wall, make it something ear soothing like a neon beep". SfxSynth._neon makes the
   five ui_* clips; test_audio pins them soft, short and tonal. "Remove the beep" (2.2) meant sounds during play, not the menus.
+
+## 2026-12-23 — 2.2.2: the Free Ride freeze
+- Owner: "Game crash btw" (screenshot: the light tunnel, RED MESA, world 5 of 6). Cause: RedlineWorldAhead joined its thread on
+  the main thread. The renderer serves other threads only between main-thread frames, so each waited for the other, for good.
+  It hit whenever the next world wasn't finished: entering a ring, passing one, leaving Free Ride. The old soak always let the
+  build finish, so it never saw it. Never block the main thread on a thread that touches the engine: `await finish()/settle()`.
+- New: tools/soak/soak.tscn, a robot player through every mode, map and weather (real renderer: xvfb-run; --rings=N for Free Ride).
+- Next: owner's "a lot of bugs and crashes", "max optimization"; music redone as rock / heavy metal.

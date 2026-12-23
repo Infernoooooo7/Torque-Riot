@@ -60,14 +60,15 @@ func assemble() -> void:
 	tile_size = def3.floor_tile_size
 	theme = _world_theme()
 	theme_id = theme.id
-	_build_surface()
-	_build_walls()
-	RedlineRamps.build(self)
-	_build_lighting()
-	_build_weather()
+	for step: Callable in [_build_surface, _build_walls, RedlineRamps.build.bind(self), _build_lighting, _build_weather]:
+		step.call()
+		if RedlineWorldAhead.given_up():
+			return
 	if wants_dressing():
 		world = RedlineWorld.create(self)
 		world.build()
+		if RedlineWorldAhead.given_up():
+			return
 		_build_probes3()
 	else:
 		_build_lamps_only()

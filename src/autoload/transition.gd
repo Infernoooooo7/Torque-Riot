@@ -25,6 +25,9 @@ func _ready() -> void:
 	get_tree().node_added.connect(TouchScroll.adopt)
 	get_tree().node_added.connect(UiMotion.adopt)
 
+func _exit_tree() -> void:
+	RedlineWorldAhead.close()
+
 func cover_alpha() -> float:
 	return _cover.modulate.a
 
@@ -47,6 +50,7 @@ func go(scene_path: String) -> void:
 		busy = false
 		return
 	await fade(1.0).finished
+	await RedlineWorldAhead.settle()  # one that Free Ride no longer needs
 	get_tree().change_scene_to_file(scene_path)
 	await get_tree().process_frame
 	fade(0.0)
@@ -60,6 +64,7 @@ func _into_match() -> void:
 	add_child(finding)
 	while not finding.searched():
 		await tree.process_frame
+	await RedlineWorldAhead.settle()
 	tree.change_scene_to_file(MATCH)
 	await tree.scene_changed
 	var s: MatchSession = tree.current_scene.get("session") if tree.current_scene != null else null
@@ -88,6 +93,7 @@ func warp(def: RedlineTrackDef, kicker: String, glow: Color, ready_up: Callable)
 	add_child(w)
 	while not w.closed():
 		await tree.process_frame
+	await RedlineWorldAhead.finish(str(def.id))  # the light keeps moving until the next world stands
 	ready_up.call()
 	tree.reload_current_scene()
 	await tree.scene_changed
