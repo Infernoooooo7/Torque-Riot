@@ -15,14 +15,19 @@ uniform float rich : hint_range(1.0, 2.0) = 1.12;  // pigment: >1 deepens and sa
 uniform float pigment : hint_range(0.0, 1.0) = 0.6;  // share of light the base gives back (lacquered paint is dark)
 uniform float flake : hint_range(0.0, 1.0) = 0.22;
 uniform float flake_cell = 0.0014;  // m
+uniform int livery = 0;  // RIOT: 1 = racing stripes, 2 = hazard chevrons
+uniform vec3 livery_a : source_color = vec3(0.93, 0.93, 0.9);
+uniform vec3 livery_b : source_color = vec3(0.02);
 uniform float flake_far = 3.5;  // m: flakes fade out here (they would only shimmer)
 
 instance uniform float travel : instance_index(6) = 0.0;  // m driven: what stands by the road slides through the lacquer
 
 varying vec3 v_pos;
+varying vec3 v_up;  // the panel's own normal, car space
 
 void vertex() {
 	v_pos = VERTEX;
+	v_up = NORMAL;
 }
 
 float hash(vec3 p) {
@@ -37,6 +42,18 @@ void fragment() {
 	float g = 1.0 - ndv;
 	float peak = max(paint.r, max(paint.g, max(paint.b, 0.001)));
 	vec3 base = peak * pow(paint / peak, vec3(rich));
+	if (livery == 1) {  // two stripes, nose to tail
+		float x = abs(v_pos.x);
+		float w = fwidth(x) + 0.002;
+		float on = smoothstep(0.09 - w, 0.09 + w, x) * (1.0 - smoothstep(0.36 - w, 0.36 + w, x)) * smoothstep(0.05, 0.25, v_up.y);
+		base = mix(base, livery_a, on);
+	} else if (livery == 2) {  // chevrons along the sills
+		float c = (v_pos.z + abs(v_pos.y - 0.42) * 1.2) / 0.36;
+		float w = fwidth(c) + 0.01;
+		float bars = smoothstep(0.25 - w, 0.25 + w, abs(fract(c) - 0.5));
+		float on = smoothstep(0.3, 0.6, abs(v_up.x)) * smoothstep(0.18, 0.2, v_pos.y) * (1.0 - smoothstep(0.62, 0.64, v_pos.y));
+		base = mix(base, mix(livery_b, vec3(1.0, 0.55, 0.01), bars), on);
+	}
 	base *= mix(1.0, 1.0 - depth, g * g);
 	float near = flake * clamp(1.0 - length(VERTEX) / flake_far, 0.0, 1.0);
 	if (near > 0.0) {

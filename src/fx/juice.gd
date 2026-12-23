@@ -83,6 +83,8 @@ func _explode_car(victim: int) -> void:
 		var mi := node as MeshInstance3D
 		if not mi.is_visible_in_tree() and k.visual.visible:
 			continue
+		if mi.name == "ContactShadow" or mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+			continue  # 2.1: nothing you see on a REDLINE car
 		var copy := MeshInstance3D.new()
 		copy.mesh = mi.mesh
 		copy.material_override = charred
@@ -93,6 +95,8 @@ func _explode_car(victim: int) -> void:
 		var copy: MeshInstance3D = copies[mi]
 		copy.visibility_range_begin = mi.visibility_range_begin
 		copy.visibility_range_begin_margin = mi.visibility_range_begin_margin
+		copy.visibility_range_end = mi.visibility_range_end
+		copy.visibility_range_end_margin = mi.visibility_range_end_margin
 		var parent := RenderBudget.visibility_parent_of(mi)
 		if parent != null and copies.has(parent):
 			copy.visibility_parent = copy.get_path_to(copies[parent])

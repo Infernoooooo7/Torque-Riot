@@ -13,12 +13,16 @@ func test_every_car_has_its_own_engine() -> void:
 	var cars := Prefs.GARAGE.CARS
 	assert_eq(cars.engines.size(), cars.count(), "one engine per car")
 	var seen := {}
+	var own := {}
 	for i in cars.count():
 		var v := EngineSound.voice_for(i)
+		if cars.spec(i).is_empty():
+			own[v.resource_path] = true
 		assert_true(v != null, "%s has an engine" % cars.ids[i])
 		assert_gt(v.redline_rpm, v.idle_rpm * 2.0, "%s: a rev range" % cars.ids[i])
 		seen[v.resource_path] = true
-	assert_eq(seen.size(), cars.count(), "eight cars, eight different engines")
+	assert_eq(own.size(), cars.built_for_riot().size(), "each car built for RIOT has an engine of its own")
+	assert_gt(seen.size(), 11, "and REDLINE's cars (2.1) bring the rest")
 
 func test_revs_stay_between_idle_and_redline_and_top_gear_is_reached() -> void:
 	for v in _voices():

@@ -50,7 +50,7 @@ func _geometry(v: KartVisual) -> Array[GeometryInstance3D]:
 func test_every_car_gets_one_shared_far_mesh() -> void:
 	var cars := Prefs.GARAGE.CARS
 	var first: Array[KartVisual] = []
-	for car in cars.count():
+	for car in cars.built_for_riot():
 		var v := _car({"car": car, "paint": 1}, car)
 		var far := v.far_body()
 		assert_true(far != null, "%s has a far mesh" % cars.ids[car])
@@ -65,7 +65,7 @@ func test_every_car_gets_one_shared_far_mesh() -> void:
 
 func test_far_mesh_has_the_body_shape() -> void:
 	var cars := Prefs.GARAGE.CARS
-	for car in cars.count():
+	for car in cars.built_for_riot():
 		var v := _car({"car": car, "paint": 1}, car)
 		var body := v.get_node("Body") as Node3D
 		var box := AABB()
@@ -110,7 +110,7 @@ func test_near_and_far_never_overlap() -> void:
 
 func test_a_far_car_costs_three_draws() -> void:
 	var cars := Prefs.GARAGE.CARS
-	for car in cars.count():
+	for car in cars.built_for_riot():
 		var look := {"car": car, "paint": 3, "decal": 2, "rim": 4, "caliper": 2}
 		var v := _car(look, car)
 		var pv := KartVisual.new()

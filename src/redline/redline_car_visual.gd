@@ -93,6 +93,19 @@ func rim_color() -> Color:
 func caliper_color() -> Color:
 	return _caliper
 
+## RIOT's garage colours over the car's own; pass alpha 0 to keep what the car came with.
+func set_trim(rim: Color, caliper: Color) -> void:
+	set_upgrades(levels)
+	_rim = rim if rim.a > 0.0 else _rim
+	_caliper = caliper if caliper.a > 0.0 else _caliper
+	for mi in _dressed:
+		mi.set_instance_shader_parameter(&"rim_color", _rim)
+		mi.set_instance_shader_parameter(&"caliper_color", _caliper)
+
+## The shadow under the car stays flat on the road whatever its parent does (RIOT leans the whole car).
+func lay_shadow(parent_tilt: Basis) -> void:
+	_shadow.basis = parent_tilt.inverse()
+
 static func _step_color(level: int, steps: Array[int], colors: Array[Color], stock: Color) -> Color:
 	var c := stock
 	for i in steps.size():
@@ -394,9 +407,10 @@ func _on_graphics(p: GraphicsPreset) -> void:
 ## Your own car and the showroom's are always in full detail; rivals switch by distance (visibility
 ## ranges: the renderer does it, no script per frame).
 func _apply_far_distance(p: GraphicsPreset) -> void:
-	var on := not is_local and not preview_only and p.car_lod_distance > 0.0 and _bodies[1] != null and _bodies[2] != null
-	var d1 := p.car_lod_distance * RULES.lod1_share if on else 0.0
-	var d2 := p.car_lod_distance * RULES.lod2_share if on else 0.0
+	var reach := p.car_lod_distance * scale.x  # a smaller car looks this much further away
+	var on := not is_local and not preview_only and reach > 0.0 and _bodies[1] != null and _bodies[2] != null
+	var d1 := reach * RULES.lod1_share if on else 0.0
+	var d2 := reach * RULES.lod2_share if on else 0.0
 	_range(_bodies[0], 0.0, d1)
 	for i in [1, 2]:
 		if _bodies[i] != null:

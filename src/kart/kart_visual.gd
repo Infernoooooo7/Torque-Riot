@@ -12,7 +12,8 @@ var _wheels: Array[Node3D] = []
 var _front_pivots: Array[Node3D] = []
 var _body: Node3D
 var _spin_angle: float = 0.0
-var _body_mat: StandardMaterial3D
+var _body_mat: StandardMaterial3D  ## null while the car is one of REDLINE's (then _shell has the paint)
+var _shell: RedlineCarVisual  ## 2.1: the REDLINE model this car wears, or null
 
 func setup(kart: Kart) -> void:
 	_kart = kart
@@ -50,6 +51,7 @@ var preview_only: bool = false  ## garage turntable: no particles
 ## Hood decal size (placement per car: data/cars.tres).
 const HOOD_SIZE := Vector2(0.8, 0.42)
 const DECAL_TEX_PX := 64
+const NUMBER_DECAL := 3
 
 func apply_look(p_look: Dictionary, number: int) -> void:
 	look = p_look
@@ -60,12 +62,14 @@ func apply_look(p_look: Dictionary, number: int) -> void:
 		Prefs.GARAGE.apply_finish(_body_mat, int(look.get("finish", 0)))
 		if Prefs.GARAGE.CARS.ids[car_index] != "scrap_kart":  # the kart keeps its rusty-panel maps
 			CarMaterials.set_flake(_body_mat, Prefs.GARAGE.flake(int(look.get("finish", 0))))
+	if _shell != null:
+		_dress_shell(int(look.get("decal", 0)))
 	_apply_parts()
 	if decal != null:
 		decal.queue_free()
 		decal = null
 	var kind := int(look.get("decal", 0))
-	if kind <= 0 or _body == null:
+	if kind <= 0 or _body == null or (_shell != null and kind != NUMBER_DECAL):  # its paint shader draws the others
 		return
 	decal = Node3D.new()
 	decal.name = "Decal"
@@ -74,7 +78,7 @@ func apply_look(p_look: Dictionary, number: int) -> void:
 	_body.add_child(decal)
 	if _far != null:  # far away the decal goes with the rest of the detail
 		decal.visibility_parent = decal.get_path_to(_far)
-	if kind == 3:
+	if kind == NUMBER_DECAL:
 		var l := Label3D.new()
 		l.text = "%02d" % (number + 1)
 		l.pixel_size = 0.004
@@ -156,7 +160,13 @@ static func _decal_texture(kind: int) -> ImageTexture:
 	return tex
 
 func body_color() -> Color:
+	if _shell != null:
+		return _shell.body_color()
 	return _body_mat.albedo_color if _body_mat != null else BODY_COLOR
+
+## The REDLINE model this car wears (null on the cars built for RIOT).
+func shell() -> RedlineCarVisual:
+	return _shell
 
 ## A surface's kind: glTF import numbers repeated material names per mesh ("rim2", "plate2" on the
 ## second wheel / plate), so the trailing digits are dropped (1.0.3 fix: only the first wheel got the
@@ -180,6 +190,9 @@ func _apply_parts() -> void:
 
 ## Team / paint colour for the body panels.
 func set_body_color(c: Color) -> void:
+	if _shell != null:
+		_shell.set_paint(c)
+		return
 	_body_mat.albedo_color = c
 	_far_params()
 
@@ -252,6 +265,8 @@ func set_braking(on: bool) -> void:
 	if on == braking:
 		return
 	braking = on
+	if _shell != null:
+		_shell.set_braking(on)
 	for t: Array in _tail_surfaces:
 		(t[0] as MeshInstance3D).set_surface_override_material(int(t[1]), brake_material() if on else taillight_material())
 	_far_params()
@@ -310,10 +325,13 @@ func _lean(delta: float) -> void:
 
 func _animate_wheels(delta: float) -> void:
 	_lean(delta)
+	if _shell != null:
+		_roll_shell(delta)
+		return
 	var spin := _kart.get_speed() / WHEEL_RADIUS * delta
 	for w in _wheels:
 		w.rotate_object_local(Vector3.RIGHT, -spin)
-	var steer := _kart.get_input().steer * deg_to_rad(25.0)
+	var steer := _kart.get_input().steer * deg_to_rad(STEER_SHOWN)
 	for p in _front_pivots:
 		p.rotation.y = -steer
 
@@ -385,7 +403,8 @@ func _load_body(car: int) -> void:
 	car = posmod(car, roster.count())
 	if car == car_index and _body != null:
 		return
-	var color := _body_mat.albedo_color if _body_mat != null else BODY_COLOR
+	var color := body_color()
+	_shell = null
 	if _body != null:
 		remove_child(_body)
 		_body.queue_free()
@@ -396,6 +415,9 @@ func _load_body(car: int) -> void:
 	_plates.clear()
 	decal = null
 	car_index = car
+	if not roster.spec(car).is_empty():
+		_load_shell(car, color)
+		return
 	_body = (load(roster.models[car]) as PackedScene).instantiate()
 	_body.name = "Body"
 	add_child(_body)
@@ -431,20 +453,71 @@ func _load_body(car: int) -> void:
 		if wn.contains("F"):
 			_front_pivots.append(pivot)
 	_mount_turret()
-	_headlight = SpotLight3D.new()
-	_headlight.name = "Headlight"
-	_headlight.position = roster.headlights[car]
-	_headlight.spot_range = 24.0
-	_headlight.spot_angle = 34.0
-	_headlight.light_energy = 3.5
-	_headlight.light_color = Color(1.0, 0.93, 0.8)
-	_body.add_child(_headlight)
+	_add_headlight()
 	_build_far()
 	if _ghost:
 		set_ghost_look(true)
 	_on_graphics(GraphicsSettings.current)
 
+## 2.1 (owner: REDLINE's cars in RIOT): the body is a REDLINE car, scaled to RIOT's yard, with its own paint,
+## glass, wheels and three levels of detail; the gun, the headlight and every effect are RIOT's.
+func _load_shell(car: int, color: Color) -> void:
+	var roster := Prefs.GARAGE.CARS
+	_body = Node3D.new()
+	_body.name = "Body"
+	add_child(_body)
+	_body_mat = null
+	_shell = RedlineCarVisual.new()
+	_shell.name = "Shell"
+	_shell.scale = Vector3.ONE * roster.spec_scale
+	_shell.preview_only = preview_only or is_local  # always in full detail
+	_body.add_child(_shell)
+	_shell.set_physics_process(false)  # it follows this node
+	_shell.show_car(RedlineCars.car(roster.spec(car)))
+	_shell.set_paint(color)
+	_shell.set_braking(braking)
+	turret = Turret.new()
+	_body.add_child(turret)
+	turret.position = roster.turrets[car] - Vector3(0, TURRET_SINK, 0)
+	_add_headlight()
+	_far = null
+	if _ghost:
+		set_ghost_look(true)
+	_on_graphics(GraphicsSettings.current)
+
+func _dress_shell(kind: int) -> void:
+	var g := Prefs.GARAGE
+	var m := _shell.paint_material() as ShaderMaterial
+	RedlineMaterials.set_paint(m, body_color())
+	g.apply_lacquer(m, int(look.get("finish", 0)))
+	m.set_shader_parameter(&"livery", kind if kind != NUMBER_DECAL else 0)
+	var rim := int(look.get("rim", 0))
+	var cal := int(look.get("caliper", 0))
+	_shell.set_trim(g.rim_colors[posmod(rim, g.rim_colors.size())] if rim > 0 else Color.TRANSPARENT,
+		g.caliper_colors[posmod(cal, g.caliper_colors.size())] if cal > 0 else Color.TRANSPARENT)
+
+func _roll_shell(delta: float) -> void:
+	var radii := _shell.wheel_radii()
+	var dist := _kart.get_speed() * delta / _shell.scale.x
+	var t := _shell.wheel_turn()
+	_shell.pose_wheels(Vector3(-_kart.get_input().steer * deg_to_rad(STEER_SHOWN),
+		wrapf(t.y - dist / radii[0], -PI, PI), wrapf(t.z - dist / radii[2], -PI, PI)))
+	_shell.lay_shadow(_body.basis)
+
+func _add_headlight() -> void:
+	var roster := Prefs.GARAGE.CARS
+	_headlight = SpotLight3D.new()
+	_headlight.name = "Headlight"
+	_headlight.position = roster.headlights[car_index]
+	_headlight.spot_range = 24.0
+	_headlight.spot_angle = 34.0
+	_headlight.light_energy = 3.5
+	_headlight.light_color = Color(1.0, 0.93, 0.8)
+	_body.add_child(_headlight)
+
 ## Roof turret: on top of the body (its highest point), a little behind the middle.
+const TURRET_SINK := 0.02  ## m the mount is let into the roof
+const STEER_SHOWN := 25.0  ## deg the front wheels turn at full lock
 var turret: Turret
 func _mount_turret() -> void:
 	var box := AABB()
@@ -458,7 +531,7 @@ func _mount_turret() -> void:
 	turret = Turret.new()
 	_body.add_child(turret)
 	var tz := box.get_center().z + box.size.z * 0.08
-	turret.position = Vector3(0.0, _roof_height(tz, box.end.y) - 0.02, tz)
+	turret.position = Vector3(0.0, _roof_height(tz, box.end.y) - TURRET_SINK, tz)
 
 ## 1.0: the roof right under the turret (cabin glass or roof panel), not the car's highest point anywhere
 ## (a tall rear wing used to leave the turret hovering above the canopy).
@@ -543,7 +616,7 @@ func _apply_far_distance(p: GraphicsPreset) -> void:
 		_far.visible = on
 		_far.visibility_range_begin = d
 	if turret != null and is_instance_valid(turret):
-		turret.set_far_lod(d if on else 0.0)
+		turret.set_far_lod(d if on or (_shell != null and not is_local and not preview_only) else 0.0)
 
 ## What the paint's own texture does to its colour (the far hull plates wear the paint flat): the
 ## scrap kart paints over rusty panels, road cars are clean.
@@ -617,7 +690,10 @@ func _on_graphics(p: GraphicsPreset) -> void:
 		_headlight.shadow_enabled = p.headlight_shadows and is_local
 		_headlight.visible = (is_local or p.rival_headlights or _blackout()) and not _ghost
 	if p != null and blob != null:
-		blob.visible = p.blob_shadows
+		blob.visible = p.blob_shadows and _shell == null  # those bring their own shadow
+	if _shell != null:
+		_shell.preview_only = preview_only or is_local
+		_shell._on_graphics(p)
 	_apply_far_distance(p)
 
 ## Show `count` armour plates; plates that come off fly away as cosmetic debris (client-side only).

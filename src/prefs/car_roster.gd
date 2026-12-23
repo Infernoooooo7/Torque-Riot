@@ -15,6 +15,21 @@ extends Resource
 @export var engines: Array[String] = []  ## 1.0.12: data/engines/<id>.tres, the car's engine voice
 @export var exhausts: Array[Vector3] = []  ## 1.0.18: exhaust tip (right-hand one of a pair), car-local
 @export var exhaust_pairs: Array[bool] = []  ## a mirrored tip on the left too
+@export var specs: Array[String] = []  ## 2.1: the REDLINE car this is (data/redline/cars), "" = built for RIOT
+@export var turrets: Array[Vector3] = []  ## 2.1: where the gun stands on a REDLINE car
+@export var spec_scale: float = 0.58  ## REDLINE cars are full size; RIOT's yard is built for smaller ones
+
+## The cars modelled for RIOT itself (plates, separate wheels), without REDLINE's.
+func built_for_riot() -> Array[int]:
+	var out: Array[int] = []
+	for i in count():
+		if spec(i).is_empty():
+			out.append(i)
+	return out
+
+## The REDLINE car behind entry `i`, or "".
+func spec(i: int) -> String:
+	return specs[i] if i < specs.size() else ""
 
 func count() -> int:
 	return ids.size()

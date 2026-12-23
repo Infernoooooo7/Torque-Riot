@@ -25,9 +25,9 @@ func after_each() -> void:
 
 func test_roster_and_models() -> void:
 	var cars := Prefs.GARAGE.CARS
-	assert_eq(cars.count(), 9, "scrap kart + 6 road cars + meme car + the Bulldog (1.0.27)")
+	assert_eq(cars.built_for_riot().size(), 9, "scrap kart + 6 road cars + meme car + the Bulldog (1.0.27)")
 	var lets_go := 0
-	for i in cars.count():
+	for i in cars.built_for_riot():  # REDLINE's cars (2.1): test_redline_cars_in_riot.gd
 		var scene: PackedScene = load(cars.models[i])
 		assert_true(scene != null, cars.ids[i] + " model loads")
 		var root := scene.instantiate()
@@ -139,7 +139,7 @@ const CAR_TRI_BUDGET := 12000
 
 func test_reworked_cars_fit_the_phone_budget_and_contract() -> void:
 	var roster := Prefs.GARAGE.CARS
-	for i in roster.count():
+	for i in roster.built_for_riot():
 		if roster.ids[i] == "scrap_kart":
 			continue
 		var root := (load(roster.models[i]) as PackedScene).instantiate() as Node3D
@@ -219,7 +219,7 @@ func test_bulldog_is_a_blown_muscle_coupe() -> void:
 	var own := _bounds(root)
 	var roster := AABB()
 	var first := true
-	for j in cars.count():
+	for j in cars.built_for_riot():
 		if j == i or cars.ids[j] == "scrap_kart":
 			continue
 		var other := (load(cars.models[j]) as PackedScene).instantiate() as Node3D

@@ -7,7 +7,7 @@ const GAP_Z := 2.8
 const VIEW_DIR := Vector3(0, 4.0, 6.8)  ## from the middle of the grid towards the camera
 const LOOK_AT := Vector3(0, 0.2, 0)
 const FIT_STEP := 0.25  ## m
-const FIT_STEPS := 80
+const FIT_STEPS := 160
 const CAR_BOX := Vector3(0.8, 0.9, 1.25)  ## half width, height, half length (turret and wings included)
 
 func _ready() -> void:
