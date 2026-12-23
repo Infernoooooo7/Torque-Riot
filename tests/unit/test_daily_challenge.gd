@@ -18,7 +18,7 @@ func test_picks_stay_in_the_allowed_sets() -> void:
 	var tracks := {}
 	for pair: Array in DailyChallenge.pool():
 		tracks[pair[0]] = pair[1]
-	assert_eq(tracks.size(), 16, "every cup circuit is in the pool")
+	assert_eq(tracks.size(), 20, "every cup circuit is in the pool")
 	var day := Time.get_unix_time_from_datetime_string(DATE)
 	for i in 400:
 		var date := Time.get_date_string_from_unix_time(day + i * DailyChallenge.DAY_S)
@@ -42,7 +42,7 @@ func test_variety_over_many_dates() -> void:
 			(seen[key] as Dictionary)[c[key]] = true
 		repeats += 1 if str(c["track"]) == last else 0
 		last = str(c["track"])
-	assert_eq((seen["track"] as Dictionary).size(), 16, "every circuit comes up in a year")
+	assert_eq((seen["track"] as Dictionary).size(), 20, "every circuit comes up in a year")
 	assert_eq((seen["car"] as Dictionary).size(), Prefs.GARAGE.CARS.count(), "every car comes up")
 	assert_eq((seen["weather"] as Dictionary).size(), DailyChallenge.RULES.weathers.size())
 	assert_eq((seen["bot_difficulty"] as Dictionary).size(), DailyChallenge.RULES.bot_difficulties.size())

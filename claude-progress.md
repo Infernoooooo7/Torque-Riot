@@ -1057,4 +1057,6 @@ three REDLINE worlds are maps now; Redline Cup with four circuits (existing layo
 280k triangles on MEDIUM for all circuits (test_render_budget). Shade was near black because ReflectionProbe's default
 ambient mode lights it with its own dark capture: AMBIENT_DISABLED. Unused now: src/shaders/crowd.gdshader, five HDRIs.
 Phone frame rate still unknown: the new maps need a phone report.
+Updater: threaded HTTPRequest blocks on cancel (froze on Later), so the download is polled now; stall watchdog, size check,
+plain-text notes; checked against the real 2.0.7 asset (195 MB, same hash).
 Next: phone report on 2.1.0, then speed or more RIOT content depending on it.

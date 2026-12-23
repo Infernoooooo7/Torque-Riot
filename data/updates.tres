@@ -7,4 +7,5 @@ script = ExtResource("1")
 releases_api = "https://api.github.com/repos/infernoooooo7/torque-riot/releases/latest"
 asset_name = "torque_riot.apk"
 timeout_s = 15.0
+stall_s = 45.0
 user_agent = "TorqueRiot-Updater"

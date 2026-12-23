@@ -3,6 +3,7 @@ extends TestCase
 ## GitHub Releases for the latest build, shows what's new, downloads the APK into its own storage and
 ## opens Android's install prompt. Here the "GitHub" side is a local HTTP server (python3).
 
+const STALL_PORT := 47811
 const PORT := 47861
 
 func _release(tag: String, assets: Array = [{"name": "torque_riot.apk", "size": 1234,
@@ -118,3 +119,42 @@ func test_settings_has_an_updates_tab() -> void:
 		text += l.text
 	assert_true(text.contains(Updater.local_version()), "shows this build's version")
 	s.queue_free()
+
+## 2.1 (owner, on the phone: "Stuck at 0?"): before the first byte the box says it is connecting and moves,
+## a download that stops moving ends with a clear message, and a second try reports once, not twice.
+func test_a_slow_or_dead_download_says_so() -> void:
+	var server := TCPServer.new()  # takes the call and never answers
+	assert_eq(server.listen(STALL_PORT, "127.0.0.1"), OK)
+	var d: Screen = load("res://src/ui/update_dialog.tscn").instantiate()
+	d.set("info", {"version": "9.9.9", "notes": "", "url": "http://127.0.0.1:%d/a.apk" % STALL_PORT, "size": 90_000_000})
+	add_child(d)
+	await get_tree().process_frame
+	var go := d.find_child("UpdateNow", true, false) as Button
+	var status := d.find_child("Status", true, false) as Label
+	var bar := d.find_child("Progress", true, false) as ProgressBar
+	for attempt in 2:
+		go.pressed.emit()
+		var up: Updater = d.get("updater")
+		up.stall_s = 1.0
+		await get_tree().process_frame
+		await get_tree().process_frame
+		assert_true(status.text.contains("Connecting"), "says what it waits for (%s)" % status.text)
+		assert_true(bar.visible and bar.indeterminate, "and the bar moves")
+		assert_true(go.disabled)
+		assert_eq(up.progress.get_connections().size(), 1, "one report a try")
+		var t0 := Time.get_ticks_msec()
+		while go.disabled and Time.get_ticks_msec() - t0 < 8000:
+			await get_tree().process_frame
+		assert_false(go.disabled, "ready for another try")
+		assert_true(status.text.contains("stopped") and status.text.to_lower().contains("try again"), status.text)
+	server.stop()
+	d.queue_free()
+
+func test_a_cut_off_download_is_not_installed() -> void:
+	assert_true(Updater.is_whole(1000, 1000))
+	assert_true(Updater.is_whole(1000, 0), "a release that doesn't tell its size")
+	assert_false(Updater.is_whole(999, 1000), "cut off")
+
+func test_notes_read_as_plain_text() -> void:
+	var t := Updater.plain_notes("# Torque Riot 9: big\n\n- **New map.** Two\n  lines and `code`.\n- Second *one*\n\nSee you.")
+	assert_eq(t, "Torque Riot 9: big\n\n•  New map. Two lines and code.\n•  Second one\n\nSee you.")

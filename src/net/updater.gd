@@ -21,9 +21,13 @@ static var launch_checked: bool = false  ## one launch check per app run
 var api_url: String = CONFIG.releases_api  ## tests point this at a local server
 var _check_http: HTTPRequest
 var _dl_http: HTTPRequest
+var stall_s: float = CONFIG.stall_s
 var _total: int = 0
+var _got: int = 0
+var _still: float = 0.0  ## s since the last new byte
 
 const HTTP_NOT_FOUND := 404
+const DOWNLOAD_CHUNK := 1 << 20  ## bytes read a frame at most: 60 MB/s at 60 FPS
 
 ## What Settings shows for a check result.
 static func status_text(info: Dictionary) -> String:
@@ -96,7 +100,9 @@ func _ready() -> void:
 	add_child(_check_http)
 	_check_http.request_completed.connect(_on_checked)
 	_dl_http = HTTPRequest.new()
-	_dl_http.use_threads = true  # an 80+ MB download must not stall the menu
+	# No thread: a threaded HTTPRequest reads with blocking calls, so stopping it (Later, a dead connection)
+	# froze the game until the server answered. Read a frame at a time, a big download still flies.
+	_dl_http.download_chunk_size = DOWNLOAD_CHUNK
 	_dl_http.body_size_limit = -1
 	add_child(_dl_http)
 	_dl_http.request_completed.connect(_on_downloaded)
@@ -133,11 +139,20 @@ func download(info: Dictionary) -> void:
 	if err != OK:
 		failed.emit("Couldn't start the download (%s)" % error_string(err))
 		return
+	_got = 0
+	_still = 0.0
 	set_process(true)
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	var total := _dl_http.get_body_size() if _dl_http.get_body_size() > 0 else _total
 	var got := _dl_http.get_downloaded_bytes()
+	_still = 0.0 if got != _got else _still + delta
+	_got = got
+	if _still > stall_s:
+		_dl_http.cancel_request()
+		set_process(false)
+		failed.emit("The download stopped: no answer from the server")
+		return
 	progress.emit(clampf(float(got) / float(maxi(1, total)), 0.0, 1.0), got, total)
 
 func _on_downloaded(result: int, code: int, _headers: PackedStringArray, _body: PackedByteArray) -> void:
@@ -146,8 +161,32 @@ func _on_downloaded(result: int, code: int, _headers: PackedStringArray, _body: 
 	if result != HTTPRequest.RESULT_SUCCESS or code != 200 or not FileAccess.file_exists(path):
 		failed.emit("Download failed (%s)" % (str(code) if result == HTTPRequest.RESULT_SUCCESS else "network"))
 		return
+	if not is_whole(_dl_http.get_downloaded_bytes(), _total):
+		DirAccess.remove_absolute(path)
+		failed.emit("The download was cut off")
+		return
 	progress.emit(1.0, _dl_http.get_downloaded_bytes(), _dl_http.get_downloaded_bytes())
 	downloaded.emit(path)
+
+## Every byte the release promised (0 = it didn't say).
+static func is_whole(got: int, promised: int) -> bool:
+	return promised <= 0 or got == promised
+
+## Release notes (Markdown) as a label shows them: no marks, bullets, and lines joined that were only
+## wrapped in the file.
+static func plain_notes(md: String) -> String:
+	var out: PackedStringArray = []
+	for raw: String in md.strip_edges().replace("\r", "").split("\n"):
+		var line := raw.strip_edges()
+		if line.begins_with("#"):
+			line = line.lstrip("#").strip_edges()
+		elif line.begins_with("- ") or line.begins_with("* "):
+			line = "•  " + line.substr(2).strip_edges()
+		elif not line.is_empty() and not out.is_empty() and not out[-1].is_empty():
+			out[-1] += " " + line
+			continue
+		out.append(line)
+	return "\n".join(out).replace("*", "").replace("`", "")
 
 ## Open Android's install prompt for a downloaded APK.
 static func install(path: String) -> Error:

@@ -21,7 +21,7 @@ func build() -> void:
 	UiKit.label(body, "Torque Riot %s is out (you have %s) · %.0f MB download" % [str(info.get("version", "?")),
 		Updater.local_version(), float(info.get("size", 0)) / MB], "Versions")
 	UiKit.label(body, "What's new", "", "SectionLabel")
-	var notes := UiKit.label(body, str(info.get("notes", "")).strip_edges(), "Notes")
+	var notes := UiKit.label(body, Updater.plain_notes(str(info.get("notes", ""))), "Notes")
 	notes.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	notes.custom_minimum_size.x = NOTES_WIDTH
 	_bar = ProgressBar.new()
@@ -44,22 +44,31 @@ func _on_go() -> void:
 	if updater == null:
 		updater = Updater.new()
 		add_child(updater)
+		updater.progress.connect(_on_progress)
+		updater.failed.connect(_on_failed)
+		updater.downloaded.connect(_on_downloaded)
 	_go.disabled = true
 	_bar.visible = true
-	_status.text = "Downloading…"
-	updater.progress.connect(func(fr: float, got: int, total: int) -> void:
-		_bar.value = fr * 100.0
-		_status.text = "Downloading… %.0f / %.0f MB" % [got / MB, total / MB])
-	updater.failed.connect(func(reason: String) -> void:
-		_status.text = reason + " — try again"
-		_go.disabled = false
-		_bar.visible = false)
-	updater.downloaded.connect(func(p: String) -> void:
-		_path = p
-		_go.disabled = false
-		_go.text = "Install"
-		_install())
+	_on_progress(0.0, 0, 0)
 	updater.download(info)
+
+## Until the first byte arrives there is nothing to count: the bar just moves.
+func _on_progress(fraction: float, got: int, total: int) -> void:
+	_bar.indeterminate = got <= 0
+	_bar.value = fraction * 100.0
+	_status.text = "Connecting… this can take a few seconds" if got <= 0 else \
+		"Downloading… %.1f / %.0f MB" % [got / MB, total / MB]
+
+func _on_failed(reason: String) -> void:
+	_status.text = reason + ". Try again."
+	_go.disabled = false
+	_bar.visible = false
+
+func _on_downloaded(path: String) -> void:
+	_path = path
+	_go.disabled = false
+	_go.text = "Install"
+	_install()
 
 func _install() -> void:
 	var err := Updater.install(_path)
