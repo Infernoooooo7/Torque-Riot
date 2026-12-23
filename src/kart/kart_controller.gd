@@ -35,6 +35,7 @@ var ghost: bool = false
 ## (Beacon holder). Multiply together.
 var grip_mult: float = 1.0
 var speed_mult: float = 1.0
+var wet: float = 0.0  ## water on the ground under it: 0 dry .. 1 a storm (it slides, see the tuning's wet values)
 var in_tar: bool = false  ## set by Surface Shots: tar grabs the wheels (fast speed bleed)
 ## Remote karts (clients) don't simulate: they show host state from snapshots (SPEC §10).
 var remote: bool = false
@@ -252,7 +253,7 @@ func _physics_process(delta: float) -> void:
 	# --- grip: turn the velocity towards the heading, keeping its magnitude (arcade: corners and
 	# drifts keep speed; low drift grip = the kart slides at an angle)
 	if grounded and vh.length() > 0.1:
-		var grip := (t.drift_grip if is_drifting() else t.grip) * grip_mult
+		var grip := (t.drift_grip * lerpf(1.0, t.wet_drift_grip, wet) if is_drifting() else t.grip * lerpf(1.0, t.wet_grip, wet)) * grip_mult
 		var desired := fwd if vh.dot(fwd) >= 0.0 else -fwd
 		var turned := vh.normalized().slerp(desired, minf(1.0, grip * delta)) * vh.length()
 		dv += turned - vh

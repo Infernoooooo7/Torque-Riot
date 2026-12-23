@@ -15,6 +15,8 @@ const LAMP_ARM := 2.6
 const LAMP_SETBACK := 0.6  ## m behind the barrier
 const NIGHT_ROAD := 2.4  ## how bright the tarmac is under the lamps, and by day
 const DAY_ROAD := 1.15
+const NIGHT_FILL := 1.7  ## x a night map's ambient light on a circuit
+const NIGHT_EXPOSURE := 1.3
 ## Trackside (0.12.4): grandstand on the start straight, tyre walls outside tight bends, 3-2-1 boards.
 const CROWD_SHADER := preload("res://src/shaders/redline/crowd.gdshader")
 const GRAND_STARTS: Array[float] = [8.0, 40.0, -60.0]  ## candidate track distances (m) for the stand
@@ -64,6 +66,10 @@ func _ready() -> void:
 	tiles = track_def.floor_tiles
 	tile_size = track_def.floor_tile_size
 	super._ready()
+	if theme.night:  # a floodlit circuit: you see the cars and walls, not only the lamps
+		_ambient *= NIGHT_FILL
+		_env.tonemap_exposure *= NIGHT_EXPOSURE
+		_apply_air()
 
 func _build_layout(asphalt: Material, metal: Material, concrete: Material) -> void:
 	ArenaBuilder.floor_grid(self, tiles, tiles, tile_size, Vector3.ZERO, asphalt)

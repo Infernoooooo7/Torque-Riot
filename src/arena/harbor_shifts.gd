@@ -120,16 +120,20 @@ func set_weather(kind: String) -> void:
 		"storm":
 			_apply("rain", true, [])
 		"fog":
-			session.arena.set_fog_mult(def.race_fog_mult)
+			var w := GreyboxArena.WEATHER
+			session.arena.set_fog_bank(w.fast_fog_sight if session.mode is RedlineMode else w.road_fog_sight)
 
 ## Apply or revert a shift's effects on this peer (visuals everywhere, handling on the host).
 func _apply(kind: String, on: bool, extra: Array) -> void:
 	var arena := session.arena
 	match kind:
 		"fog":
-			arena.set_fog_mult(def.fog_density_mult if on else 1.0)
+			var w := GreyboxArena.WEATHER
+			var road := w.fast_fog_sight if session.mode is RedlineMode else w.road_fog_sight
+			arena.set_fog_bank((road if arena is RaceTrack else w.yard_fog_sight) if on else 0.0)
 		"rain":
 			session.combat.env_grip_mult = session.mode.def.rain_grip_mult if on else 1.0
+			session.combat.env_wet = def.rain_wetness if on else 0.0
 			arena.set_rain(on, def.rain_wetness if on else 0.0)
 			if arena.theme.weather_fog_mult != 1.0:  # sandstorm / blizzard also cut visibility
 				arena.set_fog_mult(arena.theme.weather_fog_mult if on else 1.0)

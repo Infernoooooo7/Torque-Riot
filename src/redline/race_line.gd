@@ -114,7 +114,9 @@ func _make_line() -> void:
 func speeds(car: RedlineCar, brake_use: float, on_road: bool = false) -> PackedFloat32Array:
 	var h := RedlineCar.HANDLING
 	var g := RedlineHandling.G
-	var grip := car.stats.grip * car.grip_mult
+	var d := RedlineDriver.DRIVING
+	var care := 1.0 - d.wet_care * car.wet
+	var grip := car.stats.grip * car.grip_mult * care
 	var bends := road_curve if on_road else curve
 	var out := PackedFloat32Array()
 	var slowest := 0
@@ -132,7 +134,7 @@ func speeds(car: RedlineCar, brake_use: float, on_road: bool = false) -> PackedF
 	for i in count:
 		if out[i] < out[slowest]:
 			slowest = i
-	var brakes := car.stats.brake_g * g * minf(1.0, car.grip_mult) * brake_use
+	var brakes := car.stats.brake_g * g * minf(1.0, car.grip_mult) * brake_use * care
 	for k in range(1, count):  # backwards from the slowest bend, all the way round
 		var i := posmod(slowest - k, count)
 		var next := out[(i + 1) % count]

@@ -216,6 +216,8 @@ static func procedural_sky(theme: MapTheme) -> Material:
 	p.ground_bottom_color = theme.fog_color.darkened(0.8)
 	return p
 
+const WEATHER_DROP := 12.0  ## m it falls round the camera
+
 ## Restyle the yard's shared weather emitter (rain by default) for this map.
 static func weather(arena: GreyboxArena, mesh_size: Vector2, color: Color, speed: float, spread: float,
 		billboard: int = BaseMaterial3D.BILLBOARD_FIXED_Y) -> void:
@@ -228,8 +230,12 @@ static func weather(arena: GreyboxArena, mesh_size: Vector2, color: Color, speed
 	m.albedo_color = color
 	m.billboard_mode = billboard
 	m.albedo_texture = HarborLife._puff_texture() if billboard == BaseMaterial3D.BILLBOARD_ENABLED else null
+	m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	m.distance_fade_min_distance = GreyboxArena.RAIN_NEAR.x
+	m.distance_fade_max_distance = GreyboxArena.RAIN_NEAR.y
 	q.material = m
 	r.mesh = q
 	r.initial_velocity_min = speed * 0.85
 	r.initial_velocity_max = speed * 1.15
 	r.spread = spread
+	r.lifetime = WEATHER_DROP / speed

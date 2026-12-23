@@ -88,6 +88,7 @@ var _tick_touching: Dictionary = {}  ## karts touching the holder last tick
 var _strip_inside: Dictionary = {}  ## "kart:zone" -> true (boost on entry only)
 ## Global handling modifiers from Harbor Shifts (rain).
 var env_grip_mult: float = 1.0
+var env_wet: float = 0.0  ## 0..1 water on the ground (Kart.wet)
 
 var _next_id: int = 1
 var _prev_fire: Dictionary = {}  ## kart_id -> bool
@@ -705,6 +706,7 @@ func _host_surfaces(tick: int) -> void:
 						elif not inside:
 							_strip_inside.erase(key)
 		k.grip_mult = grip
+		k.wet = env_wet
 		k.speed_mult = speed
 		k.in_tar = in_tar
 

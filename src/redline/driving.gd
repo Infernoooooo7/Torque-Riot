@@ -38,6 +38,7 @@ extends Resource
 @export var gas_band: float  ## m/s too slow that means full gas
 @export var hold_gas: float  ## gas that roughly holds speed in a bend
 @export var use_max: float  ## share of the grip limit a correction may ask for before slowing down
+@export var wet_care: float  ## share of the grip left alone on a soaked road, where the tail moves about
 @export var limit_pedal: float  ## most brake while asking for all the grip
 @export var turn_pedal: float  ## most brake while steering hard (more would throw the tail out)
 

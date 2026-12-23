@@ -19,8 +19,6 @@ const OUT_BEYOND := 3.0  ## m past the barrier line
 const TV_EVERY := 85.0  ## m of circuit per replay camera
 const PROBE_BOX := Vector3(60, 24, 60)
 const SHADOW_REACH := 1.7  ## the preset's shadow distance is tuned for karts; cars see further
-const STORM_SUN := 0.22  ## share of the sun left under storm clouds
-const STORM_FOG := Color(0.5, 0.53, 0.58)
 const RAIN_BOX := Vector3(13, 1, 13)
 const RAIN_AHEAD := 11.0
 const RAIN_UP := 8.0
@@ -32,7 +30,6 @@ var build_ms: float = 0.0
 var _line: RacingLine
 var _tv3 := PackedVector3Array()
 var _tunnel_hint: int = -1
-var _fog_mult: float = 1.0
 
 func _ready() -> void:
 	var t0 := Time.get_ticks_usec()
@@ -55,6 +52,7 @@ func _ready() -> void:
 		_build_probes3()
 	else:
 		_build_lamps_only()
+	_add_air()
 	set_start_lights(0, false)
 	GraphicsSettings.changed.connect(_on_graphics)
 	_on_graphics(GraphicsSettings.current)
@@ -351,17 +349,11 @@ func set_rain(on: bool, p_wetness: float) -> void:
 	wetness = p_wetness if on else 0.0
 	_rain.emitting = on
 	_rain.visible = on
-	var day := on and not theme.night
-	_moon.light_energy = _moon_energy * (STORM_SUN if day else 1.0)
-	_env.fog_light_color = theme.fog_color.lerp(STORM_FOG, 0.6) if day else theme.fog_color
-	if not theme.night:
-		(_env.sky.sky_material as ShaderMaterial).set_shader_parameter("storm", 1.0 if on else 0.0)
+	_storm = on
+	_set_sky_storm(on)
+	_apply_air()
 	if world != null:
 		world.set_storm(on, wetness)
-
-func set_fog_mult(mult: float) -> void:
-	_fog_mult = mult
-	super.set_fog_mult(mult)
 
 func _build_probes3() -> void:
 	for s: float in world.probe_spots():

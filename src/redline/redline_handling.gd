@@ -53,6 +53,20 @@ extends Resource
 @export var bank_help: float  ## how much of a bank's push adds to the grip
 @export var grip_floor: float  ## off-camber never takes more than this share
 
+@export_group("Wet road (all times RedlineCar.wet, 0..1; less grip comes on top as grip_mult)")
+@export var wet_follow: float  ## share of the grip rates left: the travel follows the nose later
+@export var wet_tail: float  ## deg the power pushes the tail out at full lock, spec.drift = 0
+@export var wet_tail_loose: float  ## ... more, times spec.drift
+@export var wet_tail_in: float  ## 1/s it steps out
+@export var wet_tail_out: float  ## 1/s it comes back when you lift or straighten
+@export var wet_tail_speed: float  ## m/s from which it does so fully
+@export var wet_traction: float  ## share of the engine's pull the tyres take at a standstill...
+@export var wet_traction_speed: float  ## m/s ...all of it from here
+@export var wet_wheelspin: float  ## x wheelspin_speed
+@export var wet_drift_angle: float  ## deg more in a drift
+@export var wet_drift_spring: float  ## share of the drift springs left: heavier, slower swings
+@export var wet_drift_scrub: float  ## share of the drift scrub left
+
 @export_group("Drift")
 @export var drift_min_speed: float  ## m/s to start one
 @export var drift_end_speed: float

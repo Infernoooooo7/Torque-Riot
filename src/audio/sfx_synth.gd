@@ -5,7 +5,7 @@ extends RefCounted
 
 const RATE := 22050
 
-const NAMES: PackedStringArray = ["explosion", "hit", "fire", "boost", "count", "horn", "horn_tri", "horn_fog", "horn_squeak", "ui_error", "ui_back", "ui_tick", "ui_click", "ui_confirm", "reload", "turret_shot", "gun_pistol", "gun_rifle", "gun_shotgun", "gun_sniper", "gun_rocket", "shot_tail", "ricochet", "hit_metal", "shot_far", "whiz", "wind_tow", "shotgun_pump", "bolt_cycle", "exhaust_pop", "blow_off", "crowd_cheer", "firework", "crash"]  ## every clip _make builds
+const NAMES: PackedStringArray = ["explosion", "hit", "fire", "boost", "count", "horn", "horn_tri", "horn_fog", "horn_squeak", "ui_error", "ui_back", "ui_tick", "ui_click", "ui_confirm", "reload", "turret_shot", "gun_pistol", "gun_rifle", "gun_shotgun", "gun_sniper", "gun_rocket", "shot_tail", "ricochet", "hit_metal", "shot_far", "whiz", "wind_tow", "shotgun_pump", "bolt_cycle", "exhaust_pop", "blow_off", "crowd_cheer", "firework", "crash", "thunder"]  ## every clip _make builds
 
 static var _cache := SoundCache.new()
 
@@ -33,6 +33,13 @@ static func _make(sfx_name: String) -> AudioStreamWAV:
 		"boost":
 			return _render(0.6, func(t: float, rng: RandomNumberGenerator) -> float:
 				return rng.randf_range(-1, 1) * sin(PI * t / 0.6) * 0.5)
+		"thunder":  # far off: a low roll that swells twice and dies away
+			var r := [0.0, 0.0]
+			return _render(3.6, func(t: float, rng: RandomNumberGenerator) -> float:
+				r[0] = r[0] * 0.985 + rng.randf_range(-1, 1) * 0.015
+				r[1] = r[1] * 0.97 + r[0] * 0.03
+				var roll := exp(-pow((t - 0.35) * 3.2, 2.0)) + 0.8 * exp(-pow((t - 1.1) * 2.0, 2.0)) + 0.45 * exp(-pow((t - 2.1) * 1.6, 2.0))
+				return r[1] * 26.0 * roll * minf(1.0, (3.6 - t) * 2.0))
 		"count":  # 2.2: the start counts on a low drum, not a beep
 			return _render(0.45, func(t: float, rng: RandomNumberGenerator) -> float:
 				var skin := sin(TAU * (68.0 + 50.0 * exp(-t * 30.0)) * t) * exp(-t * 10.0)

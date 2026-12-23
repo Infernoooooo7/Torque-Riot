@@ -30,7 +30,7 @@ uniform vec3 lamp_color : source_color = vec3(0.0);  // black: no street lamps
 uniform float lamp_every = 30.0;  // m between lamps, which stand left and right in turn
 uniform float lamp_out = 10.0;  // m from the road's middle to a lamp's head
 uniform float lamp_high = 7.0;  // m
-uniform float city_glow = 1.5;  // the lit sky and streets falling on the tarmac, times sky_low
+uniform float city_glow = 4.0;  // the lit sky and streets falling on the tarmac, times sky_low
 uniform float lamp_gain = 1.0;  // a power cut turns this down
 
 varying vec3 world_pos;

@@ -1,7 +1,7 @@
 extends Node
 ## Rival pace on a circuit, no screen: a full field races and the result is printed.
 ##   godot --headless --path . --fixed-fps 60 res://tools/redline/pace.tscn -- --track=neon_bay --laps=2
-##     [--difficulty=easy,normal,hard] [--bots=8] [--seed=11] [--car=<id>|mixed] [--level=0..5] [--set=use_max:1.0,room:3] [--seeds=N] [--brief] [--parked] [--trace] [--watch=<kart id> --from=<s> --to=<s>] [--why]
+##     [--difficulty=easy,normal,hard] [--bots=8] [--seed=11] [--car=<id>|mixed] [--level=0..5] [--set=use_max:1.0,room:3] [--seeds=N] [--weather=clear|storm|fog] [--brief] [--parked] [--trace] [--watch=<kart id> --from=<s> --to=<s>] [--why]
 
 const TIMED_EVERY := 60  ## ticks between timings of the rivals' thinking
 
@@ -19,7 +19,7 @@ func _ready() -> void:
 		var p := RedlinePace.new()
 		add_child(p)
 		var settings := {"track": str(o.get("track", "proving_ground")), "race_laps": int(o.get("laps", 2)), "bot_difficulty": d,
-			"bots": int(o.get("bots", 8)), "seed": int(run[1])}
+			"bots": int(o.get("bots", 8)), "seed": int(run[1]), "weather": str(o.get("weather", "clear"))}
 		if str(o.get("car", "mixed")) != "mixed":
 			var levels := {}
 			for id in RedlineUpgrades.RULES.ids:

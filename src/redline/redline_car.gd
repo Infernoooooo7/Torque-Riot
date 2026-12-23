@@ -79,6 +79,7 @@ var _wall_quiet: float = 0.0
 var _brake_steer_time: float = 0.0
 var _shoved: float = 0.0  ## s left of giving way to a push
 var _flick_time: float = 0.0
+var tail: float = 0.0  ## rad the power holds the tail out on a wet road, + = nose left of the travel
 var _pending: Dictionary = {}  ## reason -> tank gained but not yet reported
 var _clock: float = 0.0
 var _jolt_at: float = -INF
@@ -281,6 +282,7 @@ func _reset_motion() -> void:
 	_wall_time = 0.0
 	_steer = 0.0
 	_shoved = 0.0
+	tail = 0.0
 	yaw_rate = 0.0
 	slip = 0.0
 	air_time = 0.0
@@ -397,7 +399,7 @@ func _drive(inp: InputFrame, vf: float, vr: float, delta: float) -> Vector2:
 	var want := signf(_steer) * pow(absf(_steer), h.steer_expo)
 	braking = maxf(0.0, -inp.throttle) if vf > h.hold_speed else 0.0
 	var gas := 1.0 if (nitro_active or _pad_left > 0.0) else maxf(0.0, inp.throttle)
-	wheelspin = gas * clampf(1.0 - vf / h.wheelspin_speed, 0.0, 1.0) if grounded and vf > -1.0 else 0.0
+	wheelspin = gas * clampf(1.0 - vf / (h.wheelspin_speed * lerpf(1.0, h.wet_wheelspin, wet)), 0.0, 1.0) if grounded and vf > -1.0 else 0.0
 
 	# --- the tyres' limit: grip, downforce, the bank under the car, what braking takes
 	var side_y := _forward(_up).cross(_up).y
@@ -413,14 +415,15 @@ func _drive(inp: InputFrame, vf: float, vr: float, delta: float) -> Vector2:
 		vr = move_toward(vr, 0.0, limit * control * delta)
 		speed = Vector2(vf, vr).length()
 	slip = atan2(vr, maxf(vf, 0.01)) if speed > 1.0 else 0.0
+	_push_tail(gas, want, speed, delta)
 	var travel := heading - slip
 	var turn := 0.0  # rad/s of the travel direction, + = left
 	if is_drifting():
 		var into := (want * drift_dir + 1.0) * 0.5
 		var share := clampf(speed / h.drift_angle_speed, 0.0, 1.0)
-		var angle := deg_to_rad(lerpf(h.drift_angle_min, h.drift_angle_max + h.drift_angle_bonus * stats.drift, into)) * share
+		var angle := deg_to_rad(lerpf(h.drift_angle_min, h.drift_angle_max + h.drift_angle_bonus * stats.drift + h.wet_drift_angle * wet, into)) * share
 		var now := -slip * drift_dir
-		var spring := lerpf(h.drift_spring_planted, h.drift_spring_loose, stats.drift)
+		var spring := lerpf(h.drift_spring_planted, h.drift_spring_loose, stats.drift) * lerpf(1.0, h.wet_drift_spring, wet)
 		var built := clampf(now / maxf(angle, 0.01), DRIFT_BUILD_MIN, 1.0)
 		turn = -drift_dir * limit / maxf(speed, SLOW) * lerpf(h.drift_turn_min, h.drift_turn_max, into) * built * control
 		# Critically damped: the nose swings out and settles on the angle the stick asks for.
@@ -430,13 +433,14 @@ func _drive(inp: InputFrame, vf: float, vr: float, delta: float) -> Vector2:
 	else:
 		var ask := -want * minf(speed / h.min_radius, limit / maxf(speed, 0.1)) * control
 		yaw_rate = lerpf(yaw_rate, ask, 1.0 - exp(-h.yaw_response * delta))
-		var free := deg_to_rad(h.align_free)
+		var free := deg_to_rad(h.align_free) + absf(tail)
 		var past := signf(slip) * maxf(0.0, absf(slip) - free)
 		if grounded:
 			heading -= past * (1.0 - exp(-h.align_rate * delta))
 			var most := limit * h.grip_reserve / maxf(speed, SLOW)
 			var rate := lerpf(h.grip_rate_planted, h.grip_rate_loose, stats.drift) if _shoved <= 0.0 else h.grip_rate_shoved
-			turn = clampf(slip * rate, -most, most)
+			rate *= lerpf(1.0, h.wet_follow, wet)
+			turn = clampf((slip - tail) * rate, -most, most)
 	travel += turn * delta
 	heading = wrapf(heading + yaw_rate * delta - _wall_turn(delta), -PI, PI)
 	slip = wrapf(heading - travel, -PI, PI) if speed > 1.0 else 0.0
@@ -453,10 +457,19 @@ func _drive(inp: InputFrame, vf: float, vr: float, delta: float) -> Vector2:
 	_hold_suspend_ticks = maxi(0, _hold_suspend_ticks - 1)
 	return Vector2(cos(slip), sin(slip)) * speed
 
+## Wet road, gas down, wheel turned: the rear steps out and stays out until you lift or straighten.
+func _push_tail(gas: float, want: float, speed: float, delta: float) -> void:
+	var h := HANDLING
+	var most := h.wet_tail + h.wet_tail_loose * stats.drift
+	var share := clampf(speed / h.wet_tail_speed, 0.0, 1.0) * gas * wet if grounded and not is_drifting() else 0.0
+	var to := -deg_to_rad(most) * want * share
+	tail = lerpf(tail, to, 1.0 - exp(-(h.wet_tail_in if absf(to) > absf(tail) else h.wet_tail_out) * delta))
+
 func _long_accel(gas: float, speed: float, limit: float) -> float:
 	var h := HANDLING
 	var top := stats.top_speed * speed_mult  # a tow stretches the whole speed range
-	var a := _engine.pull(speed / speed_mult, gas) - _engine.drag(speed / speed_mult)
+	var bite := lerpf(1.0, lerpf(h.wet_traction, 1.0, clampf(speed / h.wet_traction_speed, 0.0, 1.0)), wet)
+	var a := _engine.pull(speed / speed_mult, gas) * bite - _engine.drag(speed / speed_mult)
 	if speed > top and a < 0.0:  # after nitro: ease back instead of hitting the wall of air
 		a = maxf(a, -maxf(h.overspeed_min, h.overspeed_fade * (speed - top)))
 	if gas <= 0.0 and braking <= 0.0:
@@ -472,7 +485,7 @@ func _long_accel(gas: float, speed: float, limit: float) -> float:
 			a = maxf(a, a * (1.0 - _blend))
 		a += _blend * clampf(h.nitro_reach * (cap - speed), 0.0, push)
 	if is_drifting():
-		a -= h.drift_scrub * absf(sin(slip))
+		a -= h.drift_scrub * lerpf(1.0, h.wet_drift_scrub, wet) * absf(sin(slip))
 	else:
 		var used := clampf(absf(yaw_rate) * speed / maxf(limit, 0.1), 0.0, 1.0)
 		a -= h.corner_scrub * used * used

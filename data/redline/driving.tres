@@ -34,6 +34,7 @@ brake_band = 4.0
 gas_band = 1.5
 hold_gas = 0.45
 use_max = 0.98
+wet_care = 0.05
 limit_pedal = 0.3
 turn_pedal = 0.5
 drift_use = 0.8

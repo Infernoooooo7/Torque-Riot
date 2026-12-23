@@ -26,6 +26,7 @@ var dir: String = "screenshots/redline"
 var part: int = -1
 var left: int = 0
 var tick_no: int = 0
+var weather: String = ""
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -34,6 +35,8 @@ func _ready() -> void:
 			shots = a.substr(8).split(",")
 		elif a.begins_with("--dir="):
 			dir = a.substr(6)
+		elif a.begins_with("--weather="):  # every picture in this weather
+			weather = a.substr(10)
 	Prefs.set_value("profile", "howto_seen", 99, false)
 	Redline.pending = {"redline_intro": shots.has("intro"), "race_laps": 2, "weather": "clear", "player_look": {"car": "falcata_v10"}}
 	for a in OS.get_cmdline_user_args():
@@ -67,6 +70,8 @@ func _next() -> void:
 		session.redline_fx.intro.skip()
 		(session.mode as RaceMode).countdown_left = 0.5
 	session.shifts._apply("rain", _kind() == "wet", [])
+	if weather != "":
+		session.shifts.set_weather(weather)
 	if _kind() == "finish":
 		session.emit_event("race_lap", [session.local_kart_id, 1, 71.42])
 		session.emit_event("race_finish", [session.local_kart_id, 1, 143.18])

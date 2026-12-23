@@ -55,6 +55,10 @@ theme/custom_font="res://assets/fonts/barlowsemicondensed/BarlowSemiCondensed-Me
 
 [shader_globals]
 
+air_thick={
+"type": "float",
+"value": 0.0
+}
 mirror_over={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)

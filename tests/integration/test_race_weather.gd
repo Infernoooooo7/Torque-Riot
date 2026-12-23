@@ -84,3 +84,50 @@ func test_weather_in_lobby_and_practice() -> void:
 	var s: MatchSession = d.get("session")
 	assert_eq(str(s.settings.get("weather", "")), "fog", "practice races use it")
 	d.queue_free()
+
+## 2.2: "the fog mode there's not much of a difference". A foggy race is one you can see is foggy.
+func test_fog_hides_the_road_ahead_and_storms_close_in() -> void:
+	for mode: String in ["race", "redline"]:
+		var x := {"mode": mode, "race_laps": 1, "weather": "fog"}
+		if mode == "redline":
+			x["track"] = "costa_alta"
+		var fog := CombatHarness.session(self, x)
+		await physics_frames(2)
+		assert_true(fog.arena.is_foggy())
+		var sight := 200.0 if mode == "redline" else 110.0
+		assert_lt(exp(-sight * fog.arena.fog_density()), 0.06, "%s: at %d m a car has all but gone" % [mode, sight])
+		assert_gt(exp(-30.0 * fog.arena.fog_density()), 0.35, "%s: a car 30 m ahead is there to be raced" % mode)
+		assert_gt(fog.arena._env.fog_sky_affect, 0.9, "the sky is gone")
+		assert_lt(fog.arena._moon.light_energy, fog.arena._moon_energy * 0.5, "the sun is a pale patch")
+		fog.queue_free()
+		x["weather"] = "storm"
+		var storm := CombatHarness.session(self, x)
+		await physics_frames(2)
+		assert_gt(storm.arena.fog_density(), storm.arena._base_fog, "rain hides the distance")
+		storm.queue_free()
+
+func test_air_is_dressed_in_fog_and_storm_and_clears() -> void:
+	GreyboxArena.force_dressing = true
+	var s := CombatHarness.session(self, {"mode": "scrap_brawl"})
+	await physics_frames(2)
+	var air := s.arena.air
+	assert_true(air != null, "an arena with scenery has air")
+	air.set_detail(true)
+	s.arena.set_fog_bank(48.0)
+	assert_true(air.veil.visible, "banks drift past")
+	s.arena.set_fog_bank(0.0)
+	assert_false(air.veil.visible)
+	s.arena.set_rain(true, 1.0)
+	assert_true(air.lens.visible, "drops on the lens")
+	air._next = 0.0
+	air._process(0.01)
+	var ambient := s.arena._env.ambient_light_energy
+	assert_gt(air.flash, 0.1, "lightning")
+	air._again = 0.0
+	for i in 120:
+		air._strikes(1.0 / 60.0)
+	assert_lt(s.arena._env.ambient_light_energy, ambient, "a flash passes")
+	s.arena.set_rain(false, 0.0)
+	assert_false(air.lens.visible)
+	GreyboxArena.force_dressing = false
+	s.queue_free()

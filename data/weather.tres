@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="WeatherLook" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/arena/weather_look.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+yard_fog_sight = 48.0
+road_fog_sight = 95.0
+fast_fog_sight = 170.0
+fog_sun = 0.35
+fog_ambient = 1.25
+fog_sky = 0.97
+fog_grey = 0.7
+fog_night = 3.4
+fog_day = 1.0
+veil_puffs = 14
+veil_size = Vector2(22, 7)
+veil_alpha = 0.16
+veil_life = 7.0
+veil_wind = 2.6
+storm_sight = 330.0
+blizzard_sight = 130.0
+storm_sun = 0.22
+storm_ambient = 0.8
+storm_sky = 0.4
+storm_fog = Color(0.5, 0.55, 0.62, 1)
+storm_grey = 0.88
+rain_box = Vector3(15, 1, 15)
+rain_up = 9.0
+rain_ahead = 9.0
+strike_min = 7.0
+strike_max = 18.0
+strike_sky = 4.0
+strike_ambient = 2.6
+strike_fade = 7.0
+thunder_min = 0.7
+thunder_max = 2.8
+thunder_db = -9.0
+lens_drops = 26
+lens_life = 1.3
+lens_size = 15.0
+lens_alpha = 0.34

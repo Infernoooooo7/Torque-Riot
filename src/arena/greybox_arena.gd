@@ -78,19 +78,96 @@ func set_floodlights(on: bool) -> void:
 	floodlights_changed.emit(on)
 	for c in _cones:
 		c.visible = on and _cones_enabled
-	# Blackout: moon and sky dim too, so only headlights and muzzle flashes light the yard.
-	if _moon != null:
-		_moon.light_energy = _moon_energy if on else _moon_energy * BLACKOUT_DIM
-	_env.ambient_light_energy = _ambient if on else _ambient * BLACKOUT_DIM
+	_apply_air()
 
 func set_fog_mult(mult: float) -> void:
-	_env.fog_density = _base_fog * mult
+	_fog_mult = mult
+	_apply_air()
+
+const WEATHER: WeatherLook = preload("res://data/weather.tres")
+const RAIN_NEAR := Vector2(2.5, 8.0)  ## m: drops fade in over this distance from the lens
+const FOG_GONE := 3.0  ## optical depth at the stated sight distance: 5 % of a thing still shows
+
+const LIGHT_CARRIES := 0.6  ## lamps and signs show further into fog than walls do
+
+var air: WeatherAir  ## fog banks, lightning, drops on the lens; null without dressing
+var _fog_mult: float = 1.0
+var _fog_sight: float = 0.0  ## m; 0 = no fog bank
+var _storm: bool = false
+
+## A real fog bank (2.2): you see `sight` metres, the sun is a pale patch and the sky is gone. 0 = none.
+func set_fog_bank(sight: float) -> void:
+	_fog_sight = sight
+	_apply_air()
+
+func is_foggy() -> bool:
+	return _fog_sight > 0.0
+
+## The one place that sets sun, ambient light, sky and haze from fog, storm and Blackout together.
+func _apply_air() -> void:
+	var w := WEATHER
+	var thick := _base_fog * _fog_mult
+	var haze := theme.fog_color
+	var sky_gone := theme.fog_sky_affect
+	var sun := 1.0
+	var ambient := 1.0
+	var sky := 1.0
+	if _storm:
+		thick = maxf(thick, FOG_GONE / (w.storm_sight if theme.wet_weather else w.blizzard_sight))
+		if not theme.wet_weather:
+			sky_gone = maxf(sky_gone, w.fog_sky)
+		if not theme.night:
+			sun *= w.storm_sun
+			ambient *= w.storm_ambient
+			sky *= w.storm_sky
+			if theme.wet_weather:
+				haze = haze.lerp(w.storm_fog, w.storm_grey)
+	if _fog_sight > 0.0:
+		thick = maxf(thick, FOG_GONE / _fog_sight)
+		var level := haze.get_luminance() * (w.fog_night if theme.night else w.fog_day)
+		haze = haze.lerp(Color(level, level * 1.02, level * 1.06), w.fog_grey)
+		sky_gone = w.fog_sky
+		sun *= w.fog_sun
+		ambient *= w.fog_ambient
+	if lights_out:  # moon and sky dim too: only headlights and muzzle flashes light the yard
+		sun *= BLACKOUT_DIM
+		ambient *= BLACKOUT_DIM
+	var flash := air.flash if air != null else 0.0
+	_env.fog_density = thick
+	RenderingServer.global_shader_parameter_set(&"air_thick", (thick - _base_fog) * LIGHT_CARRIES if _fog_sight > 0.0 else 0.0)
+	_env.fog_light_color = haze
+	_env.fog_sky_affect = sky_gone
+	_env.fog_light_energy = 1.0 + flash * (w.strike_ambient - 1.0)
+	_env.ambient_light_energy = _ambient * ambient * (1.0 + flash * (w.strike_ambient - 1.0))
+	_env.background_energy_multiplier = (sky if _sky_dims() else 1.0) * (1.0 + flash * (w.strike_sky - 1.0))
+	if _moon != null:
+		_moon.light_energy = _moon_energy * sun
+	if air != null:
+		air.set_air(haze, _fog_sight > 0.0, _storm)
+
+## REDLINE's panoramas close by themselves (their "storm" value); any other photographed sky is dimmed.
+func _sky_dims() -> bool:
+	return not (_env.sky != null and _env.sky.sky_material is ShaderMaterial)
+
+func _set_sky_storm(on: bool) -> void:
+	var m := _env.sky.sky_material as ShaderMaterial if _env.sky != null else null
+	if m != null and not theme.night:
+		m.set_shader_parameter("storm", 1.0 if on else 0.0)
+
+func _add_air() -> void:
+	if wants_dressing():
+		air = WeatherAir.new()
+		air.setup(self)
+		add_child(air)
 
 func fog_density() -> float:
 	return _env.fog_density
 
 func set_rain(on: bool, p_wetness: float) -> void:
 	wetness = p_wetness
+	_storm = on
+	_set_sky_storm(on)
+	_apply_air()
 	_rain.emitting = on
 	_rain.visible = on
 	if _floor_mat != null:
@@ -120,6 +197,8 @@ func apply_preset(p: GraphicsPreset) -> void:
 		_moon.shadow_enabled = p.moon_shadows
 		_moon.directional_shadow_max_distance = p.shadow_distance
 	_env.glow_enabled = p.glow
+	if air != null:
+		air.set_detail(p.fog_cards)
 	if probe != null:
 		probe.visible = p.reflection_probes
 	# Light and lens (0.14.1): the map's colour grade and a dirty lens in the bloom.
@@ -155,21 +234,25 @@ func _ready() -> void:
 	_rain = CPUParticles3D.new()
 	_rain.name = "Rain"
 	_rain.amount = 600
-	_rain.lifetime = 1.0
+	_rain.lifetime = 0.5  # it falls round the camera (WeatherAir), from 9 m up
 	_rain.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	_rain.emission_box_extents = Vector3(size * 0.5, 1, size * 0.5)
+	_rain.emission_box_extents = WEATHER.rain_box
+	_rain.local_coords = true
 	_rain.direction = Vector3(0.1, -1, 0)
 	_rain.spread = 2.0
 	_rain.initial_velocity_min = 22.0
 	_rain.initial_velocity_max = 26.0
 	_rain.gravity = Vector3.ZERO
 	var drop := QuadMesh.new()
-	drop.size = Vector2(0.02, 0.5)
+	drop.size = Vector2(0.024, 0.95)
 	var dm := StandardMaterial3D.new()
 	dm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	dm.albedo_color = Color(0.7, 0.8, 1.0, 0.35)
+	dm.albedo_color = Color(0.75, 0.82, 0.95, 0.34)
 	dm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	dm.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+	dm.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA  # none right in front of the lens
+	dm.distance_fade_min_distance = RAIN_NEAR.x
+	dm.distance_fade_max_distance = RAIN_NEAR.y
 	drop.material = dm
 	_rain.mesh = drop
 	_rain.position.y = 18.0
@@ -196,6 +279,7 @@ func _ready() -> void:
 			l.position = _s(p)
 			add_child(l)
 			_floodlights.append(l)
+	_add_air()
 	if wants_dressing():  # realism stage 1: photo-scanned props (visual only)
 		ScannedProps.place(self)
 	GraphicsSettings.changed.connect(_on_graphics)

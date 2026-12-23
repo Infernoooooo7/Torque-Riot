@@ -220,6 +220,7 @@ func _drive(car: RedlineCar, frame: InputFrame) -> void:
 		return
 	car.speed_mult = session.mode.speed_mult_for(session.local_kart_id)
 	car.grip_mult = session.combat.env_grip_mult * session.arena.theme.grip_mult
+	car.wet = session.combat.env_wet
 	car.set_input(InputFrame.new() if session.mode.input_locked(session.local_kart_id) else frame)
 
 ## The host's car after input `last_input_seq - 1` against ours after the same one.

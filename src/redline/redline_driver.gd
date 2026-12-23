@@ -265,7 +265,7 @@ func _drive(car: RedlineCar, me: int, f: InputFrame, done: bool, mode: RedlineMo
 	# Steering takes a moment to act: judge it from where the car will be by then.
 	travel = travel.rotated(-car.yaw_rate * d.lag)
 	if not car.is_drifting():  # out of a slide the car still swings to where the nose points
-		travel = travel.rotated(-car.slip * d.slip_follow)
+		travel = travel.rotated(-(car.slip - car.tail) * d.slip_follow)
 	var to := Vector2(aim.x - pos.x - vel.x * d.lag, aim.z - pos.z - vel.z * d.lag)
 	var bend := 2.0 * sin(clampf(travel.angle_to(to), -PI * 0.5, PI * 0.5)) / maxf(1.0, to.length())  # 1/m, + = right
 	if travel.dot(to) < 0.0:

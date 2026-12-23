@@ -24,6 +24,8 @@ extends Resource
 @export_group("Drift")
 @export var drift_min_speed: float  ## m/s
 @export var drift_grip: float  ## 1/s lateral grip while drifting
+@export var wet_grip: float  ## share of grip left on standing water (times Kart.wet)
+@export var wet_drift_grip: float  ## share of drift_grip left: the weight keeps sliding
 @export var drift_turn_min: float  ## deg/s with steer held against the drift
 @export var drift_turn_max: float  ## deg/s with steer held into the drift
 @export var drift_visual_angle: float  ## deg yaw offset of the visual kart (15–30)
