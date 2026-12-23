@@ -13,6 +13,7 @@ extends MapTheme
 @export var glow_gain: float = 1.0  ## strength of glowing strips
 @export var road_snow: float = 0.0
 @export var sky_low: Color = Color(0, 0, 0)  ## the low sky a wet road mirrors
+@export var sky_colors: Array[Color] = []  ## the night sky's zenith, middle, horizon and second glow (empty: Neon Bay's)
 @export var sky_tint: Color = Color.WHITE
 @export var sun_bloom: Color = Color(0, 0, 0)  ## glow in the sky round the sun
 @export var haze: float = 0.5  ## how much the fog colour takes over the horizon

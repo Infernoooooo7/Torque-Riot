@@ -20,4 +20,8 @@ static func material(theme: MapTheme) -> Material:
 	var n := ShaderMaterial.new()
 	n.shader = load("res://src/shaders/redline/sky_%s.gdshader" % theme.sky_mode)
 	n.set_shader_parameter("noise_tex", RedlineWorld.noise_texture())
+	var night := theme as RedlineWorldLook
+	if night != null and night.sky_colors.size() == 4:
+		for k in 4:
+			n.set_shader_parameter(["zenith", "mid", "horizon", "amber"][k], night.sky_colors[k])
 	return n

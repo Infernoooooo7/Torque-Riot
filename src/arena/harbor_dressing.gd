@@ -9,7 +9,6 @@ const CONTAINER := preload("res://assets/models/shipping_container.glb")
 const TOWER := preload("res://assets/models/floodlight_tower.glb")
 const CRANE := preload("res://assets/models/gantry_crane.glb")
 const WET := preload("res://src/shaders/wet_asphalt.gdshader")
-const WATER := preload("res://src/shaders/harbor_water.gdshader")
 const ASPHALT := "res://assets/textures/asphalt_track/asphalt_track_1k_"
 const METAL := "res://assets/textures/rusty_metal_02/rusty_metal_02_1k_"
 const CONTAINER_PAINTS: Array[Color] = [Color(0.62, 0.16, 0.1), Color(0.1, 0.32, 0.55), Color(0.12, 0.42, 0.25),
@@ -71,11 +70,9 @@ static func container_material(paint: Color) -> StandardMaterial3D:
 
 ## Dress `arena` (a GreyboxArena after its layout was built). Returns nodes the arena toggles later.
 static func dress(arena: GreyboxArena) -> Dictionary:
-	var out := {"floodlights": [], "cones": [], "floor_mat": floor_material()}
-	var floor_body := arena.get_node_or_null("Floor")
-	if floor_body != null:
-		for mi in floor_body.find_children("*", "MeshInstance3D", true, false):
-			(mi as MeshInstance3D).material_override = out["floor_mat"]
+	var world := preload("res://src/arena/city/harbor_yard.gd").new()  # 2.1: city, docks, ships, wet ground
+	var frame := YardFrame.new(arena, arena.theme as RedlineWorldLook, world)
+	var out := {"floodlights": [], "cones": [], "floor_mat": world.raise(frame)["floor_mat"]}
 	var i := 0
 	for body in arena.get_children():
 		if body is StaticBody3D and str(body.name).begins_with("Container"):
@@ -213,24 +210,6 @@ static func _light_cone(spot: SpotLight3D) -> MeshInstance3D:
 	return mi
 
 static func _add_water_and_cranes(arena: GreyboxArena, half: float) -> void:
-	var water := MeshInstance3D.new()
-	water.name = "Water"
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(600, 260)
-	pm.subdivide_width = 40
-	pm.subdivide_depth = 20
-	var wm := ShaderMaterial.new()
-	wm.shader = WATER
-	var waves := NoiseTexture2D.new()
-	waves.seamless = true
-	waves.as_normal_map = true
-	waves.bump_strength = 3.0
-	waves.noise = FastNoiseLite.new()
-	wm.set_shader_parameter("wave_normal", waves)
-	pm.material = wm
-	water.mesh = pm
-	water.position = Vector3(0, -1.6, -half - 132.0)
-	arena.add_child(water)
 	# Quay edge + cranes standing on it, booms out over the water.
 	ArenaBuilder.box(arena, Vector3(600, 3, 6), Transform3D(Basis(), Vector3(0, -1.5, -half - 4.0)), null, "Quay")
 	for x in [-55.0, -18.0, 22.0, 60.0]:
@@ -241,6 +220,7 @@ static func _add_water_and_cranes(arena: GreyboxArena, half: float) -> void:
 
 ## A city skyline far across the water with blinking aviation lights. 1.0.7: the 22 buildings are
 ## ONE merged mesh and the lights three MultiMesh groups blinking out of phase (was 44 draws, now 4).
+const SKYLINE_FAR := 420.0  ## m: dark towers behind the lit city (harbor_yard.gd)
 const SKYLINE_BUILDINGS := 22
 const AVIATION_GROUPS := 3
 
@@ -257,13 +237,13 @@ static func _add_skyline(arena: GreyboxArena, half: float) -> void:
 		groups.append([])
 	for i in SKYLINE_BUILDINGS:
 		var w := rng.randf_range(10, 28)
-		var h := rng.randf_range(18, 70)
-		var x := -230.0 + i * 21.0 + rng.randf_range(-4, 4)
+		var h := rng.randf_range(60, 150)
+		var x := -460.0 + i * 42.0 + rng.randf_range(-4, 4)
 		var bm := BoxMesh.new()
 		bm.size = Vector3(w, h, 14)
-		st.append_from(bm, 0, Transform3D(Basis(), Vector3(x, h * 0.5 - 2.0, -half - 250.0)))
+		st.append_from(bm, 0, Transform3D(Basis(), Vector3(x, h * 0.5 - 2.0, -half - SKYLINE_FAR)))
 		var phase := rng.randf()
-		(groups[mini(int(phase * AVIATION_GROUPS), AVIATION_GROUPS - 1)] as Array).append(Vector3(x, h - 1.5, -half - 243.0))
+		(groups[mini(int(phase * AVIATION_GROUPS), AVIATION_GROUPS - 1)] as Array).append(Vector3(x, h - 1.5, -half - SKYLINE_FAR + 7.0))
 	var sky := MeshInstance3D.new()
 	sky.name = "HarborSkyline"
 	sky.mesh = st.commit()

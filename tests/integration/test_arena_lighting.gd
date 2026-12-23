@@ -23,7 +23,7 @@ func test_lighting_rig_present() -> void:
 	var a := _arena()
 	var env: Environment = a._env
 	assert_eq(env.background_mode, Environment.BG_SKY)
-	assert_true((env.sky.sky_material as PanoramaSkyMaterial).panorama != null, "HDRI sky")
+	assert_true((env.sky.sky_material as ShaderMaterial).shader.resource_path.ends_with("redline/sky_night.gdshader"), "REDLINE's night sky (2.1)")
 	assert_eq(env.tonemap_mode, Environment.TONE_MAPPER_AGX)
 	assert_true(env.fog_enabled, "height/depth fog")
 	assert_true(a._moon != null and a._moon.light_color.b > a._moon.light_color.r, "cool moonlight")
@@ -31,7 +31,7 @@ func test_lighting_rig_present() -> void:
 	for f in a._floodlights:
 		assert_true((f as Light3D).light_color.r > (f as Light3D).light_color.b, "sodium orange")
 	assert_eq(a.find_children("*", "ReflectionProbe", true, false).size(), 1, "reflection probe")
-	assert_true(a._floor_mat is ShaderMaterial and (a._floor_mat as ShaderMaterial).shader.resource_path.ends_with("wet_asphalt.gdshader"))
+	assert_true(a._floor_mat is ShaderMaterial and (a._floor_mat as ShaderMaterial).shader.resource_path.ends_with("redline/yard.gdshader"))
 	assert_gt(float(a._fog_cards.size()), 5.0, "fog cards")
 
 func test_preset_scaling() -> void:

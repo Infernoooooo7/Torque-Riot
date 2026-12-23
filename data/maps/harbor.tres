@@ -1,14 +1,34 @@
-[gd_resource type="Resource" script_class="MapTheme" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="RedlineWorldLook" load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://src/arena/map_theme.gd" id="1"]
+[ext_resource type="Script" path="res://src/redline/world/world_look.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
 id = "harbor"
 display_name = "Harbor Yard"
-tagline = "Rain-soaked container yard at night"
+tagline = "Rain-soaked container yard at night, the city across the water"
+sky_mode = "night"
+sky_colors = Array[Color]([Color(0.03, 0.07, 0.15, 1), Color(0.09, 0.17, 0.3, 1), Color(0.3, 0.27, 0.3, 1), Color(0.8, 0.42, 0.16, 1)])
+ambient_energy = 1.7
+exposure = 1.35
+sun_color = Color(0.62, 0.78, 1, 1)
+sun_energy = 0.7
+sun_rotation_deg = Vector3(-50, -35, 0)
+fog_color = Color(0.13, 0.17, 0.24, 1)
+fog_density = 0.0022
+fog_height_density = 0.03
+fog_sky_affect = 0.1
 night = true
 grade_shadows = Color(0.86, 0.96, 1.08, 1)
 grade_highlights = Color(1.08, 1.0, 0.9, 1)
-grade_contrast = 1.12
-grade_saturation = 1.05
+grade_contrast = 1.1
+grade_saturation = 1.08
+base_wetness = 0.55
+road_gain = 2.2
+lamp_gain = 2.0
+sky_low = Color(0.24, 0.24, 0.32, 1)
+mirror_over = Color(2.6, 1.6, 0.8, 1)
+mirror_over_every = 40.0
+mirror_side = Color(0.7, 0.55, 0.42, 1)
+mirror_side_height = 9.0
+mirror_dark = Color(0.04, 0.045, 0.06, 0.85)

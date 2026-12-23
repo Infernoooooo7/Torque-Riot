@@ -20,7 +20,6 @@ extends Node3D
 
 const ASPHALT := "res://assets/textures/asphalt_track/asphalt_track_1k_"
 const METAL := "res://assets/textures/rusty_metal_02/rusty_metal_02_1k_"
-const HDRI := "res://assets/hdri/moonlit_golf_2k.hdr"
 
 const BLACKOUT_DIM := 0.15
 ## Headless runs (dedicated host, LAN harness, tests) skip the purely visual harbor dressing; tests
@@ -152,7 +151,7 @@ func _ready() -> void:
 	concrete.roughness = 0.85
 	var size := tiles * tile_size
 	_build_layout(asphalt, metal, concrete)
-	_add_lighting()
+	_add_map_lighting()
 	_rain = CPUParticles3D.new()
 	_rain.name = "Rain"
 	_rain.amount = 600
@@ -276,7 +275,7 @@ func spawn_heading(_i: int) -> float:
 func get_spawn_points() -> PackedVector3Array:
 	return _sa(spawn_points)
 
-## Sky, sun, ambient and fog from the map theme (the harbor keeps its own night rig below).
+## Sky, sun, ambient and fog from the map theme .
 func _add_map_lighting() -> void:
 	var env := Environment.new()
 	var sky := Sky.new()
@@ -351,54 +350,3 @@ func _pbr(prefix: String, uv_scale: float) -> StandardMaterial3D:
 	m.uv1_scale = Vector3.ONE * uv_scale
 	return m
 
-func _add_lighting() -> void:
-	if theme.id != "harbor":
-		_add_map_lighting()
-		return
-	var env := Environment.new()
-	var sky := Sky.new()
-	var pano := PanoramaSkyMaterial.new()
-	pano.panorama = load(HDRI)
-	pano.energy_multiplier = 1.0
-	sky.sky_material = pano
-	env.background_mode = Environment.BG_SKY
-	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 1.2
-	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	env.tonemap_mode = Environment.TONE_MAPPER_AGX
-	env.tonemap_exposure = 1.5
-	# Grade: more contrast and colour so sodium orange and cyan read against the night blue
-	# (owner play-test: "looks meh, flat").
-	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.15
-	env.adjustment_saturation = 1.2
-	env.glow_enabled = true
-	env.glow_intensity = 0.6
-	env.glow_bloom = 0.05
-	env.fog_enabled = true
-	env.fog_light_color = Color(0.22, 0.27, 0.35)
-	env.fog_density = 0.004
-	# Low harbor mist: extra density below 2 m, thickening towards the ground.
-	env.fog_height = 2.0
-	env.fog_height_density = 0.06
-	var we := WorldEnvironment.new()
-	we.environment = env
-	_env = env
-	_base_fog = env.fog_density
-	_ambient = env.ambient_light_energy
-	add_child(we)
-	var moon := DirectionalLight3D.new()
-	moon.light_color = Color(0.62, 0.78, 1.0)
-	moon.light_energy = 0.9
-	moon.rotation_degrees = Vector3(-50, -35, 0)
-	moon.shadow_enabled = true
-	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS  # Mobile: 2 not 4 cascades
-	_moon = moon
-	_moon_energy = moon.light_energy
-	moon.directional_shadow_max_distance = 60.0
-	add_child(moon)
-	for p: Vector3 in [Vector3(-34, 9, -34), Vector3(34, 9, -34), Vector3(34, 9, 34), Vector3(-34, 9, 34)]:
-		var pole := ArenaBuilder.box(self, Vector3(0.4, 9.0, 0.4),
-			Transform3D(Basis(), _s(p) - Vector3(0, 4.5, 0)), null, "FloodPole")
-		pole.collision_layer = ArenaBuilder.WORLD_LAYER
