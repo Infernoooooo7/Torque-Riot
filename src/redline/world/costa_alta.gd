@@ -105,13 +105,7 @@ func dress() -> void:
 	_offshore()
 
 func _sea() -> void:
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(6000, 6000)
-	plane.subdivide_width = 6
-	plane.subdivide_depth = 6
-	var water := shader("water", {"noise_tex": RedlineWorld.noise_texture(), "deep": Color(0.0, 0.055, 0.1), "shallow": Color(0.0, 0.16, 0.2),
-		"ripple": 0.5, "scale": 0.028, "sun_dir": to_sun, "sun_color": Color(1.0, 0.62, 0.3), "glitter": 5.0})
-	add_mesh(plane, water, "Sea").position.y = SEA_Y
+	_water_at(SEA_Y)
 	# Surf where the rocks stand in the water.
 	var foam: Array[Transform3D] = []
 	for x in range(-660, 700, 14):
@@ -120,10 +114,22 @@ func _sea() -> void:
 			if absf(d + 3.0) < 6.5:
 				var p := from_plan(x + rng.randf_range(-5, 5), z + rng.randf_range(-5, 5), SEA_Y + 0.12)
 				foam.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3(rng.randf_range(12, 24), 1, rng.randf_range(6, 11))), p))
+	_surf(foam)
+
+func _surf(foam: Array[Transform3D]) -> void:
 	var pm := PlaneMesh.new()
 	pm.size = Vector2.ONE
 	pm.material = shader("foam", {"noise_tex": RedlineWorld.noise_texture()})
 	scatter("Surf", pm, foam, 620.0, [], [], false, false, 300.0)
+
+func _water_at(level: float) -> void:
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(6000, 6000)
+	plane.subdivide_width = 6
+	plane.subdivide_depth = 6
+	var water := shader("water", {"noise_tex": RedlineWorld.noise_texture(), "deep": Color(0.0, 0.055, 0.1), "shallow": Color(0.0, 0.16, 0.2),
+		"ripple": 0.5, "scale": 0.028, "sun_dir": to_sun, "sun_color": Color(1.0, 0.62, 0.3), "glitter": 5.0})
+	add_mesh(plane, water, "Sea").position.y = level
 
 # ------------------------------------------------------------------ the village
 
@@ -183,18 +189,7 @@ func _town() -> void:
 		var at := edge(c, side, 34.0)
 		if gap(at, 60.0) < 16.0:
 			continue
-		var g := ground.at(at.x, at.z)
-		var wall := Color(0.86, 0.83, 0.76, 0.9)
-		var st := Color(0.62, 0.5, 0.38, 0.9)
-		var parts: Array = [[RedlineKit.box(Vector3(12, 14, 22)), RedlineKit.at(0, 5, 0), wall], [RedlineKit.box(Vector3(6, 34, 6)), RedlineKit.at(9.5, 13, 8), wall],
-			[RedlineKit.box(Vector3(6.8, 0.8, 6.8)), RedlineKit.at(9.5, 23, 8), st], [RedlineKit.box(Vector3(6.8, 0.8, 6.8)), RedlineKit.at(9.5, 30.2, 8), st],
-			[RedlineKit.tube(4.2, 0.1, 6.0, 4), RedlineKit.at(9.5, 33.4, 8, Basis(Vector3.UP, PI * 0.25)), TILE],
-			[RedlineKit.tube(5.2, 5.2, 4.0, 16), RedlineKit.at(0, 13.5, -3), wall], [ThemeKit.sphere(5.4, -1.0, 18), RedlineKit.at(0, 15.5, -3), Color(0.08, 0.27, 0.42, 0.35)],
-			[RedlineKit.box(Vector3(0.3, 3.0, 0.3)), RedlineKit.at(0, 22, -3), st], [RedlineKit.box(Vector3(13, 1.0, 23)), RedlineKit.at(0, 12.2, 0), st]]
-		for q: Vector2 in [Vector2(0, 1), Vector2(1, 0)]:  # bell openings
-			parts.append([RedlineKit.box(Vector3(6.1 if q.x > 0.0 else 2.0, 4.0, 6.1 if q.y > 0.0 else 2.0)), RedlineKit.at(9.5, 26.6, 8), Color(0.05, 0.045, 0.04, 0.9)])
-		var mi := add_mesh(RedlineKit.build(parts), null, "Church", 0.0, true)
-		mi.transform = Transform3D(facing(c), Vector3(at.x, g, at.z))
+		_church(Transform3D(facing(c), Vector3(at.x, ground.at(at.x, at.z), at.z)))
 		_taken.append(Vector3(at.x, at.z, 15.0))
 		break
 	# More houses spill down the seaward and landward slopes.
@@ -209,21 +204,13 @@ func _town() -> void:
 			continue
 		_taken.append(Vector3(p.x, p.z, r))
 		_house(p, rng.randf() * TAU, rng.randf_range(6.5, 10.5), rng.randf_range(6.0, 9.0), rng.randf_range(3.6, 8.0), rng.randf() < 0.6, WHITES[rng.randi() % 5])
-	var house := RedlineKit.build([[RedlineKit.box(Vector3.ONE), RedlineKit.at(0, 0.5, 0), Color.WHITE]], shader("house", {"noise_tex": RedlineWorld.noise_texture(), "lamp_gain": 1.6}))
-	scatter("Houses", house, _h_xf, 900.0, _h_col, _h_dat, false, true, 200.0)
-	scatter("Roofs", _roof_mesh(), _r_xf, 900.0, _r_col, [], false, false, 200.0)
+	_flush_village()
 	# Bunting from roof to roof.
-	var line: Array = []
-	var tri := PrismMesh.new()
-	tri.size = Vector3(0.62, 0.7, 0.03)
-	for k in 26:
-		var u := (k + 0.5) / 26.0 * 2.0 - 1.0
-		line.append([tri, RedlineKit.at(u, -2.0 * (1.0 - u * u), 0, Basis(Vector3.BACK, PI) * Basis.from_scale(Vector3(0.09, 1, 1))), [Color(0.75, 0.05, 0.05, 0.8), Color(0.92, 0.75, 0.1, 0.8), Color(0.02, 0.3, 0.6, 0.8), Color(0.9, 0.88, 0.84, 0.8)][k % 4], 0.15])
 	var hung: Array[Transform3D] = []
 	for i in range(sp.x + 30, sp.y - 20, 17):
 		var k := posmod(i, path.count())
 		hung.append(Transform3D(facing(k) * Basis.from_scale(Vector3(t.wall_line(k) + 2.5, 1, 1)), path.positions[k] + Vector3.UP * 8.2))
-	scatter("Bunting", RedlineKit.build(line), hung, 260.0)
+	scatter("Bunting", _bunting(), hung, 260.0)
 	# Arches of masonry over the street into and out of the village.
 	for e: int in [sp.x + 6, sp.y - 6]:
 		var i := posmod(e, path.count())
@@ -239,6 +226,34 @@ func _town() -> void:
 			parts.append([RedlineKit.box(Vector3(1.0, 0.9, 3.8)), RedlineKit.at(-w + 1.0 + k * 2.0, 11.3, 0), wall.lightened(0.08)])
 		add_mesh(RedlineKit.build(parts), null, "Gate%d" % i, 700.0, true).transform = Transform3D(facing(i), path.positions[i])
 		cast_shade(edge(i, 1.0, 2.0), 11.0, 5.0)
+
+func _church(xf: Transform3D) -> void:
+	var wall := Color(0.86, 0.83, 0.76, 0.9)
+	var st := Color(0.62, 0.5, 0.38, 0.9)
+	var parts: Array = [[RedlineKit.box(Vector3(12, 14, 22)), RedlineKit.at(0, 5, 0), wall], [RedlineKit.box(Vector3(6, 34, 6)), RedlineKit.at(9.5, 13, 8), wall],
+		[RedlineKit.box(Vector3(6.8, 0.8, 6.8)), RedlineKit.at(9.5, 23, 8), st], [RedlineKit.box(Vector3(6.8, 0.8, 6.8)), RedlineKit.at(9.5, 30.2, 8), st],
+		[RedlineKit.tube(4.2, 0.1, 6.0, 4), RedlineKit.at(9.5, 33.4, 8, Basis(Vector3.UP, PI * 0.25)), TILE],
+		[RedlineKit.tube(5.2, 5.2, 4.0, 16), RedlineKit.at(0, 13.5, -3), wall], [ThemeKit.sphere(5.4, -1.0, 18), RedlineKit.at(0, 15.5, -3), Color(0.08, 0.27, 0.42, 0.35)],
+		[RedlineKit.box(Vector3(0.3, 3.0, 0.3)), RedlineKit.at(0, 22, -3), st], [RedlineKit.box(Vector3(13, 1.0, 23)), RedlineKit.at(0, 12.2, 0), st]]
+	for q: Vector2 in [Vector2(0, 1), Vector2(1, 0)]:  # bell openings
+		parts.append([RedlineKit.box(Vector3(6.1 if q.x > 0.0 else 2.0, 4.0, 6.1 if q.y > 0.0 else 2.0)), RedlineKit.at(9.5, 26.6, 8), Color(0.05, 0.045, 0.04, 0.9)])
+	var mi := add_mesh(RedlineKit.build(parts), null, "Church", 0.0, true)
+	mi.transform = xf
+
+func _flush_village() -> void:
+	var house := RedlineKit.build([[RedlineKit.box(Vector3.ONE), RedlineKit.at(0, 0.5, 0), Color.WHITE]], shader("house", {"noise_tex": RedlineWorld.noise_texture(), "lamp_gain": 1.6}))
+	scatter("Houses", house, _h_xf, 900.0, _h_col, _h_dat, false, true, 200.0)
+	scatter("Roofs", _roof_mesh(), _r_xf, 900.0, _r_col, [], false, false, 200.0)
+
+## A string of pennants, x -1..1, sagging 2 m.
+static func _bunting() -> ArrayMesh:
+	var line: Array = []
+	var tri := PrismMesh.new()
+	tri.size = Vector3(0.62, 0.7, 0.03)
+	for k in 26:
+		var u := (k + 0.5) / 26.0 * 2.0 - 1.0
+		line.append([tri, RedlineKit.at(u, -2.0 * (1.0 - u * u), 0, Basis(Vector3.BACK, PI) * Basis.from_scale(Vector3(0.09, 1, 1))), [Color(0.75, 0.05, 0.05, 0.8), Color(0.92, 0.75, 0.1, 0.8), Color(0.02, 0.3, 0.6, 0.8), Color(0.9, 0.88, 0.84, 0.8)][k % 4], 0.15])
+	return RedlineKit.build(line)
 
 ## Unit gable roof, ridge along x.
 func _roof_mesh() -> ArrayMesh:
@@ -361,37 +376,24 @@ func _stage() -> void:
 		at += 1
 
 ## Out at sea and up in the air: sails, a lighthouse, islands, balloons, mountains inland.
-func _offshore() -> void:
+static func _boat() -> ArrayMesh:
 	var white := Color(0.9, 0.88, 0.84, 0.6)
 	var sail := PrismMesh.new()
 	sail.size = Vector3(5.0, 11.0, 0.12)
 	sail.left_to_right = 0.12
 	var boat := RedlineKit.build([[RedlineKit.box(Vector3(9.0, 1.3, 2.6)), RedlineKit.at(0, 0.6, 0), white], [RedlineKit.box(Vector3(3.2, 0.9, 1.8)), RedlineKit.at(-0.6, 1.6, 0), Color(0.25, 0.16, 0.09, 0.6)],
 		[sail, RedlineKit.at(1.6, 7.4, 0), Color(0.95, 0.92, 0.86, 0.9), 0.08], [RedlineKit.tube(0.1, 0.07, 14.0, 5), RedlineKit.at(-0.5, 7.4, 0), Color(0.4, 0.4, 0.42, 0.5)]])
+	return boat
+
+func _offshore() -> void:
 	var boats: Array[Transform3D] = []
 	for k in 46:
 		var p := from_plan(rng.randf_range(-1100, 950), rng.randf_range(400, 900), SEA_Y - 0.2) if k % 2 == 0 else from_plan(rng.randf_range(-1200, -690), rng.randf_range(-600, 500), SEA_Y - 0.2)
 		boats.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, 0.08) * Basis.from_scale(Vector3.ONE * rng.randf_range(0.9, 1.8)), p))
-	scatter("Boats", boat, boats, 0.0)
+	scatter("Boats", _boat(), boats, 0.0)
 	var lx := from_plan(150.0, 402.0)
-	var rock := ThemeKit.sphere(1.0, -1.0, 9)
-	var red := Color(0.62, 0.06, 0.04, 0.6)
-	var house: Array = [[rock, RedlineKit.at(0, 0, 0, Basis.from_scale(Vector3(24, 9, 20))), Color(0.42, 0.34, 0.27, 0.95)]]
-	for k in 5:
-		house.append([RedlineKit.tube(3.6 - k * 0.32, 3.28 - k * 0.32, 6.0, 14), RedlineKit.at(0, 11.0 + k * 6.0, 0), white if k % 2 == 0 else red])
-	house.append([RedlineKit.tube(2.9, 2.9, 0.5, 14), RedlineKit.at(0, 38.2, 0), red])
-	house.append([RedlineKit.tube(1.5, 1.5, 2.6, 10), RedlineKit.at(0, 39.6, 0), Color(1.0, 0.85, 0.5, 0.2), 5.0])
-	house.append([RedlineKit.tube(2.0, 0.1, 1.8, 12), RedlineKit.at(0, 41.8, 0), red])
-	add_mesh(RedlineKit.build(house), null, "Lighthouse", 0.0).position = Vector3(lx.x, SEA_Y, lx.z)
-	var skin := ThemeKit.sphere(1.0, -1.0, 16)
-	var k2 := 0
-	for q: Array in [[-60.0, -90.0, 150.0, 0.03], [230.0, -40.0, 190.0, 0.58], [-300.0, 60.0, 210.0, 0.95], [420.0, -420.0, 175.0, 0.12], [-120.0, 480.0, 160.0, 0.5], [60.0, -640.0, 230.0, 0.8]]:
-		var c := Color.from_hsv(q[3], 0.85, 0.85)
-		c.a = 0.8
-		var parts: Array = [[skin, RedlineKit.at(0, 0, 0, Basis.from_scale(Vector3(9, 10, 9))), c, 0.12], [skin, RedlineKit.at(0, 0, 0, Basis.from_scale(Vector3(9.06, 2.0, 9.06))), Color(0.92, 0.88, 0.8, 0.8), 0.1],
-			[RedlineKit.tube(1.4, 5.6, 6.0, 14), RedlineKit.at(0, -10.6, 0), c, 0.12], [RedlineKit.box(Vector3(2.0, 1.6, 2.0)), RedlineKit.at(0, -17.0, 0), Color(0.3, 0.18, 0.08, 0.9)]]
-		add_mesh(RedlineKit.build(parts), null, "Balloon%d" % k2).position = from_plan(q[0], q[1], q[2])
-		k2 += 1
+	_lighthouse(Vector3(lx.x, SEA_Y, lx.z))
+	_balloons([[-60.0, -90.0, 150.0, 0.03], [230.0, -40.0, 190.0, 0.58], [-300.0, 60.0, 210.0, 0.95], [420.0, -420.0, 175.0, 0.12], [-120.0, 480.0, 160.0, 0.5], [60.0, -640.0, 230.0, 0.8]])
 	var far := ground_mat.duplicate() as ShaderMaterial
 	storm_mats.append(far)
 	far.set_shader_parameter("ground_a", Color(0.42, 0.45, 0.4))
@@ -401,3 +403,27 @@ func _offshore() -> void:
 	mountains(1000.0, 2600.0, -66.0, 82.0, -30.0, 640.0, 5, far, 1.3)
 	mountains(1700.0, 2500.0, 200.0, 244.0, -40.0, 260.0, 9, far, 1.0)
 	mountains(1900.0, 2600.0, 118.0, 150.0, -40.0, 220.0, 12, far, 1.0)
+
+func _lighthouse(at: Vector3) -> void:
+	var white := Color(0.9, 0.88, 0.84, 0.6)
+	var rock := ThemeKit.sphere(1.0, -1.0, 9)
+	var red := Color(0.62, 0.06, 0.04, 0.6)
+	var house: Array = [[rock, RedlineKit.at(0, 0, 0, Basis.from_scale(Vector3(24, 9, 20))), Color(0.42, 0.34, 0.27, 0.95)]]
+	for k in 5:
+		house.append([RedlineKit.tube(3.6 - k * 0.32, 3.28 - k * 0.32, 6.0, 14), RedlineKit.at(0, 11.0 + k * 6.0, 0), white if k % 2 == 0 else red])
+	house.append([RedlineKit.tube(2.9, 2.9, 0.5, 14), RedlineKit.at(0, 38.2, 0), red])
+	house.append([RedlineKit.tube(1.5, 1.5, 2.6, 10), RedlineKit.at(0, 39.6, 0), Color(1.0, 0.85, 0.5, 0.2), 5.0])
+	house.append([RedlineKit.tube(2.0, 0.1, 1.8, 12), RedlineKit.at(0, 41.8, 0), red])
+	add_mesh(RedlineKit.build(house), null, "Lighthouse", 0.0).position = at
+
+## Hot-air balloons: [x, z, height, hue].
+func _balloons(spots: Array) -> void:
+	var skin := ThemeKit.sphere(1.0, -1.0, 16)
+	var k2 := 0
+	for q: Array in spots:
+		var c := Color.from_hsv(q[3], 0.85, 0.85)
+		c.a = 0.8
+		var parts: Array = [[skin, RedlineKit.at(0, 0, 0, Basis.from_scale(Vector3(9, 10, 9))), c, 0.12], [skin, RedlineKit.at(0, 0, 0, Basis.from_scale(Vector3(9.06, 2.0, 9.06))), Color(0.92, 0.88, 0.8, 0.8), 0.1],
+			[RedlineKit.tube(1.4, 5.6, 6.0, 14), RedlineKit.at(0, -10.6, 0), c, 0.12], [RedlineKit.box(Vector3(2.0, 1.6, 2.0)), RedlineKit.at(0, -17.0, 0), Color(0.3, 0.18, 0.08, 0.9)]]
+		add_mesh(RedlineKit.build(parts), null, "Balloon%d" % k2).position = from_plan(q[0], q[1], q[2])
+		k2 += 1

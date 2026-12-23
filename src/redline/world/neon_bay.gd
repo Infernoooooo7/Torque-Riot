@@ -337,8 +337,8 @@ func _block(xf: Transform3D, at: Vector3, size: Vector3, c: Color, tilt: float =
 	_r_col.append(c)
 
 ## What sticks out of a front: cornices, ledges, fins, balconies, awnings, air conditioners.
-func _relief(xf: Transform3D, w: float, d: float, kind: Vector2, i: int) -> void:
-	var z := signf((xf.affine_inverse() * path.positions[i]).z)
+func _relief(xf: Transform3D, w: float, d: float, kind: Vector2, towards: Vector3) -> void:
+	var z := signf((xf.affine_inverse() * towards).z)
 	var f := FLOORS.x if kind.x < 0.4 else (FLOORS.y if kind.x < 0.72 else FLOORS.z)
 	var front := z * d * 0.5
 	var stone := Color(0.17, 0.17, 0.21).lerp(Color(0.3, 0.26, 0.26), rng.randf())
@@ -397,7 +397,7 @@ func _canyon() -> void:
 			_claim(xf, w, d)
 			var kind := _tower(xf, w, d, h, rng.randf_range(0.25, 0.75), true)
 			if not t.in_piece(i, "tunnel"):
-				_relief(xf, w, d, kind, i)
+				_relief(xf, w, d, kind, path.positions[i])
 			if not t.in_piece(i, "tunnel"):
 				_street_light(i, side, s, w, main)
 			s += w + (rng.randf_range(0.5, 3.0) if main else rng.randf_range(3.0, 16.0))
@@ -635,21 +635,23 @@ func _highways() -> void:
 		var b2: Vector2 = e[1] - def.plan_origin
 		var a := Vector3(a2.x, e[2], a2.y)
 		var b := Vector3(b2.x, e[2], b2.y)
-		if e[2] > 25.0:
-			continue
-		var len := a.distance_to(b)
-		var xf := Transform3D(Basis.looking_at(b - a, Vector3.UP), (a + b) * 0.5)
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		for q: Vector2 in [Vector2(0, 0), Vector2(0, 1), Vector2(1, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:
-			st.set_uv(Vector2(q.y * len, q.x))
-			st.add_vertex(Vector3((q.x - 0.5) * 17.0, 0.9, (0.5 - q.y) * len))
-		add_mesh(st.commit(), m, "Traffic").transform = xf
-		var parts: Array = [[RedlineKit.box(Vector3(19, 1.6, len)), RedlineKit.at(0, -0.2, 0), Color(0.2, 0.2, 0.24, 0.9)],
-			[RedlineKit.box(Vector3(19.3, 0.12, len)), RedlineKit.at(0, -0.7, 0), Color(0.2, 0.45, 1.0, 0.5), 1.4]]
-		for k in int(len / 48.0):
-			parts.append([RedlineKit.box(Vector3(5, 34, 2.4)), RedlineKit.at(0, -18.0, (k + 0.5) * 48.0 - len * 0.5), Color(0.17, 0.17, 0.2, 0.9)])
-		add_mesh(RedlineKit.build(parts), null, "Highway").transform = xf
+		if e[2] < 25.0:
+			_highway(a, b, m)
+
+func _highway(a: Vector3, b: Vector3, m: ShaderMaterial) -> void:
+	var len := a.distance_to(b)
+	var xf := Transform3D(Basis.looking_at(b - a, Vector3.UP), (a + b) * 0.5)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for q: Vector2 in [Vector2(0, 0), Vector2(0, 1), Vector2(1, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:
+		st.set_uv(Vector2(q.y * len, q.x))
+		st.add_vertex(Vector3((q.x - 0.5) * 17.0, 0.9, (0.5 - q.y) * len))
+	add_mesh(st.commit(), m, "Traffic").transform = xf
+	var parts: Array = [[RedlineKit.box(Vector3(19, 1.6, len)), RedlineKit.at(0, -0.2, 0), Color(0.2, 0.2, 0.24, 0.9)],
+		[RedlineKit.box(Vector3(19.3, 0.12, len)), RedlineKit.at(0, -0.7, 0), Color(0.2, 0.45, 1.0, 0.5), 1.4]]
+	for k in int(len / 48.0):
+		parts.append([RedlineKit.box(Vector3(5, 34, 2.4)), RedlineKit.at(0, -18.0, (k + 0.5) * 48.0 - len * 0.5), Color(0.17, 0.17, 0.2, 0.9)])
+	add_mesh(RedlineKit.build(parts), null, "Highway").transform = xf
 
 const WHEEL_AT := Vector2(-668, 486)  ## plan: dead ahead at the end of the expressway
 const WHEEL_R := 46.0
@@ -658,10 +660,12 @@ var _wheel_node: Node3D
 ## The harbour's big wheel, all lights, turning.
 func _wheel() -> void:
 	var c := WHEEL_AT - def.plan_origin
-	var hub := Vector3(c.x, GROUND_Y + WHEEL_R + 7.0, c.y)
+	_wheel_at(Vector3(c.x, GROUND_Y + WHEEL_R + 7.0, c.y), PI * 0.5 + 0.12)
+
+func _wheel_at(hub: Vector3, yaw: float) -> void:
 	_wheel_node = Node3D.new()
 	_wheel_node.name = "Wheel"
-	_wheel_node.transform = Transform3D(Basis(Vector3.UP, PI * 0.5 + 0.12), hub)
+	_wheel_node.transform = Transform3D(Basis(Vector3.UP, yaw), hub)
 	root.add_child(_wheel_node)
 	var unit := RedlineKit.box(Vector3.ONE)
 	var parts: Array = []
@@ -684,14 +688,17 @@ func _wheel() -> void:
 			legs.append([unit, RedlineKit.beam(Vector3(0, 0, z * 2.6), Vector3(x * 22.0, -WHEEL_R - 7.0, z * 7.0), 1.3), Color(0.5, 0.52, 0.6, 0.5), 0.12])
 	add_mesh(RedlineKit.build(legs), null, "WheelLegs").transform = _wheel_node.transform
 	var tw := _wheel_node.create_tween().set_loops()
-	tw.tween_method(func(a: float) -> void: _wheel_node.basis = Basis(Vector3.UP, PI * 0.5 + 0.12) * Basis(Vector3.BACK, a), 0.0, TAU, 90.0)
+	tw.tween_method(func(a: float) -> void: _wheel_node.basis = Basis(Vector3.UP, yaw) * Basis(Vector3.BACK, a), 0.0, TAU, 90.0)
 	for x in range(-1, 2):
 		for z in range(-3, 4):
 			_occ[Vector2i(floori((hub.x + x * 9.0) / OCC), floori((hub.z + z * 8.0) / OCC))] = true
 
 func _beams() -> void:
+	_beams_at([Vector2(170, 130), Vector2(-60, -230), Vector2(200, -300), Vector2(-250, 380)])
+
+func _beams_at(spots: Array[Vector2]) -> void:
 	var k := 0
-	for q: Vector2 in [Vector2(170, 130), Vector2(-60, -230), Vector2(200, -300), Vector2(-250, 380)]:
+	for q in spots:
 		var cone := RedlineKit.tube(1.5, 14.0, 420.0, 12)
 		cone.cap_top = false
 		cone.cap_bottom = false

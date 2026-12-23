@@ -46,7 +46,7 @@ var _rain: CPUParticles3D
 var wetness: float = 0.0  ## read by the wet-asphalt shader (M5)
 
 ## Map theme (lobby "map" / Practice): same layout and collision everywhere, different look.
-const MAPS: PackedStringArray = ["harbor", "jungle", "winter", "underwater", "galactic", "desert", "volcano", "neon", "sakura", "scrapyard"]  ## built maps only; each new map adds its id
+const MAPS: PackedStringArray = ["harbor", "jungle", "winter", "underwater", "galactic", "desert", "volcano", "neon", "sakura", "scrapyard", "neon_bay", "costa_alta", "glacier_pass"]  ## built maps only; each new map adds its id
 @export var theme_id: String = "harbor"
 var theme: MapTheme
 var lights_out: bool = false  ## Blackout shift (every map: kart headlights come on)
@@ -95,7 +95,7 @@ func set_rain(on: bool, p_wetness: float) -> void:
 	_rain.emitting = on
 	_rain.visible = on
 	if _floor_mat != null:
-		_floor_mat.set_shader_parameter("wetness", maxf(DRY_WETNESS, p_wetness))
+		_floor_mat.set_shader_parameter("wetness", maxf((theme as RedlineWorldLook).base_wetness if theme is RedlineWorldLook else DRY_WETNESS, p_wetness))
 
 func is_raining() -> bool:
 	return _rain.emitting
@@ -280,7 +280,10 @@ func get_spawn_points() -> PackedVector3Array:
 func _add_map_lighting() -> void:
 	var env := Environment.new()
 	var sky := Sky.new()
-	match theme.sky_mode:
+	var city := theme as RedlineWorldLook
+	match "city" if city != null else theme.sky_mode:
+		"city":
+			sky.sky_material = RedlineSky.material(theme)
 		"hdri":
 			var pano := PanoramaSkyMaterial.new()
 			pano.panorama = load(theme.hdri)
@@ -301,6 +304,12 @@ func _add_map_lighting() -> void:
 	env.glow_enabled = true
 	env.glow_intensity = 0.5
 	env.glow_bloom = 0.04
+	if city != null:  # REDLINE's own grade (2.1)
+		env.adjustment_contrast = 1.08
+		env.adjustment_saturation = 1.18
+		env.glow_intensity = 0.55
+		env.glow_bloom = 0.02
+		env.glow_hdr_threshold = 1.1
 	env.fog_enabled = true
 	env.fog_light_color = theme.fog_color
 	env.fog_density = theme.fog_density

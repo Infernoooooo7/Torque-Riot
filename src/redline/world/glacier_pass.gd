@@ -250,15 +250,15 @@ func _life() -> void:
 		col.append(Color(0.34, 0.19, 0.1).lerp(Color(0.5, 0.33, 0.2), rng.randf()))
 		dat.append(Color(rng.randf(), rng.randf(), 0.75, 0))
 		roofs.append(Transform3D(b * Basis.from_scale(Vector3(w + 2.6, 3.4, d + 3.0)), Vector3(p.x, g + h - 0.15, p.z)))
-	var house := RedlineKit.build([[RedlineKit.box(Vector3.ONE), RedlineKit.at(0, 0.5, 0), Color.WHITE]], shader("house", {"noise_tex": RedlineWorld.noise_texture(), "lamp_gain": 2.4}))
-	scatter("Chalets", house, xf, 700.0, col, dat, false, true, 300.0)
-	var roof := PrismMesh.new()
-	roof.size = Vector3(1, 1, 1)
-	scatter("ChaletRoofs", RedlineKit.build([[roof, RedlineKit.at(0, 0.5, 0), Color(0.88, 0.92, 1.0, 0.8)]]), roofs, 700.0, [], [], false, false, 300.0)
+	_flush_chalets(xf, col, dat, roofs)
 	var a := from_plan(-130.0, 40.0)
 	var b2 := from_plan(170.0, -620.0)
 	a.y = ground.at(a.x, a.z) + 34.0
 	b2.y = ground.at(b2.x, b2.z) + 60.0
+	_cableway(a, b2)
+
+## A cable car from a to b2, cabins going both ways.
+func _cableway(a: Vector3, b2: Vector3) -> void:
 	var parts: Array = []
 	for x: float in [-3.0, 3.0]:
 		parts.append([RedlineKit.box(Vector3.ONE), RedlineKit.beam(a + Vector3(x, 0, 0), b2 + Vector3(x, 0, 0), 0.12), Color(0.1, 0.1, 0.11, 0.6)])
@@ -279,6 +279,13 @@ func _life() -> void:
 		var tw := node.create_tween().set_loops()
 		var u0 := k / 5.0
 		tw.tween_method(func(u: float) -> void: node.position = from.lerp(to, fposmod(u + u0, 1.0)) + off, 0.0, 1.0, 95.0)
+
+func _flush_chalets(xf: Array[Transform3D], col: PackedColorArray, dat: PackedColorArray, roofs: Array[Transform3D]) -> void:
+	var house := RedlineKit.build([[RedlineKit.box(Vector3.ONE), RedlineKit.at(0, 0.5, 0), Color.WHITE]], shader("house", {"noise_tex": RedlineWorld.noise_texture(), "lamp_gain": 2.4}))
+	scatter("Chalets", house, xf, 700.0, col, dat, false, true, 300.0)
+	var roof := PrismMesh.new()
+	roof.size = Vector3(1, 1, 1)
+	scatter("ChaletRoofs", RedlineKit.build([[roof, RedlineKit.at(0, 0.5, 0), Color(0.88, 0.92, 1.0, 0.8)]]), roofs, 700.0, [], [], false, false, 300.0)
 
 func _peaks() -> void:
 	var far := ground_mat.duplicate() as ShaderMaterial

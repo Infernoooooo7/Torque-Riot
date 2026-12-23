@@ -27,6 +27,7 @@ var _near: Dictionary = {}  ## Vector2i cell -> PackedInt32Array of path samples
 var _halo_xf: Array[Transform3D] = []
 var _halo_col := PackedColorArray()
 var _halos: Array[Node3D] = []
+var coarse: float = 0.0  ## m: smallest square scenery is grouped into (a RIOT yard sees it all at once)
 var _scaled: Array = []  ## [MultiMesh, count]: scenery thinned by the preset
 static var _noise: ImageTexture
 
@@ -256,6 +257,9 @@ const CHEVRON_EVERY := 6  ## samples
 
 func _trackside() -> void:
 	_chevrons()
+	flush_halos()
+
+func flush_halos() -> void:
 	if _halo_xf.is_empty():
 		return
 	var q := QuadMesh.new()
@@ -394,6 +398,7 @@ func add_mesh(mesh: Mesh, mat: Material, node_name: String, far: float = 0.0, sh
 func scatter(node_name: String, mesh: Mesh, xforms: Array[Transform3D], far: float, colors: PackedColorArray = [],
 		custom: PackedColorArray = [], thin: bool = false, shadows: bool = false, cell: float = CELL) -> void:
 	var groups := {}
+	cell = maxf(cell, coarse)
 	for i in xforms.size():
 		var o := xforms[i].origin
 		var key := Vector2i(floori(o.x / cell), floori(o.z / cell)) if far > 0.0 else Vector2i.ZERO
@@ -442,6 +447,11 @@ func scatter(node_name: String, mesh: Mesh, xforms: Array[Transform3D], far: flo
 		mmi.visibility_range_end = far
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(mmi)
+		if DisplayServer.get_name() == "headless":  # its renderer keeps no instance data; tests read this
+			var spots := PackedVector3Array()
+			for i in ids:
+				spots.append(xforms[i].origin)
+			mmi.set_meta(&"spots", spots)
 		if thin:
 			_scaled.append([mm, ids.size()])
 

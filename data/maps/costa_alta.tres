@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="RedlineWorldLook" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/redline/world/world_look.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "costa_alta"
+display_name = "Costa Alta"
+tagline = "A village square on the cliffs at golden hour, open to the sea"
+sky_mode = "hdri"
+hdri = "res://assets/hdri/industrial_sunset_puresky_2k.hdr"
+sky_energy = 0.9
+sky_turn = 0.42
+sky_tint = Color(0.95, 0.88, 0.95, 1)
+sun_bloom = Color(1, 0.55, 0.2, 1)
+haze = 0.75
+ambient_energy = 1.35
+exposure = 1.05
+sun_color = Color(1, 0.79, 0.55, 1)
+sun_energy = 3.0
+sun_rotation_deg = Vector3(-18, -65, 0)
+fog_color = Color(0.95, 0.72, 0.56, 1)
+fog_density = 0.00065
+fog_sky_affect = 0.0
+grade_shadows = Color(0.92, 0.95, 1.1, 1)
+grade_highlights = Color(1.06, 0.99, 0.92, 1)
+grade_contrast = 1.05
+grade_saturation = 1.12
+lamp_color = Color(1, 0.75, 0.45, 1)
+weather_name = "COASTAL SQUALL"
+weather_fog_mult = 2.2
+road_gain = 3.2
+lamp_gain = 1.6
+road_tint = Color(1, 0.98, 0.95, 1)
+kerb_a = Color(0.02, 0.22, 0.55, 1)
+kerb_b = Color(0.92, 0.9, 0.86, 1)
+sky_low = Color(0.95, 0.66, 0.45, 1)
+mirror_side_height = 6.0
+mirror_dark = Color(0.3, 0.24, 0.17, 0.75)
+floor_texture = "sandstone_cracks"
+floor_uv_scale = 0.3
+shifts = Array[String](["fog", "rain", "crane"])
+fog_name = "SEA MIST"
+drop_name = "FALLING CRATE"
+shift_title = "COAST WATCH"
