@@ -2712,5 +2712,75 @@
   "verify": "manual",
   "passes": "needs_manual_check",
   "evidence": ""
+ },
+ {
+  "id": "GFX-01",
+  "milestone": "2.14.0",
+  "description": "ACES filmic tone mapping in both games",
+  "acceptance": "Every preset uses ACES after bloom and before the HUD; exposure is each map's own fixed number; shadows are lifted, the brightest buffer value is white",
+  "test": "tests/integration/test_film_tone.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "GFX-02",
+  "milestone": "2.14.0",
+  "description": "Roughness from packed AO/roughness/metal maps",
+  "acceptance": "Every scanned surface has one linear packed map; clear coat 0.05-0.15, wet road 0.1-0.3, metal 0.3-0.5, dry asphalt 0.8-0.95, rubber 0.9; smudges on lacquer; off on LOW",
+  "test": "tests/unit/test_surfaces.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "GFX-03",
+  "milestone": "2.14.0",
+  "description": "Normal maps on road, walls, tyres and lacquer",
+  "acceptance": "Relief is lit the way its picture lies, strengths 0.5-1.0, imported as normal maps, asphalt detail gone by 15 m",
+  "test": "tests/unit/test_relief.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "GFX-04",
+  "milestone": "2.14.0",
+  "description": "One soft sun shadow, baked shade far away",
+  "acceptance": "LOW 1 cascade 30 m 1024; HIGH 2 cascades 60-80 m 2048; soft PCF; every circuit and hour has its road shade baked and it matches the scenery; clouds hide the sun's glint",
+  "test": "tests/integration/test_sun_shadow.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "GFX-COST",
+  "milestone": "2.14.0",
+  "description": "The price of each effect on this phone",
+  "acceptance": "A still view switches each effect off and on, reports milliseconds, leaves the player's settings alone and goes into the phone report",
+  "test": "tests/unit/test_effect_cost.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "GFX-RELIEF",
+  "milestone": "2.14.0",
+  "description": "A slow race gives effects up in the brief's order",
+  "acceptance": "Fog cards, then bloom, then shadow distance, sun shadows last",
+  "test": "tests/unit/test_adaptive_resolution.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
+  "id": "PHONE-2140",
+  "milestone": "2.14.0",
+  "description": "2.14.0 on the owner's phone: effects 1-4",
+  "acceptance": "Shadows stay still, road grain is calm in the distance, tunnels and sky keep detail, 60 fps on MEDIUM",
+  "test": "MANUAL_TESTS.md",
+  "verify": "manual",
+  "passes": "needs_manual_check",
+  "evidence": ""
  }
 ]

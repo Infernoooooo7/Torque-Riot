@@ -1211,3 +1211,11 @@ Next: phone report on 2.1.0, then speed or more RIOT content depending on it.
 - If the last stop was on RIOT's home (`BlackBox.died_on`), it opens with a still picture until the next build.
 - The phone report adds Android's exit reasons and the native crash trace (`ExitReason`); untested on a real phone.
 - Next: the owner's phone report if it still closes. Then 2.14 (Neon Bay shop fronts, one new feature).
+
+## 2026-12-24: 2.14.0, graphics brief, effects 1-4 of 12 (owner)
+- The owner's brief, state per effect, measuring and decisions: GRAPHICS_PROGRESS.md. **Stops after 4, 8 and 12 for the owner's go-ahead.**
+- Done: ACES film tone, packed roughness maps + shared surface shader, normal maps, sun shadows + baked shade on REDLINE's roads.
+- Tools: res://tools/gfx/compare.tscn (same view, effect off/on), res://tools/gfx/bake_sun.tscn (run after moving scenery on a
+  circuit), Settings > Speed test > effect costs (src/main/effect_cost.gd).
+- After changing tyre or car textures run tools/models/bake_far.tscn: far cars carry the texture's mean colour.
+- Next: the owner's phone check (PHONE-2140), then effects 5-8. RIOT's crash (2.13.1) still waits for the owner's word.

@@ -315,3 +315,12 @@ you are set back rolling. At the end both phones show the same order and times.
 1. Open the game and tap RIOT. Does its home stay open? Go back and in again a few times, and into REDLINE.
 2. Start a battle and a race. Do they start without a hitch?
 3. If anything closes by itself: open the game again, tap the gear on the first screen (not RIOT), then Copy phone report, and send it. It now holds Android's own reason.
+
+## 2.14.0 on the phone (PHONE-2140): graphics effects 1-4
+1. Settings > Graphics > Speed test: "REDLINE effect costs", then "RIOT effect costs". Then "REDLINE benchmark". Use the preset you play on.
+2. REDLINE by day (Red Mesa, Crown City): do the shadows on the road stay still as you drive, or does any flicker or pop up ahead?
+3. The road right in front of the car: is the grain sharp up close and calm in the distance?
+4. A tunnel and a bright sky (Costa Alta): can you see detail in both?
+5. Neon Bay in the rain: does the road look wet, not like plastic?
+6. RIOT, one day map and one night map: is anything too dark or too bright to play?
+7. Settings > Copy phone report, and send it.
