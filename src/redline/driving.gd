@@ -95,6 +95,14 @@ extends Resource
 @export var hunt_strong: Array[float]  ## chance of a second tap for more force
 @export var hunt_wait: float  ## share of the speed kept with nobody in reach: the others come up
 
+@export_group("Patrol")
+@export var patrol_box: float  ## m behind a player where it matches speeds instead of storming past
+@export var patrol_nudge: float  ## m/s faster than them there: it leans on the bumper
+@export var patrol_close: float  ## 1/s: and this much more for every m still between
+@export var patrol_block: float  ## share of the player's speed it keeps when in front of them
+@export var patrol_crawl: float  ## m/s it keeps there at least...
+@export var patrol_rolling: float  ## ...as long as the player does this many m/s; it stops with one who stops
+
 @export_group("Trouble")
 @export var stuck_speed: float  ## m/s
 @export var stuck_ticks: int

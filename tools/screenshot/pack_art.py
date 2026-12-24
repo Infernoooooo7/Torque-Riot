@@ -34,6 +34,7 @@ ART = {
     "rl_speed_trap": ("trap_1b", WIDE, (1.08, 1.05, 1.1), 0.5, 1.05),
     "rl_drift_attack": ("drift_1b", WIDE, (1.05, 1.2, 1.1), 0.5, 1.15),
     "rl_stunt_run": ("rl_stunt_run", WIDE, (1.08, 1.05, 1.1), 0.72, 1.45),
+    "rl_blue_lights": ("rl_blue_lights", WIDE, (1.04, 1.03, 1.06), 0.6, 1.15),
     "rl_wreck_run": ("rl_wreck_run", WIDE, (1.08, 1.05, 1.1), 0.62, 1.15),
     "rl_beat_the_clock": ("clock_1b", WIDE, (1.08, 1.08, 1.1), 0.5, 1.1),
 }

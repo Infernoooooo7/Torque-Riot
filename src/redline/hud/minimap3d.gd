@@ -14,6 +14,8 @@ const LOW := Color(0.62, 0.68, 0.78)
 const HIGH := Color(1.0, 1.0, 1.0, 1.0)
 const ME := Color(0.18, 0.9, 1.0)
 const RIVAL := Color(1.0, 0.54, 0.12)
+const PATROL: Array[Color] = [Color(1.0, 0.16, 0.14), Color(0.25, 0.5, 1.0)]
+const PATROL_MS := 260
 const LEADER := Color(1.0, 0.84, 0.3)
 
 var road: Control
@@ -109,6 +111,8 @@ func _draw() -> void:
 	if session == null:
 		return
 	var race := session.mode as RaceMode
+	var chase := session.mode as RedlineBlueLights
+	var flash := PATROL[Time.get_ticks_msec() / PATROL_MS % 2]
 	var lead: int = race.positions()[0] if race != null and not race.positions().is_empty() else -1
 	for id: int in session.karts:
 		var k: Kart = session.karts[id]
@@ -116,7 +120,7 @@ func _draw() -> void:
 			continue
 		var p := to_map(k.get_kart_position())
 		draw_circle(p, 6.5, EDGE_COLOR, true, -1.0, true)
-		draw_circle(p, 4.8, LEADER if id == lead else RIVAL, true, -1.0, true)
+		draw_circle(p, 4.8, flash if chase != null and chase.is_unit(id) else LEADER if id == lead else RIVAL, true, -1.0, true)
 	var me: Kart = session.karts.get(session.local_kart_id)
 	if me != null and not me.disabled:
 		draw_set_transform(to_map(me.get_kart_position()), -me.heading, Vector2.ONE)

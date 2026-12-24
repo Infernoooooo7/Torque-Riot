@@ -74,6 +74,10 @@ func setup(p_session: MatchSession, p_fx: RedlineFx) -> void:
 	for k in LOOPS:
 		levels[k] = 0.0
 	enabled = MatchSession.force_audio or DisplayServer.get_name() != "headless"
+	if session.mode is RedlineBlueLights:
+		var s := RedlineSirens.new()
+		add_child(s)
+		s.setup(session, fx, enabled)
 	if not enabled:
 		return
 	ensure_bus()

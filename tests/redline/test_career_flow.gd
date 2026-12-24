@@ -133,7 +133,7 @@ func test_lobby_offers_redline_with_track_laps_and_equal_cars() -> void:
 	var game := lobby.find_child("RedlineGame", true, false) as OptionButton  # 2.0.5
 	assert_true(RedlineArcade.of(Net.settings) == null, "a race unless the host picks something else")
 	var names := range(game.item_count).map(func(i: int) -> String: return game.get_item_text(i))
-	assert_eq(names, ["Race", "Knockout", "Speed Trap", "Drift Attack", "Stunt Run", "Wreck Run"], "what several people can play")
+	assert_eq(names, ["Race", "Knockout", "Speed Trap", "Drift Attack", "Stunt Run", "Wreck Run", "Blue Lights"], "what several people can play")
 	game.item_selected.emit(1)
 	assert_eq(RedlineArcade.of(Net.settings).id, "knockout")
 	assert_true((lobby.get("summary") as Label).text.contains("Knockout"), "guests read it too")

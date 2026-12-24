@@ -15,7 +15,7 @@ uniform float rich : hint_range(1.0, 2.0) = 1.12;  // pigment: >1 deepens and sa
 uniform float pigment : hint_range(0.0, 1.0) = 0.6;  // share of light the base gives back (lacquered paint is dark)
 uniform float flake : hint_range(0.0, 1.0) = 0.22;
 uniform float flake_cell = 0.0014;  // m
-uniform int livery = 0;  // RIOT: 1 = racing stripes, 2 = hazard chevrons
+uniform int livery = 0;  // RIOT: 1 = racing stripes, 2 = hazard chevrons, 3 = patrol car
 uniform vec3 livery_a : source_color = vec3(0.93, 0.93, 0.9);
 uniform vec3 livery_b : source_color = vec3(0.02);
 uniform float ground_shade : hint_range(0.0, 1.0) = 0.6;  // panels that face the road get that much less sky
@@ -54,6 +54,15 @@ void fragment() {
 		float bars = smoothstep(0.25 - w, 0.25 + w, abs(fract(c) - 0.5));
 		float on = smoothstep(0.3, 0.6, abs(v_up.x)) * smoothstep(0.18, 0.2, v_pos.y) * (1.0 - smoothstep(0.62, 0.64, v_pos.y));
 		base = mix(base, mix(livery_b, vec3(1.0, 0.55, 0.01), bars), on);
+	}
+	else if (livery == 3) {  // two rows of squares along the sides, a dark bonnet and boot
+		vec2 q = vec2(v_pos.z / 0.46, (v_pos.y - 0.42) / 0.2);
+		vec2 w = fwidth(q) + 0.004;
+		vec2 f = abs(fract(q * 0.5) - 0.5) * 2.0;
+		vec2 sq = smoothstep(0.5 - w, 0.5 + w, f);
+		float on = smoothstep(0.35, 0.6, abs(v_up.x)) * smoothstep(0.0, w.y, q.y) * (1.0 - smoothstep(2.0 - w.y, 2.0, q.y));
+		base = mix(base, mix(vec3(0.01, 0.06, 0.42), vec3(0.95, 0.72, 0.02), abs(sq.x - sq.y)), on);
+		base = mix(base, livery_b, smoothstep(0.55, 0.8, v_up.y) * smoothstep(0.85, 0.9, abs(v_pos.z)) * (1.0 - smoothstep(0.95, 1.05, v_pos.y)));
 	}
 	base *= mix(1.0, 1.0 - depth, g * g);
 	float near = flake * clamp(1.0 - length(VERTEX) / flake_far, 0.0, 1.0);

@@ -52,6 +52,31 @@ extends Resource
 @export var tank_per_s: float = 0.0  ## nitro that comes back by itself
 @export var hunters: bool = false  ## rivals drive at whoever is in front of them
 
+@export_group("Patrol")
+@export var police: bool = false  ## every bot is a patrol car after the players
+@export var police_cars: Array[String] = []
+@export var police_paint: Color = Color.WHITE
+@export var units_at: Array[int] = []  ## patrol cars on the road at each heat
+@export var heat_every_s: float = 0.0
+@export var head_start_s: float = 0.0
+@export var unit_top: Array[float] = []  ## their top speed against the quickest player's, per difficulty
+@export var unit_edge: float = 0.0  ## and this much more when they are far behind...
+@export var unit_edge_m: float = 1.0  ## ...m that make it all of it
+@export var unit_tank_per_s: float = 0.0
+@export var lost_m: float = 0.0  ## further away than this for lost_s: another one is sent instead
+@export var lost_s: float = 0.0
+@export var send_every_s: float = 0.0
+@export var send_behind_m: float = 0.0
+@export var send_ahead_m: float = 0.0
+@export var ahead_from_heat: int = 0  ## from this heat every second one waits up the road
+@export var bust_from_s: float = 0.0  ## nobody is caught before this
+@export var bust_near: float = 0.0  ## m
+@export var bust_speed: float = 0.0  ## m/s: slower than this with one so near and the meter fills
+@export var bust_s: float = 1.0  ## s to fill it
+@export var bust_drain_s: float = 1.0
+@export var bust_wreck: float = 0.0  ## a wreck adds this much
+@export var escape_points: float = 0.0
+
 @export_group("Free Ride")
 @export var near_points: float = 0.0
 @export var air_points: float = 0.0  ## per s

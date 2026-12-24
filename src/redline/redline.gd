@@ -45,6 +45,9 @@ static func make_driver(session: MatchSession, kart_id: int, start_index: int) -
 ## Host: who fills the grid, [{"rival", "name", "look"}, ...] (see RedlineRivals.pick). Without a field
 ## from the hub they turn up in cars close to the players' own.
 static func pick_rivals(session: MatchSession, count: int) -> Array[Dictionary]:
+	var arcade := RedlineArcade.of(session.settings)
+	if arcade != null and arcade.police:
+		return RedlineBlueLights.patrol(arcade, count)
 	var sum := 0.0
 	for k: Kart in session.karts.values():
 		sum += (k as RedlineCar).stats.rating

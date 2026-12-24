@@ -33,6 +33,7 @@ static func make_mode(d: RedlineArcadeDef) -> RedlineArcadeMode:
 		"drift_attack": return RedlineDriftAttack.new()
 		"stunt_run": return RedlineStuntRun.new()
 		"wreck_run": return RedlineWreckRun.new()
+		"blue_lights": return RedlineBlueLights.new()
 		"free_ride": return RedlineFreeRide.new()
 	return RedlineBeatTheClock.new()
 

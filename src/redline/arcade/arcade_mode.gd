@@ -63,6 +63,14 @@ func gain_text(gained: float) -> String:
 func rival_note(id: int) -> String:
 	return rules.points_text(points_of(id))
 
+## Top right in place of the cars around you, [upper line, lower line]; empty = the cars around you.
+func near_text(_id: int) -> Array:
+	return []
+
+## 0..1 of the way to losing it all: the red bar under the clock.
+func danger(_id: int) -> float:
+	return 0.0
+
 func finish_text(_id: int) -> String:
 	return "TIME'S UP"
 

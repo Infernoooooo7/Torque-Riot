@@ -10,8 +10,8 @@ const LAYERS: Array[String] = ["low", "mid", "high", "coast"]
 const LAYER_AT := {"low": 0.1, "mid": 0.45, "high": 0.85, "coast": 0.5}
 const ENGINE_SECONDS := 0.8
 
-const CLIPS: Array[String] = ["wind", "nitro_loop", "nitro_hit", "whoosh", "wall", "impact", "thud", "clunk", "squeal", "gravel", "spray", "scrape"]
-const LOOPS: Array[String] = ["wind", "nitro_loop", "wall", "squeal", "gravel", "spray", "scrape"]
+const CLIPS: Array[String] = ["wind", "nitro_loop", "nitro_hit", "whoosh", "wall", "impact", "thud", "clunk", "squeal", "gravel", "spray", "scrape", "siren", "yelp"]
+const LOOPS: Array[String] = ["wind", "nitro_loop", "wall", "squeal", "gravel", "spray", "scrape", "siren", "yelp"]
 
 static func layer_rpm(v: EngineVoice, layer: String) -> float:
 	var want := lerpf(v.idle_rpm, v.redline_rpm, float(LAYER_AT[layer]))
@@ -126,7 +126,21 @@ static func clip(kind: String) -> AudioStreamWAV:
 		"gravel": out = _gravel()
 		"spray": out = Band.run(_noise(RATE, 21), 3800.0, 4200.0, RATE)
 		"scrape": out = _scrape()
+		"siren": out = _siren(4.0, 880.0, 300.0)
+		"yelp": out = _siren(0.45, 1000.0, 260.0)
 	return pack(out, RATE, LOOPS.has(kind))
+
+## A patrol car's horn: one tone sliding up and down once per loop, rounded off so it stays pleasant.
+static func _siren(secs: float, middle: float, swing: float) -> PackedFloat32Array:
+	var n := roundi(RATE * secs)
+	var turns := roundf(middle * secs)  # whole turns per loop: no click at the seam
+	var out := PackedFloat32Array()
+	out.resize(n)
+	for i in n:
+		var t := TAU * i / n
+		var a := turns * t - swing * secs * cos(t - PI * 0.5)
+		out[i] = tanh(1.3 * (sin(a) + 0.34 * sin(2.0 * a + 0.4) + 0.14 * sin(3.0 * a)))
+	return Band.run(out, middle, middle * 2.4, RATE)
 
 ## Air over the body: a low rush and a thin hiss, both breathing slowly.
 static func _wind() -> PackedFloat32Array:

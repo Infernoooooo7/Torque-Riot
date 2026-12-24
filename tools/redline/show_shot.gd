@@ -9,6 +9,7 @@ extends Node
 ##   --shots=intro,nitro,drift,scrape,wet,finish,card (any part, in this order)  --dir=screenshots/redline
 ##   "ramp@0", "stunt@0", "spin@0": the first ramp of the circuit ahead, and a trick off it
 ##   "crash@3", "pass@3": into, or close past, the fourth car of the ordinary traffic (--traffic=busy)
+##   "patrol@900": patrol cars round you 900 m round the lap (--arcade=blue_lights)
 ##   "surge", "blast": the strongest nitro; "wreck": the car just wrecked
 ##   "nitro@1900" first puts the car on the road 1900 m round the lap (circuits: --track=neon_bay)
 ## plus drive_test.gd's own arguments. It drives through InputFrames like any driver; only the tank is
@@ -22,10 +23,12 @@ const SPOT_SPEED := 62.0  ## m/s a car starts at on a spot
 const COST_FRAMES := 8
 const FULL_FRAMES := 14  ## drawn at full size before a picture
 ## name -> ticks this part lasts; its picture is its last frame
-const PARTS := {"intro": 110, "nitro": 430, "drift": 330, "scrape": 200, "wet": 330, "finish": 70, "card": 170, "ramp": 48, "stunt": 270, "spin": 270, "surge": 230, "blast": 170, "wreck": 200, "crash": 78, "pass": 52}
+const PARTS := {"intro": 110, "nitro": 430, "drift": 330, "scrape": 200, "wet": 330, "finish": 70, "card": 170, "ramp": 48, "stunt": 270, "spin": 270, "surge": 230, "blast": 170, "wreck": 200, "crash": 78, "pass": 52, "patrol": 110}
 const RAMP_RUN := 75.0  ## m
 const STRONG_FROM := 130  ## ticks before the picture the nitro is lit
 const WRECK_AT := 16
+const PATROL_AT: Array[Vector2] = [Vector2(13, -2.6), Vector2(24, 2.4), Vector2(5, 3.4), Vector2(-7, -3.0), Vector2(46, -1.0)]  ## m ahead, m right
+const PATROL_FROM := 40  ## ticks before the picture they are put there
 const TRICKS: Array[String] = ["ramp", "stunt", "spin"]
 
 var session: MatchSession
@@ -87,6 +90,9 @@ func _next() -> void:
 			lane = street.lat_of(int(shots[part].get_slice("@", 1)), s)
 			lane -= signf(lane) * (2.8 if _kind() == "pass" else 0.4)
 			left = PARTS[_kind()]
+		if _kind() == "patrol":
+			left = PARTS[_kind()]
+			session.emit_event("arcade_heat", [5])
 		(session.karts[session.local_kart_id] as RedlineCar).respawn_at(path.surface_point(s, lane), path.heading_at(s))
 		(session.karts[session.local_kart_id] as RedlineCar).push(path.dir_at(s) * (72.0 if ramp_lane != 0.0 else SPOT_SPEED))
 	if _kind() == "nitro" and session.redline_fx.intro.running:
@@ -103,13 +109,15 @@ func _process(_delta: float) -> void:
 	if OS.get_cmdline_user_args().has("--clean"):  # tile art: no HUD
 		session.hud.set("visible", false)
 		for l in session.find_children("*", "Label3D", true, false):
-			(l as Node3D).visible = false
+			(l as Label3D).pixel_size = 0.00001  # their owner sets visible every frame
 	get_viewport().scaling_3d_scale = GraphicsSettings.current.render_scale if left < FULL_FRAMES else RUN_UP_SCALE
 
 func _physics_process(_delta: float) -> void:
 	left -= 1
 	if _kind() in ["stunt", "spin"] and left > FULL_FRAMES and (session.karts[session.local_kart_id] as RedlineCar).stunt_done > 0.12:
 		left = FULL_FRAMES - 1
+	if _kind() == "patrol" and left == PATROL_FROM:
+		_gather()
 	if left != 0:
 		return
 	await RenderingServer.frame_post_draw
@@ -123,6 +131,17 @@ func _physics_process(_delta: float) -> void:
 	if OS.get_cmdline_user_args().has("--cost"):
 		await _cost()
 	_next()
+
+## Patrol cars all round the player's car, as fast as it is.
+func _gather() -> void:
+	var mode := session.mode as RedlineBlueLights
+	var path := mode.track().path
+	var me := mode.traffic.slot(session.local_kart_id)
+	for i in PATROL_AT.size():
+		var car := session.karts[mode.units()[i]] as RedlineCar
+		var s := mode.traffic.s[me] + PATROL_AT[i].x
+		car.respawn_at(path.surface_point(s, clampf(mode.traffic.lat[me] * 0.5 + PATROL_AT[i].y, -5.5, 5.5)), path.heading_at(s))
+		car.push(path.dir_at(s) * mode.traffic.speed[me])
 
 ## Frame time saved by hiding a piece of the picture.
 func _cost() -> void:

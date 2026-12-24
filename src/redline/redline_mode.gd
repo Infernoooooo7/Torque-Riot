@@ -153,7 +153,7 @@ func _behind_any(id: int, others: Array[int]) -> bool:
 ## on their phone, so the picture doesn't wait for the host's.
 func _launch(id: int, speed: float) -> void:
 	var car := session.karts.get(id) as RedlineCar
-	if car != null and not car.remote:
+	if car != null and not car.remote and not car.disabled:
 		car.push(car.forward_dir() * maxf(0.0, speed - car.get_speed()))
 
 # ------------------------------------------------------------------ ordinary traffic
@@ -295,8 +295,19 @@ func host_reset(id: int, reason: String) -> void:
 	var k := traffic.slot(id)
 	if not session.is_host or k < 0 or over:
 		return
+	var t: Tally = _seen[id]
+	t.since_reset = 0.0
+	t.stuck = 0.0
+	t.over = 0.0
+	t.wrong = 0.0
+	t.hold = 0.0
+	t.clean = t.clean and (t.done or reason == WRECKED)
+	_set_down(id, k, track().path.dists[traffic.idx[k]] - RULES.reset_back)
+	session.emit_event("car_reset", [id, reason])
+
+## On the road `s` m from the start line, in the first lane that is free, a ghost until it stands clear.
+func _set_down(id: int, k: int, s: float) -> void:
 	var path := track().path
-	var s := path.dists[traffic.idx[k]] - RULES.reset_back
 	var i := path.index_at(s)
 	var line := traffic.line
 	var lane := line.offsets[i]
@@ -308,16 +319,8 @@ func host_reset(id: int, reason: String) -> void:
 	var across := path.right_at(i)
 	if path.has_method(&"across_at"):
 		across = path.call(&"across_at", i)
-	var t: Tally = _seen[id]
-	t.since_reset = 0.0
-	t.stuck = 0.0
-	t.over = 0.0
-	t.wrong = 0.0
-	t.hold = 0.0
-	t.clean = t.clean and (t.done or reason == WRECKED)
 	session.emit_event("respawn", [id, path.positions[i] + across * lane, path.heading_at(path.dists[i])])
 	session.emit_event("car_ghost", [id, true])
-	session.emit_event("car_reset", [id, reason])
 
 func _lane_free(me: int, s: float, x: float) -> bool:
 	var length := track().path.length

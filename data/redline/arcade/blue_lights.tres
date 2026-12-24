@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="RedlineArcadeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/redline/arcade/arcade_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "blue_lights"
+order = 6
+title = "Blue Lights"
+blurb = "Outrun the patrol"
+how = "Stay free for two minutes. More patrol cars come as the heat rises. Slow down beside one and you are caught. Nitro wrecks them."
+points_format = "%s pts"
+best_format = "%s points"
+rivals_min = 3
+rivals_default = 7
+prize_laps = 3
+time_s = 120.0
+traffic = "light"
+wreck_points = 1000.0
+wreck_ease = 0.75
+near_points = 150.0
+points_per_m = 1.0
+police = true
+police_cars = Array[String](["halden_gt", "roadhammer_440", "brisk_rs"])
+police_paint = Color(0.86, 0.88, 0.9, 1)
+units_at = Array[int]([2, 3, 4, 5, 7])
+heat_every_s = 22.0
+head_start_s = 2.0
+unit_top = Array[float]([0.98, 1.02, 1.05])
+unit_edge = 0.16
+unit_edge_m = 120.0
+unit_tank_per_s = 0.07
+lost_m = 190.0
+lost_s = 3.0
+send_every_s = 2.5
+send_behind_m = 95.0
+send_ahead_m = 280.0
+ahead_from_heat = 3
+bust_from_s = 5.0
+bust_near = 14.0
+bust_speed = 16.0
+bust_s = 3.0
+bust_drain_s = 7.0
+bust_wreck = 0.3
+escape_points = 5000.0
+medals = Array[int]([10000, 18000, 28000])

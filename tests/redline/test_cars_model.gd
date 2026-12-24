@@ -211,11 +211,18 @@ func test_your_car_stays_in_full_detail_and_rivals_switch_by_distance() -> void:
 		assert_eq(v.lod_body(1).visible, preset.car_lod_distance > 0.0, "rivals have the coarser bodies")
 		if preset.car_lod_distance > 0.0:
 			assert_gt(v.lod_body(0).visibility_range_end, 5.0, "full detail only close by")
-			assert_near(v.lod_body(1).visibility_range_begin, v.lod_body(0).visibility_range_end, 0.01, "no gap to the next level")
-			assert_near(v.lod_body(2).visibility_range_begin, v.lod_body(1).visibility_range_end, 0.01, "nor to the last")
-			assert_eq(v.lod_body(0).visibility_range_end, preset.car_lod_distance * RedlineCarVisual.RULES.lod1_share, "the preset decides where")
+			_assert_handover(v.lod_body(0), v.lod_body(1), "to the next level")
+			_assert_handover(v.lod_body(1), v.lod_body(2), "to the last")
+			assert_eq(v.lod_body(1).visibility_range_begin, preset.car_lod_distance * RedlineCarVisual.RULES.lod1_share, "the preset decides where")
 			assert_eq(v.lod_body(2).visibility_range_end, 0.0, "the last one never disappears")
 	s.queue_free()
+
+## 2.6: a car that appears right at the switch (sent there, or the camera cut to it) had no body at all: the
+## renderer starts showing a level only past its margin, so the nearer one must last that long, and give
+## way (visibility parent) the moment the further one shows.
+func _assert_handover(near: GeometryInstance3D, far: GeometryInstance3D, what: String) -> void:
+	assert_true(near.visibility_range_end - near.visibility_range_end_margin > far.visibility_range_begin + far.visibility_range_begin_margin, "no gap %s" % what)
+	assert_eq(near.get_node_or_null(near.visibility_parent), far, "one at a time %s" % what)
 
 ## 2.2.3: what a car costs in the sun's shadow map (triangles, draws) seen from this far.
 func _shadow_cost(v: RedlineCarVisual, distance: float) -> Vector2i:
@@ -249,5 +256,6 @@ func test_a_rivals_wheels_get_simple_before_its_body() -> void:
 	v.show_car(RedlineCars.cars()[0])
 	v._apply_far_distance(GraphicsSettings.PRESETS.find("MEDIUM"))
 	assert_true(v._wheel_meshes[0].visibility_range_end < v._bodies[0].visibility_range_end)
-	assert_near(v._wheel_meshes[1].visibility_range_begin, v._wheel_meshes[0].visibility_range_end, 0.001, "no gap between the two")
+	_assert_handover(v._wheel_meshes[0], v._wheel_meshes[1], "between the wheels")
+	_assert_handover(v._wheel_meshes[1], v._bodies[2], "to the far mesh with its own")
 	v.free()

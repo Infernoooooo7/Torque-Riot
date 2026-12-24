@@ -28,6 +28,7 @@ const FADE_RATE := 6.0
 const RESET_KMH := 12  ## slower than this for RESET_AFTER s counts as stopped
 const RESET_AFTER := 1.5
 const RESET_TICKS := 45  ## how long a press holds the reset input (the rules ask for half a second)
+const DANGER_SIZE := Vector2(240, 14)
 const RESET_SIZE := Vector2(260, 64)
 
 var model := RedlineHudModel.new()
@@ -47,6 +48,7 @@ var unit_label: Label
 var gear_label: Label
 var rev_gauge: ColorRect
 var nitro_bar: HudBar
+var danger_bar: HudBar  ## an arcade game's own danger (Blue Lights: nearly caught)
 var notice: Label
 var warn: Label
 var hint: Label
@@ -103,6 +105,12 @@ func setup(p_session: MatchSession, with_touch: bool) -> void:
 	nitro_bar.fill = BAR_FILL
 	nitro_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_drive.add_child(nitro_bar)
+	danger_bar = HudBar.new()
+	danger_bar.name = "Danger"
+	danger_bar.fill = FLASH_DOWN
+	danger_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	danger_bar.visible = false
+	_drive.add_child(danger_bar)
 	callout_view = RedlineCalloutView.new()
 	_drive.add_child(callout_view)
 	callout_view.setup(watch.callouts)
@@ -216,6 +224,7 @@ func _layout() -> void:
 	var c: Rect2 = lay["clock"]
 	_put(clock_label, Rect2(c.position, Vector2(c.size.x, 50)))
 	_put(delta_label, Rect2(c.position + Vector2(0, 48), Vector2(c.size.x, 36)))
+	_put(danger_bar, Rect2(c.position + Vector2((c.size.x - DANGER_SIZE.x) * 0.5, 84), DANGER_SIZE))
 	var g: Rect2 = lay["gaps"]
 	_put(ahead_label, Rect2(g.position, Vector2(g.size.x, 34)))
 	_put(behind_label, Rect2(g.position + Vector2(0, 36), Vector2(g.size.x, 34)))
@@ -324,6 +333,8 @@ func _show_arcade() -> void:
 	var me := session.local_kart_id
 	_write(lap_label, arcade.status(me))
 	var left := arcade.clock_left()
+	danger_bar.visible = arcade.danger(me) > 0.0 and not model.finished
+	danger_bar.value = arcade.danger(me)
 	var n: Array = arcade.note(me)
 	_write(delta_label, n[0] if model.go else "")
 	_variation(delta_label, NOTES[int(n[1]) + 1])
@@ -350,6 +361,11 @@ static func _tenths(t: float) -> String:
 
 func _show_gaps() -> void:
 	if arcade != null and not arcade.races():
+		return
+	var near := arcade.near_text(session.local_kart_id) if arcade != null else []
+	if not near.is_empty():
+		_write(ahead_label, near[0])
+		_write(behind_label, near[1])
 		return
 	_write(ahead_label, _gap_line(model.ahead, model.gap_ahead, "-"))
 	_write(behind_label, _gap_line(model.behind, model.gap_behind, "+"))
@@ -447,7 +463,9 @@ func _on_arcade_event(kind: String, a: Array, me: int) -> bool:
 		show_popup(arcade.gain_text(float(a[2])))
 	elif kind == "free_trap" and int(a[0]) == me:
 		show_popup("SPEED TRAP  %d KM/H  %s" % [roundi(float(a[1]) * RedlineMode.KMH), RedlineFreeRide.stars_text(int(a[2]))])
-	elif kind == "race_lap" and arcade is RedlineFreeRide:
+	elif kind == "arcade_heat":
+		show_popup("HEAT %d   MORE PATROL CARS" % int(a[0]))
+	elif kind == "race_lap" and (arcade is RedlineFreeRide or arcade is RedlineBlueLights):
 		return true  # nobody counts laps here
 	elif kind == "arcade_out" and int(a[0]) != me:
 		feed("%s is out" % _kart_name(int(a[0])))

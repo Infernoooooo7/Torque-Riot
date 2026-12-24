@@ -74,6 +74,7 @@ extends Resource
 @export var squeal_db: float = -7.0
 @export var spray_db: float = -9.0
 @export var gravel_db: float = -5.0
+@export var siren_db: float = -9.0
 @export var scrape_db: float = -3.0
 @export var nitro_db: float = 0.0
 @export var pass_whoosh_db: float = 0.0

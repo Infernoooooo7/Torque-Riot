@@ -10,6 +10,7 @@ const WHEELS: Array[String] = ["FL", "FR", "RL", "RR"]
 const UPGRADE_PREFIX := "Up_"
 const SHADOW_TEX := Vector2i(48, 96)
 const G := 9.81
+const POLICE_LIVERY := 3
 
 var spec: RedlineCarSpec
 var levels: Dictionary = {}
@@ -30,6 +31,7 @@ var _steer_shown: float = 0.0
 var _travel: float = 0.0  ## m driven (wrapped): the street slides through the lacquer with it
 var _box: AABB
 var _flip_axis: Vector3 = Vector3.FORWARD
+var police: bool = false  ## livery and flashing lights of a patrol car
 var _flip: float = 0.0  ## rad a trick has turned the car, as shown
 
 # ---------------------------------------------------------------- KartVisual's public API
@@ -149,6 +151,16 @@ func set_braking(on: bool) -> void:
 	for mi in _dressed:
 		mi.set_instance_shader_parameter(&"braking", 1.0 if on else 0.0)
 
+## A patrol car (Blue Lights): squares along the doors, a bar of lamps on the roof.
+func set_police(on: bool) -> void:
+	police = on
+	_paint.set_shader_parameter(&"livery", POLICE_LIVERY if on else 0)
+	var old := _chassis.get_node_or_null(^"Beacons")
+	if on and old == null:
+		_chassis.add_child(RedlineBeacons.make(_bodies[2] if _bodies[2] != null else _bodies[0], _box, get_instance_id()))
+	elif not on and old != null:
+		old.queue_free()
+
 func paint_material() -> Material:
 	return _paint
 
@@ -236,6 +248,8 @@ func show_car(s: RedlineCarSpec) -> void:
 	_add_shadow()
 	set_upgrades(levels)
 	_place_exhaust_fx()
+	if police:
+		set_police(true)
 	if _ghost:
 		set_ghost_look(true)
 	_on_graphics(GraphicsSettings.current)
@@ -438,27 +452,28 @@ func _on_graphics(p: GraphicsPreset) -> void:
 	_apply_far_distance(p)
 
 ## Your own car and the showroom's are always in full detail; rivals switch by distance (visibility
-## ranges: the renderer does it, no script per frame).
+## ranges: the renderer does it, no script per frame). Each piece hands over to the coarser one it names
+## as its parent: exactly one of the two shows, also when a car appears right at the switch.
 func _apply_far_distance(p: GraphicsPreset) -> void:
 	var reach := p.car_lod_distance * scale.x  # a smaller car looks this much further away
 	var on := not is_local and not preview_only and reach > 0.0 and _bodies[1] != null and _bodies[2] != null
 	var d1 := reach * RULES.lod1_share if on else 0.0
 	var d2 := reach * RULES.lod2_share if on else 0.0
-	_range(_bodies[0], 0.0, d1)
+	_range(_bodies[0], 0.0, d1, _bodies[1])
 	for i in [1, 2]:
 		if _bodies[i] != null:
 			_bodies[i].visible = on
 	if on:
-		_range(_bodies[1], d1, d2)
+		_range(_bodies[1], d1, d2, _bodies[2])
 		_range(_bodies[2], d2, 0.0)
 	var dw := d1 * RULES.wheel_share
-	_range(_wheel_meshes[0], 0.0, dw)
+	_range(_wheel_meshes[0], 0.0, dw, _wheel_meshes[1])
 	_wheel_meshes[1].visible = on
 	if on:
-		_range(_wheel_meshes[1], dw, d2)
-		_range(_far_caster, 0.0, d2)
+		_range(_wheel_meshes[1], dw, d2, _bodies[2])
+		_range(_far_caster, 0.0, d2, _bodies[2])
 	for u in _ups:
-		_range(u, 0.0, d2 if _seen_far(u) else d1)
+		_range(u, 0.0, d2 if _seen_far(u) else d1, _bodies[2] if _seen_far(u) else _bodies[1])
 	for c in _casters:
 		c.visible = not on
 	if _far_caster != null:
@@ -472,10 +487,11 @@ func _apply_far_distance(p: GraphicsPreset) -> void:
 static func _seen_far(u: MeshInstance3D) -> bool:
 	return u.get_aabb().size.y > RULES.far_part_height
 
-static func _range(mi: GeometryInstance3D, from: float, to: float) -> void:
+## `next` takes over at `to`: it starts to show up to a margin later, so this one lasts longer than that.
+static func _range(mi: GeometryInstance3D, from: float, to: float, next: GeometryInstance3D = null) -> void:
 	if mi == null:
 		return
 	mi.visibility_range_begin = from
-	mi.visibility_range_end = to
+	mi.visibility_range_end = to + RULES.lod_margin * 2.0 if to > 0.0 else 0.0
 	mi.visibility_range_begin_margin = RULES.lod_margin if from > 0.0 else 0.0
-	mi.visibility_range_end_margin = RULES.lod_margin if to > 0.0 else 0.0
+	mi.visibility_parent = mi.get_path_to(next) if next != null and to > 0.0 else NodePath()

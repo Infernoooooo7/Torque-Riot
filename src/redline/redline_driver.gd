@@ -72,6 +72,7 @@ var _react: int = 0
 var _phase: float = 0.0
 var _seeks_ramps: bool = false
 var _hunts: bool = false  ## Wreck Run: drives at whoever is in front
+var _patrol: bool = false  ## Blue Lights: after the players and nobody else, wherever they are
 var _prey: int = -1  ## traffic slot
 var _flying: bool = false
 var _flair: bool = false  ## this jump gets a trick
@@ -93,7 +94,8 @@ func setup_race(p_session: MatchSession, p_kart_id: int, p_rival: int) -> void:
 	if arcade != null:
 		show_off = arcade.rivals_show_off
 		_seeks_ramps = arcade.ramp_seekers
-		_hunts = arcade.hunters
+		_patrol = arcade.police and session.owners.get(p_kart_id, MatchSession.BOT_OWNER) == MatchSession.BOT_OWNER
+		_hunts = arcade.hunters or _patrol
 	_phase = _rng.randf() * TAU
 	_react = roundi(lerpf(DRIVING.react_max, DRIVING.react_min, skill) * NetConstants.TICK_RATE)
 
@@ -149,7 +151,7 @@ func think(kart: Kart, tick: int) -> InputFrame:
 func _set_pace(mode: RedlineMode) -> void:
 	var d := DRIVING
 	_band = 0.0
-	if mode != null and (d.band_ahead[_level] > 0.0 or d.band_behind[_level] > 0.0):
+	if mode != null and not _patrol and (d.band_ahead[_level] > 0.0 or d.band_behind[_level] > 0.0):
 		var best := -INF
 		for k in traffic.ids.size():
 			if traffic.human[k] == 1 and traffic.ids[k] != kart_id:
@@ -295,6 +297,8 @@ func _see_street(me: int, v: float, room: float, near: Array[int], gaps: PackedF
 
 ## The nearest car in front that can be hit now; -1 = nobody in reach.
 func _pick_prey(me: int) -> int:
+	if _patrol:
+		return _pick_player(me)
 	var best := -1
 	var near := DRIVING.hunt_range
 	for k in traffic.ids.size():
@@ -303,6 +307,20 @@ func _pick_prey(me: int) -> int:
 			continue
 		var gap := traffic.ahead(me, k)
 		if gap > 0.0 and gap < near:
+			near = gap
+			best = k
+	return best
+
+## The nearest player still running, in front or behind.
+func _pick_player(me: int) -> int:
+	var best := -1
+	var near := INF
+	var mode := session.mode as RedlineBlueLights
+	for k in traffic.ids.size():
+		if traffic.cars[k].disabled or not mode.running(traffic.ids[k]):
+			continue
+		var gap := absf(traffic.ahead(me, k))
+		if gap < near:
 			near = gap
 			best = k
 	return best
@@ -326,7 +344,8 @@ func _drive(car: RedlineCar, me: int, f: InputFrame, done: bool, mode: RedlineMo
 	var goal := _lane if not is_nan(_lane) else fast + sin(_phase + _go_ticks * DT * TAU * WANDER_HZ) * d.wander * (1.0 - skill)
 	if _seeks_ramps:
 		goal = _to_ramp(path.dist_of(i), goal)
-	if _prey >= 0 and not done:  # where it will be when we get there
+	var prey_gap := traffic.ahead(me, _prey) if _prey >= 0 else FAR
+	if _prey >= 0 and not done and prey_gap < d.hunt_range:  # where it will be when we get there
 		goal = traffic.lat[_prey] + clampf(traffic.side[_prey] * 0.4, -2.0, 2.0)
 	if not is_nan(lane_wish):
 		goal = lane_wish
@@ -379,6 +398,12 @@ func _drive(car: RedlineCar, me: int, f: InputFrame, done: bool, mode: RedlineMo
 	if d.straight[_level] < 1.0 or done or _band > 0.0:
 		ok = minf(ok, top if not car.nitro_active else FAR)
 	ok = minf(ok, _cap)
+	if _patrol and _prey >= 0 and not _burning:
+		var theirs := maxf(0.0, traffic.speed[_prey])
+		if prey_gap < -d.beside:  # in front of them: in the way
+			ok = minf(ok, maxf(d.patrol_crawl * minf(1.0, theirs / d.patrol_rolling), theirs * d.patrol_block))
+		elif prey_gap < d.patrol_box:  # up to them, and stay
+			ok = minf(ok, theirs + d.patrol_nudge + maxf(0.0, prey_gap - RedlineCar.HANDLING.hull_length) * d.patrol_close)
 	if _hunts and _prey < 0:
 		ok = minf(ok, car.stats.top_speed * d.hunt_wait)
 	if use > d.use_max and not car.is_drifting():  # running wide: the bend we need is sharper than this speed allows
@@ -467,7 +492,7 @@ func _boost(car: RedlineCar, f: InputFrame, i: int, v: float, use: float, pace: 
 	var far := line.at(i + int(v * d.nitro_view / line.step))
 	var mid := line.at(i + int(v * d.nitro_view * 0.5 / line.step))
 	var free := minf(_v_line[far], _v_line[mid]) * pace
-	if _hunts:
+	if _hunts and not (_patrol and _prey >= 0 and traffic.ahead(traffic.slot(kart_id), _prey) > d.hunt_strike * 1.5):
 		_strike(car, f, v, use, free, ready)
 		return
 	if _burning:
@@ -514,7 +539,7 @@ func _strike(car: RedlineCar, f: InputFrame, v: float, use: float, free: float, 
 		if not car.nitro_active and _tap <= 0 or not ready or use > d.nitro_let_go or gap > d.hunt_strike * 1.5 or free < v:
 			_burning = false
 			_rest = d.nitro_rest_ticks
-	elif ready and _rest <= 0 and gap < d.hunt_strike and off < d.hunt_line and use < d.nitro_straight and free > v and car.nitro >= d.hunt_tank[_level]:
+	elif ready and _rest <= 0 and gap > 0.0 and gap < d.hunt_strike and off < d.hunt_line and use < d.nitro_straight and free > v and car.nitro >= d.hunt_tank[_level]:
 		_burning = true
 		_tap = TAP_TICKS
 		_blasts = car.nitro >= RedlineCar.HANDLING.blast_tank and _rng.randf() < d.hunt_strong[_level]

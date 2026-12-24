@@ -289,9 +289,9 @@ func test_free_ride_begins_without_a_crash() -> void:
 		await get_tree().process_frame
 	RedlineCareerHarness.restore()
 
-func test_the_other_arcade_games_have_no_traffic() -> void:
+func test_only_free_ride_and_the_chase_have_traffic() -> void:
 	for d in RedlineArcade.all():
-		assert_eq(RedlineCivilians.wanted({RedlineArcade.KEY: d.id, RedlineCivilians.KEY: "busy"}), 1 if d.id == "free_ride" else 0, d.id)
+		assert_eq(RedlineCivilians.wanted({RedlineArcade.KEY: d.id, RedlineCivilians.KEY: "busy"}), 1 if d.id in ["free_ride", "blue_lights"] else 0, d.id)
 	for e in RedlineCareer.DEF.events:
 		assert_true(RedlineCivilians.RULES.amounts.has(e.traffic), e.id)
 
