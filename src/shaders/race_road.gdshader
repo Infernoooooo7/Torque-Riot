@@ -6,6 +6,7 @@ shader_type spatial;
 render_mode cull_back;
 
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;
+#include "res://src/shaders/relief.gdshaderinc"
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform sampler2D orm_tex : hint_default_white, filter_linear_mipmap, repeat_enable;  // AO, roughness, metal
 global uniform vec4 surf_road;  // dry asphalt from .. to, wet film, puddle (data/surfaces.tres)
@@ -77,7 +78,7 @@ void fragment() {
 		paint = 1.0;
 	}
 	float damp = clamp(wetness, 0.0, 1.0);
-	vec3 nm = texture(normal_tex, uv).rgb;
+	vec2 lean = ground_lean(normal_tex, uv, VERTEX);
 	float field = stain.b * 0.5 + mid.b * 0.3 + mid.a * 0.12 + smoothstep(2.0, 0.0, from_edge) * 0.08;
 	float depth_w = smoothstep(0.62 - damp * 0.14, 0.86 - damp * 0.1, field) * damp * (1.0 - paint * 0.3);
 	float puddle = depth_w * depth_w * (3.0 - 2.0 * depth_w);
@@ -101,7 +102,7 @@ void fragment() {
 		vec3 wfwd = vec3(wright.z, 0.0, -wright.x);
 		wfwd *= sign(dot(px, wfwd) * dFdx(UV.y) + dot(py, wfwd) * dFdy(UV.y));
 		vec3 view = normalize(world_pos - CAMERA_POSITION_WORLD);
-		vec2 rip = vec2(mid.a - 0.5, stain.a - 0.5) + (nm.xy - 0.5) * 0.7;
+		vec2 rip = vec2(mid.a - 0.5, stain.a - 0.5) + lean * 0.35;
 		vec2 wob = rip * mix(0.2, 0.02, deep);
 		vec3 ray = reflect(view, normalize(vec3(0.0, 1.0, 0.0) + wright * wob.x + wfwd * wob.y));
 		float rx = dot(ray, wright);
@@ -128,6 +129,5 @@ void fragment() {
 	ROUGHNESS = mix(mix(mix(rough, 0.62, paint), surf_road.z, damp), surf_road.w, puddle * mix(0.6, 1.0, deep));
 	SPECULAR = mix(0.2, 0.5, damp);
 	AO = mix(orm.r, 1.0, puddle);
-	NORMAL_MAP = nm;
-	NORMAL_MAP_DEPTH = mix(mix(1.0, 0.4, max(damp, paint)), 0.06, puddle);
+	NORMAL = ground_normal(NORMAL, lean * mix(mix(1.0, 0.4, max(damp, paint)), 0.06, puddle), VIEW_MATRIX);
 }

@@ -10,3 +10,7 @@ puddle_rough = 0.1
 coat_rough = Vector2(0.05, 0.15)
 smudges = 0.6
 smudge_scale = 0.45
+relief = 1.0
+fine_relief = 0.6
+fine_until = 15.0
+panel_relief = 0.03

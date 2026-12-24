@@ -12,8 +12,8 @@ Engine: Godot 4.7.2, **Mobile renderer** (Vulkan), Android only. Applies to both
 |---|---|---|---|---|
 | 1 | ACES film tone | supported | engine ACES + correction in `data/film_tone.tres` | **done** |
 | 2 | Roughness | supported | packed AO/roughness/metal textures, clearcoat, probes | **done** |
-| 3 | Normal maps | supported | ASTC normal maps, detail normal fading out by 15 m | next |
-| 4 | Sun shadows | supported (PCF; no contact-hardening PCSS) | 2 cascades HIGH, 1 LOW | |
+| 3 | Normal maps | supported | two-channel normal maps, detail normal fading out by 15 m | **done** |
+| 4 | Sun shadows | supported (PCF; no contact-hardening PCSS) | 2 cascades HIGH, 1 LOW | next |
 | 5 | Ambient occlusion | **SSAO not supported on Mobile** | baked AO + blob shadow; no SSAO at any level | |
 | 6 | Procedural noise | supported | one baked 512 RGBA texture | |
 | 7 | Bloom | supported, but the picture buffer stops at brightness 2.0 | to decide: lower threshold, or a 16-bit buffer on HIGH | |
@@ -68,3 +68,16 @@ Planar reflection, SSAO (none), fog cards, bloom passes, shadow distance.
 - Compared old and new on 6 views, dry and rain: mean light within 2 %, rain on Sakura +5 % (the wet ground mirrors more).
 - Found on the way: Costa Alta's and Crown City's grass asked for a relief map the APK left out; it ships now. And a fifth of the
   points round the feet of Red Mesa's rock towers hung in the air; they reach the ground now.
+
+### 3. Normal maps (2026-12-24)
+- Fixed: road pictures are laid by the compass (world x and z), but their bumps were lit along the road's own direction, so on
+  every road not running due north the light came from the wrong side. `src/shaders/relief.gdshaderinc` leans the surface
+  along the picture's own axes; all four ground shaders and the barriers use it.
+- Imports checked by a test: linear, mipmaps, green up (OpenGL, as Godot wants). Format on the phone: **ETC2 RG11, not ASTC**.
+  It gives the two channels a normal map needs 8 bits per pixel, the same size as ASTC 4x4, each channel packed by itself.
+- Strengths in `data/surfaces.tres`: 1.0 for the maps (the road was at 1.7), 0.6 for the asphalt's second, finer layer, which
+  is gone by 15 m. No seams: every layer is laid by position. Shimmer: roughness mipmaps (effect 2) and mipmapped normals.
+- New relief: concrete barriers and tunnel walls in REDLINE (to 45 m), grooves in REDLINE's tyre treads, a fine peel and a slow
+  wave in the lacquer of the cars, so what they mirror is no longer glass-flat. RIOT's tyres and stone had theirs already.
+- Setting: `normal_detail` 0 none, 1 maps only (LOW), 2 also the fine layer and the lacquer (MEDIUM and up).
+- Compared none and full on 4 views: mean light within 0.2 of 255, no more clipping. It is a close-up effect.

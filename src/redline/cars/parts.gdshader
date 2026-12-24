@@ -9,16 +9,19 @@ shader_type spatial;
 render_mode cull_back, depth_draw_opaque, diffuse_burley, specular_schlick_ggx;
 #include "res://src/redline/cars/horizon.gdshaderinc"
 #include "res://src/redline/cars/wear.gdshaderinc"
+#include "res://src/shaders/relief.gdshaderinc"
 
 const int MAX_KINDS = 16;
 // RedlineMaterials.KINDS: the ones whose colour belongs to the car
 const int KIND_TAIL = 9;
+const int KIND_TYRE = 10;
 const int KIND_RIM = 11;
 const int KIND_CALIPER = 13;
 // look_pattern.x
 const int HONEYCOMB = 1;
 const int TWILL = 2;
 const int DRILLED = 3;
+const float RIB = 0.05;  // m from groove to groove round a tyre
 
 uniform vec3 look_color[MAX_KINDS] : source_color;
 uniform vec3 look_dark[MAX_KINDS] : source_color;  // a pattern's second colour
@@ -40,6 +43,7 @@ varying flat vec3 v_color;
 varying flat vec3 v_glow;
 varying flat vec4 v_surface;
 varying flat int v_kind;
+varying flat vec3 v_axle;  // view space
 
 vec3 roll(vec3 p, float a) {
 	return vec3(p.x, p.y * cos(a) - p.z * sin(a), p.y * sin(a) + p.z * cos(a));
@@ -57,6 +61,7 @@ void vertex() {
 	v_glow = k == KIND_TAIL ? mix(look_glow[k], brake_glow, braking) : look_glow[k];
 	v_surface = look_surface[k];
 	v_nor = NORMAL;
+	v_axle = vec3(0.0);
 	if (hub > 0) {
 		int w = (hub - 1) % 4;  // FL FR RL RR
 		bool front = w < 2;
@@ -74,6 +79,7 @@ void vertex() {
 			NORMAL = steer(NORMAL, wheel_turn.x);
 		}
 		VERTEX = at + p;
+		v_axle = normalize((MODELVIEW_MATRIX * vec4(front ? steer(vec3(1.0, 0.0, 0.0), wheel_turn.x) : vec3(1.0, 0.0, 0.0), 0.0)).xyz);
 	} else {
 		v_pos = VERTEX;
 		bend(VERTEX, NORMAL);
@@ -120,6 +126,14 @@ void fragment() {
 		float cell = look.y * (look.x > 1.5 ? 0.3 : 1.0);
 		float amount = mix(pattern(look, v_pos, abs(v_nor)), look.z, smoothstep(0.35, 0.9, px / cell));
 		color = mix(look_dark[v_kind], color, amount);
+	}
+	if (v_kind == KIND_TYRE) {  // grooves round the tread, moulded: their walls catch the light
+		float at = (fract(v_pos.x / RIB) - 0.5) * RIB;
+		float shows = smoothstep(0.75, 0.9, sqrt(max(1.0 - v_nor.x * v_nor.x, 0.0))) * (1.0 - smoothstep(0.004, 0.012, px));
+		float groove = 1.0 - smoothstep(0.0035, 0.0055, abs(at));
+		float wall = groove * smoothstep(0.0015, 0.0035, abs(at));
+		color *= 1.0 - 0.6 * groove * shows;
+		NORMAL = normalize(NORMAL - v_axle * sign(at) * wall * shows * surf_relief.x);
 	}
 	ALBEDO = color * ao;
 	RADIANCE = road_in_mirror(NORMAL, VIEW, INV_VIEW_MATRIX, v_surface.y * 0.6);

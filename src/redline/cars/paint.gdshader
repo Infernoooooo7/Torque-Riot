@@ -6,6 +6,7 @@ shader_type spatial;
 render_mode cull_back, depth_draw_opaque, diffuse_burley, specular_schlick_ggx;
 #include "res://src/redline/cars/horizon.gdshaderinc"
 #include "res://src/redline/cars/wear.gdshaderinc"
+#include "res://src/shaders/relief.gdshaderinc"
 global uniform vec4 road_dirt;  // colour of the dirt here (rgb), how much of it there is
 global uniform vec4 surf_detail;  // packed maps on, smudges, smudge scale, roughest clear coat
 uniform sampler2D wear_noise : hint_default_white, filter_linear_mipmap, repeat_enable;
@@ -28,6 +29,9 @@ uniform float ground_shade : hint_range(0.0, 1.0) = 0.6;  // panels that face th
 uniform float flake_far = 3.5;  // m: flakes fade out here (they would only shimmer)
 
 instance uniform float travel : instance_index(6) = 0.0;  // m driven: what stands by the road slides through the lacquer
+
+const float PEEL_TILE = 5.0;  // pictures of noise per metre
+const float WAVE_TILE = 0.35;
 
 varying vec3 v_pos;
 varying vec3 v_up;  // the panel's own normal, car space
@@ -82,6 +86,14 @@ void fragment() {
 		vec4 film = texture(wear_noise, uv);
 		float wiped = texture(wear_noise, vec2(uv.x * 0.7 + uv.y * 2.6, uv.y * 0.5) + 0.23).g;
 		smudge = smoothstep(0.42, 0.72, film.r * 0.6 + wiped * 0.4) * surf_detail.y;
+	}
+	// Real panels are never glass-flat: a fine peel in the lacquer and a slow wave in the metal bend what they mirror.
+	float peel = surf_relief.w * (1.0 - smoothstep(surf_relief.z * 0.4, surf_relief.z, length(VERTEX)));
+	if (peel > 0.0) {
+		vec2 uv = abs(v_up.x) > 0.5 ? v_pos.zy : (abs(v_up.y) > 0.6 ? v_pos.xz : v_pos.xy);
+		vec3 lean = (textureLod(wear_noise, uv * PEEL_TILE, 0.0).rgb - 0.5) * (1.0 - smoothstep(0.0015, 0.004, fwidth(uv.x) + fwidth(uv.y)))
+			+ (textureLod(wear_noise, uv * WAVE_TILE, 0.0).gbr - 0.5) * 0.5;
+		NORMAL = normalize(NORMAL + (VIEW_MATRIX * MODEL_MATRIX * vec4(lean, 0.0)).xyz * peel);
 	}
 	float facing = dot(NORMAL, VIEW);
 	float ndv = clamp(facing, 0.0, 1.0);

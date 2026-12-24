@@ -5,6 +5,7 @@ shader_type spatial;
 render_mode cull_back;
 
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;
+#include "res://src/shaders/relief.gdshaderinc"
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform sampler2D orm_tex : hint_default_white, filter_linear_mipmap, repeat_enable;  // AO, roughness, metal
 global uniform vec4 surf_road;  // dry asphalt from .. to, wet film, puddle (data/surfaces.tres)
@@ -38,12 +39,11 @@ void fragment() {
 	SPECULAR = mix(0.5, 0.85, damp);
 	METALLIC = 0.0;
 	AO = orm.r;
-	vec3 surf = texture(normal_tex, uv).rgb;
-	vec3 rip = texture(ripple_normal, world_pos.xz * 0.9 + vec2(TIME * ripple_speed, TIME * ripple_speed * 0.7)).rgb;
-	vec3 rip2 = texture(ripple_normal, world_pos.xz * 1.3 - vec2(TIME * ripple_speed * 0.8, -TIME * ripple_speed * 0.5)).rgb;
-	vec3 ripples = normalize(rip + rip2 - 1.0) * 0.5 + 0.5;
-	// Puddles are flat water: surface detail fades, ripples appear (stronger when it rains).
-	NORMAL_MAP = mix(surf, mix(vec3(0.5, 0.5, 1.0), ripples, ripple_strength * wetness), smoothstep(0.0, 0.4, puddle));
-	// Water fills the grain: weaker surface bumps where it's wet (no sparkly rims).
-	NORMAL_MAP_DEPTH = mix(1.0, 0.35, damp);
+	vec2 lean = ground_lean(normal_tex, uv, VERTEX);
+	vec2 rip = texture(ripple_normal, world_pos.xz * 0.9 + vec2(TIME * ripple_speed, TIME * ripple_speed * 0.7)).rg
+		+ texture(ripple_normal, world_pos.xz * 1.3 - vec2(TIME * ripple_speed * 0.8, -TIME * ripple_speed * 0.5)).rg - 1.0;
+	// Puddles are flat water: the grain fades and ripples appear, stronger when it rains. Where it is only wet, water
+	// fills the grain (no sparkly rims).
+	lean = mix(lean, rip * ripple_strength * wetness, smoothstep(0.0, 0.4, puddle)) * mix(1.0, 0.35, damp);
+	NORMAL = ground_normal(NORMAL, lean, VIEW_MATRIX);
 }

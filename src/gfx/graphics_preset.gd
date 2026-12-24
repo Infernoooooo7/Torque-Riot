@@ -24,6 +24,7 @@ extends Resource
 @export var soft_shadows: int = 0  ## sun shadow filter: 0 hard, 1 soft low, 2 soft medium, 3 soft high
 @export var prop_density: float = 1.0  ## share of the scanned props placed (0.14.0; applies from the next match)
 @export var reflection_probes: bool = true
+@export_range(0, 2) var normal_detail: int = 2  ## 0 none, 1 normal maps, 2 + fine asphalt and lacquer near the eye (2.14)
 @export var surface_maps: bool = true  ## packed AO / roughness / metal maps, smudged lacquer (2.14)
 @export var camera_rain: bool = false
 @export var speed_lines: bool = false

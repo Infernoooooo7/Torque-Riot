@@ -6,6 +6,7 @@ shader_type spatial;
 render_mode cull_back;
 #include "light.gdshaderinc"
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+#include "res://src/shaders/relief.gdshaderinc"
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D orm_tex : hint_default_white, filter_linear_mipmap, repeat_enable;  // AO, roughness, metal
 global uniform vec4 surf_road;  // dry asphalt from .. to, wet film, puddle (data/surfaces.tres)
@@ -27,7 +28,6 @@ uniform float snow = 0.0;  // drifted at the edges
 uniform int lanes = 4;
 
 const float GRAIN = 0.6;
-const float RELIEF = 1.7;
 
 varying vec3 wpos;
 varying vec3 wright;
@@ -160,8 +160,8 @@ void fragment() {
 	col = mix(col, vec3(0.8, 0.86, 0.95), grit * snow);
 
 	vec4 l = light_here(s, 0.5 + 0.5 * x / (hw + 1.0));
-	vec3 nm = texture(normal_tex, uv).rgb;
-	float depth = mix(RELIEF, 0.35, max(paint, rubber * 0.5));
+	vec2 lean = ground_lean(normal_tex, uv, VERTEX);
+	float depth = mix(1.0, 0.3, max(paint, rubber * 0.5));
 
 	// Water by depth: a film everywhere, shallow pools with feathered edges where two scales of noise
 	// dip, a little more in the wheel ruts and gutters. Only the deepest part is a clean mirror.
@@ -178,7 +178,7 @@ void fragment() {
 	if (damp > 0.01) {
 		vec3 view = normalize(wpos - CAMERA_POSITION_WORLD);
 		vec3 up = normalize(cross(wright, wfwd));
-		vec2 rip = vec2(mid.a - 0.5, stain.a - 0.5) + (nm.xy - 0.5) * 0.7;
+		vec2 rip = vec2(mid.a - 0.5, stain.a - 0.5) + lean * 0.35;
 		vec2 wob = rip * mix(0.2, 0.02, deep);
 		vec3 nrm = normalize(up + wright * wob.x + wfwd * wob.y);
 		vec3 r = reflect(view, nrm);
@@ -201,6 +201,5 @@ void fragment() {
 	ROUGHNESS = rough;
 	SPECULAR = mix(0.4, 0.6, damp) * mix(0.15, 1.0, l.a);
 	AO = mix(0.2, 1.0, smoothstep(0.0, 0.5, l.a)) * mix(1.0, orm.r, 1.0 - puddle);
-	NORMAL_MAP = nm;
-	NORMAL_MAP_DEPTH = depth;
+	NORMAL = ground_normal(NORMAL, lean * depth, VIEW_MATRIX);
 }

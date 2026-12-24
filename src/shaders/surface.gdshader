@@ -3,6 +3,7 @@
 // A side that hardly faces the eye's pixel isn't read at all, so flat ground and boxes cost a third.
 shader_type spatial;
 render_mode cull_back;
+#include "res://src/shaders/relief.gdshaderinc"
 uniform sampler2D albedo_tex : source_color, hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform sampler2D orm_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
@@ -10,7 +11,7 @@ uniform vec3 tint : source_color = vec3(1.0);
 uniform float roughness : hint_range(0.0, 1.0) = 1.0;  // times the picture's
 uniform float metallic : hint_range(0.0, 1.0) = 0.0;
 uniform float specular : hint_range(0.0, 1.0) = 0.3;
-uniform float bump : hint_range(0.0, 1.5) = 0.85;
+uniform float bump : hint_range(0.0, 1.0) = 1.0;  // times data/surfaces.tres
 uniform float uv_scale = 0.5;  // tiles per metre
 uniform bool in_world = true;  // false: the texture moves with the thing
 uniform bool shade = false;  // vertex colours darken it (BakedAO)
@@ -26,7 +27,9 @@ void vertex() {
 
 void look(vec2 uv, vec2 dx, vec2 dy, float w, bool maps, inout vec3 col, inout vec2 lean, inout vec3 orm) {
 	col += textureGrad(albedo_tex, uv, dx, dy).rgb * w;
-	lean = (textureGrad(normal_tex, uv, dx, dy).rg * 2.0 - 1.0) * w;
+	if (surf_relief.x > 0.0) {
+		lean = (textureGrad(normal_tex, uv, dx, dy).rg * 2.0 - 1.0) * w * surf_relief.x;
+	}
 	if (maps) {
 		orm += textureGrad(orm_tex, uv, dx, dy).rgb * w;
 	}

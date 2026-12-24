@@ -3,13 +3,16 @@
 shader_type spatial;
 render_mode cull_back;
 #include "light.gdshaderinc"
+#include "res://src/shaders/relief.gdshaderinc"
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D stone_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float stone_gain = 2.4;
 uniform float tex_gain = 1.6;
 uniform float wetness = 0.0;
 uniform float lamp_gain = 1.0;
 uniform float glow_gain = 1.0;
+const float RELIEF_FAR = 45.0;  // m: beyond, a pixel holds more than the relief shows
 
 void fragment() {
 	vec2 uv = UV * 0.32;
@@ -37,6 +40,14 @@ void fragment() {
 		vec3 top = t * mix(0.85, 1.1, which) * (1.0 - seam * 0.6);
 		col = COLOR.rgb * mix(laid, top, cap) * mix(0.75, 1.1, grime);
 	}
+	vec2 dx = dFdx(uv);
+	vec2 dy = dFdy(uv);
+	vec2 lean = vec2(0.0);
+	float seen = surf_relief.x * COLOR.a * (1.0 - smoothstep(RELIEF_FAR * 0.5, RELIEF_FAR, length(VERTEX)));
+	if (seen > 0.0) {
+		lean = (textureGrad(normal_tex, uv, dx, dy).rg * 2.0 - 1.0) * seen;
+	}
+	NORMAL = uv_normal(NORMAL, lean, VERTEX, uv);
 	vec4 l = light_here(UV.x, UV2.x);
 	float glow = max(UV2.y, 0.0);
 	ALBEDO = col * mix(0.12, 1.0, l.a) * (1.0 - min(glow, 1.0) * 0.8);
