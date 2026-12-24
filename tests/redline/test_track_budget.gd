@@ -17,10 +17,11 @@ func after_each() -> void:
 func _circuits() -> Array[RedlineTrackDef]:
 	return Redline.tracks().filter(func(d: RedlineTrackDef) -> bool: return not d.points3.is_empty())
 
-func _make(d: RedlineTrackDef, dressed: bool) -> RedlineTrack:
+func _make(d: RedlineTrackDef, dressed: bool, time: String = RedlineTime.OWN) -> RedlineTrack:
 	GreyboxArena.force_dressing = dressed
 	var t := RedlineTrack.new()
 	t.track_def = d
+	t.time = time
 	add_child(t)
 	return t
 
@@ -52,9 +53,15 @@ static func cost(t: RedlineTrack, s: float) -> Vector2i:
 	return out
 
 func test_budget_all_the_way_round() -> void:
+	_measure(RedlineTime.OWN, ["LOW", "MEDIUM"])
+
+func test_budget_with_the_lamps_on() -> void:
+	_measure("night", ["MEDIUM"])
+
+func _measure(time: String, presets: Array) -> void:
 	for d in _circuits():
-		var t := _make(d, true)
-		for preset: String in ["LOW", "MEDIUM"]:
+		var t := _make(d, true, time)
+		for preset: String in presets:
 			GraphicsSettings.preset_name = preset
 			GraphicsSettings.apply()
 			var worst := Vector2i.ZERO
@@ -63,7 +70,7 @@ func test_budget_all_the_way_round() -> void:
 				var c := cost(t, s)
 				worst = Vector2i(maxi(worst.x, c.x), maxi(worst.y, c.y))
 				s += EVERY
-			print("BUDGET %s %s: %d draws, %d triangles at worst" % [d.id, preset, worst.x, worst.y])
+			print("BUDGET %s %s %s: %d draws, %d triangles at worst" % [d.id, time, preset, worst.x, worst.y])
 			assert_lt(worst.x, MAX_DRAWS + 1, "%s %s: draws" % [d.id, preset])
 			assert_lt(worst.y, MAX_TRIS + 1, "%s %s: triangles" % [d.id, preset])
 		t.queue_free()

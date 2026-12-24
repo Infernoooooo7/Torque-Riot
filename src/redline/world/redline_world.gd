@@ -51,9 +51,11 @@ func build() -> void:
 	t.add_child(root)
 	root.tree_exiting.connect(RedlineMaterials.mirror_world.bind(null))
 	light = RoadLight.new(path.length)
+	if look.night:
+		light.fill(night_glow())
 	_index_path()
 	_materials()
-	for step: Array in [["road", _road], ["barriers", _barriers], ["scenery", dress], ["trackside", _trackside], ["gantry", _gantry], ["light", _finish_light]]:
+	for step: Array in [["road", _road], ["barriers", _barriers], ["scenery", dress], ["street lamps", _street_lamps], ["trackside", _trackside], ["gantry", _gantry], ["light", _finish_light]]:
 		if RedlineWorldAhead.given_up():
 			return
 		var t0 := Time.get_ticks_usec()
@@ -68,6 +70,56 @@ func dress() -> void:
 ## Barrier look at a sample: concrete, neon, rail, glass, railing or none.
 func barrier(_i: int, _side: float) -> StringName:
 	return &"concrete"
+
+## Sunlight that finds its way to the road, by the hour: the moon's is a trace of it.
+func sunlight(c: Color) -> Color:
+	return c * MOONLIGHT if look.night else c
+
+## The sun on the water (water.gdshader), or the moon's path across it.
+func water_light(c: Color, glitter: float) -> Dictionary:
+	return {"sun_dir": Basis.from_euler(look.sun_rotation_deg * (PI / 180.0)).z, "sun_color": look.sun_color if look.night else c.lerp(look.sun_color, 0.5), "glitter": glitter * (0.22 if look.night else 1.0)}
+
+const MOONLIGHT := 0.05
+const NIGHT_SKY := Color(0.09, 0.115, 0.18)  ## on the road where no lamp reaches
+const GALLERY_NIGHT := 2.4  ## a gallery's own lamps count for more once the sun is gone
+const LAMP_EVERY_NIGHT := 38.0  ## m
+const LAMP_ARM := 2.9  ## m from the pole to the light
+
+## What the night sky itself sheds on the road.
+func night_glow() -> Color:
+	return NIGHT_SKY.lerp(look.lamp_color * 0.22, look.town * 0.6)
+
+## A circuit raced at night that has no lamps of its own gets a row of them.
+func own_lamps() -> bool:
+	return false
+
+func _street_lamps() -> void:
+	if not look.night or own_lamps():
+		return
+	var steel := Color(0.12, 0.13, 0.15, 0.5)
+	var lamp := RedlineKit.build([
+		[RedlineKit.tube(0.13, 0.07, 10.0, 6), RedlineKit.at(0, 3.6, 0), steel, 0.0, 0.5],
+		[RedlineKit.box(Vector3(3.2, 0.09, 0.12)), RedlineKit.at(-1.5, 8.6, 0), steel, 0.0, 0.5],
+		[RedlineKit.box(Vector3(1.1, 0.07, 0.34)), RedlineKit.at(-LAMP_ARM, 8.54, 0), RedlineKit.rough(look.lamp_color, 0.3), 6.0]])
+	var xf: Array[Transform3D] = []
+	var n := int(path.length / LAMP_EVERY_NIGHT)
+	for k in n:
+		var s := (k + 0.5) * path.length / n
+		var i := path.index_at(s)
+		if t.covered_at(i) or t.covered_at(posmod(i + 2, path.count())) or t.covered_at(posmod(i - 2, path.count())):
+			continue
+		var side := 1.0 if k % 2 == 0 else -1.0
+		xf.append(Transform3D(facing(i) * Basis(Vector3.UP, 0.0 if side > 0.0 else PI), edge(i, side, 0.8)))
+		lamp_glow(i, side, 0.8 - LAMP_ARM, 8.5)
+	scatter("StreetLamps", lamp, xf, 420.0)
+
+## What a lamp over the road does to the air, the road and what a wet road mirrors.
+func lamp_glow(i: int, side: float, out: float, high: float) -> void:
+	var c := look.lamp_color
+	var s := path.dists[i]
+	halo(edge(i, side, out, high), 6.0, 6.0, c * 0.7)
+	light.pool(s, 0.5 + side * 0.24, 21.0, 0.95, c * 1.05)
+	light.mirror(side, s - 0.8, s + 0.8, high - 2.0, high + 1.5, c * 2.4)
 
 func probe_spots() -> PackedFloat32Array:
 	return PackedFloat32Array()
@@ -112,7 +164,7 @@ func shader(file: String, params: Dictionary = {}) -> ShaderMaterial:
 func _materials() -> void:
 	road_mat = shader("road", {"albedo_tex": load(ASPHALT + "albedo.jpg"), "normal_tex": load(ASPHALT + "normal.jpg"),
 		"rough_tex": load(ASPHALT + "roughness.jpg"), "noise_tex": noise_texture(), "lap": path.length,
-		"mirror_top": RoadLight.MIRROR_TOP, "wetness": look.base_wetness, "tint": look.road_tint, "gain": look.road_gain, "bounce": look.road_bounce,
+		"mirror_top": RoadLight.MIRROR_TOP, "wetness": look.base_wetness, "asphalt": look.asphalt, "lamps": look.road_lamps, "bounce": look.road_bounce,
 		"kerb_a": look.kerb_a, "kerb_b": look.kerb_b, "lamp_gain": look.lamp_gain, "snow": look.road_snow, "sky_low": look.sky_low * (1.0 if look.night else 0.3)})
 	strip_mat = shader("strip", {"albedo_tex": load(CONCRETE), "lap": path.length, "lamp_gain": look.lamp_gain,
 		"glow_gain": look.glow_gain, "wetness": look.base_wetness})

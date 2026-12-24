@@ -153,14 +153,14 @@ static func track_length(t: RedlineTrackDef) -> float:
 static func event_race(e: RedlineEvent, look: Dictionary, seed_value: int) -> Dictionary:
 	var rating := field_rating(e, RedlineField.rating_of(look))
 	return _race(str(track_for(e.track).id), e.laps, e.bots, e.difficulty, e.weather, look, seed_value,
-		RedlineField.build(rating, e.bots, seed_value, e.max_tier), {"event": e.id, "redline_prize": e.prize, RedlineCivilians.KEY: e.traffic})
+		RedlineField.build(rating, e.bots, seed_value, e.max_tier), {"event": e.id, "redline_prize": e.prize, RedlineCivilians.KEY: e.traffic, RedlineTime.KEY: e.time})
 
 ## Redline.pending for a Quick Race.
 static func quick_race(track_id: String, laps: int, bots: int, difficulty: String, weather: String, look: Dictionary,
-		seed_value: int, traffic: String = "none") -> Dictionary:
+		seed_value: int, traffic: String = "none", time: String = RedlineTime.OWN) -> Dictionary:
 	var rating := RedlineField.shifted(RedlineField.rating_of(look), difficulty)
 	return _race(str(track_for(track_id).id), laps, bots, difficulty, weather, look, seed_value,
-		RedlineField.build(rating, bots, seed_value), {"event": "", "redline_prize": RedlineRewards.quick_prize(rating, laps, difficulty), RedlineCivilians.KEY: traffic})
+		RedlineField.build(rating, bots, seed_value), {"event": "", "redline_prize": RedlineRewards.quick_prize(rating, laps, difficulty), RedlineCivilians.KEY: traffic, RedlineTime.KEY: time})
 
 static func _race(track_id: String, laps: int, bots: int, difficulty: String, weather: String, look: Dictionary, seed_value: int,
 		field: Array[Dictionary], extra: Dictionary) -> Dictionary:

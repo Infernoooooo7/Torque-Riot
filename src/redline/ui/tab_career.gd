@@ -111,6 +111,8 @@ func refresh() -> void:
 	_where.text = t.display_name
 	_map.set_track(t)
 	var rules := ["%d lap%s" % [event.laps, "" if event.laps == 1 else "s"], RaceMode.WEATHER_NAMES[maxi(0, RaceMode.WEATHERS.find(event.weather))]]
+	if event.time != RedlineTime.OWN:
+		rules.append(RedlineTime.of(event.time).display_name)
 	if event.traffic != "none":
 		rules.append("busy road" if event.traffic == "busy" else "traffic")
 	if not event.max_tier.is_empty():

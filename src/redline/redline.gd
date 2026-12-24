@@ -23,10 +23,15 @@ static func track(id: String) -> RedlineTrackDef:
 
 static func make_arena(settings: Dictionary) -> GreyboxArena:
 	var def := track(str(settings.get("track", "")))
+	var time := str(settings.get(RedlineTime.KEY, RedlineTime.OWN))
 	var t := RedlineWorldAhead.take(str(def.id))  # Free Ride built it while you drove
+	if t != null and t.time != time:
+		t.free()
+		t = null
 	if t == null:
 		t = RedlineTrack.new()
 		t.track_def = def
+		t.time = time
 	if str(settings.get(RedlineArcade.KEY, "")) == RedlineFreeRide.ID:
 		t.scatter = int(settings.get("bots", 0)) + 1
 		t.grid_from = float(settings.get("free_from", NAN))

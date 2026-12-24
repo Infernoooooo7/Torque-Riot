@@ -44,10 +44,23 @@ func probe_spots() -> PackedFloat32Array:
 	return PackedFloat32Array([30.0, 330.0, 760.0, 1300.0, 1800.0, 2120.0, 2560.0,
 		float(tun["from"]) + 120.0, float(tun["from"]) + 300.0])
 
+const BY_DAY := {"ground": Color(0.34, 0.34, 0.35, 0.8), "quay": Color(0.42, 0.42, 0.42, 0.9), "deck": Color(0.55, 0.56, 0.58, 1.0), "deck_glow": 0.5, "pier": Color(0.52, 0.53, 0.55, 0.85),
+	"ledge_a": Color(0.42, 0.41, 0.4), "ledge_b": Color(0.52, 0.48, 0.44), "shell": Color(0.45, 0.45, 0.47, 1.0), "portal": Color(0.3, 0.3, 0.33, 0.6)}
+
+func night_glow() -> Color:
+	return Color(0.2, 0.13, 0.26)
+
+func own_lamps() -> bool:
+	return true
+
 func dress() -> void:
 	facade = shader("facade")
+	if not look.night:
+		paint.merge(BY_DAY, true)
+		sunlit = true
+		awning_dim = 0.15
+		facade = shader("facade_day", {"noise_tex": RedlineWorld.noise_texture()})
 	signs = shader("sign", {"atlas": load(ATLAS)})
-	light.fill(Color(0.2, 0.13, 0.26))
 	_grandstands()
 	_ground()
 	_deck()
@@ -60,10 +73,12 @@ func dress() -> void:
 	_lamps()
 	_arches()
 	_boards()
-	_holograms()
+	if look.night:
+		_holograms()
 	_people()
 	_highways()
-	_beams()
+	if look.night:
+		_beams()
 	_flush()
 
 ## World point -> the plan drawing's coordinates.
@@ -505,7 +520,7 @@ func _lamps() -> void:
 	var lamp := RedlineKit.build([
 		[RedlineKit.tube(0.14, 0.08, 9.0, 6), RedlineKit.at(0, 4.5, 0), steel, 0.0, 0.5],
 		[RedlineKit.box(Vector3(3.6, 0.1, 0.14)), RedlineKit.at(-1.7, 9.0, 0, Basis(Vector3.BACK, -0.08)), steel, 0.0, 0.5],
-		[RedlineKit.box(Vector3(1.5, 0.08, 0.34)), RedlineKit.at(-3.2, 9.1, 0, Basis(Vector3.BACK, -0.08)), Color(1.0, 0.8, 0.55, 0.3), 6.0],
+		[RedlineKit.box(Vector3(1.5, 0.08, 0.34)), RedlineKit.at(-3.2, 9.1, 0, Basis(Vector3.BACK, -0.08)), Color(1.0, 0.8, 0.55, 0.3), 6.0 if look.night else 0.0],
 		[RedlineKit.box(Vector3(0.1, 2.6, 0.1)), RedlineKit.at(-0.16, 2.6, 0), Color(0.1, 0.7, 1.0, 0.3), 2.5]])
 	var xf: Array[Transform3D] = []
 	var n := int(path.length / LAMP_EVERY)
@@ -516,6 +531,8 @@ func _lamps() -> void:
 			continue
 		var side := 1.0 if k % 2 == 0 else -1.0
 		xf.append(Transform3D(facing(i) * Basis(Vector3.UP, 0.0 if side > 0.0 else PI), edge(i, side, 0.75)))
+		if not look.night:
+			continue
 		var c := look.lamp_color
 		halo(edge(i, side, 0.75 - 3.2, 9.0), 6.5, 6.5, c * 0.75)
 		light.pool(s, 0.5 + side * 0.24, 19.0, 0.9, c * 1.05)

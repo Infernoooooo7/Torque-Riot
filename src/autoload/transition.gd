@@ -27,6 +27,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	RedlineWorldAhead.close()
+	RedlineSoundBank.close()
 
 func cover_alpha() -> float:
 	return _cover.modulate.a

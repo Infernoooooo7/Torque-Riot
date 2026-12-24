@@ -103,10 +103,10 @@ func _slot() -> void:
 	var s := float(def.piece("slot")["from"]) + 26.0
 	var k := 0
 	while s < float(def.piece("slot")["to"]) - 20.0:
-		light.pool(s, 0.5 + 0.3 * sin(k * 1.7), 9.0 + 4.0 * sin(k * 0.9), 0.55, Color(1.0, 0.62, 0.36) * 0.75)
-		light.pool(s + 14.0, 0.5, 20.0, 1.4, Color(1.0, 0.4, 0.2) * 0.12)
+		light.pool(s, 0.5 + 0.3 * sin(k * 1.7), 9.0 + 4.0 * sin(k * 0.9), 0.55, sunlight(Color(1.0, 0.62, 0.36) * 0.75))
+		light.pool(s + 14.0, 0.5, 20.0, 1.4, sunlight(Color(1.0, 0.4, 0.2) * 0.12))
 		for side: float in [-1.0, 1.0]:
-			light.mirror(side, s, s + 10.0, 6.0, 26.0, Color(0.95, 0.42, 0.2) * 0.8)
+			light.mirror(side, s, s + 10.0, 6.0, 26.0, sunlight(Color(0.95, 0.42, 0.2) * 0.8))
 		s += 31.0
 		k += 1
 

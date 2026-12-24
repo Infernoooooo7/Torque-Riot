@@ -98,7 +98,7 @@ func _lake() -> void:
 	plane.subdivide_width = 6
 	plane.subdivide_depth = 4
 	var water := shader("water", {"noise_tex": RedlineWorld.noise_texture(), "deep": Color(0.02, 0.06, 0.09), "shallow": Color(0.1, 0.17, 0.2),
-		"ripple": 0.3, "scale": 0.03, "sun_dir": to_sun, "sun_color": Color(1.0, 0.66, 0.5), "glitter": 4.0})
+		"ripple": 0.3, "scale": 0.03}.merged(water_light(Color(1.0, 0.66, 0.5), 4.0)))
 	add_mesh(plane, water, "Lake").position = from_plan(0.0, 940.0, LAKE_Y)
 	# A great gate standing in the water, and boats by it.
 	var gate := add_mesh(_gate_mesh(9.0, 16.0, 1.15), null, "LakeGate", 0.0, true)
@@ -323,7 +323,7 @@ func _bamboo(q: Dictionary) -> void:
 	light.shade(from + 8.0, to - 8.0, 0.5, 18.0)
 	var s := from + 12.0
 	while s < to - 10.0:  # flecks of sun that get through
-		light.pool(s, rng.randf(), rng.randf_range(1.2, 3.6), rng.randf_range(0.08, 0.3), Color(1.0, 0.86, 0.58) * rng.randf_range(0.5, 1.4))
+		light.pool(s, rng.randf(), rng.randf_range(1.2, 3.6), rng.randf_range(0.08, 0.3), sunlight(Color(1.0, 0.86, 0.58) * rng.randf_range(0.5, 1.4)))
 		s += rng.randf_range(1.6, 4.4)
 
 ## One bent stem and the sprays of leaves on its upper two thirds.
@@ -440,12 +440,14 @@ func _peaks() -> void:
 	_balloons([[-240.0, 160.0, 150.0, 0.95], [260.0, 120.0, 175.0, 0.02], [60.0, -240.0, 210.0, 0.9]])
 
 var _volcano: MeshInstance3D
+const MOONLIT := Color(0.3, 0.37, 0.55)
 
 ## The great snow-capped volcano over it all, painted through the morning air: fog would swallow it.
 func _cone(at: Vector3, r: float, high: float) -> void:
 	const SEG := 96
 	const ROWS := 30
-	var air := Color(0.74, 0.62, 0.74)
+	var air := Color(0.74, 0.62, 0.74) if t.time == RedlineTime.OWN else look.fog_color
+	var shine := MOONLIT if look.night else Color.WHITE  # it is painted, not lit
 	var rock := Color(0.27, 0.27, 0.37)
 	var snow := Color(1.0, 0.93, 0.94)
 	var pos := PackedVector3Array()
@@ -471,7 +473,7 @@ func _cone(at: Vector3, r: float, high: float) -> void:
 			var line := 560.0 + 170.0 * _n.get_noise_2d(k * 23.0, 3.0) + 90.0 * _n.get_noise_2d(k * 61.0, p.y * 0.2)
 			var c := rock.lerp(snow, smoothstep(line - 45.0, line + 45.0, p.y))
 			c = Color(c.r * lerpf(0.5, 1.1, lit), c.g * lerpf(0.54, 0.98, lit), c.b * lerpf(0.72, 0.92, lit))
-			st.set_color(c.lerp(air, lerpf(0.9, 0.28, smoothstep(0.0, 620.0, p.y))))
+			st.set_color((c * shine).lerp(air, lerpf(0.9, 0.28, smoothstep(0.0, 620.0, p.y))))
 			st.add_vertex(p)
 	for row in ROWS:
 		for k in SEG:

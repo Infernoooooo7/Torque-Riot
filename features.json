@@ -2532,5 +2532,35 @@
   "verify": "manual",
   "passes": "needs_manual_check",
   "evidence": ""
+ },
+ {
+  "id": "TIME-290",
+  "milestone": "2.9.0",
+  "description": "REDLINE circuits by day, at sunset or at night",
+  "acceptance": "Chosen in Quick Race, Arcade and the LAN lobby, set by ten career events, kept by race again and Free Ride; every circuit keeps its layout and its MEDIUM budget at night",
+  "test": "tests/redline/test_time_of_day.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-24 test_time_of_day 8/8, test_track_budget 5/5 with night; LAN redline 41 ok; soak of 12 races and rides over all hours without errors; full suite 1070/1070"
+ },
+ {
+  "id": "ROAD-290",
+  "milestone": "2.9.0",
+  "description": "REDLINE roads read as real asphalt",
+  "acceptance": "Own colour per world, stones, wheel tracks, patches, cracks, braking marks; no extra draws",
+  "test": "tests/redline/test_track_budget.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-24 test_track_budget 5/5; pictures of the circuits looked at; full suite 1070/1070"
+ },
+ {
+  "id": "PHONE-290",
+  "milestone": "2.9.0",
+  "description": "2.9.0 on the owner's phone: night visibility, frame rate",
+  "acceptance": "The road is readable at night and the race stays smooth",
+  "test": "MANUAL_TESTS.md",
+  "verify": "manual",
+  "passes": "needs_manual_check",
+  "evidence": ""
  }
 ]

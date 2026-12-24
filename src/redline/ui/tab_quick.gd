@@ -24,15 +24,15 @@ func view() -> Array:
 func build() -> void:
 	var tracks := RedlineCareer.playable_tracks()
 	if choice.is_empty():
-		choice = {"track": 0, "laps": DEFAULT_LAPS, "rivals": DEFAULT_RIVALS, "difficulty": 1, "weather": 1, "traffic": 1}
+		choice = {"track": 0, "laps": DEFAULT_LAPS, "rivals": DEFAULT_RIVALS, "difficulty": 1, "weather": 1, "time": 0, "traffic": 1}
 	choice["track"] = mini(int(choice["track"]), tracks.size() - 1)
 	var v := side_panel(LEFT_W)
-	text(v, "Quick Race", "RlCarLabel")
 	stepper(v, "Track", "Track", tracks.map(func(t: RedlineTrackDef) -> String: return t.display_name), int(choice["track"]), _choose.bind("track", 0))
 	stepper(v, "Laps", "Laps", range(1, LAPS_MAX + 1), int(choice["laps"]) - 1, _choose.bind("laps", 1))
 	stepper(v, "Rivals", "Rivals", range(1, RIVALS_MAX + 1), int(choice["rivals"]) - 1, _choose.bind("rivals", 1))
 	stepper(v, "Difficulty", "Difficulty", BotDifficulty.IDS.map(func(d: String) -> String: return BotDifficulty.get_def(d).display_name), int(choice["difficulty"]), _choose.bind("difficulty", 0))
 	stepper(v, "Weather", "Weather", RaceMode.WEATHER_NAMES, int(choice["weather"]), _choose.bind("weather", 0))
+	stepper(v, "Time", "Time of day", RedlineTime.names(), int(choice["time"]), _choose.bind("time", 0))
 	stepper(v, "Traffic", "Traffic", RedlineCivilians.RULES.amount_names, int(choice["traffic"]), _choose.bind("traffic", 0))
 	var r := side_panel(RIGHT_W, true)
 	_track_name = text(r, "", "RlBigLabel", "TrackName")
@@ -54,7 +54,8 @@ func _choose(index: int, key: String, add: int) -> void:
 
 func settings() -> Dictionary:
 	return RedlineCareer.quick_race(str(_track().id), int(choice["laps"]), int(choice["rivals"]), BotDifficulty.IDS[int(choice["difficulty"])],
-		RaceMode.WEATHERS[int(choice["weather"])], RedlineProfile.player_look(), randi(), RedlineCivilians.RULES.amounts[int(choice["traffic"])])
+		RaceMode.WEATHERS[int(choice["weather"])], RedlineProfile.player_look(), randi(), RedlineCivilians.RULES.amounts[int(choice["traffic"])],
+		str(RedlineTime.ids()[int(choice["time"])]))
 
 func _track() -> RedlineTrackDef:
 	return RedlineCareer.playable_tracks()[int(choice["track"])]

@@ -6,6 +6,7 @@
 shader_type spatial;
 uniform sampler2D noise_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform float lamp_gain = 1.0;
+uniform float night = 0.0;  // 1: people are home
 uniform vec3 stone : source_color = vec3(0.47, 0.4, 0.32);
 const float STOREY = 3.1;  // m
 const float REVEAL = 0.28;  // m the panes sit back
@@ -129,7 +130,7 @@ void fragment() {
 				col = mix(col, mix(room, vec3(0.62, 0.58, 0.5), bar), pane);
 				float glass = pane * (1.0 - bar);
 				rough = mix(rough, 0.07, glass);
-				emit = vec3(1.0, 0.62, 0.28) * glass * (1.0 - curtain * 0.5) * step(hash(id + 31.0 + side), inst.z) * lamp_gain;
+				emit = vec3(1.0, 0.62, 0.28) * glass * (1.0 - curtain * 0.5) * step(hash(id + 31.0 + side), max(inst.z, night * 0.55)) * lamp_gain;
 			}
 		}
 		// the sill and its shade

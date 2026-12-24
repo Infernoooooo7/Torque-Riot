@@ -8,6 +8,7 @@ extends Node
 const MATCH := "res://src/main/drive_test.tscn"
 const HOME := "res://src/ui/main_menu.tscn"
 const STUCK_S := 60.0
+const REST_S := 3.0
 
 var plays: Array[Dictionary] = []
 var stay: float = 5.0
@@ -45,19 +46,19 @@ func _list(what: String) -> void:
 		"redline":
 			var n := 0
 			for t in RedlineCareer.playable_tracks():
-				plays.append({"redline": RedlineCareer.quick_race(str(t.id), 1, 5, "normal", weathers[n % weathers.size()], _look(n), n, "busy")})
+				plays.append({"redline": RedlineCareer.quick_race(str(t.id), 1, 5, "normal", weathers[n % weathers.size()], _look(n), n, "busy", str(RedlineTime.ids()[(n + 3) % 4]))})
 				n += 1
 		"arcade":
 			var n := 0
 			var tracks := RedlineCareer.playable_tracks()
 			for d in RedlineArcade.all():
 				if d.id != RedlineFreeRide.ID:
-					plays.append({"redline": RedlineArcade.race(d.id, str(tracks[n % tracks.size()].id), maxi(d.rivals_min, 3), "normal", weathers[n % weathers.size()], _look(n), n)})
+					plays.append({"redline": RedlineArcade.race(d.id, str(tracks[n % tracks.size()].id), maxi(d.rivals_min, 3), "normal", weathers[n % weathers.size()], _look(n), n, str(RedlineTime.ids()[(n + 3) % 4]))})
 				n += 1
 		"free":
 			var n := 0
 			for t in RedlineCareer.playable_tracks():
-				plays.append({"redline": RedlineArcade.race(RedlineFreeRide.ID, str(t.id), 3, "normal", weathers[n % weathers.size()], _look(n), n)})
+				plays.append({"redline": RedlineArcade.race(RedlineFreeRide.ID, str(t.id), 3, "normal", weathers[n % weathers.size()], _look(n), n, str(RedlineTime.ids()[(n + 3) % 4]))})
 				n += 1
 
 func _look(n: int) -> Dictionary:
@@ -110,12 +111,13 @@ func _run() -> void:
 			Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT),
 			Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0])
 	print("SOAK DONE %d plays" % plays.size())
+	await get_tree().create_timer(REST_S, true).timeout  # quitting within ~10 frames of leaving a race can hang the engine's shutdown
 	get_tree().quit()
 
 func _name(p: Dictionary) -> String:
 	if p.has("redline"):
 		var r: Dictionary = p["redline"]
-		return "REDLINE %s %s %s" % [r.get(RedlineArcade.KEY, "race"), r["track"], r.get("weather", "")]
+		return "REDLINE %s %s %s %s" % [r.get(RedlineArcade.KEY, "race"), r["track"], r.get("weather", ""), r.get(RedlineTime.KEY, "")]
 	return "RIOT %s %s %s" % [p["mode"], p.get("map", p.get("cup", "")), p.get("weather", "")]
 
 func _go(scene: String, what: String) -> void:

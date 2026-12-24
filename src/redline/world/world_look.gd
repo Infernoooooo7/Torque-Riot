@@ -5,7 +5,11 @@ extends MapTheme
 @export_group("REDLINE")
 @export var sky_turn: float = 0.0  ## 0..1 turn of the panorama so its sun meets the sun light
 @export var base_wetness: float = 0.0  ## how wet the road is in clear weather
-@export var road_tint: Color = Color.WHITE
+@export var asphalt: Color = Color(0.37, 0.37, 0.37)  ## the circuit's own road: worn tarmac is mid grey, new or wet is dark
+@export var day_asphalt: Color = Color(0.35, 0.35, 0.36)  ## a night circuit's road when it is raced by day
+@export var town: float = 0.2  ## 0..1: how much lamp light hangs in its night sky
+@export var road_lamps: float = 0.32  ## how strongly the road takes the lamp light (1 on a night circuit's dark road)
+@export var road_tint: Color = Color.WHITE  ## of the road texture on RIOT's circuits and yards in this city
 @export var road_gain: float = 1.0
 @export var mortar: Color = Color(0.42, 0.38, 0.33)  ## between cut stones
 @export var road_bounce: Color = Color.BLACK  ## what sunlit ground throws back onto road in the shade

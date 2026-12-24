@@ -8,8 +8,11 @@ class Job:
 	var make: Callable
 	var task: int = -1
 	var out: AudioStreamWAV
+	var dropped: bool = false  ## set on the main thread: not worth making any more
 
 	func run() -> void:
+		if dropped:
+			return
 		out = make.call()
 
 static var _clips: Dictionary = {}  ## key -> AudioStreamWAV
@@ -40,6 +43,17 @@ static func _collect(key: String, j: Job) -> AudioStreamWAV:
 
 static func pending() -> int:
 	return _jobs.size()
+
+## The game closes: what isn't begun is skipped, and every job is collected, as the engine asks of its worker tasks.
+static func close() -> void:
+	for key: String in _jobs:
+		(_jobs[key] as Job).dropped = true
+	for key: String in _jobs.keys():
+		var j: Job = _jobs[key]
+		WorkerThreadPool.wait_for_task_completion(j.task)
+		if j.out != null:
+			_clips[key] = j.out
+	_jobs.clear()
 
 ## Block until everything asked for is there (tests, benchmarks).
 static func finish_all() -> void:

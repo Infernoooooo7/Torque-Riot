@@ -74,6 +74,8 @@ static func again(race: Dictionary) -> Dictionary:
 		return RedlineCareer.event_race(e, look, randi())
 	if not race.has("redline_field"):
 		return race.duplicate(true)
+	var time := str(race.get(RedlineTime.KEY, RedlineTime.OWN))
 	if race.has(RedlineArcade.KEY):
-		return RedlineArcade.race(str(race[RedlineArcade.KEY]), str(race["track"]), int(race["bots"]), str(race["bot_difficulty"]), str(race["weather"]), look, randi())
-	return RedlineCareer.quick_race(str(race["track"]), int(race["race_laps"]), int(race["bots"]), str(race["bot_difficulty"]), str(race["weather"]), look, randi())
+		return RedlineArcade.race(str(race[RedlineArcade.KEY]), str(race["track"]), int(race["bots"]), str(race["bot_difficulty"]), str(race["weather"]), look, randi(), time)
+	return RedlineCareer.quick_race(str(race["track"]), int(race["race_laps"]), int(race["bots"]), str(race["bot_difficulty"]), str(race["weather"]), look, randi(),
+		str(race.get(RedlineCivilians.KEY, "none")), time)

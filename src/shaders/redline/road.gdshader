@@ -12,8 +12,7 @@ uniform sampler2D noise_tex : hint_default_white, filter_linear_mipmap, repeat_e
 uniform sampler2D mirror_tex : hint_default_black, filter_linear_mipmap, repeat_enable;
 uniform vec3 sky_low : source_color = vec3(0.0);  // what a wet road mirrors where nothing stands
 uniform float wetness : hint_range(0.0, 1.0) = 0.0;
-uniform vec3 tint : source_color = vec3(1.0);
-uniform float gain = 1.0;
+uniform vec3 asphalt : source_color = vec3(0.37);  // the road's own colour, on average
 uniform vec3 bounce : source_color = vec3(0.0);  // light thrown back by sunlit ground
 uniform vec3 kerb_a : source_color = vec3(0.75, 0.05, 0.04);
 uniform vec3 kerb_b : source_color = vec3(0.9);
@@ -21,6 +20,7 @@ uniform vec3 line_color : source_color = vec3(0.78);
 uniform float mirror_top = 48.0;
 uniform float mirror_gain = 1.0;
 uniform float lamp_gain = 1.0;
+uniform float lamps = 1.0;  // how strongly this road takes the baked lamp light
 uniform float snow = 0.0;  // drifted at the edges
 uniform int lanes = 4;
 
@@ -62,8 +62,11 @@ void fragment() {
 	vec3 broad = texture(albedo_tex, wpos.zx * 0.071 + 0.37).rgb;
 	vec4 stain = texture(noise_tex, wpos.xz * 0.0135);
 	vec4 mid = texture(noise_tex, wpos.xz * 0.083 + 0.2);
-	fine = max(fine + (fine - textureLod(albedo_tex, uv, 7.0).rgb) * GRAIN, vec3(0.004));  // the stones stand out of the tar
-	vec3 col = fine * mix(0.72, 1.3, broad.g * 2.2) * mix(0.74, 1.22, stain.r) * tint * gain;
+	vec3 mean = textureLod(albedo_tex, uv, 9.0).rgb;
+	float stones = max(1.0 + (dot(fine, vec3(0.33)) / dot(mean, vec3(0.33)) - 1.0) * (1.0 + GRAIN), 0.12);  // they stand out of the tar
+	float far_on = dot(broad, vec3(0.33)) / dot(mean, vec3(0.33));
+	vec3 col = asphalt * stones * mix(0.8, 1.2, clamp(far_on - 0.5, 0.0, 1.0)) * mix(0.72, 1.2, stain.r);
+	col *= mix(vec3(1.03, 1.0, 0.95), vec3(0.96, 1.0, 1.04), mid.a);
 	float rough = mix(0.55, 0.86, texture(rough_tex, uv).g);
 
 	// Paving lanes, repair patches with tar edges, and cracks.
@@ -72,6 +75,7 @@ void fragment() {
 	col *= mix(0.9, 1.08, hash(vec2(lane, floor(s / 137.0))));
 	vec2 cell = vec2(floor((x + hw) / 3.6), floor(s / 11.0));
 	float h = hash(cell + 3.1);
+	float in_lane = mod(x + hw, lane_w) - lane_w * 0.5;  // m from the lane's middle
 	vec2 in_cell = vec2(mod(x + hw, 3.6), mod(s, 11.0));
 	vec2 size = vec2(1.3 + h * 1.4, 2.5 + hash(cell) * 7.0);
 	vec2 away = abs(in_cell - vec2(1.8, 5.5)) - size * 0.5;
@@ -79,12 +83,27 @@ void fragment() {
 	float is_patch = step(0.86, h) * step(0.0, edge);
 	float patch_in = is_patch * (1.0 - smoothstep(-0.03, 0.03 + aas * 0.5, box));
 	float tar = 0.55 * is_patch * (1.0 - smoothstep(0.03, 0.09 + aas * 0.4, abs(box)));
-	col = mix(col, col * mix(0.62, 0.8, hash(cell + 9.0)), patch_in);
-	float crack = smoothstep(0.03, 0.0, abs(mid.g - 0.5)) * smoothstep(0.55, 0.75, stain.g);
+	float how = hash(cell + 9.0);  // new tar is black, an old repair has gone pale
+	col = mix(col, col * mix(0.42, how > 0.75 ? 1.28 : 0.8, how), patch_in);
+	// Traffic polishes two tracks in every lane; between them oil has dripped for years.
+	float worn = smoothstep(0.5, 0.1, abs(abs(in_lane) - 0.82)) * step(0.0, edge);
+	float oil = smoothstep(0.55, 0.0, abs(in_lane)) * smoothstep(0.3, 0.75, mid.r) * step(0.0, edge);
+	col *= 1.0 + worn * 0.13 - oil * 0.3;
+	rough = mix(rough, 0.5, worn * 0.35);
+	// Cracks, poured shut with tar: black snakes that wander along the road.
+	float snake = abs(mid.g - 0.5) / max(fwidth(mid.g), 0.004);
+	float crack = (1.0 - smoothstep(0.6, 1.8, min(snake, abs(mid.g - 0.5) * 260.0))) * smoothstep(0.46, 0.62, stain.g) * smoothstep(0.44, 0.56, mid.b);
 	float seam = band(mod(x + hw, lane_w), lane_w, 0.03, aax) * 0.6;
-	float dark = max(max(tar, crack * 0.4), seam);
-	col *= 1.0 - dark * 0.55;
-	rough = mix(rough, 0.5, tar * 0.6);
+	float dark = max(max(tar, crack * 0.85), seam);
+	col *= 1.0 - dark * 0.72;
+	rough = mix(rough, 0.42, max(tar, crack) * 0.7);
+	// Somebody braked hard here: a pair of black streaks, now and then, that fade in and end short.
+	float zone = floor(s / 46.0);
+	float zs = fract(s / 46.0);
+	float luck = hash(vec2(zone, 17.0));
+	float skid_x = (hash(vec2(zone, 4.0)) - 0.5) * (hw * 2.0 - 5.0) + (zs - 0.5) * (hash(vec2(zone, 6.0)) - 0.5) * 3.0;
+	float streak = band(abs(x - skid_x), 0.78, 0.11, aax) * smoothstep(0.08, 0.45, zs) * smoothstep(0.92, 0.86, zs) * step(0.45, luck) * step(0.0, edge);
+	col *= 1.0 - streak * mix(0.45, 0.85, mid.b);
 
 	// Rubber along the racing line: two tyre tracks, smooth and dark.
 	float dl = abs(x - UV2.y);
@@ -93,7 +112,7 @@ void fragment() {
 	rough = mix(rough, 0.52, rubber * 0.6);
 
 	// Paint: solid edges, broken lane lines, the start line and grid.
-	float wear = smoothstep(0.2, 0.62, mid.r + fine.g * 0.35);
+	float wear = smoothstep(0.2, 0.62, mid.r + (stones - 1.0) * 0.12) * (1.0 - streak * 0.7);
 	float lines = band(edge, 0.55, 0.11, aax);
 	float broken = step(0.0, edge - 1.5) * (1.0 - smoothstep(6.0 - aas, 6.0 + aas, mod(s, 15.0)));
 	lines = max(lines, band(mod(x + hw + lane_w * 0.5, lane_w), lane_w * 0.5, 0.075, aax) * broken * 0.9);
@@ -175,7 +194,7 @@ void fragment() {
 		mirrored = m * mix(mix(0.03, 0.75, fres) * damp * broken_up, mix(0.1, 1.0, fres), puddle) * (1.0 - paint * 0.4) * mirror_gain;
 	}
 	ALBEDO = col * mix(0.1, 1.0, l.a);
-	EMISSION = col * (l.rgb * lamp_gain * 2.2 + bounce * l.a) + mirrored;
+	EMISSION = col * (l.rgb * lamp_gain * lamps * 2.2 + bounce * l.a) + mirrored;
 	ROUGHNESS = rough;
 	SPECULAR = mix(0.4, 0.6, damp) * mix(0.15, 1.0, l.a);
 	AO = mix(0.2, 1.0, smoothstep(0.0, 0.5, l.a));

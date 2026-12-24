@@ -25,6 +25,9 @@ func barrier(i: int, side: float) -> StringName:
 	var s := path.dists[i]
 	return &"concrete" if s < 130.0 or s > path.length - 110.0 or side < 0.0 and fposmod(s, 300.0) < 160.0 else &"railing"
 
+func night_glow() -> Color:
+	return Color(0.16, 0.145, 0.14)
+
 func chevron_color() -> Color:
 	return Color(0.95, 0.97, 1.0, 0.4)
 
@@ -41,7 +44,7 @@ func dress() -> void:
 	awnings = AWNINGS
 	awning_dim = 0.0
 	sunlit = true
-	facade = shader("facade_day", {"noise_tex": RedlineWorld.noise_texture()})
+	facade = shader("facade_day", {"noise_tex": RedlineWorld.noise_texture(), "night": float(look.night)})
 	signs = shader("sign", {"atlas": load(ATLAS)})
 	_grandstands()
 	_crown()
@@ -72,7 +75,7 @@ func _open_water() -> void:
 	plane.size = Vector2(3400, 560)
 	plane.subdivide_width = 6
 	var water := shader("water", {"noise_tex": RedlineWorld.noise_texture(), "deep": Color(0.0, 0.08, 0.12), "shallow": Color(0.03, 0.22, 0.27),
-		"ripple": 0.35, "scale": 0.03, "sun_dir": Vector3(sin(deg_to_rad(60.0)), 1.0, cos(deg_to_rad(60.0))).normalized(), "sun_color": Color(1.0, 0.9, 0.7), "glitter": 3.0})
+		"ripple": 0.35, "scale": 0.03, "city": 0.5 * float(look.night)}.merged(water_light(Color(1.0, 0.9, 0.7), 3.0)))
 	add_mesh(plane, water, "River").position = Vector3(-def.plan_origin.x, WATER_Y, -225.0 - def.plan_origin.y)
 
 func _free(xf: Transform3D, w: float, d: float) -> bool:
@@ -234,7 +237,7 @@ func _park() -> void:
 		_leafy(p, rng.randf_range(0.9, 1.6))
 
 func _lamps() -> void:
-	var lamp := RedlineKit.build([[RedlineKit.tube(0.13, 0.07, 8.6, 6), RedlineKit.at(0, 4.3, 0), WHITE], [RedlineKit.box(Vector3(2.6, 0.1, 0.16)), RedlineKit.at(-1.2, 8.6, 0), WHITE], [RedlineKit.box(Vector3(1.2, 0.09, 0.34)), RedlineKit.at(-2.3, 8.55, 0), Color(0.95, 0.95, 0.9, 0.3)],
+	var lamp := RedlineKit.build([[RedlineKit.tube(0.13, 0.07, 8.6, 6), RedlineKit.at(0, 4.3, 0), WHITE], [RedlineKit.box(Vector3(2.6, 0.1, 0.16)), RedlineKit.at(-1.2, 8.6, 0), WHITE], [RedlineKit.box(Vector3(1.2, 0.09, 0.34)), RedlineKit.at(-2.3, 8.55, 0), Color(1.0, 0.9, 0.72, 0.3), 6.0 if look.night else 0.0],
 		[RedlineKit.box(Vector3(0.04, 2.2, 0.9)), RedlineKit.at(0.05, 5.6, 0.6), Color(0.02, 0.2, 0.5, 0.8)]])
 	var xf: Array[Transform3D] = []
 	var s := 8.0
@@ -248,6 +251,8 @@ func _lamps() -> void:
 			continue
 		if k % 3 == 0:
 			xf.append(Transform3D(facing(i) * Basis(Vector3.UP, 0.0 if side > 0.0 else PI), edge(i, side, 0.75)))
+			if look.night:
+				lamp_glow(i, side, 0.75 - 2.3, 8.5)
 		elif path.positions[i].y < 1.5 and not t.in_piece(i, "low_bridge", 14.0):  # an avenue of planes
 			var p := edge(i, side, 2.3)
 			p.y = GROUND_Y

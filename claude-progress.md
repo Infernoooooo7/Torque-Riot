@@ -1146,3 +1146,14 @@ Next: phone report on 2.1.0, then speed or more RIOT content depending on it.
 - Bots first rammed 9 groups a minute; ram_reach must stay near touching distance (1.55 m), or brushing past sets them off.
 - Fireball (src/fx/fireball.gd): one mesh, one draw per blast. Pictures: tools/screenshot/blast_view.tscn.
 - LAN "smash" compares which drums went off on all three peers.
+
+## 2026-12-24 — 2.9.0: time of day, asphalt
+- RedlineTime (src/redline/world/time_of_day.gd, data/redline/times/*.tres) turns a world's look into day, sunset or night; "own" leaves it alone.
+  Looks only, so still tr-net-12. A world built ahead for another hour is thrown away. Night geometry may not use extra `rng` calls (layouts stay).
+- RedlineWorld: sunlight(), night_glow() (road light where no lamp reaches), own_lamps(), lamp_glow(). RIOT's yards borrow this scenery with no
+  RedlineTrack (`t` is null): take the sun from `look`, never from `t._moon`.
+- road.gdshader: `asphalt` is the road's own mean colour per world, `lamps` how strongly it takes the baked lamp light (road_lamps; 1 on neon).
+- test_track_budget also measures every circuit at night on MEDIUM (worst: sakura 215 draws, 298k triangles).
+- KNOWN, not fixed: quitting within ~10 frames of leaving a REDLINE race can hang the engine's shutdown (main thread waits in the worker pool while
+  all workers sleep). Also in 2.8.0 (2 of 8). Never seen after a pause (8 of 8), from the page alone or from the race alone (24 of 24). Not the
+  sound jobs: collecting them did not change it. Only the robot quits that fast; it now rests 3 s first.

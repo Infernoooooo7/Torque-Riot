@@ -6,6 +6,7 @@ shader_type spatial;
 render_mode cull_back;
 
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
+uniform float night = 0.0;  // 1: the rooms light the street
 const float ACROSS = 42.0;  // m to the fronts on the other side
 const float SHOP_TOP = 3.9;  // m
 const float FASCIA_TOP = 5.0;
@@ -44,7 +45,7 @@ vec3 room(vec2 at, vec2 wide, float deep, vec3 rd, float luck, float lamps, vec3
 		float tube = step(abs(fract(p.z * 0.45 + 0.2) - 0.5), 0.09) * step(0.2, fract(p.x * 0.4));
 		c = rd.y > 0.0 ? wall + vec3(3.0, 2.8, 2.4) * tube * lamps : vec3(0.16, 0.13, 0.1);
 	}
-	return c * (0.14 + 0.9 * lamps * 0.35 + 0.55 * exp(-p.z * 0.7));
+	return c * mix(0.14 + 0.315 * lamps + 0.55 * exp(-p.z * 0.7), 0.01 + 1.5 * lamps, night);
 }
 
 // A shop: goods on shelves along its walls, a pale ceiling with rows of lamps, a dark polished floor.
@@ -149,14 +150,16 @@ void fragment() {
 		float luck = hash(id + 3.0 + side * 5.0);
 		vec3 inside;
 		if (shop) {
-			inside = store(deep_f * cell, cell, 4.6, rd, luck, smoothstep(0.03, 0.12, aa.x * cell.x)) * mix(0.35, 0.8, hash(vec2(id.x, 43.0 + side)));
+			inside = store(deep_f * cell, cell, 4.6, rd, luck, smoothstep(0.03, 0.12, aa.x * cell.x)) * mix(0.35, 0.8, hash(vec2(id.x, 43.0 + side))) * (1.0 + 1.1 * night);
 		} else {
 			vec3 wall = mix(vec3(0.5, 0.47, 0.42), vec3(0.42, 0.45, 0.47), luck);
-			inside = far < 0.9 ? room(fract(deep_f) * cell, cell, 4.5, rd, luck, step(0.72, hash(id + 13.0)), wall) * 0.55 : vec3(0.05);
-			inside = mix(inside, vec3(0.06, 0.062, 0.065), far);
+			float on = step(mix(0.72, 0.6, night), hash(id + 13.0));
+			inside = far < 0.9 ? room(fract(deep_f) * cell, cell, 4.5, rd, luck, on, wall) * 0.55 : vec3(0.05);
+			inside = mix(inside, mix(vec3(0.06, 0.062, 0.065), vec3(0.2, 0.16, 0.11) * mix(0.3, 1.5, hash(vec2(floor(id.y * 0.5), side))), night), far);
+			inside *= mix(vec3(1.0), mix(vec3(1.15, 0.86, 0.55), vec3(0.85, 0.95, 1.1), step(0.7, fract(luck * 7.0))), night);
 			float blind = 1.0 - (frame.y + (1.0 - 2.0 * frame.y) * floor(hash(id + 21.0 + side) * 5.0) / 5.0 * step(0.45, luck));
 			float slats = 0.8 + 0.2 * sin(deep_f.y * cell.y * 75.0) * (1.0 - smoothstep(0.02, 0.06, aa.y * cell.y));
-			inside = mix(inside, vec3(0.34, 0.33, 0.3) * slats, step(blind, deep_f.y) * (1.0 - far * 0.6));
+			inside = mix(inside, vec3(0.34, 0.33, 0.3) * slats * mix(1.0, on * 1.3 + 0.02, night), step(blind, deep_f.y) * (1.0 - far * 0.6));
 			if (curtain) {  // the floor slab behind a curtain wall is hidden by painted glass
 				inside = mix(inside, coat * 0.25, smoothstep(0.24, 0.24 + aa.y, 1.0 - abs(f.y - 0.12) * 4.0 + 0.24 - 0.52) * step(f.y, 0.26));
 			}
@@ -182,7 +185,7 @@ void fragment() {
 		METALLIC = win;
 		ROUGHNESS = mix(mix(0.92, 0.7, broad.g), mix(0.05, 0.16, far), win);
 		SPECULAR = 0.35;
-		EMISSION = win * (inside * (vec3(1.0) - shine) + mirrored * shine * street * 0.85);
+		EMISSION = win * (inside * (vec3(1.0) - shine) + mirrored * shine * street * 0.85 * (1.0 - night * 0.93));
 		vec3 t = on_x ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
 		vec3 bent = normalize(lnormal + (t * tilt.x + vec3(0.0, 1.0, 0.0) * tilt.y) * win);
 		NORMAL = normalize((VIEW_MATRIX * vec4(normalize(MODEL_NORMAL_MATRIX * (bent * size)), 0.0)).xyz);

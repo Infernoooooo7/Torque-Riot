@@ -100,7 +100,7 @@ func _water() -> void:
 				st.add_vertex(q)
 		last = p
 	var water := shader("water", {"noise_tex": RedlineWorld.noise_texture(), "deep": Color(0.0, 0.1, 0.13), "shallow": Color(0.02, 0.32, 0.34),
-		"ripple": 0.22, "scale": 0.03, "sun_dir": to_sun, "sun_color": Color(1.0, 0.95, 0.85), "glitter": 2.5})
+		"ripple": 0.22, "scale": 0.03}.merged(water_light(Color(1.0, 0.95, 0.85), 2.5)))
 	add_mesh(st.commit(), water, "Lake")
 	var river := PlaneMesh.new()
 	river.size = Vector2(260, 620)
@@ -265,7 +265,7 @@ func _cableway(a: Vector3, b2: Vector3) -> void:
 			func(u: float) -> void: node.position = from.lerp(to, fposmod(u + u0, 1.0)) + off, 0.0, 1.0, 95.0))
 
 func _flush_chalets(xf: Array[Transform3D], col: PackedColorArray, dat: PackedColorArray, roofs: Array[Transform3D]) -> void:
-	var house := RedlineKit.build([[RedlineKit.box(Vector3.ONE), RedlineKit.at(0, 0.5, 0), Color.WHITE]], shader("house", {"noise_tex": RedlineWorld.noise_texture(), "lamp_gain": 2.4}))
+	var house := RedlineKit.build([[RedlineKit.box(Vector3.ONE), RedlineKit.at(0, 0.5, 0), Color.WHITE]], shader("house", {"noise_tex": RedlineWorld.noise_texture(), "lamp_gain": 2.4, "night": float(look.night)}))
 	scatter("Chalets", house, xf, 700.0, col, dat, false, true, 300.0)
 	var roof := PrismMesh.new()
 	roof.size = Vector3(1, 1, 1)

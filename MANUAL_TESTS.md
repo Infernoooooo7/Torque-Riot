@@ -280,3 +280,9 @@ you are set back rolling. At the end both phones show the same order and times.
 2. Set off several at once. Does the picture stay smooth?
 3. Look at the cover up close on Volcano, Underwater and Scrapyard. Real enough?
 4. Then Settings > Copy phone report, and send it.
+
+## 2.9.0 on the phone (PHONE-290)
+1. REDLINE > Quick Race, Crown City, Time: Night. Can you see the road and the corners well enough? Is it too dark or too bright on the phone's screen?
+2. The same circuit by day, and Neon Bay by day. Does the road look like real asphalt?
+3. Glacier Pass, Night, Storm. Does it stay smooth?
+4. Then Settings > Copy phone report, and send it.

@@ -129,7 +129,7 @@ func _water_at(level: float) -> void:
 	plane.subdivide_width = 6
 	plane.subdivide_depth = 6
 	var water := shader("water", {"noise_tex": RedlineWorld.noise_texture(), "deep": Color(0.0, 0.055, 0.1), "shallow": Color(0.0, 0.16, 0.2),
-		"ripple": 0.5, "scale": 0.028, "sun_dir": to_sun, "sun_color": Color(1.0, 0.62, 0.3), "glitter": 5.0})
+		"ripple": 0.5, "scale": 0.028}.merged(water_light(Color(1.0, 0.62, 0.3), 5.0)))
 	add_mesh(plane, water, "Sea").position.y = level
 
 # ------------------------------------------------------------------ the village
@@ -242,7 +242,7 @@ func _church(xf: Transform3D) -> void:
 	mi.transform = xf
 
 func _flush_village() -> void:
-	var house := RedlineKit.build([[RedlineKit.box(Vector3.ONE), RedlineKit.at(0, 0.5, 0), Color.WHITE]], shader("house", {"noise_tex": RedlineWorld.noise_texture(), "lamp_gain": 1.6}))
+	var house := RedlineKit.build([[RedlineKit.box(Vector3.ONE), RedlineKit.at(0, 0.5, 0), Color.WHITE]], shader("house", {"noise_tex": RedlineWorld.noise_texture(), "lamp_gain": 1.6, "night": float(look.night)}))
 	scatter("Houses", house, _h_xf, 900.0, _h_col, _h_dat, false, true, 200.0)
 	scatter("Roofs", _roof_mesh(), _r_xf, 900.0, _r_col, [], false, false, 200.0)
 

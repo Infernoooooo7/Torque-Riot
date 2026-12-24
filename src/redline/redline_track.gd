@@ -34,6 +34,7 @@ var build_ms: float = 0.0
 var assembled: bool = false
 var scatter: int = 0  ## Free Ride: this many cars start all round the lap instead of on the grid
 var grid_from: float = NAN  ## m from the line the first car starts at; NAN = the front row
+var time: String = RedlineTime.OWN  ## the hour it is raced at; set before it is built
 var _line: RacingLine
 var _tv3 := PackedVector3Array()
 var _tunnel_hint: int = -1
@@ -83,7 +84,10 @@ func is_3d() -> bool:
 
 func _world_theme() -> MapTheme:
 	var file := "res://data/redline/worlds/%s.tres" % def3.environment
-	return load(file) as MapTheme if ResourceLoader.exists(file) else load_theme("harbor")
+	if not ResourceLoader.exists(file):
+		return load_theme("harbor")
+	var own := load(file) as MapTheme
+	return RedlineTime.apply(own as RedlineWorldLook, time) if own is RedlineWorldLook else own
 
 # ------------------------------------------------------------------ what cars touch
 

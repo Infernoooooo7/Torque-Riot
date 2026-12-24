@@ -14,24 +14,27 @@ static var _job: Thread
 static var _track: RedlineTrack  ## being built, or ready to be taken
 static var _dropped: bool = false  ## nobody wants what is being built
 static var _then: String = ""  ## the one to build once the builder is free
+static var _then_time: String = RedlineTime.OWN
 static var _worker: int = -1  ## the building thread's id
 static var _gate := Semaphore.new()
 static var _asking: bool = false  ## the builder waits for the next frame
 static var _hurry: bool = false  ## somebody needs it now: no more waiting
 static var assembler: Callable = Callable()  ## tests: builds on the thread instead of RedlineTrack.assemble
 
-static func build(track_id: String) -> void:
-	if _track != null and not _dropped and str(_track.track_def.id) == track_id:
+static func build(track_id: String, time: String = RedlineTime.OWN) -> void:
+	if _track != null and not _dropped and str(_track.track_def.id) == track_id and _track.time == time:
 		_then = ""
 		return
 	drop()
 	if _job != null:
 		_then = track_id
+		_then_time = time
 		return
-	_start(track_id)
+	_start(track_id, time)
 
-static func _start(track_id: String) -> void:
+static func _start(track_id: String, time: String) -> void:
 	_track = RedlineTrack.new()
+	_track.time = time
 	_track.track_def = Redline.track(track_id)
 	_dropped = false
 	if DisplayServer.get_name() == "headless" and not assembler.is_valid():  # tests: that renderer keeps its lists without locks
@@ -85,7 +88,7 @@ static func _reap() -> void:
 		if not _then.is_empty():
 			var next := _then
 			_then = ""
-			_start(next)
+			_start(next, _then_time)
 
 ## Nothing is being built.
 static func idle() -> bool:

@@ -38,10 +38,11 @@ static func make_mode(d: RedlineArcadeDef) -> RedlineArcadeMode:
 	return RedlineBeatTheClock.new()
 
 ## Redline.pending for one of the games.
-static func race(id: String, track_id: String, rivals: int, difficulty: String, weather: String, look: Dictionary, seed_value: int) -> Dictionary:
+static func race(id: String, track_id: String, rivals: int, difficulty: String, weather: String, look: Dictionary, seed_value: int,
+		time: String = RedlineTime.OWN) -> Dictionary:
 	var d := by_id(id)
 	var bots := clampi(rivals, d.rivals_min, d.rivals_max)
-	var out := RedlineCareer.quick_race(track_id, d.prize_laps, bots, difficulty, weather, look, seed_value)
+	var out := RedlineCareer.quick_race(track_id, d.prize_laps, bots, difficulty, weather, look, seed_value, "none", time)
 	out[KEY] = id
 	if d.laps > 0:
 		out["race_laps"] = d.laps

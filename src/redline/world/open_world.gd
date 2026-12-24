@@ -37,9 +37,9 @@ var _tree_col: Dictionary = {}
 ## Storm clouds take the sunbeams and most of the baked sunlight in the galleries with them.
 func on_storm(on: bool) -> void:
 	for m: ShaderMaterial in [road_mat, strip_mat]:
-		m.set_shader_parameter("lamp_gain", look.lamp_gain * (0.4 if on else 1.0))
+		m.set_shader_parameter("lamp_gain", look.lamp_gain * (0.4 if on and not look.night else 1.0))
 	for h in _halos:
-		h.visible = not on and (GraphicsSettings.current == null or GraphicsSettings.current.light_cones)
+		h.visible = (look.night or not on) and (GraphicsSettings.current == null or GraphicsSettings.current.light_cones)
 
 func plan(p: Vector3) -> Vector2:
 	return Vector2(p.x, p.z) + def.plan_origin
@@ -271,6 +271,7 @@ func flush_trees(far: float, quads: int = 3, own: Dictionary = {}) -> void:
 ## A gallery cut into the hillside: rock and vault on one side, an arcade open to the view (and the sun)
 ## on the other. `skin` colours the vault, `rock_roof` lays ground over it.
 func gallery(q: Dictionary, skin: Color, light_col: Color, lamps: Color) -> void:
+	light_col = sunlight(light_col)
 	var sp := span(q)
 	var open := float(q.get("open_side", -1))
 	var con := Color(skin.r, skin.g, skin.b, 1.0)
@@ -306,7 +307,7 @@ func gallery(q: Dictionary, skin: Color, light_col: Color, lamps: Color) -> void
 		var i := path.index_at(s1)
 		xf.append(Transform3D(facing(i) * Basis.from_scale(Vector3(open, 1, 1)), edge(i, open)))
 		var mid := path.index_at(s1 + BAY * 0.5)
-		var sunny := to_sun.dot(path.right_at(mid) * open) > 0.12
+		var sunny := not look.night and to_sun.dot(path.right_at(mid) * open) > 0.12
 		if not sunny:  # a shaded arcade is lit by the sky and the snow outside
 			light.pool(s1 + BAY * 0.5, 0.5 + open * 0.55, 9.0, 1.5, light_col * 2.0)
 			light.pool(s1 + BAY * 0.5, 0.5 + open * 0.5, 4.0, 0.5, light_col * 1.6)
@@ -322,7 +323,7 @@ func gallery(q: Dictionary, skin: Color, light_col: Color, lamps: Color) -> void
 		light.mirror(open, s1 + 1.0, s1 + BAY - 1.0, 1.0, 4.8, light_col * 1.1)
 		if k % 2 == 0:
 			lamp_xf.append(Transform3D(facing(i), path.positions[i] + Vector3.UP * (TUBE - 0.12)))
-			light.pool(s1, 0.5, 7.0, 0.8, lamps * 0.45)
+			light.pool(s1, 0.5, 7.0, 0.8, lamps * 0.45 * (GALLERY_NIGHT if look.night else 1.0))
 		light.pool(s1, 0.5, 12.0, 1.4, light_col * 0.16)  # what the sunlit floor throws back
 		s1 += BAY
 		k += 1

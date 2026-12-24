@@ -73,6 +73,7 @@ rating_cap = 930
 [sub_resource type="Resource" id="Resource_8rbhv"]
 script = ExtResource("1_ynh5j")
 id = "c2_1"
+time = "day"
 title = "High Noon"
 chapter = 1
 track = "red_mesa"
@@ -127,6 +128,7 @@ rating_cap = 1090
 [sub_resource type="Resource" id="Resource_e6lst"]
 script = ExtResource("1_ynh5j")
 id = "c2_5"
+time = "sunset"
 title = "Harbour Master"
 chapter = 1
 track = "neon_bay"
@@ -142,6 +144,7 @@ rating_cap = 1150
 [sub_resource type="Resource" id="Resource_n28k1"]
 script = ExtResource("1_ynh5j")
 id = "c3_1"
+time = "day"
 title = "Cliff Edge"
 chapter = 2
 track = "costa_alta"
@@ -200,6 +203,7 @@ rating_cap = 1290
 [sub_resource type="Resource" id="Resource_7udp6"]
 script = ExtResource("1_ynh5j")
 id = "c3_5"
+time = "night"
 title = "Crown Jewels"
 chapter = 2
 track = "crown_city"
@@ -216,6 +220,7 @@ rating_cap = 1340
 [sub_resource type="Resource" id="Resource_5ibsu"]
 script = ExtResource("1_ynh5j")
 id = "c4_1"
+time = "night"
 title = "Canyon Run"
 chapter = 3
 track = "red_mesa"
@@ -246,6 +251,7 @@ rating_cap = 1410
 [sub_resource type="Resource" id="Resource_bksky"]
 script = ExtResource("1_ynh5j")
 id = "c4_3"
+time = "sunset"
 title = "Hairpin School"
 chapter = 3
 track = "sakura_heights"
@@ -277,6 +283,7 @@ rating_cap = 1490
 [sub_resource type="Resource" id="Resource_lbqdp"]
 script = ExtResource("1_ynh5j")
 id = "c4_5"
+time = "sunset"
 title = "Summit"
 chapter = 3
 track = "glacier_pass"
@@ -294,6 +301,7 @@ rating_cap = 1540
 [sub_resource type="Resource" id="Resource_16ndo"]
 script = ExtResource("1_ynh5j")
 id = "c5_1"
+time = "sunset"
 title = "Glass City"
 chapter = 4
 track = "crown_city"
@@ -309,6 +317,7 @@ rating_cap = 1590
 [sub_resource type="Resource" id="Resource_hwo2n"]
 script = ExtResource("1_ynh5j")
 id = "c5_2"
+time = "sunset"
 title = "Golden Hour"
 chapter = 4
 track = "red_mesa"
@@ -355,6 +364,7 @@ rating_cap = 1800
 [sub_resource type="Resource" id="Resource_7mty4"]
 script = ExtResource("1_ynh5j")
 id = "c5_5"
+time = "night"
 title = "The Redline"
 chapter = 4
 track = "costa_alta"

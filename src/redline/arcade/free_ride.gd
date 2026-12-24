@@ -159,7 +159,7 @@ func host_track(delta: float) -> void:
 	if _build_in > 0.0 and not next_world.is_empty():
 		_build_in -= delta
 		if _build_in <= 0.0:
-			RedlineWorldAhead.build(next_world)
+			RedlineWorldAhead.build(next_world, str(session.settings.get(RedlineTime.KEY, RedlineTime.OWN)))
 
 ## What pays by the metre and by the second.
 func _flow(id: int, car: RedlineCar, delta: float) -> void:

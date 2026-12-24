@@ -5,6 +5,7 @@ extends RedlineTab
 
 const PANEL_W := 480.0
 const ROWS := 2
+const START_W := 190.0
 
 static var choice: Dictionary = {}  ## kept while the game runs
 
@@ -24,7 +25,7 @@ func first_focus() -> Control:
 ## Open on this game; "" = what was last chosen, but not Free Ride, which has its own way in.
 static func choose(id: String) -> void:
 	if choice.is_empty():
-		choice = {"id": RedlineArcade.all()[1].id, "track": 0, "rivals": {}, "difficulty": 1, "weather": 1}
+		choice = {"id": RedlineArcade.all()[1].id, "track": 0, "rivals": {}, "difficulty": 1, "weather": 1, "time": 0}
 	if not id.is_empty():
 		choice["id"] = id
 	elif str(choice["id"]) == RedlineFreeRide.ID:
@@ -67,11 +68,15 @@ func build() -> void:
 	_options.name = "Choices"
 	spacer(v)
 	var h := row(v)
-	_best = text(h, "", "RlTextLabel", "Best")
-	_best.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	RedlineGlyph.make(h, "credits", Vector2(24, 24))
-	_prize = text(h, "", "RlCreditsLabel", "Prize")
-	button(v, "Start", "Race", func() -> void: hub.start_race(settings()), "RlPrimaryButton", Vector2(0, 64))
+	var told := VBoxContainer.new()  # what you did here before and what it pays, beside the start button
+	told.name = "Told"
+	told.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(told)
+	_best = text(told, "", "RlTextLabel", "Best")
+	var pays := row(told)
+	RedlineGlyph.make(pays, "credits", Vector2(24, 24))
+	_prize = text(pays, "", "RlCreditsLabel", "Prize")
+	button(h, "Start", "Race", func() -> void: hub.start_race(settings()), "RlPrimaryButton", Vector2(START_W, 64))
 	_fill_options()
 
 func _game() -> RedlineArcadeDef:
@@ -104,6 +109,7 @@ func _fill_options() -> void:
 		int(choice["difficulty"]), _choose.bind("difficulty"))
 	difficulty.visible = d.rivals_max > 0
 	stepper(_options, "Weather", "Weather", RaceMode.WEATHER_NAMES, int(choice["weather"]), _choose.bind("weather"))
+	stepper(_options, "Time", "Time of day", RedlineTime.names(), int(choice["time"]), _choose.bind("time"))
 
 func _choose(index: int, key: String) -> void:
 	choice[key] = index
@@ -114,7 +120,7 @@ func _difficulty() -> String:
 
 func settings() -> Dictionary:
 	return RedlineArcade.race(_game().id, str(_track().id), _rivals(), _difficulty(), RaceMode.WEATHERS[int(choice["weather"])],
-		RedlineProfile.player_look(), randi())
+		RedlineProfile.player_look(), randi(), str(RedlineTime.ids()[int(choice["time"])]))
 
 func _track() -> RedlineTrackDef:
 	return RedlineCareer.playable_tracks()[int(choice["track"])]
