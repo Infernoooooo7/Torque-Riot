@@ -24,7 +24,7 @@ func test_lighting_rig_present() -> void:
 	var env: Environment = a._env
 	assert_eq(env.background_mode, Environment.BG_SKY)
 	assert_true((env.sky.sky_material as ShaderMaterial).shader.resource_path.ends_with("redline/sky_night.gdshader"), "REDLINE's night sky (2.1)")
-	assert_eq(env.tonemap_mode, Environment.TONE_MAPPER_AGX)
+	assert_eq(env.tonemap_mode, Environment.TONE_MAPPER_ACES, "ACES since 2.14 (graphics brief, effect 1)")
 	assert_true(env.fog_enabled, "height/depth fog")
 	assert_true(a._moon != null and a._moon.light_color.b > a._moon.light_color.r, "cool moonlight")
 	assert_eq(a._floodlights.size(), 4)

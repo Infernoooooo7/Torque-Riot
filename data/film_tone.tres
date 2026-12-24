@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="FilmTone" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/gfx/film_tone.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+gain = 0.72
+contrast = 0.9
+saturation = 0.96
+toe = 0.05

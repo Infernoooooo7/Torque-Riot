@@ -178,8 +178,7 @@ func _preview_box() -> Control:
 	e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.62, 0.6, 0.66)
-	e.tonemap_mode = Environment.TONE_MAPPER_AGX
-	e.tonemap_exposure = 1.3
+	FilmTone.dress(e, 1.3)
 	env.environment = e
 	vp.add_child(env)
 	var key := DirectionalLight3D.new()

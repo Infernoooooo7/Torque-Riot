@@ -61,8 +61,7 @@ func _ready() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.62, 0.6, 0.66)
 	env.ambient_light_energy = 0.9
-	env.tonemap_mode = Environment.TONE_MAPPER_AGX
-	env.tonemap_exposure = 1.1
+	FilmTone.dress(env, 1.1)
 	env.glow_enabled = true
 	env.glow_intensity = 0.5
 	var we := WorldEnvironment.new()

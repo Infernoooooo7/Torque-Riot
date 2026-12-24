@@ -22,6 +22,10 @@ func _ready() -> void:
 		["pause", ui + "pause_menu.tscn"], ["howto", ui + "how_to_play.tscn"], ["results", ui + "results_screen.tscn", Callable(), _results], ["lobby", ui + "lobby.tscn"]]
 	for t: String in ["Graphics", "Audio", "Controls", "Accessibility", "Updates", "About"]:
 		pages.append(["set_" + t.to_lower(), ui + "settings.tscn", func(s: Screen) -> void: s.call("show_tab", t)])
+	pages.append(["set_speedtest", ui + "settings.tscn", func(s: Screen) -> void:
+		await get_tree().process_frame
+		await get_tree().process_frame
+		(s.body.get_parent() as ScrollContainer).ensure_control_visible(s.find_child("EffectCost_redline", true, false) as Control)])
 	for t: String in ["home", "quick", "daily", "arcade", "paint"]:
 		pages.append(["rl_" + t, "res://src/redline/ui/hub.tscn", func(s: Node) -> void: s.call("show_tab", t)])
 	for p: Array in pages:

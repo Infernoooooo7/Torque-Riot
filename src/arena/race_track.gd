@@ -68,7 +68,7 @@ func _ready() -> void:
 	super._ready()
 	if theme.night:  # a floodlit circuit: you see the cars and walls, not only the lamps
 		_ambient *= NIGHT_FILL
-		_env.tonemap_exposure *= NIGHT_EXPOSURE
+		FilmTone.expose(_env, NIGHT_EXPOSURE)
 		_apply_air()
 
 func _build_layout(asphalt: Material, metal: Material, concrete: Material) -> void:

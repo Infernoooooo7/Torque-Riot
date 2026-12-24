@@ -3,13 +3,18 @@ extends Node3D
 ## Benchmark (SPEC §8.5): fixed 60 s bot match with 8 karts, the camera riding an autodriven kart,
 ## at a chosen preset. Writes user://benchmarks/<preset>.json {avg_fps, low1_fps, frame_ms_p99,
 ## draw_calls_avg, device, preset, frames, duration_s} and shows the numbers on screen.
+## Since 2.14 also REDLINE (--mode=redline, or `game` from Settings) and the GPU's and CPU's own milliseconds.
 ## Args: --benchmark [--preset=MEDIUM] [--duration=60] [--map=id] [--mode=race] [--track=id] [--quit]
 
 signal finished(result: Dictionary)
 
 const DEFAULT_DURATION := 60.0
 const WARMUP_S := 2.0
+const REDLINE_TRACK := "crown_city"
 const MENU := "res://src/ui/settings.tscn"  ## the in-app benchmark starts from Settings
+
+static var last_report: String = ""  ## the phone report repeats it
+static var game: String = "riot"  ## what the button in Settings asked for: riot or redline
 
 var preset: String = "MEDIUM"
 var map_id: String = "harbor"  ## --map=<id>; default: the player's Practice map
@@ -18,6 +23,8 @@ var quit_when_done: bool = false
 var result: Dictionary = {}
 var _session: MatchSession
 var _frame_ms: PackedFloat32Array = []
+var _gpu: float = 0.0
+var _cpu: float = 0.0
 var _draws: float = 0.0
 var _objects: float = 0.0
 var _prims: float = 0.0
@@ -39,10 +46,14 @@ func _ready() -> void:
 	GraphicsSettings.overrides.clear()
 	GraphicsSettings.preset_name = preset
 	GraphicsSettings.apply()
+	var mode := str(opts.get("mode", Redline.MODE if game == "redline" else "scrap_brawl"))
+	var track := str(opts.get("track", REDLINE_TRACK if mode == Redline.MODE else RaceMode.DEFAULT_TRACK))
+	if mode == Redline.MODE:
+		map_id = track
 	_session = MatchSession.new()
 	add_child(_session)
-	_session.setup(true, {"mode": str(opts.get("mode", "scrap_brawl")), "bots": NetConstants.MAX_KARTS - 1, "seed": 4242,
-		"round_time": duration + 30.0, "shift_interval": 20.0, "map": map_id, "track": str(opts.get("track", RaceMode.DEFAULT_TRACK))},
+	_session.setup(true, {"mode": mode, "bots": NetConstants.MAX_KARTS - 1, "seed": 4242,
+		"round_time": duration + 30.0, "shift_interval": 20.0, "map": map_id, "track": track},
 		{1: {"name": "Benchmark"}})
 	_session.create_presentation(false)
 	var driver := _session._make_bot(_session.local_kart_id, 3)
@@ -68,6 +79,9 @@ func _process(delta: float) -> void:
 		_label.text = "BENCHMARK %s — warming up" % preset
 		return
 	_frame_ms.append(frame_ms)
+	var vp := get_viewport().get_viewport_rid()
+	_gpu += RenderingServer.viewport_get_measured_render_time_gpu(vp)
+	_cpu += RenderingServer.viewport_get_measured_render_time_cpu(vp) + RenderingServer.get_frame_setup_time_cpu()
 	_draws += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
 	_objects += Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)
 	_prims += Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
@@ -94,6 +108,8 @@ static func summarize(frame_ms: PackedFloat32Array) -> Dictionary:
 
 func _finish() -> void:
 	result = summarize(_frame_ms)
+	result["gpu_ms"] = _gpu / maxf(1.0, _frame_ms.size())
+	result["draw_cpu_ms"] = _cpu / maxf(1.0, _frame_ms.size())
 	result["draw_calls_avg"] = _draws / maxf(1.0, _frame_ms.size())
 	result["objects_avg"] = _objects / maxf(1.0, _frame_ms.size())
 	result["primitives_avg"] = _prims / maxf(1.0, _frame_ms.size())
@@ -109,8 +125,10 @@ func _finish() -> void:
 		f.store_string(JSON.stringify(result, "  "))
 		f.close()
 	result["path"] = ProjectSettings.globalize_path(path)
-	_label.text = "BENCHMARK %s\navg %.1f fps · 1%% low %.1f fps · p99 %.1f ms · %d draw calls\nsaved %s" % [
-		preset, result["avg_fps"], result["low1_fps"], result["frame_ms_p99"], int(result["draw_calls_avg"]), path]
+	_label.text = "BENCHMARK %s\navg %.1f fps · 1%% low %.1f fps · p99 %.1f ms\nGPU %.1f ms · drawing on the CPU %.1f ms · %d draw calls\nsaved %s" % [
+		preset, result["avg_fps"], result["low1_fps"], result["frame_ms_p99"], result["gpu_ms"], result["draw_cpu_ms"], int(result["draw_calls_avg"]), path]
+	last_report = "Benchmark %s %s: avg %.1f fps, slowest 1%% %.1f, GPU %.1f ms, CPU drawing %.1f ms" % [map_id, preset,
+		result["avg_fps"], result["low1_fps"], result["gpu_ms"], result["draw_cpu_ms"]]
 	print("BENCHMARK ", JSON.stringify(result))
 	GraphicsSettings.preset_name = _saved_preset
 	GraphicsSettings.overrides = _saved_overrides

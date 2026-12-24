@@ -26,4 +26,7 @@ func test_short_run_writes_json() -> void:
 	for k in ["avg_fps", "low1_fps", "frame_ms_p99", "draw_calls_avg", "device", "preset"]:
 		assert_true(data.has(k), k)
 	assert_eq(int(data["karts"]), 8, "8 karts")
+	assert_true(data.has("gpu_ms") and data.has("draw_cpu_ms"), "GPU and CPU time")
+	assert_true(PhoneReport.build(PhoneReport.collect()).contains("Benchmark "), "repeated in the phone report")
+	Benchmark.last_report = ""
 	b.queue_free()

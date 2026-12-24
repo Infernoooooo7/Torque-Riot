@@ -1,0 +1,52 @@
+# Graphics upgrade: 12 effects
+
+The owner's brief (2026-12-24): realistic, cinematic, 60 fps on a mid-range phone, one effect at a time in this order,
+every effect behind LOW / MEDIUM / HIGH, no change to gameplay, physics or networking.
+**Stop after 4, 8 and 12: say what to check on the phone and wait for the go-ahead.**
+
+Engine: Godot 4.7.2, **Mobile renderer** (Vulkan), Android only. Applies to both games: RIOT and REDLINE.
+
+## Where it stands
+
+| # | Effect | On Android's Mobile renderer | How it is done here | State |
+|---|---|---|---|---|
+| 1 | ACES film tone | supported | engine ACES + correction in `data/film_tone.tres` | **done** |
+| 2 | Roughness | supported | packed AO/roughness/metal textures, clearcoat, probes | next |
+| 3 | Normal maps | supported | ASTC normal maps, detail normal fading out by 15 m | |
+| 4 | Sun shadows | supported (PCF; no contact-hardening PCSS) | 2 cascades HIGH, 1 LOW | |
+| 5 | Ambient occlusion | **SSAO not supported on Mobile** | baked AO + blob shadow; no SSAO at any level | |
+| 6 | Procedural noise | supported | one baked 512 RGBA texture | |
+| 7 | Bloom | supported, but the picture buffer stops at brightness 2.0 | to decide: lower threshold, or a 16-bit buffer on HIGH | |
+| 8 | Fresnel rim | supported | in the shared paint/pickup shaders | |
+| 9 | Fog look | volumetric fog not supported (and not wanted) | distance/height fog, cards, light shafts | |
+| 10 | Subsurface scattering | screen-space SSS not supported (and not wanted) | wrapped diffuse + backlight | |
+| 11 | Water caustics | supported | shader, only where there is water | |
+| 12 | Planar reflection | no built-in one | mirrored camera in a small SubViewport, HIGH only | |
+
+Also not available on Mobile: SSR, SSIL, SDFGI, auto exposure (exposure is fixed per map, as asked), TAA, FSR.
+
+## Measuring the frame time
+
+- **On the phone:** Settings > Graphics > Speed test. *Effect costs* switches each effect off and on in one still view and
+  shows its price in milliseconds (GPU time where the driver tells it). *Benchmark* drives for 60 s and shows the average,
+  the slowest 1 %, and GPU / CPU milliseconds. 60 fps leaves 16.7 ms. Both end up in *Copy phone report*.
+- Before/after: run *Effect costs*; "off" is before, "on" is after. New effects add a line to `EffectCost.EFFECTS`.
+- **Here:** the software renderer's times say nothing about a phone. Pictures and their light are compared with
+  `res://tools/gfx/compare.tscn` (see the top of `compare.gd`): same view, effect off and on, mean / dark / bright / clipped.
+
+## Order of giving things up when fps drops below 60
+
+Planar reflection, SSAO (none), fog cards, bloom passes, shadow distance.
+
+## Notes per effect
+
+### 1. ACES film tone (2026-12-24)
+- One place: `src/gfx/film_tone.gd` (`FilmTone.dress / expose / apply`), values in `data/film_tone.tres` (inspector).
+- Order in the engine: linear HDR picture > glow > exposure > ACES > contrast, colour LUT > HUD drawn on top.
+- Exposure is each map's own number (`exposure` in `data/maps`, `data/redline/worlds`, `data/redline/times`).
+- ACES makes things darker and harder. Corrected with gain 0.72 (the engine's ACES brightens by 1.8 first), contrast x0.9,
+  saturation x0.96 and a lifted toe of 0.05 in the colour LUT. `tonemap_white` = exposure x 2.0, the most the buffer holds.
+- Measured on 19 views against the old AgX look: mean light -2 % to +8 %. Crushed to black: the same or less, except
+  volcano (5.7 > 6.1 %). Blown to white: within 0.1 % everywhere, except winter (1.0 > 1.4 %) and Glacier Pass's
+  snow (12.1 > 9.4 %, better).
+- Setting: `aces` on every level. `aces=false` is the old look, kept for the cost test.

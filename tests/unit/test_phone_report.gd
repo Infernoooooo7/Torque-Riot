@@ -29,7 +29,7 @@ func _fixed() -> Dictionary:
 		"screen_size": Vector2i(2780, 1264), "screen_hz": 120.0,
 		"panel_rates": PackedFloat32Array([60.0, 90.0, 120.0, 165.0]), "current_hz": 120.0,
 		"display_status": "asked 120 Hz",
-		"fps_cap_chosen": 0, "fps_cap_effective": 90, "engine_max_fps": 90, "fps_measured": 88.6,
+		"fps_cap_chosen": 0, "fps_cap_effective": 90, "engine_max_fps": 90, "fps_measured": 88.6, "gpu_ms": 7.4,
 		"heat_guard": true, "thermal_raw": 2, "thermal_applied": 2,
 		"preset": "HIGH", "preset_custom": true, "render_scale": 0.85, "adaptive_scale": 0.8,
 		"adaptive_on": true,

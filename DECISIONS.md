@@ -382,3 +382,7 @@ allows. Owner picked a Cup of circuits (each race on one themed track) and respa
 ## 2026-12-23 — 2.1.1: leaving a match
 - Buttons that lead on never live inside content that can grow: content scrolls, the button row stays.
 - The Back gesture leaves the results offline only. In a LAN match it would end the host's game for everyone by accident.
+
+## 2026-12-24: ACES instead of AgX (owner's graphics brief)
+- Both games, one place: `src/gfx/film_tone.gd` + `data/film_tone.tres`. Progress and measurements: GRAPHICS_PROGRESS.md.
+- `aces=false` (a preset field, not in Settings) keeps the old AgX look for comparing.

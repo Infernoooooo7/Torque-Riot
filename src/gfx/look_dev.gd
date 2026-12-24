@@ -9,18 +9,27 @@ const DIRT_SIZE := 256
 const DIRT_SPOTS := 70
 const DIRT_SEED := 4421
 
-static func grading_lut(theme: MapTheme) -> ImageTexture3D:
+## `theme` null: no grade, only the film curve's lifted toe (`toe`, data/film_tone.tres).
+static func grading_lut(theme: MapTheme, toe: float = 0.0) -> ImageTexture3D:
 	var n := float(LUT_SIZE - 1)
 	var slices: Array[Image] = []
 	for b in LUT_SIZE:
 		var img := Image.create(LUT_SIZE, LUT_SIZE, false, Image.FORMAT_RGB8)
 		for g in LUT_SIZE:
 			for r in LUT_SIZE:
-				img.set_pixel(r, g, grade(Color(r / n, g / n, b / n), theme))
+				var c := Color(lift(r / n, toe), lift(g / n, toe), lift(b / n, toe))
+				img.set_pixel(r, g, grade(c, theme) if theme != null else c)
 		slices.append(img)
 	var tex := ImageTexture3D.new()
 	tex.create(Image.FORMAT_RGB8, LUT_SIZE, LUT_SIZE, LUT_SIZE, false, slices)
 	return tex
+
+const TOE_END := 0.4  ## of the picture's range: brighter than this stays as it is
+
+## Dark greys raised by up to `toe`; black stays black.
+static func lift(v: float, toe: float) -> float:
+	var x := minf(v / TOE_END, 1.0)
+	return v + toe * 4.0 * x * (1.0 - x)
 
 ## One colour through the map's grade.
 static func grade(c: Color, theme: MapTheme) -> Color:

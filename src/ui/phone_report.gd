@@ -22,7 +22,8 @@ const KEYS: PackedStringArray = ["game_version", "godot_version",
 	"preset", "preset_custom", "render_scale", "adaptive_scale", "adaptive_on",
 	"tex_etc2", "tex_astc", "tex_astc_hdr", "skies_loaded", "skies_total",
 	"steering", "tilt_sensitivity", "tilt_neutral", "gravity",
-	"photos", "photo_public", "matches", "last_stop", "errors", "deaths"]
+	"photos", "photo_public", "matches", "last_stop", "errors", "deaths",
+	"gpu_ms", "costs", "benchmark"]
 ## android.os.PowerManager THERMAL_STATUS_* names, from ThermalGuard.UNAVAILABLE (-1) up.
 const THERMAL_NAMES: PackedStringArray = ["UNAVAILABLE", "NONE", "LIGHT", "MODERATE", "SEVERE",
 	"CRITICAL", "EMERGENCY", "SHUTDOWN"]
@@ -49,7 +50,7 @@ static func build(s: Dictionary) -> String:
 		"refresh request: %s" % _v(s, "display_status")]))
 	out.append(_line("Frame rate", ["cap chosen %s" % _cap(s.get("fps_cap_chosen")),
 		"in use %s" % _cap(s.get("fps_cap_effective")), "Engine.max_fps %s" % _max_fps(s.get("engine_max_fps")),
-		"measured %s FPS" % _round(s.get("fps_measured"))]))
+		"measured %s FPS" % _round(s.get("fps_measured")), "GPU %s ms" % _num(s.get("gpu_ms"), 1)]))
 	out.append(_line("Heat guard", [_on_off(s.get("heat_guard")),
 		"thermal raw %s" % _thermal(s.get("thermal_raw")), "applied %s" % _thermal(s.get("thermal_applied"))]))
 	var preset := _v(s, "preset")
@@ -66,6 +67,9 @@ static func build(s: Dictionary) -> String:
 		"neutral %s°" % _num(s.get("tilt_neutral"), 1), "gravity " + _vec(s.get("gravity"))]))
 	out.append(_line("Photos", ["%s saved" % _v(s, "photos"),
 		"last capture also in Pictures: " + _yes_no(s.get("photo_public"))]))
+	if not str(s.get("benchmark", "")).is_empty():
+		out.append(str(s["benchmark"]))
+	out.append_array(s.get("costs", PackedStringArray()))
 	for m: String in s.get("matches", PackedStringArray()):
 		out.append("Match: " + m)
 	var stop := str(s.get("last_stop", ""))
@@ -181,6 +185,9 @@ static func collect() -> Dictionary:
 	s["fps_cap_effective"] = gs.effective_fps_cap()
 	s["engine_max_fps"] = Engine.max_fps
 	s["fps_measured"] = Performance.get_monitor(Performance.TIME_FPS)
+	s["gpu_ms"] = RenderingServer.viewport_get_measured_render_time_gpu(gs.get_viewport().get_viewport_rid())
+	s["benchmark"] = Benchmark.last_report
+	s["costs"] = EffectCost.last_report
 	s["heat_guard"] = gs.heat_guard_on()
 	s["thermal_raw"] = gs.thermal.status if gs.thermal != null else null
 	s["thermal_applied"] = gs.thermal.applied if gs.thermal != null else null

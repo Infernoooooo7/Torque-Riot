@@ -207,15 +207,11 @@ func _build_environment(vp: SubViewport) -> void:
 	_env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	_env.ambient_light_energy = 0.55
 	_env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	_env.tonemap_mode = Environment.TONE_MAPPER_AGX
-	_env.tonemap_exposure = 1.0
+	FilmTone.dress(_env, 1.0, 1.08, 1.12)
 	_env.glow_enabled = true
 	_env.glow_intensity = 0.4
 	_env.glow_bloom = 0.0
 	_env.glow_hdr_threshold = 1.4  # lamps and light strips glow, paint never does
-	_env.adjustment_enabled = true
-	_env.adjustment_contrast = 1.08
-	_env.adjustment_saturation = 1.12
 	var we := WorldEnvironment.new()
 	we.environment = _env
 	vp.add_child(we)

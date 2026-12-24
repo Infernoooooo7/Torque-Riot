@@ -13,6 +13,7 @@ extends Resource
 @export var rival_headlights: bool = true  ## other karts cast real spot light (Mobile: 8 spots/mesh)
 @export var blob_shadows: bool = false  ## decal under each kart (when the moon casts no shadows)
 @export var floodlight_shadows: bool = false
+@export var aces: bool = true  ## ACES film curve; off = AgX, as before 2.14 (dearer)
 @export var glow: bool = true
 @export var light_cones: bool = true  ## fake volumetric shafts under floodlights
 @export var fog_cards: bool = true

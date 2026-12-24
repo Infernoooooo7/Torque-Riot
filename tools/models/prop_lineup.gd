@@ -13,7 +13,7 @@ func _ready() -> void:
 	e.sky = sky
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	e.ambient_light_energy = 1.5
-	e.tonemap_mode = Environment.TONE_MAPPER_AGX
+	e.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.environment = e
 	add_child(env)
 	var sun := DirectionalLight3D.new()

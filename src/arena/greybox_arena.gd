@@ -37,6 +37,7 @@ var _cones: Array[Node3D] = []
 var _fog_cards: Array[Node3D] = []
 var _floor_mat: ShaderMaterial
 var _grade_lut: ImageTexture3D
+var _grade_kind := Vector2i(-1, -1)  ## what it was made for: graded, ACES
 const LENS_DIRT_STRENGTH := 0.55
 const VOLUMETRIC_FOG_MULT := 6.0  ## volumetric fog density per unit of the map's distance fog (cinematic)
 const COVER := Vector3(6.1, 2.6, 2.44)  ## m, a cover box (a standard 20 ft container)
@@ -198,19 +199,18 @@ func apply_preset(p: GraphicsPreset) -> void:
 	if _moon != null:
 		_moon.shadow_enabled = p.moon_shadows
 		_moon.directional_shadow_max_distance = p.shadow_distance
+	FilmTone.apply(_env, p)
 	_env.glow_enabled = p.glow
 	if air != null:
 		air.set_detail(p.fog_cards)
 	if probe != null:
 		probe.visible = p.reflection_probes
 	# Light and lens (0.14.1): the map's colour grade and a dirty lens in the bloom.
-	if p.grading:
-		if _grade_lut == null:
-			_grade_lut = LookDev.grading_lut(theme)
-		_env.adjustment_enabled = true
-		_env.adjustment_color_correction = _grade_lut
-	else:
-		_env.adjustment_color_correction = null
+	var kind := Vector2i(int(p.grading), int(p.aces))
+	if _grade_lut == null or kind != _grade_kind:
+		_grade_kind = kind
+		_grade_lut = LookDev.grading_lut(theme if p.grading else null, FilmTone.values().toe if p.aces else 0.0)
+	_env.adjustment_color_correction = _grade_lut
 	_env.glow_map = LookDev.lens_dirt() if p.lens_dirt and p.glow else null
 	_env.glow_map_strength = LENS_DIRT_STRENGTH
 	# Cinematic build (0.14.4, Forward+): real reflections, contact shadows, bounce light, lit fog.
@@ -414,17 +414,12 @@ func _add_map_lighting() -> void:
 		env.ambient_light_color = theme.ambient_color
 	env.ambient_light_energy = theme.ambient_energy
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	env.tonemap_mode = Environment.TONE_MAPPER_AGX
-	env.tonemap_exposure = theme.exposure
-	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.1
-	env.adjustment_saturation = 1.15
+	FilmTone.dress(env, theme.exposure, 1.1, 1.15)
 	env.glow_enabled = true
 	env.glow_intensity = 0.5
 	env.glow_bloom = 0.04
 	if city != null:  # REDLINE's own grade (2.1)
-		env.adjustment_contrast = 1.08
-		env.adjustment_saturation = 1.18
+		FilmTone.dress(env, theme.exposure, 1.08, 1.18)
 		env.glow_intensity = 0.55
 		env.glow_bloom = 0.02
 		env.glow_hdr_threshold = 1.1

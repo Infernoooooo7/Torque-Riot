@@ -9,6 +9,7 @@ const UPDATE_DIALOG := "res://src/ui/update_dialog.tscn"
 const PRESETS: PackedStringArray = ["LOW", "MEDIUM", "HIGH", "ULTRA"]
 const FPS_CAPS: Array[int] = [30, 60, 90, 120, 144, 165, 0]  ## 0 = the display's top refresh rate (1.0.25: 144/165)
 const BENCHMARK := "res://src/main/benchmark.tscn"
+const EFFECT_COST := "res://src/main/effect_cost.tscn"
 const LAYOUT_EDITOR := "res://src/ui/touch_layout_editor.tscn"
 const REPORT_BOX_MIN := Vector2(0, 360)  ## Show phone report: room for every line (scrolls beyond)
 ## Advanced graphics toggles: preset field -> label.
@@ -103,8 +104,17 @@ func _graphics() -> void:
 		UiKit.row(fx, ADVANCED[f], c)
 	if not overlay:
 		var test := UiKit.group(content, "Speed test")
-		var bench := UiKit.button(test, "Run benchmark (60 s, this preset)", func() -> void: UiKit.go(self, BENCHMARK), "Benchmark")
-		bench.custom_minimum_size.x = 420
+		UiKit.note(test, "Drive for 60 s at this preset, or see what each effect costs on this phone in milliseconds.")
+		for g: String in ["riot", "redline"]:
+			var pair := UiKit.hbox(test)
+			var bench := UiKit.button(pair, "%s benchmark" % g.to_upper(), func() -> void:
+				Benchmark.game = g
+				UiKit.go(self, BENCHMARK), "Benchmark" if g == "riot" else "BenchmarkRedline")
+			var cost := UiKit.button(pair, "%s effect costs" % g.to_upper(), func() -> void:
+				EffectCost.game = g
+				UiKit.go(self, EFFECT_COST), "EffectCost_" + g)
+			for b: Button in [bench, cost]:
+				b.custom_minimum_size.x = 340
 	_phone_report()
 
 ## PHONE-REPORT (post-1.0): copy a short diagnostics text for the developer (clipboard only,
