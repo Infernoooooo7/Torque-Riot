@@ -32,6 +32,9 @@ func _play(game: String, track: String, difficulty: String, o: Dictionary) -> vo
 		return
 	while not m.over and m.race_time < LIMIT_S:
 		await get_tree().physics_frame
+	if m is RedlineTimeTrial:
+		var best := (m as RedlineTimeTrial).best(s.local_kart_id)
+		print("trial %-13s %-7s best %.2f  medals %s  %s" % [track, difficulty, best, Array((m as RedlineTimeTrial).targets).map(func(x: float) -> String: return "%.2f" % x), RedlineArcade.MEDALS[(m as RedlineTimeTrial).medal(best)]])
 	print("%-15s %-13s %-7s %4.0f s  %s" % [game, track, difficulty, m.race_time,
 		"  ".join(PackedStringArray(m.race_rows().map(func(r: Array) -> String: return "%s %s" % [str(r[1]).get_slice(" ", 0), r[2]])))])
 	s.queue_free()

@@ -45,7 +45,7 @@ func test_the_ordinary_race_is_untouched() -> void:
 	assert_false(quick.has(RedlineArcade.KEY))
 	assert_eq(Redline.make_mode(quick).get_script(), RedlineMode)
 	assert_eq(Redline.make_mode({RedlineArcade.KEY: "nonsense"}).get_script(), RedlineMode, "an unknown kind is a race")
-	assert_eq(RedlineArcade.all().size(), 8)
+	assert_eq(RedlineArcade.all().size(), 9)
 	for d in RedlineArcade.all():
 		var m := Redline.make_mode(RedlineArcade.race(d.id, "neon_bay", 3, "normal", "clear", LOOK, 1))
 		assert_true(m is RedlineArcadeMode, d.id)

@@ -294,7 +294,7 @@ static func _write(l: Label, t: String) -> void:
 
 func _show_place(delta: float) -> void:
 	if arcade != null and arcade.solo():  # nobody to beat: your points stand where the place would
-		_write(place_label, RedlineRewards.money(roundi(arcade.points_of(session.local_kart_id))))
+		_write(place_label, arcade.place_text(session.local_kart_id))
 		_write(total_label, "")
 		return
 	if model.place != _last_place:

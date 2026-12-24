@@ -286,3 +286,9 @@ you are set back rolling. At the end both phones show the same order and times.
 2. The same circuit by day, and Neon Bay by day. Does the road look like real asphalt?
 3. Glacier Pass, Night, Storm. Does it stay smooth?
 4. Then Settings > Copy phone report, and send it.
+
+## 2.10.0 on the phone (PHONE-2100)
+1. REDLINE > Arcade > Time Trial, any circuit. Follow the pace car, then race your own ghost. Can you see it well, and is it ever in the way?
+2. Are the medal times too easy, too hard, or right?
+3. Glacier Pass and Crown City by day: do the mountains, the park and the walls look real? Does it stay smooth?
+4. Then Settings > Copy phone report, and send it.

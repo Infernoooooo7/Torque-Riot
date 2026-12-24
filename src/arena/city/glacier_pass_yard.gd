@@ -36,7 +36,7 @@ func raise(frame: YardFrame) -> Dictionary:
 	_pass()
 	_cableway(Vector3(yard.half + 70.0, 34.0, yard.half + 20.0), Vector3(-yard.half * 0.4 - 150.0, 112.0, -yard.half - 260.0))
 	var far := ground_mat.duplicate() as ShaderMaterial
-	for k: Array in [["ground_gain", 0.6], ["rock_gain", 1.35], ["snow_line", 130.0], ["snow_soft", 110.0]]:
+	for k: Array in [["ground_gain", 0.6], ["rock_gain", 0.8], ["big_rock", 0.13], ["snow_holds", 0.3], ["snow_drifts", 1.1], ["snow_line", 130.0], ["snow_soft", 110.0]]:
 		far.set_shader_parameter(k[0], k[1])
 	mountains(620.0, 1900.0, -125.0, 125.0, -10.0, 900.0, 3, far, 1.0)
 	mountains(1100.0, 2500.0, 125.0, 235.0, -60.0, 760.0, 15, far, 1.0)

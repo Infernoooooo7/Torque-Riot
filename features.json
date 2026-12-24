@@ -2562,5 +2562,35 @@
   "verify": "manual",
   "passes": "needs_manual_check",
   "evidence": ""
+ },
+ {
+  "id": "TRIAL-2100",
+  "milestone": "2.10.0",
+  "description": "REDLINE Time Trial against your own ghost",
+  "acceptance": "Three laps alone; the best lap is kept per circuit and driven again by a see-through car; a pace car on the bronze time until there is one; medals fit the car; fewer seconds count as better",
+  "test": "tests/redline/test_time_trial.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-24 test_time_trial 5/5; medal times measured with rival drivers on six circuits and two cars; soak of 8 arcade games without errors; full suite 1075/1075"
+ },
+ {
+  "id": "SCENE-2100",
+  "milestone": "2.10.0",
+  "description": "Rock mountains with snow in the gullies, a mown park, laid stone walls, concrete the grey of concrete",
+  "acceptance": "Pictures of the circuits by day and night; MEDIUM budgets of both games hold; imported assets within the APK budget",
+  "test": "tests/redline/test_track_budget.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-24 test_track_budget, test_render_budget and test_apk_budget (164.0 of 165 MB) pass; pictures looked at; full suite 1075/1075"
+ },
+ {
+  "id": "PHONE-2100",
+  "milestone": "2.10.0",
+  "description": "2.10.0 on the owner's phone: ghost, medals, scenery, frame rate",
+  "acceptance": "The ghost is easy to see and never in the way, the race stays smooth",
+  "test": "MANUAL_TESTS.md",
+  "verify": "manual",
+  "passes": "needs_manual_check",
+  "evidence": ""
  }
 ]

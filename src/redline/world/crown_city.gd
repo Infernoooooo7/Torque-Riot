@@ -5,6 +5,8 @@ extends "res://src/redline/world/neon_bay.gd"
 const WHITE := Color(0.86, 0.87, 0.88, 0.45)
 const GOLD := Color(0.9, 0.62, 0.22, 0.3)
 const PARK := Rect2(-660, -140, 330, 200)  ## plan
+const LAWN_Y := GROUND_Y + 0.1
+const WALK_HALF := 1.7  ## m, half a gravel path
 const CROWN_AT := Vector2(-80, 150)  ## plan
 const AWNINGS: Array[Color] = [Color(0.05, 0.12, 0.08), Color(0.24, 0.04, 0.04), Color(0.05, 0.07, 0.15), Color(0.55, 0.5, 0.42), Color(0.08, 0.08, 0.08)]
 const RAIL_Z := 205.0  ## plan: the monorail's line
@@ -226,15 +228,53 @@ func _leafy(p: Vector3, scale: float) -> void:
 func _park() -> void:
 	var o := def.plan_origin
 	var mid := PARK.get_center() - o
-	var lawn := RedlineKit.build([[RedlineKit.box(Vector3(PARK.size.x, 0.3, PARK.size.y)), Transform3D(), Color(0.12, 0.23, 0.06, 0.95)]])
-	add_mesh(lawn, null, "Lawn").position = Vector3(mid.x, GROUND_Y - 0.05, mid.y)
+	var green := {"ground_tex": load("res://assets/textures/aerial_grass_rock/aerial_grass_rock_1k_albedo.jpg"), "noise_tex": RedlineWorld.noise_texture(),
+		"ground_a": Color(0.72, 0.84, 0.5), "ground_b": Color(0.56, 0.7, 0.4), "ground_gain": 1.2}
+	var mown := shader("lawn", green.merged({"plan_origin": o, "path_half": WALK_HALF}))
+	storm_mats.append(mown)
+	var lawn := PlaneMesh.new()
+	lawn.size = PARK.size
+	add_mesh(lawn, mown, "Lawn").position = Vector3(mid.x, LAWN_Y, mid.y)
+	_lawn_blades(green)
 	for k in 520:
 		var q := PARK.position - o + Vector2(rng.randf(), rng.randf()) * PARK.size
 		var p := Vector3(q.x, GROUND_Y, q.y)
 		var near := gap(p, 60.0)
 		if near < 4.0 or is_water(p) or near > 7.0 and rng.randf() < 0.35:
 			continue
+		if to_walk(q + o) < WALK_HALF + 1.2:
+			continue
 		_leafy(p, rng.randf_range(0.9, 1.6))
+
+## m from a place (plan) to the middle of the nearest gravel path; lawn.gdshader draws the same curves.
+static func to_walk(p: Vector2) -> float:
+	var a := 24.0 * sin(p.x * 0.022) + 9.0 * sin(p.x * 0.051 + 1.0) - 40.0
+	var b := 30.0 * sin(p.y * 0.026 + 2.0) - 495.0
+	return minf(absf(p.y - a) * 0.88, absf(p.x - b) * 0.84)
+
+## Real blades where the lawn comes up to the wall.
+func _lawn_blades(green: Dictionary) -> void:
+	var mat := shader("grass", green.merged({"tip": Color(0.95, 1.0, 0.62), "tip_gain": 1.7}))
+	storm_mats.append(mat)
+	var mesh := RedlineOpenWorld.clump(rng)
+	mesh.surface_set_material(0, mat)
+	var xf: Array[Transform3D] = []
+	var s := 0.0
+	while s < path.length:
+		var i := path.index_at(s)
+		s += RedlineOpenWorld.GRASS_STEP
+		if not PARK.has_point(plan(path.positions[i])):
+			continue
+		for side: float in [-1.0, 1.0]:
+			for row in RedlineOpenWorld.GRASS_ROWS:
+				var p := edge(i, side, row + rng.randf_range(0.4, 1.2))
+				p.y = LAWN_Y
+				if not PARK.has_point(plan(p)) or gap(p, 20.0) < 1.5 or to_walk(plan(p)) < WALK_HALF + 1.5:
+					continue
+				xf.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3(1.0, rng.randf_range(0.14, 0.26), 1.0)), p))
+	scatter("Grass", mesh, xf, RedlineOpenWorld.GRASS_FAR, [], [], true, false, RedlineOpenWorld.GRASS_CELL)
+	for n in root.find_children("Grass_*", "MultiMeshInstance3D", true, false):
+		_grass.append(n)
 
 func _lamps() -> void:
 	var lamp := RedlineKit.build([[RedlineKit.tube(0.13, 0.07, 8.6, 6), RedlineKit.at(0, 4.3, 0), WHITE], [RedlineKit.box(Vector3(2.6, 0.1, 0.16)), RedlineKit.at(-1.2, 8.6, 0), WHITE], [RedlineKit.box(Vector3(1.2, 0.09, 0.34)), RedlineKit.at(-2.3, 8.55, 0), Color(1.0, 0.9, 0.72, 0.3), 6.0 if look.night else 0.0],

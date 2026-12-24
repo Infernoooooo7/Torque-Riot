@@ -74,6 +74,10 @@ func danger(_id: int) -> float:
 func finish_text(_id: int) -> String:
 	return "TIME'S UP"
 
+## Alone, where the place would stand.
+func place_text(id: int) -> String:
+	return RedlineRewards.money(roundi(points_of(id)))
+
 ## Whether places are the order on the road (then passing somebody is worth a callout).
 func by_road() -> bool:
 	return false

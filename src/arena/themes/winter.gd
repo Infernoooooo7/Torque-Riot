@@ -15,7 +15,7 @@ const WILD := {"floor": "snow_02", "floor_set": {"uv_scale": 0.2, "bump": 0.8},
 	"land": "aerial_grass_rock", "rock": "dark_rock_02", "land_set": {"ground_gain": 1.4, "rock_gain": 1.8, "rock_tint": Color(0.84, 0.92, 1.02), "snow_line": -30.0, "snow_soft": 12.0, "bands": 0.4},
 	"clear": 27.0, "rise": 0.2, "lumps": 40.0, "lump_every": 160.0, "trees_set": {"gain": 1.3, "glow_through": 0.2, "snow": 0.75},
 	"woods": [["fir_a", 330, 14.0, 250.0, 0.7, 1.4, Color(0.75, 0.9, 0.9)], ["fir_b", 260, 12.0, 220.0, 0.7, 1.4, Color(0.8, 0.95, 0.9)]],
-	"ranges": [[430.0, 1100.0, -20.0, 520.0, 13], [1100.0, 2300.0, -60.0, 980.0, 4]], "range_set": {"ground_gain": 0.6, "rock_gain": 1.3, "snow_line": 60.0, "snow_soft": 90.0}}
+	"ranges": [[430.0, 1100.0, -20.0, 520.0, 13], [1100.0, 2300.0, -60.0, 980.0, 4]], "range_set": {"snow_holds": 0.3, "snow_drifts": 1.1, "ground_gain": 0.6, "rock_gain": 1.3, "snow_line": 60.0, "snow_soft": 90.0}}
 
 static func dress(arena: GreyboxArena, theme: MapTheme) -> Dictionary:
 	var rng := RandomNumberGenerator.new()

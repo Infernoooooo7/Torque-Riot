@@ -1,9 +1,11 @@
 // Everything swept along a circuit (RedlineStrip): barriers, rails, tunnel walls, bridge decks.
-// COLOR.rgb tint, COLOR.a = concrete texture amount (0 = smooth metal), UV2.y = glow.
+// COLOR.rgb tint, COLOR.a = concrete texture amount (0 = smooth metal), UV2.y = glow, below 0 = laid stone.
 shader_type spatial;
 render_mode cull_back;
 #include "light.gdshaderinc"
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D stone_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float stone_gain = 2.4;
 uniform float tex_gain = 1.6;
 uniform float wetness = 0.0;
 uniform float lamp_gain = 1.0;
@@ -11,8 +13,9 @@ uniform float glow_gain = 1.0;
 
 void fragment() {
 	vec2 uv = UV * 0.32;
-	vec3 t = texture(albedo_tex, uv).rgb * tex_gain;
-	float grime = texture(albedo_tex, UV * vec2(0.021, 0.09)).g * tex_gain;
+	vec3 pic = texture(albedo_tex, uv).rgb;
+	vec3 t = min(mix(vec3(dot(pic, vec3(0.33))), pic, 0.45) * tex_gain, vec3(1.25));
+	float grime = min(texture(albedo_tex, UV * vec2(0.021, 0.09)).g * 1.6, 1.0);
 	vec3 col = COLOR.rgb * mix(vec3(1.0), t * mix(0.72, 1.12, grime), COLOR.a);
 	// Steel in the weather: dulled in patches, dust along the bottom of each beam, a lapped joint with a rust
 	// run every four metres.
@@ -24,8 +27,18 @@ void fragment() {
 	vec3 weather = vec3(mix(0.55, 1.02, smoothstep(0.15, 0.75, grime))) * mix(0.86, 1.06, t.g);
 	weather = mix(weather, weather * vec3(0.72, 0.5, 0.36), run * 0.6);
 	col *= mix(vec3(1.0), weather * (1.0 - lap_joint * 0.6), steel);
+	if (UV2.y < -0.5) {  // a park wall: courses of stone under a coping of slabs
+		float cap = step(0.8, UV.y) * step(UV.y, 1.62);
+		vec3 laid = texture(stone_tex, UV * vec2(0.42, 0.5)).rgb * stone_gain;
+		float gapw = fwidth(UV.x);
+		float slab = abs(mod(UV.x, 1.3) - 0.65);
+		float seam = smoothstep(0.62 - gapw, 0.645, slab) * (1.0 - smoothstep(0.15, 0.5, gapw));
+		float which = fract(sin(floor(UV.x / 1.3) * 12.9898) * 43758.5);
+		vec3 top = t * mix(0.85, 1.1, which) * (1.0 - seam * 0.6);
+		col = COLOR.rgb * mix(laid, top, cap) * mix(0.75, 1.1, grime);
+	}
 	vec4 l = light_here(UV.x, UV2.x);
-	float glow = UV2.y;
+	float glow = max(UV2.y, 0.0);
 	ALBEDO = col * mix(0.12, 1.0, l.a) * (1.0 - min(glow, 1.0) * 0.8);
 	EMISSION = col * l.rgb * lamp_gain + COLOR.rgb * glow * glow_gain;
 	ROUGHNESS = mix(0.34 + 0.2 * steel, 0.86, COLOR.a) * mix(1.0, 0.6, wetness);

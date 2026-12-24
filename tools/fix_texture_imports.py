@@ -26,6 +26,8 @@ SMALL_PROPS = ["tool_cart", "plastic_crate_01", "barrel_03", "old_tyre", "rusted
 def _limit(rel: str) -> int:
     """Longest-side limit for a texture (path relative to the project), 0 = none."""
     is_model = rel.startswith("assets/models/")
+    if rel.startswith("assets/textures/") and rel.endswith("_ao.jpg"):
+        return ORM_TEX_LIMIT  # soft shade, whoever wears it (2.10)
     if any(fnmatch.fnmatch(rel, g) for g in FULL_SIZE):
         return MODEL_TEX_LIMIT if is_model else 0
     if is_model and "_nor_gl_" in rel and rel.split("/")[2] in SMALL_PROPS:

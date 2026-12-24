@@ -9,6 +9,7 @@ extends Resource
 @export var how: String = ""  ## what to do, in a sentence or two
 @export var points_format: String = "%s"  ## how a score reads; %s = the number
 @export var best_format: String = "%s"  ## the same for "your best here"
+@export var timed: bool = false  ## points are hundredths of a second, and fewer are better
 @export var rivals_min: int = 0
 @export var rivals_max: int = 7  ## 0 = you drive alone
 @export var rivals_default: int = 5
@@ -33,6 +34,7 @@ extends Resource
 @export var slack_from: float = 0.0  ## a gate pays the car's ideal time to the next one times this
 @export var slack_step: float = 0.0  ## and this much less at every gate
 @export var medals: Array[int] = []  ## gates for bronze, silver, gold
+@export var medal_pace: Array[float] = []  ## the car's ideal lap times this: bronze, silver, gold
 @export_group("Drift")
 @export var points_per_m: float = 0.0
 @export var slip_full: float = 0.5  ## rad sideways that doubles them
@@ -99,7 +101,16 @@ func medal(points: int) -> int:
 	return n
 
 func points_text(points: float) -> String:
-	return points_format % RedlineRewards.money(roundi(points))
+	return points_format % _number(points)
 
 func best_text(points: int) -> String:
-	return best_format % RedlineRewards.money(points)
+	return best_format % _number(points)
+
+func _number(points: float) -> String:
+	if timed:
+		return RedlineHudModel.clock(points / 100.0) if points > 0.0 else "No lap"
+	return RedlineRewards.money(roundi(points))
+
+## Whether `points` beat an older score; 0 = there is none.
+func beats(points: int, old: int) -> bool:
+	return points > 0 and (old == 0 or points < old) if timed else points > old

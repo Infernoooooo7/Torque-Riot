@@ -30,6 +30,8 @@ var ground: RedlineTerrain
 var ground_mat: ShaderMaterial
 var tree_mat: ShaderMaterial
 var to_sun: Vector3
+var peak_rings: int = 25  ## detail of one slice of mountains()
+var peak_steps: int = 48
 var _verge: Callable  ## how wide the verge is: (sample, side) -> m
 var _tree_xf: Dictionary = {}  ## card -> Array[Transform3D]
 var _tree_col: Dictionary = {}
@@ -128,7 +130,7 @@ func grass(high: float, thick: float, tip: Color, ok: Callable = Callable()) -> 
 	for k: String in ["ground_tex", "ground_a", "ground_b", "ground_gain"]:
 		mat.set_shader_parameter(k, ground_mat.get_shader_parameter(k))
 	storm_mats.append(mat)
-	var mesh := _clump()
+	var mesh := clump(rng)
 	mesh.surface_set_material(0, mat)
 	var xf: Array[Transform3D] = []
 	var s := 0.0
@@ -159,7 +161,7 @@ func grass(high: float, thick: float, tip: Color, ok: Callable = Callable()) -> 
 	_verge = Callable()  # it holds on to this world, which then would never go
 
 ## A patch of blades, 1 m tall; each is one triangle.
-func _clump() -> ArrayMesh:
+static func clump(rng: RandomNumberGenerator) -> ArrayMesh:
 	var v := PackedVector3Array()
 	var nn := PackedVector3Array()
 	var uv := PackedVector2Array()
@@ -470,29 +472,28 @@ func mountains(r0: float, r1: float, from_deg: float, to_deg: float, base: float
 	f.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	f.fractal_type = FastNoiseLite.FRACTAL_RIDGED
 	f.fractal_octaves = 5
+	f.fractal_gain = 0.44  # more, and the crests turn into needles
 	f.frequency = 1.0 / ((r1 - r0) * 0.75)
-	const RINGS := 17
 	var slices := maxi(1, int((to_deg - from_deg) / 30.0))
-	var steps := 34
 	for sl in slices:
 		var a0 := deg_to_rad(lerpf(from_deg, to_deg, float(sl) / slices))
 		var a1 := deg_to_rad(lerpf(from_deg, to_deg, float(sl + 1) / slices))
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		for x in steps + 1:
-			var a := lerpf(a0, a1, float(x) / steps)
-			for y in RINGS:
-				var u := float(y) / (RINGS - 1)
+		for x in peak_steps + 1:
+			var a := lerpf(a0, a1, float(x) / peak_steps)
+			for y in peak_rings:
+				var u := float(y) / (peak_rings - 1)
 				var r := lerpf(r0, r1, u) * (1.0 + 0.03 * sin(a * 23.0 + y * 1.3))
 				var p := Vector3(sin(a) * r, 0, -cos(a) * r)
 				var env := pow(sin(PI * clampf(u * 0.92 + 0.04, 0.0, 1.0)), 0.9)
 				var fade := smoothstep(0.0, 0.12, (a - deg_to_rad(from_deg)) / deg_to_rad(maxf(1.0, to_deg - from_deg))) * smoothstep(0.0, 0.12, (deg_to_rad(to_deg) - a) / deg_to_rad(maxf(1.0, to_deg - from_deg))) if to_deg - from_deg < 359.0 else 1.0
 				p.y = base + high * env * fade * pow(clampf(f.get_noise_2d(p.x, p.z) * 0.5 + 0.62, 0.0, 1.3), sharp + 0.6) * (0.75 + 0.35 * sin(a * 5.0 + seed_value))
 				st.add_vertex(p)
-		for x in steps:
-			for y in RINGS - 1:
-				var k := x * RINGS + y
-				for e: int in [k, k + 1, k + RINGS, k + 1, k + RINGS + 1, k + RINGS]:
+		for x in peak_steps:
+			for y in peak_rings - 1:
+				var k := x * peak_rings + y
+				for e: int in [k, k + 1, k + peak_rings, k + 1, k + peak_rings + 1, k + peak_rings]:
 					st.add_index(e)
 		st.generate_normals()
 		add_mesh(st.commit(), mat, "Mountains%d_%d" % [seed_value, sl])

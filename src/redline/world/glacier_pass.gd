@@ -275,7 +275,10 @@ func _peaks() -> void:
 	var far := ground_mat.duplicate() as ShaderMaterial
 	storm_mats.append(far)
 	far.set_shader_parameter("ground_gain", 0.6)
-	far.set_shader_parameter("rock_gain", 1.35)
+	far.set_shader_parameter("rock_gain", 0.8)
+	far.set_shader_parameter("big_rock", 0.13)
+	far.set_shader_parameter("snow_holds", 0.3)
+	far.set_shader_parameter("snow_drifts", 1.1)
 	far.set_shader_parameter("snow_line", 150.0)
 	far.set_shader_parameter("snow_soft", 110.0)
 	mountains(900.0, 2300.0, -118.0, 118.0, 20.0, 1050.0, 3, far, 1.0)

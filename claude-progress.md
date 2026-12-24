@@ -1157,3 +1157,15 @@ Next: phone report on 2.1.0, then speed or more RIOT content depending on it.
 - KNOWN, not fixed: quitting within ~10 frames of leaving a REDLINE race can hang the engine's shutdown (main thread waits in the worker pool while
   all workers sleep). Also in 2.8.0 (2 of 8). Never seen after a pause (8 of 8), from the page alone or from the race alone (24 of 24). Not the
   sound jobs: collecting them did not change it. Only the robot quits that fast; it now rests 3 s first.
+
+## 2026-12-24 — 2.10.0: time trial, rock, stone, lawn
+- RedlineTimeTrial / RedlineGhostRun / RedlineGhostLap (src/redline/arcade/). `timed` in an arcade def: points are hundredths of a second and
+  fewer are better (def.beats()). One file per circuit in user://ghosts_redline. Not in the LAN lobby (rivals_max 0), so still tr-net-12.
+- Medals = the car's ideal lap times medal_pace. Measured with tools/redline/arcade.tscn --game=time_trial: a Hard rival is at about gold, Normal at silver.
+- The local kart id is only known after mode.add_kart(): set things up for "my car" on the first host_tick.
+- See-through car: ghost_depth.gdshader first (depth only, render_priority -1), then ghost.gdshader as next_pass, or its insides show.
+- terrain.gdshader: big_rock, snow_holds, snow_drifts for far mountains. Mountain detail: peak_rings/peak_steps (RIOT's wild maps keep the light one,
+  desert and scrapyard circuits are at the triangle budget).
+- strip.gdshader: UV2.y below 0 = laid stone. The concrete picture is dark (5 % reflectance): tex_gain 9 by day, 3.6 at night.
+- APK: imported assets were 0.2 MB over 165; the AO maps of asphalt_track and rusty_metal_02 are now 512 px like the others (164.0).
+- show_shot: --shots=ghost@<m> --arcade=time_trial.

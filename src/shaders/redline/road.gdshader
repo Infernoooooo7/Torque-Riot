@@ -96,7 +96,7 @@ void fragment() {
 	float seam = band(mod(x + hw, lane_w), lane_w, 0.03, aax) * 0.6;
 	float dark = max(max(tar, crack * 0.85), seam);
 	col *= 1.0 - dark * 0.72;
-	rough = mix(rough, 0.42, max(tar, crack) * 0.7);
+	rough = mix(rough, 0.42, tar * 0.7);  // cracks stay dull: in a low sun they would glint like worms
 	// Somebody braked hard here: a pair of black streaks, now and then, that fade in and end short.
 	float zone = floor(s / 46.0);
 	float zs = fract(s / 46.0);

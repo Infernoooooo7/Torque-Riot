@@ -193,7 +193,7 @@ static func award(result: Dictionary) -> Dictionary:
 	var old_best := 0
 	if arcade != null:
 		old_best = arcade_best(arcade.id, str(result.get("track", "")))
-		if points > old_best:
+		if arcade.beats(points, old_best):
 			s.data["arcade"][RedlineArcade.best_key(arcade.id, str(result["track"]))] = points
 	s.data["credits"] = mini(before + RedlineRewards.total(paid), RedlineSave.CREDITS_MAX)
 	s.data["races"] = int(s.data["races"]) + 1
@@ -205,7 +205,7 @@ static func award(result: Dictionary) -> Dictionary:
 		"stars": bits_before | bits, "new_stars": new_bits, "first_win": first_win,
 		"next_event": next.id, "opened_event": next.id != next_before.id and e != null}
 	if arcade != null:
-		out.merge({"arcade": arcade.id, "points": points, "best": maxi(points, old_best), "new_best": points > old_best})
+		out.merge({"arcade": arcade.id, "points": points, "best": points if arcade.beats(points, old_best) else old_best, "new_best": arcade.beats(points, old_best)})
 		if result.has("place_label"):
 			out["place_label"] = result["place_label"]
 	return out

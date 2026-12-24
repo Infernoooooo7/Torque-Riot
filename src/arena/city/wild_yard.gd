@@ -56,6 +56,9 @@ func _country() -> void:
 	ground.build(self, ground_mat, -SINK * 0.5, 0.0)
 	if r.has("ranges"):
 		var far := ground_mat.duplicate() as ShaderMaterial
+		peak_rings = 17  # a whole circle of them stands round every map
+		peak_steps = 34
+		far.set_shader_parameter("big_rock", 0.13)
 		_set_all(far, r.get("range_set", {}))
 		for e: Array in r["ranges"].slice(0, 1 if yard.track != null else 9):
 			mountains(e[0], e[1], 0.0, 360.0, e[2], e[3], e[4], far, 1.0)

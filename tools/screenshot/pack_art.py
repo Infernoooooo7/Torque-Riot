@@ -36,6 +36,7 @@ ART = {
     "rl_stunt_run": ("rl_stunt_run", WIDE, (1.08, 1.05, 1.1), 0.72, 1.45),
     "rl_blue_lights": ("rl_blue_lights", WIDE, (1.04, 1.03, 1.06), 0.6, 1.15),
     "rl_wreck_run": ("rl_wreck_run", WIDE, (1.08, 1.05, 1.1), 0.62, 1.15),
+    "rl_time_trial": ("rl_time_trial", WIDE, (1.08, 1.12, 1.1), 0.62, 1.5),
     "rl_beat_the_clock": ("clock_1b", WIDE, (1.08, 1.08, 1.1), 0.5, 1.1),
 }
 for m in "neon_bay costa_alta glacier_pass crown_city desert galactic harbor jungle neon sakura scrapyard underwater volcano winter".split():

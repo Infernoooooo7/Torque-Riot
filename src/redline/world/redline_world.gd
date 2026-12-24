@@ -4,6 +4,12 @@ extends RefCounted
 ## named after the def's environment) everything round it. All geometry is generated, cut into chunks
 ## along the lap with visibility ranges, and shares a handful of materials.
 
+const CONCRETE_DAY := 9.0  ## the picture is of dark, wet blocks: this makes it the grey of a road barrier
+const CONCRETE_NIGHT := 3.6
+const STONE_DAY := 2.4
+const STONE_NIGHT := 1.4
+const LAID := "res://assets/textures/castle_wall_slates/castle_wall_slates_1k_albedo.jpg"
+const LAID_STONE := -1.0  ## a glow below 0 tells strip.gdshader to lay courses of stone
 const CHUNK := 96  ## path samples per road / barrier mesh
 const ROAD_FAR := 900.0  ## m a road chunk stays drawn
 const BARRIER_FAR := 560.0
@@ -166,7 +172,7 @@ func _materials() -> void:
 		"rough_tex": load(ASPHALT + "roughness.jpg"), "noise_tex": noise_texture(), "lap": path.length,
 		"mirror_top": RoadLight.MIRROR_TOP, "wetness": look.base_wetness, "asphalt": look.asphalt, "lamps": look.road_lamps, "bounce": look.road_bounce,
 		"kerb_a": look.kerb_a, "kerb_b": look.kerb_b, "lamp_gain": look.lamp_gain, "snow": look.road_snow, "sky_low": look.sky_low * (1.0 if look.night else 0.3)})
-	strip_mat = shader("strip", {"albedo_tex": load(CONCRETE), "lap": path.length, "lamp_gain": look.lamp_gain,
+	strip_mat = shader("strip", {"albedo_tex": load(CONCRETE), "stone_tex": load(LAID), "tex_gain": CONCRETE_NIGHT if look.night else CONCRETE_DAY, "stone_gain": STONE_NIGHT if look.night else STONE_DAY, "lap": path.length, "lamp_gain": look.lamp_gain,
 		"glow_gain": look.glow_gain, "wetness": look.base_wetness})
 	stone_mat = shader("masonry", {"noise_tex": noise_texture(), "chip_tex": load(CHIPS), "mortar": look.mortar, "wetness": look.base_wetness})
 	storm_mats = [road_mat, strip_mat, stone_mat]
@@ -321,8 +327,9 @@ func barrier_profile(kind: StringName, side: float) -> Array:
 				[0.06, 1.08, steel, 0.0], [0.22, 1.08, steel, 0.0], [0.22, 0.98, steel, 0.0]]
 		&"stone":
 			var st := Color(0.78, 0.7, 0.58, 1.0)
-			return [[0.0, 0.0, st, 0.0], [0.02, 0.8, st, 0.0], [-0.05, 0.82, st.lightened(0.2), 0.0], [-0.05, 0.95, st.lightened(0.2), 0.0],
-				[0.55, 0.95, st.lightened(0.2), 0.0], [0.5, 0.0, st, 0.0]]
+			var cap := st.lightened(0.2)
+			return [[0.0, 0.0, st, LAID_STONE], [0.02, 0.8, st, LAID_STONE], [-0.05, 0.82, cap, LAID_STONE], [-0.05, 0.95, cap, LAID_STONE],
+				[0.55, 0.95, cap, LAID_STONE], [0.5, 0.0, st, LAID_STONE]]
 	return []
 
 func neon_color(side: float) -> Color:

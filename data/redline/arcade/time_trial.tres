@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="RedlineArcadeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/redline/arcade/arcade_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "time_trial"
+order = 7
+title = "Time Trial"
+blurb = "Race your own ghost"
+how = "Three laps alone. Your best lap here comes back as a ghost car to chase. No lap yet? Follow the pace car to bronze."
+points_format = "%s"
+best_format = "%s"
+timed = true
+rivals_max = 0
+rivals_default = 0
+laps = 3
+prize_laps = 2
+medal_pace = Array[float]([1.22, 1.12, 1.045])
