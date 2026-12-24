@@ -13,7 +13,7 @@ Engine: Godot 4.7.2, **Mobile renderer** (Vulkan), Android only. Applies to both
 | 1 | ACES film tone | supported | engine ACES + correction in `data/film_tone.tres` | **done** |
 | 2 | Roughness | supported | packed AO/roughness/metal textures, clearcoat, probes | **done** |
 | 3 | Normal maps | supported | two-channel normal maps, detail normal fading out by 15 m | **done** |
-| 4 | Sun shadows | supported (PCF; no contact-hardening PCSS) | 2 cascades HIGH, 1 LOW | next |
+| 4 | Sun shadows | supported (PCF; no contact-hardening PCSS) | 2 cascades HIGH, 1 LOW; far shade on the road baked | **done** |
 | 5 | Ambient occlusion | **SSAO not supported on Mobile** | baked AO + blob shadow; no SSAO at any level | |
 | 6 | Procedural noise | supported | one baked 512 RGBA texture | |
 | 7 | Bloom | supported, but the picture buffer stops at brightness 2.0 | to decide: lower threshold, or a 16-bit buffer on HIGH | |
@@ -37,6 +37,8 @@ Also not available on Mobile: SSR, SSIL, SDFGI, auto exposure (exposure is fixed
 ## Order of giving things up when fps drops below 60
 
 Planar reflection, SSAO (none), fog cards, bloom passes, shadow distance.
+In the game: `relief` in `data/graphics_presets.tres`, one step at a time when a race stays slow. Edge smoothing (MSAA to FXAA)
+still goes before all of these; the lamps' own shadows go with the fog cards; no sun shadows at all is the very last step.
 
 ## Notes per effect
 
@@ -81,3 +83,20 @@ Planar reflection, SSAO (none), fog cards, bloom passes, shadow distance.
   wave in the lacquer of the cars, so what they mirror is no longer glass-flat. RIOT's tyres and stone had theirs already.
 - Setting: `normal_detail` 0 none, 1 maps only (LOW), 2 also the fine layer and the lacquer (MEDIUM and up).
 - Compared none and full on 4 views: mean light within 0.2 of 255, no more clipping. It is a close-up effect.
+
+### 4. Sun shadows (2026-12-24)
+- One sun per map, one place for it: `src/gfx/sun_shadow.gd`, values in `data/sun_shadow.tres` (inspector): bias, normal bias, blur,
+  cascade split, where the shadows fade.
+- Levels (`data/graphics_presets.tres`): LOW 1 cascade, 30 m, 1024. MEDIUM 2 cascades, 45 m in RIOT and 60 m in REDLINE, 2048.
+  HIGH 2 cascades, 60 and 80 m, 2048 (was 4096 and 102 m in REDLINE). ULTRA and above keep their larger maps.
+  Soft PCF on every level. LOW had no sun shadows in RIOT and hard, longer ones in REDLINE.
+- Baked: `tools/gfx/bake_sun.tscn` works out where the sun reaches the road, for every circuit and hour, from the things that
+  cast a real shadow (23 small grey pictures, 188 KB). Beyond the real shadows the road uses them, so a mountain's or a tower's
+  shade doesn't appear as you drive up to it. **Run it again after moving scenery on a circuit**; a test compares Red Mesa.
+  The baked shade takes away the sun's light only (`light()` in `road.gdshader`), exactly as a real shadow does.
+- Not baked: full lightmaps of the scenery. They would not fit the APK's size limit. Walls and ground next to the road have
+  baked corner shading and get real shadows near the camera only. RIOT's yards are small enough for real shadows.
+- Rain, snow and petals no longer draw into the shadow map.
+- Checked: against 300 m of real 8192 shadows the road looks the same. No dark dots, and cars' shadows start at the tyres.
+  With a still view, edges don't move by a single level between frames; while the view widens with speed the change is too small to matter.
+- Setting: "Sun and moon shadows" (`moon_shadows`), which now works in REDLINE too.

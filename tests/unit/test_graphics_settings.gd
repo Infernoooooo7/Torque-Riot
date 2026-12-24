@@ -21,7 +21,8 @@ func test_all_four_presets_exist_and_scale() -> void:
 	var ultra := GraphicsSettings.PRESETS.find("ULTRA")
 	assert_lt(low.render_scale, ultra.render_scale)
 	assert_lt(float(low.rain_amount), float(ultra.rain_amount))
-	assert_false(low.moon_shadows)
+	assert_true(low.moon_shadows, "every level casts sun shadows (2.14, the owner's graphics brief)")
+	assert_lt(low.shadow_atlas, ultra.shadow_atlas)
 	assert_true(ultra.headlight_shadows)
 
 func test_runtime_switch_changes_viewport() -> void:

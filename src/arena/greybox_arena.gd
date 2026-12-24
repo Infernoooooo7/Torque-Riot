@@ -197,8 +197,7 @@ func apply_preset(p: GraphicsPreset) -> void:
 	for fc in _fog_cards:
 		fc.visible = p.fog_cards
 	if _moon != null:
-		_moon.shadow_enabled = p.moon_shadows
-		_moon.directional_shadow_max_distance = p.shadow_distance
+		SunShadow.apply(_moon, p, false)
 	FilmTone.apply(_env, p)
 	_env.glow_enabled = p.glow
 	if air != null:
@@ -235,6 +234,7 @@ func _ready() -> void:
 	_add_map_lighting()
 	_rain = CPUParticles3D.new()
 	_rain.name = "Rain"
+	_rain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_rain.amount = 600
 	_rain.lifetime = 0.5  # it falls round the camera (WeatherAir), from 9 m up
 	_rain.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
@@ -439,9 +439,6 @@ func _add_map_lighting() -> void:
 	sun.light_color = theme.sun_color
 	sun.light_energy = theme.sun_energy
 	sun.rotation_degrees = theme.sun_rotation_deg
-	sun.shadow_enabled = true
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.directional_shadow_max_distance = 60.0
 	_moon = sun
 	_moon_energy = sun.light_energy
 	add_child(sun)

@@ -11,7 +11,8 @@ msaa = 0
 fxaa = true
 shadow_atlas = 1024
 shadow_distance = 30.0
-moon_shadows = false
+shadow_cascades = 1
+moon_shadows = true
 headlight_shadows = false
 rival_headlights = false
 blob_shadows = true
@@ -24,7 +25,7 @@ particle_scale = 0.5
 prop_density = 0.35
 grading = false
 lens_dirt = false
-soft_shadows = 0
+soft_shadows = 1
 reflection_probes = false
 surface_maps = false
 normal_detail = 1
@@ -69,7 +70,7 @@ name = "HIGH"
 render_scale = 0.85
 msaa = 2
 fxaa = false
-shadow_atlas = 4096
+shadow_atlas = 2048
 shadow_distance = 60.0
 moon_shadows = true
 headlight_shadows = true
@@ -198,16 +199,19 @@ relief = Array[Dictionary]([{
 "fxaa": true,
 "msaa": 0
 }, {
-"headlight_shadows": false,
-"rival_headlights": false,
-"shadow_atlas": 1024,
-"shadow_distance": 30.0,
-"soft_shadows": 0
-}, {
+"floodlight_shadows": false,
 "fog_cards": false,
-"glow": false,
+"headlight_shadows": false,
 "light_cones": false,
-"particle_scale": 0.5
+"particle_scale": 0.5,
+"rival_headlights": false
+}, {
+"glow": false
+}, {
+"shadow_atlas": 1024,
+"shadow_cascades": 1,
+"shadow_distance": 30.0,
+"soft_shadows": 1
 }, {
 "blob_shadows": true,
 "moon_shadows": false

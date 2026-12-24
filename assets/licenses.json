@@ -719,6 +719,16 @@
       "license": "CC0-1.0",
       "date_fetched": "2026-12-24",
       "modifications": "merged into one mesh each by tools/models/bake_far.gd, with our own gun parts"
+    },
+    {
+      "path": "assets/textures/redline/sun/",
+      "name": "Baked sun shade of the circuits",
+      "source": "Torque Riot project",
+      "url": "tools/gfx/bake_sun.gd",
+      "author": "Torque Riot",
+      "license": "original",
+      "date_fetched": "2026-12-23",
+      "modifications": "computed from the circuits by tools/gfx/bake_sun.tscn"
     }
   ]
 }

@@ -44,7 +44,7 @@ func test_arena_environment_gets_grade_and_lens_dirt_by_preset() -> void:
 
 func test_soft_shadow_quality_follows_the_preset() -> void:
 	GraphicsSettings.set_preset("LOW")
-	assert_eq(GraphicsSettings.shadow_quality, RenderingServer.SHADOW_QUALITY_HARD)
+	assert_eq(GraphicsSettings.shadow_quality, RenderingServer.SHADOW_QUALITY_SOFT_LOW, "soft on LOW too (2.14)")
 	GraphicsSettings.set_preset("ULTRA")
 	assert_gt(GraphicsSettings.shadow_quality, RenderingServer.SHADOW_QUALITY_SOFT_LOW)
 

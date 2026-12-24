@@ -37,7 +37,8 @@ func test_lighting_rig_present() -> void:
 func test_preset_scaling() -> void:
 	var a := _arena()
 	GraphicsSettings.set_preset("LOW")
-	assert_false(a._moon.shadow_enabled, "LOW: no moon shadows")
+	assert_true(a._moon.shadow_enabled, "LOW: one short cascade (2.14)")
+	assert_eq(a._moon.directional_shadow_mode, DirectionalLight3D.SHADOW_ORTHOGONAL)
 	assert_false((a._fog_cards[0] as Node3D).visible, "LOW: no fog cards")
 	assert_false((a._cones[0] as Node3D).visible, "LOW: no light shafts")
 	var low_rain := a._rain.amount

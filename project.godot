@@ -83,6 +83,10 @@ surf_road={
 "type": "vec4",
 "value": Vector4(0.8, 0.95, 0.28, 0.1)
 }
+sun_far={
+"type": "vec2",
+"value": Vector2(48, 60)
+}
 surf_relief={
 "type": "vec4",
 "value": Vector4(1, 0.6, 15, 0.03)

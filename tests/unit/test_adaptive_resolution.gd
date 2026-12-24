@@ -82,6 +82,18 @@ func test_every_step_of_relief_costs_less_and_never_touches_the_choice() -> void
 		for key: String in step:
 			assert_true(key in ultra, "a real setting: " + key)
 
+## The owner's graphics brief: "reduce in this order: ..., fog cards, bloom passes, shadow distance".
+func test_a_slow_race_gives_effects_up_in_the_briefs_order() -> void:
+	var set_: GraphicsPresetSet = load("res://data/graphics_presets.tres")
+	var at := {}
+	for k in set_.relief.size():
+		for key: String in set_.relief[k]:
+			if not at.has(key):
+				at[key] = k
+	assert_lt(at["fog_cards"], at["glow"], "fog cards before bloom")
+	assert_lt(at["glow"], at["shadow_distance"], "bloom before the shadows get shorter")
+	assert_lt(at["shadow_distance"], at["moon_shadows"], "shorter before none at all")
+
 func test_choosing_again_brings_everything_back() -> void:
 	var gs := GraphicsSettings
 	var was: String = gs.preset_name

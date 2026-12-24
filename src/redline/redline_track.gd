@@ -19,9 +19,6 @@ const OUT_BELOW := 4.0  ## m under the road = fell out of the world
 const OUT_BEYOND := 3.0  ## m past the barrier line
 const TV_EVERY := 85.0  ## m of circuit per replay camera
 const PROBE_BOX := Vector3(60, 24, 60)
-const SHADOW_NEAR := 0.27  ## share of that reach with the sharp half of the shadow map: past the car and the road just ahead
-const SHADOW_BLUR := 0.9  ## more shows the filter's dots on the road
-const SHADOW_REACH := 1.7  ## the preset's shadow distance is tuned for karts; cars see further
 const SPAWN_CLEAR := 30.0  ## m before a ramp nobody starts in
 const RAIN_BOX := Vector3(13, 1, 13)
 const RAIN_AHEAD := 11.0
@@ -315,12 +312,6 @@ func _build_lighting() -> void:
 	sun.light_color = theme.sun_color
 	sun.light_energy = theme.sun_energy
 	sun.rotation_degrees = theme.sun_rotation_deg
-	sun.shadow_enabled = true
-	sun.shadow_bias = 0.06
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.directional_shadow_split_1 = SHADOW_NEAR
-	sun.directional_shadow_blend_splits = true
-	sun.shadow_blur = SHADOW_BLUR
 	_moon = sun
 	_moon_energy = sun.light_energy
 	add_child(sun)
@@ -328,6 +319,7 @@ func _build_lighting() -> void:
 func _build_weather() -> void:
 	_rain = CPUParticles3D.new()
 	_rain.name = "Rain"
+	_rain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_rain.amount = 600
 	_rain.lifetime = 0.5
 	_rain.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
@@ -416,7 +408,7 @@ func _on_graphics(p: GraphicsPreset) -> void:
 	if p == null:
 		return
 	apply_preset(p)
-	_moon.directional_shadow_max_distance = p.shadow_distance * SHADOW_REACH
+	SunShadow.apply(_moon, p, true)
 	for rp in _road_probes:
 		rp.visible = p.reflection_probes
 	if world != null:

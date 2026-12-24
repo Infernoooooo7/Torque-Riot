@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="SunShadow" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/gfx/sun_shadow.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+bias = 0.05
+normal_bias = 1.4
+blur = 0.9
+sharp_part = 0.27
+fast_reach = 1.33
+fade_from = 0.8

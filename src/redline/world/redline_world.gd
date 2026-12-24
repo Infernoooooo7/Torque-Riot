@@ -199,6 +199,7 @@ func _finish_light() -> void:
 	var l := light.light_texture()
 	road_mat.set_shader_parameter("road_light", l)
 	road_mat.set_shader_parameter("mirror_tex", light.mirror_texture())
+	road_mat.set_shader_parameter("sun_tex", SunShadow.baked(t.def3.environment, t.time))
 	strip_mat.set_shader_parameter("road_light", l)
 
 func apply_graphics(p: GraphicsPreset) -> void:
@@ -219,6 +220,7 @@ const DRIFT_AHEAD := 52.0  ## m
 func drifting(amount: int, size: Vector2, colors: Gradient, wind: Vector3, tumble: float, life: float) -> void:
 	drift = CPUParticles3D.new()
 	drift.name = "Drift"
+	drift.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	drift.amount = amount
 	drift.lifetime = life
 	drift.preprocess = life

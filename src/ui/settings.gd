@@ -14,7 +14,7 @@ const LAYOUT_EDITOR := "res://src/ui/touch_layout_editor.tscn"
 const REPORT_BOX_MIN := Vector2(0, 360)  ## Show phone report: room for every line (scrolls beyond)
 ## Advanced graphics toggles: preset field -> label.
 const ADVANCED := {
-	"moon_shadows": "Moon shadows", "headlight_shadows": "Own headlight shadows",
+	"moon_shadows": "Sun and moon shadows", "headlight_shadows": "Own headlight shadows",
 	"rival_headlights": "Rival headlights", "floodlight_shadows": "Floodlight shadows",
 	"glow": "Glow", "light_cones": "Light shafts", "fog_cards": "Ground mist",
 	"reflection_probes": "Reflections", "blob_shadows": "Kart blob shadows",
