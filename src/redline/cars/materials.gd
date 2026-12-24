@@ -31,7 +31,7 @@ const LOOKS := {
 	"light_head": [Color(0.85, 0.93, 1.0), 0.0, 0.2, 0.5],
 	"light_drl": [Color(0.85, 0.94, 1.0), 0.0, 0.2, 0.5],
 	"light_tail": [Color(0.45, 0.008, 0.01), 0.0, 0.2, 0.5],
-	"tyre": [Color(0.10, 0.10, 0.102), 0.0, 0.85, 0.25],
+	"tyre": [Color(0.10, 0.10, 0.102), 0.0, 0.9, 0.25],
 	"rim": [Color.WHITE, 0.6, 0.32, 0.4],
 	"disc": [Color(0.36, 0.36, 0.37), 0.7, 0.4, 0.4, [DRILLED, 0.017, 0.85, Color(0.05, 0.05, 0.05)]],
 	"caliper": [Color.WHITE, 0.0, 0.3, 0.4],
@@ -60,6 +60,7 @@ static func paint(color: Color) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.resource_name = "paint"
 	m.shader = PAINT
+	m.set_shader_parameter(&"wear_noise", RedlineWorld.noise_texture())
 	set_paint(m, color)
 	return m
 

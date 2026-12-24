@@ -197,6 +197,7 @@ func apply() -> void:
 	shadow_quality = [RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_LOW,
 		RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_HIGH][clampi(current.soft_shadows, 0, 3)]
 	RenderingServer.directional_soft_shadow_filter_set_quality(shadow_quality)
+	SurfaceValues.apply(current)
 	_applied_cap = -1
 	refresh_frame_cap()
 	changed.emit(current)

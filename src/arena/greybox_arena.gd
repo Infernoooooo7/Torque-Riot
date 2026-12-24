@@ -455,10 +455,10 @@ func _pbr(prefix: String, uv_scale: float) -> StandardMaterial3D:
 	m.albedo_texture = load(prefix + "albedo.jpg")
 	m.normal_enabled = true
 	m.normal_texture = load(prefix + "normal.jpg")
-	m.roughness_texture = load(prefix + "roughness.jpg")
+	m.roughness_texture = load(prefix + "orm.jpg")
 	m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
 	m.ao_enabled = true
-	m.ao_texture = load(prefix + "ao.jpg")
+	m.ao_texture = m.roughness_texture  # red
 	m.uv1_triplanar = true
 	m.uv1_world_triplanar = true
 	m.uv1_scale = Vector3.ONE * uv_scale

@@ -5,6 +5,7 @@ extends RefCounted
 ## Presentation only: collision and spawn/bot data never change. Scenery is batched (MultiMesh) so a
 ## map costs a handful of draw calls on a phone.
 
+const SURFACE := preload("res://src/shaders/surface.gdshader")
 const TEX := "res://assets/textures/%s/%s_1k_"
 
 const PROBE_HEIGHT := 24.0  ## m: reflection probe box height
@@ -43,21 +44,14 @@ static func dress(arena: GreyboxArena, theme: MapTheme) -> Dictionary:
 	return out
 
 ## PBR material from a Poly Haven texture set (world-space triplanar, no UV seams on the boxes).
-static func pbr(slug: String, uv_scale: float, tint: Color = Color.WHITE, roughness: float = 1.0) -> StandardMaterial3D:
+static func pbr(slug: String, uv_scale: float, tint: Color = Color.WHITE, roughness: float = 1.0) -> ShaderMaterial:
 	var p := TEX % [slug, slug]
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = load(p + "albedo.jpg")
-	m.albedo_color = tint
-	m.normal_enabled = true
-	m.normal_texture = load(p + "normal.jpg")
-	m.roughness_texture = load(p + "roughness.jpg")
-	m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
-	m.roughness = roughness
-	m.metallic_specular = SILK_SPECULAR
-	# No AO map (mobile pass): a texture read per pixel for a subtle effect; the APK leaves them out.
-	m.uv1_triplanar = true
-	m.uv1_world_triplanar = true
-	m.uv1_scale = Vector3.ONE * uv_scale
+	var m := ShaderMaterial.new()
+	m.shader = SURFACE
+	var set_to := {&"albedo_tex": load(p + "albedo.jpg"), &"normal_tex": load(p + "normal.jpg"), &"orm_tex": load(p + "orm.jpg"),
+		&"tint": tint, &"roughness": roughness, &"specular": SILK_SPECULAR, &"uv_scale": uv_scale}
+	for k: StringName in set_to:
+		m.set_shader_parameter(k, set_to[k])
 	return m
 
 static func flat(color: Color, roughness: float = 0.8, metallic: float = 0.0, emission: float = 0.0) -> StandardMaterial3D:

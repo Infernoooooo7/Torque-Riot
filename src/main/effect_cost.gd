@@ -16,6 +16,7 @@ const TAKE := 24  ## frames measured per side per round (--take)
 ## Effect: [GraphicsPreset field, off, on]. New effects of the brief add their line here.
 const EFFECTS := {
 	"ACES film tone (off = old AgX)": ["aces", false, true],
+	"Roughness maps and smudges": ["surface_maps", false, true],
 	"Colour grade": ["grading", false, true],
 	"Glow": ["glow", false, true],
 	"Sun shadows": ["moon_shadows", false, true],

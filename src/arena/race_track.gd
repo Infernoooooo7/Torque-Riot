@@ -309,7 +309,7 @@ func _build_road() -> void:
 	_road_mat.shader = ROAD_SHADER
 	_road_mat.set_shader_parameter("albedo_tex", load(ASPHALT + "albedo.jpg"))
 	_road_mat.set_shader_parameter("normal_tex", load(ASPHALT + "normal.jpg"))
-	_road_mat.set_shader_parameter("rough_tex", load(ASPHALT + "roughness.jpg"))
+	_road_mat.set_shader_parameter("orm_tex", load(ASPHALT + "orm.jpg"))
 	_road_mat.set_shader_parameter("road_width", track_def.road_width)
 	_road_mat.set_shader_parameter("lap_length", path.length)
 	_wet_road(theme as RedlineWorldLook)

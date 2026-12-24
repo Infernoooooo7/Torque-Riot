@@ -170,14 +170,28 @@ func _buttes() -> void:
 			var fresh := SurfaceTool.new()
 			fresh.begin(Mesh.PRIMITIVE_TRIANGLES)
 			groups[key] = [fresh, 0]
-		groups[key][1] = butte(groups[key][0], groups[key][1], Vector3(p.x, ground.at(p.x, p.z), p.z), e[1], e[2], rng.randf() * 100.0, _relief)
+		groups[key][1] = butte(groups[key][0], groups[key][1], Vector3(p.x, ground.at(p.x, p.z), p.z), e[1], e[2], rng.randf() * 100.0, _relief, _lowest(p, e[1]))
 	for key: Vector2i in groups:
 		var st: SurfaceTool = groups[key][0]
 		st.generate_normals()
 		add_mesh(st.commit(), ground_mat, "Buttes_%d_%d" % [key.x, key.y], 0.0, true)
 
-## One tower of rock added to `st` (whose next free vertex is `base`); returns the next free vertex.
-static func butte(st: SurfaceTool, base: int, p: Vector3, r: float, high: float, turn: float, relief: FastNoiseLite) -> int:
+## The lowest ground a butte of radius `r` at `p` stands on: on a slope its foot reaches down to it (2.14, one
+## hung over a canyon with sky under its edge).
+func _lowest(p: Vector3, r: float) -> float:
+	var low := ground.at(p.x, p.z)
+	for k in 24:
+		var a := TAU * k / 24.0
+		for part: float in [1.2, FOOT_WIDE]:
+			low = minf(low, ground.at(p.x + cos(a) * r * part, p.z + sin(a) * r * part))
+	return low
+
+const FOOT_WIDE := 2.4  ## of a butte's radius, the widest its foot gets
+const FOOT_DEEP := 3.0  ## m it is sunk into the lowest ground under it
+
+## One tower of rock added to `st` (whose next free vertex is `base`); returns the next free vertex. `lowest`: the
+## ground's height at the lowest point under it (INF: flat ground).
+static func butte(st: SurfaceTool, base: int, p: Vector3, r: float, high: float, turn: float, relief: FastNoiseLite, lowest: float = INF) -> int:
 	const SEG := 30
 	const PROFILE: Array[Vector2] = [Vector2(1.85, -0.12), Vector2(1.5, 0.06), Vector2(1.18, 0.2), Vector2(1.02, 0.26), Vector2(1.0, 0.44), Vector2(0.96, 0.6), Vector2(0.84, 0.63), Vector2(0.82, 0.8), Vector2(0.8, 0.96), Vector2(0.7, 1.0), Vector2(0.0, 1.01)]
 	for row in PROFILE.size():
@@ -186,7 +200,8 @@ static func butte(st: SurfaceTool, base: int, p: Vector3, r: float, high: float,
 			var a := TAU * k / SEG
 			var rough := 1.0 + 0.34 * relief.get_noise_3d(cos(a) * 26.0 + turn * 40.0, sin(a) * 26.0, row * 1.5) + 0.2 * sin(a * 2.0 + turn)
 			var rr := r * q.x * rough
-			st.add_vertex(Vector3(p.x + cos(a) * rr, p.y + high * q.y + (relief.get_noise_2d(a * 20.0 + turn, row) * 2.5 if row > 1 else 0.0), p.z + sin(a) * rr * 0.78))
+			var foot := minf(p.y + high * q.y, lowest - FOOT_DEEP) if row == 0 else p.y + high * q.y
+			st.add_vertex(Vector3(p.x + cos(a) * rr, foot + (relief.get_noise_2d(a * 20.0 + turn, row) * 2.5 if row > 1 else 0.0), p.z + sin(a) * rr * 0.78))
 	for row in PROFILE.size() - 1:
 		for k in SEG:
 			var a := base + row * SEG + k

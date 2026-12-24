@@ -7,7 +7,8 @@ render_mode cull_back, depth_draw_opaque, diffuse_burley, specular_schlick_ggx;
 #include "res://src/redline/cars/horizon.gdshaderinc"
 #include "res://src/redline/cars/wear.gdshaderinc"
 global uniform vec4 road_dirt;  // colour of the dirt here (rgb), how much of it there is
-uniform sampler2D wear_noise : hint_default_white, filter_linear_mipmap, repeat_enable;  // set once a car has marks
+global uniform vec4 surf_detail;  // packed maps on, smudges, smudge scale, roughest clear coat
+uniform sampler2D wear_noise : hint_default_white, filter_linear_mipmap, repeat_enable;
 
 uniform vec3 paint : source_color = vec3(0.7, 0.05, 0.04);
 uniform float metal : hint_range(0.0, 1.0) = 0.2;
@@ -73,6 +74,14 @@ void fragment() {
 		vec3 fold = (crease.rgb - 0.5) * 2.2 * smoothstep(0.08, 0.8, v_crush);
 		NORMAL = normalize(NORMAL + (VIEW_MATRIX * MODEL_MATRIX * vec4(fold, 0.0)).xyz);
 		dirty = dirt_at(v_pos, blotch.g) * road_dirt.a;
+	}
+	// Nobody's car is spotless: a film of dust and wiped-over patches, seen only where something shines.
+	float smudge = 0.0;
+	if (surf_detail.y > 0.0) {
+		vec2 uv = (abs(v_up.x) > 0.5 ? v_pos.zy : (abs(v_up.y) > 0.6 ? v_pos.xz : v_pos.xy)) * surf_detail.z;
+		vec4 film = texture(wear_noise, uv);
+		float wiped = texture(wear_noise, vec2(uv.x * 0.7 + uv.y * 2.6, uv.y * 0.5) + 0.23).g;
+		smudge = smoothstep(0.42, 0.72, film.r * 0.6 + wiped * 0.4) * surf_detail.y;
 	}
 	float facing = dot(NORMAL, VIEW);
 	float ndv = clamp(facing, 0.0, 1.0);
@@ -146,11 +155,12 @@ void fragment() {
 	vec4 radiance;
 	vec3 light;
 	car_mirror(NORMAL, VIEW, INV_VIEW_MATRIX, MODEL_MATRIX, v_pos, travel, 0.10, radiance, light);
-	light *= 1.0 - matte;
+	light *= (1.0 - matte) * (1.0 - 0.35 * smudge);
 	RADIANCE = radiance;
 	EMISSION = (light * seen * (1.0 - dull) + base * lamps_overhead(NORMAL, INV_VIEW_MATRIX, v_pos, travel)) * ao;
 	METALLIC = mix(metal * (1.0 - dirty), 0.9, metal_bare * (1.0 - dirty));
-	ROUGHNESS = mix(gloss_rough, mix(0.75, 0.38, metal_bare), dull);
+	float coat = max(gloss_rough, mix(gloss_rough, surf_detail.w, smudge));
+	ROUGHNESS = mix(coat, mix(0.75, 0.38, metal_bare), dull);
 	SPECULAR = mix(lacquer, 0.35, dull) * mix(0.4, 1.0, ao) * seen;
 	float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
 	AO = ao * seen * (1.0 - ground_shade * (1.0 - smoothstep(-0.4, 0.9, up)) * mix(1.0, 0.6, smoothstep(0.25, 0.95, v_pos.y))) * (1.0 - ROOF_SHADE * roof);

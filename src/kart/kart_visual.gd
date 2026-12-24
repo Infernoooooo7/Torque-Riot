@@ -638,7 +638,7 @@ func _kart_paint() -> StandardMaterial3D:
 	m.albedo_texture = load(PAINT_DETAIL + "albedo.jpg")
 	m.normal_enabled = true
 	m.normal_texture = load(PAINT_DETAIL + "normal.jpg")
-	m.roughness_texture = load(PAINT_DETAIL + "roughness.jpg")
+	m.roughness_texture = load(PAINT_DETAIL + "orm.jpg")
 	m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
 	m.metallic = 0.45
 	m.uv1_triplanar = true

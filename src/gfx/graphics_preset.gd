@@ -24,6 +24,7 @@ extends Resource
 @export var soft_shadows: int = 0  ## sun shadow filter: 0 hard, 1 soft low, 2 soft medium, 3 soft high
 @export var prop_density: float = 1.0  ## share of the scanned props placed (0.14.0; applies from the next match)
 @export var reflection_probes: bool = true
+@export var surface_maps: bool = true  ## packed AO / roughness / metal maps, smudged lacquer (2.14)
 @export var camera_rain: bool = false
 @export var speed_lines: bool = false
 @export var adaptive_resolution: bool = false  ## trade render scale for frame rate when the GPU nears budget

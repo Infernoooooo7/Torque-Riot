@@ -7,7 +7,9 @@ render_mode cull_back;
 #include "light.gdshaderinc"
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D rough_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform sampler2D orm_tex : hint_default_white, filter_linear_mipmap, repeat_enable;  // AO, roughness, metal
+global uniform vec4 surf_road;  // dry asphalt from .. to, wet film, puddle (data/surfaces.tres)
+global uniform vec4 surf_detail;  // packed maps on, smudges, smudge scale, roughest clear coat
 uniform sampler2D noise_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform sampler2D mirror_tex : hint_default_black, filter_linear_mipmap, repeat_enable;
 uniform vec3 sky_low : source_color = vec3(0.0);  // what a wet road mirrors where nothing stands
@@ -67,7 +69,8 @@ void fragment() {
 	float far_on = dot(broad, vec3(0.33)) / dot(mean, vec3(0.33));
 	vec3 col = asphalt * stones * mix(0.8, 1.2, clamp(far_on - 0.5, 0.0, 1.0)) * mix(0.72, 1.2, stain.r);
 	col *= mix(vec3(1.03, 1.0, 0.95), vec3(0.96, 1.0, 1.04), mid.a);
-	float rough = mix(0.55, 0.86, texture(rough_tex, uv).g);
+	vec3 orm = surf_detail.x > 0.5 ? texture(orm_tex, uv).rgb : vec3(1.0, 0.78, 0.0);
+	float rough = mix(surf_road.x, surf_road.y, smoothstep(0.6, 0.9, orm.g));
 
 	// Paving lanes, repair patches with tar edges, and cracks.
 	float lane_w = hw * 2.0 / float(lanes);
@@ -89,14 +92,14 @@ void fragment() {
 	float worn = smoothstep(0.5, 0.1, abs(abs(in_lane) - 0.82)) * step(0.0, edge);
 	float oil = smoothstep(0.55, 0.0, abs(in_lane)) * smoothstep(0.3, 0.75, mid.r) * step(0.0, edge);
 	col *= 1.0 + worn * 0.13 - oil * 0.3;
-	rough = mix(rough, 0.5, worn * 0.35);
+	rough = mix(rough, surf_road.x - 0.06, worn * 0.7);
 	// Cracks, poured shut with tar: black snakes that wander along the road.
 	float snake = abs(mid.g - 0.5) / max(fwidth(mid.g), 0.004);
 	float crack = (1.0 - smoothstep(0.6, 1.8, min(snake, abs(mid.g - 0.5) * 260.0))) * smoothstep(0.53, 0.66, stain.g) * smoothstep(0.48, 0.6, mid.b);
 	float seam = band(mod(x + hw, lane_w), lane_w, 0.03, aax) * 0.6;
 	float dark = max(max(tar, crack * 0.85), seam);
 	col *= 1.0 - dark * 0.72;
-	rough = mix(rough, 0.42, tar * 0.7);  // cracks stay dull: in a low sun they would glint like worms
+	rough = mix(rough, 0.6, tar * 0.7);  // cracks stay dull: in a low sun they would glint like worms
 	// Somebody braked hard here: a pair of black streaks, now and then, that fade in and end short.
 	float zone = floor(s / 46.0);
 	float zs = fract(s / 46.0);
@@ -109,7 +112,7 @@ void fragment() {
 	float dl = abs(x - UV2.y);
 	float rubber = (0.55 * smoothstep(3.2, 0.4, dl) + 0.45 * band(dl, 0.85, 0.36, 0.2)) * mix(0.6, 1.0, mid.b);
 	col *= 1.0 - rubber * 0.42;
-	rough = mix(rough, 0.52, rubber * 0.6);
+	rough = mix(rough, surf_road.x - 0.1, rubber * 0.6);
 
 	// Paint: solid edges, broken lane lines, the start line and grid.
 	float wear = smoothstep(0.2, 0.62, mid.r + (stones - 1.0) * 0.12) * (1.0 - streak * 0.7);
@@ -168,7 +171,7 @@ void fragment() {
 	float deep = smoothstep(0.55, 0.95, depth_w);
 	float damp = wetness * mix(0.35, 1.0, l.a);
 	col *= mix(1.0, 0.5, max(damp * 0.7, puddle));
-	rough = mix(mix(rough, 0.36, damp), 0.05, puddle * mix(0.6, 1.0, deep));
+	rough = mix(mix(rough, surf_road.z, damp), surf_road.w, puddle * mix(0.6, 1.0, deep));
 	depth *= mix(mix(1.0, 0.55, damp), 0.06, puddle);
 
 	vec3 mirrored = vec3(0.0);
@@ -197,7 +200,7 @@ void fragment() {
 	EMISSION = col * (l.rgb * lamp_gain * lamps * 2.2 + bounce * l.a) + mirrored;
 	ROUGHNESS = rough;
 	SPECULAR = mix(0.4, 0.6, damp) * mix(0.15, 1.0, l.a);
-	AO = mix(0.2, 1.0, smoothstep(0.0, 0.5, l.a));
+	AO = mix(0.2, 1.0, smoothstep(0.0, 0.5, l.a)) * mix(1.0, orm.r, 1.0 - puddle);
 	NORMAL_MAP = nm;
 	NORMAL_MAP_DEPTH = depth;
 }

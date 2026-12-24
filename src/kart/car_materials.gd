@@ -4,7 +4,7 @@ class_name CarMaterials
 ## sort and reuse them, and the detail maps (tools/models/build_car_textures.gd) load once.
 
 const TEX := "res://assets/textures/cars/"
-const RUBBER_ROUGHNESS := 0.86
+const RUBBER_ROUGHNESS := 0.9
 const TREAD_DEPTH := 1.0  ## normal_scale of the moulded tread
 const DISC_METALLIC := 0.85
 const DISC_ROUGHNESS := 0.36

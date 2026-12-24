@@ -79,3 +79,11 @@ road_dirt={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
 }
+surf_road={
+"type": "vec4",
+"value": Vector4(0.8, 0.95, 0.28, 0.1)
+}
+surf_detail={
+"type": "vec4",
+"value": Vector4(1, 0.6, 0.45, 0.15)
+}

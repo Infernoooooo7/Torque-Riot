@@ -26,6 +26,7 @@ grading = false
 lens_dirt = false
 soft_shadows = 0
 reflection_probes = false
+surface_maps = false
 camera_rain = false
 speed_lines = false
 fps_cap = 30

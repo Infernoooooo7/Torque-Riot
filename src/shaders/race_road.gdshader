@@ -7,7 +7,9 @@ render_mode cull_back;
 
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap, repeat_enable;
-uniform sampler2D rough_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform sampler2D orm_tex : hint_default_white, filter_linear_mipmap, repeat_enable;  // AO, roughness, metal
+global uniform vec4 surf_road;  // dry asphalt from .. to, wet film, puddle (data/surfaces.tres)
+global uniform vec4 surf_detail;  // packed maps on, smudges, smudge scale, roughest clear coat
 uniform float uv_scale = 0.25;
 uniform float wetness : hint_range(0.0, 1.0) = 0.0;
 uniform float road_width = 14.0;  // m, to keep painted lines a fixed width in metres
@@ -56,7 +58,8 @@ void fragment() {
 	vec4 stain = texture(noise_tex, world_pos.xz * 0.0135);
 	vec4 mid = texture(noise_tex, world_pos.xz * 0.083 + 0.2);
 	vec3 base = texture(albedo_tex, uv).rgb;
-	float rough = texture(rough_tex, uv).g;
+	vec3 orm = surf_detail.x > 0.5 ? texture(orm_tex, uv).rgb : vec3(1.0, 0.78, 0.0);
+	float rough = mix(surf_road.x, surf_road.y, smoothstep(0.6, 0.9, orm.g));
 	float across = UV.x * road_width;  // m from the left edge
 	float s = UV.y;
 	float from_edge = min(across, road_width - across);
@@ -122,8 +125,9 @@ void fragment() {
 	}
 	ALBEDO = col * mix(1.0, 0.5, max(damp * 0.7, puddle) * (1.0 - paint * 0.5));
 	EMISSION = col * (lamps * 6.0 + (sky_low + side_light * 0.35) * city_glow) * lamp_gain + mirrored;
-	ROUGHNESS = mix(mix(mix(max(rough, 0.7), 0.62, paint), 0.45, damp), 0.14, puddle * mix(0.6, 1.0, deep));
+	ROUGHNESS = mix(mix(mix(rough, 0.62, paint), surf_road.z, damp), surf_road.w, puddle * mix(0.6, 1.0, deep));
 	SPECULAR = mix(0.2, 0.5, damp);
+	AO = mix(orm.r, 1.0, puddle);
 	NORMAL_MAP = nm;
 	NORMAL_MAP_DEPTH = mix(mix(1.0, 0.4, max(damp, paint)), 0.06, puddle);
 }

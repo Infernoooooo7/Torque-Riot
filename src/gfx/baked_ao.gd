@@ -72,6 +72,10 @@ static func shade_by_height(arr: Array, height: float) -> ArrayMesh:
 
 ## A material that shows the baked face shading (a copy: the original is shared with the floor).
 static func with_vertex_ao(mat: Material) -> Material:
+	if mat is ShaderMaterial and (mat as ShaderMaterial).shader == ThemeKit.SURFACE:
+		var s := mat.duplicate() as ShaderMaterial
+		s.set_shader_parameter(&"shade", true)
+		return s
 	var m := mat as StandardMaterial3D
 	if m == null:
 		return mat

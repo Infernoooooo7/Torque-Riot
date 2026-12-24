@@ -6,7 +6,9 @@ shader_type spatial;
 render_mode cull_back;
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D rough_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform sampler2D orm_tex : hint_default_white, filter_linear_mipmap, repeat_enable;  // AO, roughness, metal
+global uniform vec4 surf_road;  // dry asphalt from .. to, wet film, puddle (data/surfaces.tres)
+global uniform vec4 surf_detail;  // packed maps on, smudges, smudge scale, roughest clear coat
 uniform sampler2D noise_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform sampler2D light_tex : hint_default_black, filter_linear, repeat_disable;
 uniform sampler2D mirror_tex : hint_default_black, filter_linear_mipmap, repeat_disable;
@@ -58,7 +60,8 @@ void fragment() {
 	vec4 stain = texture(noise_tex, p * 0.0135);
 	vec4 mid = texture(noise_tex, p * 0.083 + 0.2);
 	vec3 col = fine * mix(0.72, 1.3, clamp(broad.g * 2.2, 0.0, 1.3)) * mix(0.74, 1.22, stain.r) * tint * gain;
-	float rough = mix(0.76, 0.96, texture(rough_tex, uv).g);
+	vec3 orm = surf_detail.x > 0.5 ? texture(orm_tex, uv).rgb : vec3(1.0, 0.78, 0.0);
+	float rough = mix(surf_road.x, surf_road.y, smoothstep(0.55, 0.95, orm.g));
 	float dark = 0.0;
 	float flat_ground = 0.0;
 
@@ -149,7 +152,7 @@ void fragment() {
 	float deep = smoothstep(0.55, 0.95, depth_w);
 	float damp = wetness * (1.0 - white * 0.6);
 	col *= mix(1.0, 0.5, max(damp * 0.7, puddle));
-	rough = mix(mix(rough, 0.52, damp), 0.2, puddle * mix(0.6, 1.0, deep));
+	rough = mix(mix(rough, surf_road.z, damp), surf_road.w, puddle * mix(0.6, 1.0, deep));
 	depth *= mix(mix(1.0, 0.55, damp), 0.06, puddle);
 
 	vec3 mirrored = vec3(0.0);
@@ -184,6 +187,7 @@ void fragment() {
 	ALBEDO = col;
 	EMISSION = col * lamps * 3.2 + mirrored;
 	ROUGHNESS = rough;
+	AO = mix(orm.r, 1.0, puddle);
 	SPECULAR = mix(0.18, 0.45, damp);
 	NORMAL_MAP = nm;
 	NORMAL_MAP_DEPTH = depth;

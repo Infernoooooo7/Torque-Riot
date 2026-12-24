@@ -28,6 +28,8 @@ def _limit(rel: str) -> int:
     is_model = rel.startswith("assets/models/")
     if rel.startswith("assets/textures/") and rel.endswith("_ao.jpg"):
         return ORM_TEX_LIMIT  # soft shade, whoever wears it (2.10)
+    if rel.endswith("_orm.jpg"):
+        return ORM_TEX_LIMIT  # packed at that size (tools/textures/pack_orm.py)
     if any(fnmatch.fnmatch(rel, g) for g in FULL_SIZE):
         return MODEL_TEX_LIMIT if is_model else 0
     if is_model and "_nor_gl_" in rel and rel.split("/")[2] in SMALL_PROPS:
@@ -52,6 +54,10 @@ for imp in imports:
     new = _set(new, "process/size_limit", str(_limit(rel)))
     if "_normal." in imp.name or "_nor_gl_" in imp.name:
         new = _set(new, "compress/normal_map", "1")
+    if imp.name.endswith("_orm.jpg.import"):  # data, not a colour; bumps too fine to see become roughness in the mipmaps
+        new = _set(new, "compress/normal_map", "2")
+        new = _set(new, "roughness/mode", "3")
+        new = _set(new, "roughness/src_normal", '"res://%s"' % rel.replace("_orm.jpg", "_normal.jpg"))
     if new != s:
         imp.write_text(new)
         changed += 1

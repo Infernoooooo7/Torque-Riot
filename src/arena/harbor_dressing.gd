@@ -22,8 +22,7 @@ static func floor_material() -> ShaderMaterial:
 	m.shader = WET
 	m.set_shader_parameter("albedo_tex", load(ASPHALT + "albedo.jpg"))
 	m.set_shader_parameter("normal_tex", load(ASPHALT + "normal.jpg"))
-	m.set_shader_parameter("rough_tex", load(ASPHALT + "roughness.jpg"))
-	m.set_shader_parameter("ao_tex", load(ASPHALT + "ao.jpg"))
+	m.set_shader_parameter("orm_tex", load(ASPHALT + "orm.jpg"))
 	var puddles := NoiseTexture2D.new()
 	puddles.width = 256
 	puddles.height = 256
@@ -47,27 +46,19 @@ static func floor_material() -> ShaderMaterial:
 	return m
 
 ## Steel loading ramp: dark worn metal with the rusty-metal detail maps.
-static func ramp_material() -> StandardMaterial3D:
+static func ramp_material() -> ShaderMaterial:
 	var m := container_material(Color(0.42, 0.44, 0.48))
-	m.metallic = 0.3
-	m.uv1_scale = Vector3.ONE * 0.6
+	m.set_shader_parameter(&"metallic", 0.3)
+	m.set_shader_parameter(&"uv_scale", 0.6)
 	return m
 
-static func container_material(paint: Color) -> StandardMaterial3D:
+static func container_material(paint: Color) -> ShaderMaterial:
 	# Paint shows through (owner play-test: every box looked the same rusty orange); the metal maps
 	# still give dents, grime and wear.
-	var m := StandardMaterial3D.new()
-	m.albedo_color = paint * PAINT_GAIN
-	m.normal_enabled = true
-	m.normal_texture = load(METAL + "normal.jpg")
-	m.roughness_texture = load(METAL + "roughness.jpg")
-	m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
-	m.metallic = 0.12  # painted steel: the paint is what is seen (2.2: satin, was a dark mirror)
-	m.metallic_specular = ThemeKit.SILK_SPECULAR
-	m.ao_enabled = true
-	m.ao_texture = load(METAL + "ao.jpg")
-	m.uv1_triplanar = true
-	m.uv1_scale = Vector3.ONE * 0.35
+	var m := ThemeKit.pbr("rusty_metal_02", 0.35, paint * PAINT_GAIN)
+	m.set_shader_parameter(&"albedo_tex", null)
+	m.set_shader_parameter(&"metallic", 0.12)  # painted steel: the paint is what is seen (2.2: satin, was a dark mirror)
+	m.set_shader_parameter(&"in_world", false)  # a crane may carry it
 	return m
 
 ## Dress `arena` (a GreyboxArena after its layout was built). Returns nodes the arena toggles later.

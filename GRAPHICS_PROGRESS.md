@@ -11,8 +11,8 @@ Engine: Godot 4.7.2, **Mobile renderer** (Vulkan), Android only. Applies to both
 | # | Effect | On Android's Mobile renderer | How it is done here | State |
 |---|---|---|---|---|
 | 1 | ACES film tone | supported | engine ACES + correction in `data/film_tone.tres` | **done** |
-| 2 | Roughness | supported | packed AO/roughness/metal textures, clearcoat, probes | next |
-| 3 | Normal maps | supported | ASTC normal maps, detail normal fading out by 15 m | |
+| 2 | Roughness | supported | packed AO/roughness/metal textures, clearcoat, probes | **done** |
+| 3 | Normal maps | supported | ASTC normal maps, detail normal fading out by 15 m | next |
 | 4 | Sun shadows | supported (PCF; no contact-hardening PCSS) | 2 cascades HIGH, 1 LOW | |
 | 5 | Ambient occlusion | **SSAO not supported on Mobile** | baked AO + blob shadow; no SSAO at any level | |
 | 6 | Procedural noise | supported | one baked 512 RGBA texture | |
@@ -50,3 +50,21 @@ Planar reflection, SSAO (none), fog cards, bloom passes, shadow distance.
   volcano (5.7 > 6.1 %). Blown to white: within 0.1 % everywhere, except winter (1.0 > 1.4 %) and Glacier Pass's
   snow (12.1 > 9.4 %, better).
 - Setting: `aces` on every level. `aces=false` is the old look, kept for the cost test.
+
+### 2. Roughness (2026-12-24)
+- Packed maps: `tools/textures/pack_orm.py` makes `<name>_1k_orm.jpg` for the 17 scanned ground and wall materials
+  (red AO, green roughness, blue metal; linear; 512; mipmaps). The import turns relief too fine to see into roughness, so
+  distant ground doesn't sparkle. The separate AO and roughness files no longer ship: one texture read instead of up to three.
+- Values: `data/surfaces.tres` (inspector), sent to every shader at once by `src/gfx/surface_values.gd`: dry asphalt
+  0.8-0.95, wet film 0.28, puddle 0.10, clear coat 0.05-0.15, how strong and how large the smudges are.
+  Tyres 0.9 and bare metal 0.3-0.4 are in `src/redline/cars/materials.gd`, `src/kart/car_materials.gd`, `data/garage.tres`.
+  Left outside the ranges on purpose: matte, satin and chrome finishes, which the player picks for that look.
+- `src/shaders/surface.gdshader`: one shared shader for stone, concrete, earth, snow and painted steel in RIOT. It skips the
+  sides that don't face, so flat ground reads a third of the textures the engine's three-sided material did.
+- Smudges and wiped patches on the lacquer (`src/redline/cars/paint.gdshader`) raise its roughness inside the clear-coat
+  range and dull the mirrored surroundings a little.
+- Reflection probes were already there (MEDIUM and up).
+- Setting: `surface_maps`, off on LOW (constant roughness, no smudges), on from MEDIUM.
+- Compared old and new on 6 views, dry and rain: mean light within 2 %, rain on Sakura +5 % (the wet ground mirrors more).
+- Found on the way: Costa Alta's and Crown City's grass asked for a relief map the APK left out; it ships now. And a fifth of the
+  points round the feet of Red Mesa's rock towers hung in the air; they reach the ground now.

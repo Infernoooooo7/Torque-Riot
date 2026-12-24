@@ -452,7 +452,6 @@ func _on_wall_hit(speed: float) -> void:
 	var way := (_kart as RedlineCar).hit_way() * global_basis.orthonormalized()  # into the car's own space
 	wear.hit(_edge_towards(way), speed)
 	wear.scrape(signf(way.x), speed * RULES.scrape_hit)
-	_mark()
 
 func _on_car_hit(other: RedlineCar, speed: float) -> void:
 	if other == null:  # an ordinary car: nose first
@@ -462,14 +461,12 @@ func _on_car_hit(other: RedlineCar, speed: float) -> void:
 		wear.hit(_edge_towards(way.normalized(), true), speed)
 		if absf(way.x) > absf(way.z) * 0.5:
 			wear.scrape(signf(way.x), speed * RULES.scrape_hit)
-	_mark()
 
 func _on_wrecked() -> void:
 	_was_wrecked = true
 	var out := (_kart as RedlineCar).stunt_dir
 	for way: Vector3 in [Vector3(out, 0, -1), Vector3(-out, 0, -1), Vector3(out, 0, 1)]:
 		wear.hit(_edge_towards(way.normalized()), RULES.wreck_speed)
-	_mark()
 
 ## The point of the body that meets something lying `way` (own space). Sliding along a wall it is the front
 ## corner; `flat`: another car, which leans on the whole side.
@@ -490,11 +487,6 @@ func shelter(covered: bool, delta: float) -> void:
 	for mi in _skin:
 		mi.set_instance_shader_parameter(&"roof", _roof)
 
-## The marks need their noise only once there are any.
-func _mark() -> void:
-	if _paint.get_shader_parameter(&"wear_noise") == null:
-		_paint.set_shader_parameter(&"wear_noise", RedlineWorld.noise_texture())
-
 func _weather(car: RedlineCar, speed: float, delta: float) -> void:
 	if _was_wrecked and not car.is_wrecked():  # set back on the road: a straight car
 		_was_wrecked = false
@@ -503,8 +495,6 @@ func _weather(car: RedlineCar, speed: float, delta: float) -> void:
 		wear.drive(speed * delta, car.wet)
 		if car.wall_side != 0.0:
 			wear.scrape(car.wall_side, speed * delta * RULES.scrape_metre)
-	if wear.is_worn():
-		_mark()
 	wear.show_on(_skin)
 
 func _animate_wheels(delta: float) -> void:
