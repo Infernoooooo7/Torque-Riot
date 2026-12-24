@@ -12,6 +12,7 @@ tagline = "All wing, sixteen hundred horses"
 order = 18
 price = 520000
 model = "res://assets/models/redline/tyrfing_r.glb"
+roof = Vector3(0.0, 1.1567, 0.2204)
 engine_voice = "v8_mega_tt"
 default_paint = Color(0.8, 0.81, 0.82, 1)
 top_speed_kmh = 392.0

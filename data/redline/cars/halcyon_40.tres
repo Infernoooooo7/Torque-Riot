@@ -12,6 +12,7 @@ tagline = "Sixties shape, this year's engine"
 order = 8
 price = 98000
 model = "res://assets/models/redline/halcyon_40.glb"
+roof = Vector3(0.0, 1.0956, -0.1225)
 engine_voice = "v8_crossplane"
 default_paint = Color(0.86, 0.87, 0.88, 1)
 top_speed_kmh = 292.0

@@ -12,6 +12,7 @@ tagline = "Built by hand, one a month"
 order = 16
 price = 365000
 model = "res://assets/models/redline/aurelio_12.glb"
+roof = Vector3(0.0, 1.1424, -0.1591)
 engine_voice = "v12_tt"
 default_paint = Color(0.02, 0.16, 0.08, 1)
 top_speed_kmh = 368.0

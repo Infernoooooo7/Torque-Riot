@@ -13,10 +13,9 @@ const SEEN_M := 420.0
 
 static var _lamps: ShaderMaterial
 static var _glare: ShaderMaterial
-static var _roofs: Dictionary = {}  ## mesh -> top of the roof, car space
 
-## `body` is the car's far mesh, `box` its size; `who` only keeps two cars from blinking together.
-static func make(body: MeshInstance3D, box: AABB, who: int) -> Node3D:
+## `top` is the car's RedlineCarSpec.roof, `box` its size; `who` only keeps two cars from blinking together.
+static func make(top: Vector3, box: AABB, who: int) -> Node3D:
 	if _lamps == null:
 		_lamps = ShaderMaterial.new()
 		_lamps.shader = LAMPS
@@ -24,7 +23,6 @@ static func make(body: MeshInstance3D, box: AABB, who: int) -> Node3D:
 		_glare.shader = GLARE
 	var out := Node3D.new()
 	out.name = "Beacons"
-	var top := roof(body, box)
 	var bar := MeshInstance3D.new()
 	bar.name = "Bar"
 	var b := BoxMesh.new()
@@ -47,10 +45,8 @@ static func make(body: MeshInstance3D, box: AABB, who: int) -> Node3D:
 		out.add_child(mi)
 	return out
 
-## The highest point over the middle of the car: spoilers don't count.
-static func roof(body: MeshInstance3D, box: AABB) -> Vector3:
-	if _roofs.has(body.mesh):
-		return _roofs[body.mesh]
+## The bake: the highest point over the middle of a car's far mesh; spoilers don't count.
+static func measure_roof(body: MeshInstance3D, box: AABB) -> Vector3:
 	var best := Vector3(0.0, -INF, 0.0)
 	for i in body.mesh.get_surface_count():
 		for v: Vector3 in body.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]:
@@ -59,7 +55,6 @@ static func roof(body: MeshInstance3D, box: AABB) -> Vector3:
 				best = Vector3(0.0, p.y, p.z)
 	if best.y == -INF:
 		best = Vector3(0.0, box.end.y, box.get_center().z)
-	_roofs[body.mesh] = best
 	return best
 
 static var _mesh: ArrayMesh

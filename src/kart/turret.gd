@@ -158,18 +158,12 @@ static func mount_mesh() -> ArrayMesh:
 		[_box(Vector3(0.24, 0.12, 0.025), null), Vector3(0, 0.12, -0.17), Vector3(-28, 0, 0), false],  # front shield
 		[_box(Vector3(0.18, 0.09, 0.1), null), Vector3(0, 0.165, 0.13), Vector3.ZERO, true],  # electronics box
 	]
-	var metal_st := SurfaceTool.new()
-	metal_st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var dark_st := SurfaceTool.new()
-	dark_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var metal := MeshJoin.new()
+	var dark := MeshJoin.new()
 	for p: Array in parts:
 		var xf := Transform3D(Basis.from_euler((p[2] as Vector3) * PI / 180.0), p[1])
-		(dark_st if p[3] else metal_st).append_from(p[0], 0, xf)
-	_mount_mesh = ArrayMesh.new()
-	metal_st.commit(_mount_mesh)
-	_mount_mesh.surface_set_material(0, metal_material())
-	dark_st.commit(_mount_mesh)
-	_mount_mesh.surface_set_material(1, _dark_mat)
+		(dark if p[3] else metal).add(p[0], xf)
+	_mount_mesh = dark.commit(metal.commit(null, metal_material()), _dark_mat)
 	return _mount_mesh
 
 ## Mount the gun the car holds (weapon id; anything without a look shows the turret pistol).
@@ -236,7 +230,7 @@ func set_far_lod(distance: float) -> void:
 		_far.name = "Far"
 		_far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_far.visibility_range_begin_margin = CarLod.HYSTERESIS
-		_far.mesh = _far_mesh()
+		_far.mesh = far_mesh()
 		_yaw.add_child(_far)
 		_link_far()
 	_far.visible = true
@@ -246,11 +240,20 @@ func _link_far() -> void:
 	for n: Node3D in [_mount, _ammo, _gun, _casings]:
 		n.visibility_parent = n.get_path_to(_far)
 
-## Built once per gun look from this turret's parts at rest (no climb, no recoil). The scanned ammo
+const BAKED := "res://assets/models/guns/far/%s.res"  ## by tools/models/bake_far.gd
+
+static func baked_path(id: StringName) -> String:
+	return BAKED % id
+
+## Shared per gun look, baked (2.13.1).
+func far_mesh() -> ArrayMesh:
+	if not _far_meshes.has(look.id):
+		_far_meshes[look.id] = CarLod.dressed(load(baked_path(look.id)) as ArrayMesh)
+	return _far_meshes[look.id]
+
+## The bake: from this turret's parts at rest (no climb, no recoil). The scanned ammo
 ## can becomes a box in its own colour (a few pixels far away, a thousand triangles up close).
-func _far_mesh() -> ArrayMesh:
-	if _far_meshes.has(look.id):
-		return _far_meshes[look.id]
+func build_far() -> ArrayMesh:
 	var b := CarLod.Builder.new()
 	for s in _mount.mesh.get_surface_count():
 		b.add(_mount.mesh, s, _mount.transform, _mount.get_active_material(s))
@@ -262,7 +265,6 @@ func _far_mesh() -> ArrayMesh:
 			b.add(mi.mesh, s, xf, mi.get_active_material(s))
 	var m := b.commit()
 	m.resource_name = "turret_far_%s" % look.id
-	_far_meshes[look.id] = m
 	return m
 
 static func _add_bounds(b: CarLod.Builder, mi: MeshInstance3D, xf: Transform3D) -> void:

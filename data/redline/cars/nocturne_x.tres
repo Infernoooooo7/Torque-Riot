@@ -12,6 +12,7 @@ tagline = "Built at midnight, for lap records"
 order = 7
 price = 340000
 model = "res://assets/models/redline/nocturne_x.glb"
+roof = Vector3(0.0, 1.1249, 0.62)
 engine_voice = "v12_na"
 default_paint = Color(0.02, 0.02, 0.025, 1)
 top_speed_kmh = 352.0

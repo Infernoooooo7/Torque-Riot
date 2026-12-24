@@ -522,18 +522,23 @@ const TURRET_SINK := 0.02  ## m the mount is let into the roof
 const STEER_SHOWN := 25.0  ## deg the front wheels turn at full lock
 var turret: Turret
 func _mount_turret() -> void:
+	turret = Turret.new()
+	_body.add_child(turret)
+	turret.position = Prefs.GARAGE.CARS.turrets[car_index]
+
+## Where the gun belongs on this body, for tools/models/bake_far.gd: it reads the model back from the
+## renderer, which every kart did as it appeared until 2.13.1.
+func measure_turret() -> Vector3:
 	var box := AABB()
 	var first := true
 	for mi: MeshInstance3D in _body.find_children("*", "MeshInstance3D", true, false):
-		if mi.name.begins_with("Wheel"):
+		if mi.name.begins_with("Wheel") or mi == _far or (turret != null and turret.is_ancestor_of(mi)):
 			continue
 		var bb := (_body.global_transform.affine_inverse() * mi.global_transform) * mi.get_aabb() if mi.is_inside_tree() else mi.transform * mi.get_aabb()
 		box = bb if first else box.merge(bb)
 		first = false
-	turret = Turret.new()
-	_body.add_child(turret)
 	var tz := box.get_center().z + box.size.z * 0.08
-	turret.position = Vector3(0.0, _roof_height(tz, box.end.y) - TURRET_SINK, tz)
+	return Vector3(0.0, _roof_height(tz, box.end.y) - TURRET_SINK, tz)
 
 ## 1.0: the roof right under the turret (cabin glass or roof panel), not the car's highest point anywhere
 ## (a tall rear wing used to leave the turret hovering above the canopy).
@@ -541,7 +546,7 @@ const ROOF_WINDOW := 0.28  ## m around the turret, in x and z
 func _roof_height(tz: float, fallback: float) -> float:
 	var top := -INF
 	for mi: MeshInstance3D in _body.find_children("*", "MeshInstance3D", true, false):
-		if mi.name.begins_with("Wheel") or mi.name.begins_with("HullPlate"):
+		if mi.name.begins_with("Wheel") or mi.name.begins_with("HullPlate") or mi == _far or (turret != null and turret.is_ancestor_of(mi)):
 			continue
 		var xf := mi.transform
 		for s in mi.mesh.get_surface_count():

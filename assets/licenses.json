@@ -699,6 +699,26 @@
       "license": "original",
       "date_fetched": "2026-12-23",
       "modifications": "drawn by tools/redline/make_cherry.py"
+    },
+    {
+      "path": "assets/models/cars/far/",
+      "name": "RIOT cars seen from far away",
+      "source": "Torque Riot project",
+      "url": "tools/models/bake_far.gd",
+      "author": "Torque Riot (generated)",
+      "license": "original",
+      "date_fetched": "2026-12-24",
+      "modifications": "our own car models merged into one mesh each"
+    },
+    {
+      "path": "assets/models/guns/far/",
+      "name": "Roof guns seen from far away",
+      "source": "Poly Haven",
+      "url": "https://polyhaven.com/a/service_pistol",
+      "author": "Poly Haven scans (Service Pistol by Mateusz Sadek, Bolt Action Rifle, Ammo Box by DanKit) and Torque Riot",
+      "license": "CC0-1.0",
+      "date_fetched": "2026-12-24",
+      "modifications": "merged into one mesh each by tools/models/bake_far.gd, with our own gun parts"
     }
   ]
 }

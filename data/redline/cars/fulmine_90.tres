@@ -12,6 +12,7 @@ tagline = "The one on the bedroom wall"
 order = 9
 price = 112000
 model = "res://assets/models/redline/fulmine_90.glb"
+roof = Vector3(0.0, 1.1138, 0.4199)
 engine_voice = "v8_flatplane_tt"
 default_paint = Color(0.62, 0.012, 0.012, 1)
 top_speed_kmh = 302.0

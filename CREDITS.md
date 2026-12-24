@@ -72,3 +72,5 @@ Torque Riot uses the following assets. Generated from assets/licenses.json — d
 - **Belfast Sunset (Pure Sky)** by Greg Zaal, Dimitrios Savva, Jarod Guest — CC0-1.0 — Poly Haven (https://polyhaven.com/a/belfast_sunset_puresky)
 - **Bamboo leaf sprays** by Torque Riot — original — Torque Riot project (tools/redline/make_bamboo.py)
 - **Cherry tree card** by Torque Riot — original — Torque Riot project (tools/audio/startup.py)
+- **RIOT cars seen from far away** by Torque Riot (generated) — original — Torque Riot project (tools/models/bake_far.gd)
+- **Roof guns seen from far away** by Poly Haven scans (Service Pistol by Mateusz Sadek, Bolt Action Rifle, Ammo Box by DanKit) and Torque Riot — CC0-1.0 — Poly Haven (https://polyhaven.com/a/service_pistol)

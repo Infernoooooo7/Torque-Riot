@@ -12,6 +12,7 @@ tagline = "Big block, bigger attitude"
 order = 2
 price = 22000
 model = "res://assets/models/redline/roadhammer_440.glb"
+roof = Vector3(0.0, 1.3425, 0.3814)
 engine_voice = "v8_supercharged"
 default_paint = Color(0.06, 0.09, 0.3, 1)
 top_speed_kmh = 242.0

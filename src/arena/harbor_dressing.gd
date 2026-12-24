@@ -232,8 +232,7 @@ static func _add_skyline(arena: GreyboxArena, half: float) -> void:
 	dark.roughness = 1.0
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7  # same skyline every time
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var towers := MeshJoin.new()
 	var groups: Array = []
 	for g in AVIATION_GROUPS:
 		groups.append([])
@@ -243,12 +242,12 @@ static func _add_skyline(arena: GreyboxArena, half: float) -> void:
 		var x := -460.0 + i * 42.0 + rng.randf_range(-4, 4)
 		var bm := BoxMesh.new()
 		bm.size = Vector3(w, h, 14)
-		st.append_from(bm, 0, Transform3D(Basis(), Vector3(x, h * 0.5 - 2.0, -half - SKYLINE_FAR)))
+		towers.add(bm, Transform3D(Basis(), Vector3(x, h * 0.5 - 2.0, -half - SKYLINE_FAR)))
 		var phase := rng.randf()
 		(groups[mini(int(phase * AVIATION_GROUPS), AVIATION_GROUPS - 1)] as Array).append(Vector3(x, h - 1.5, -half - SKYLINE_FAR + 7.0))
 	var sky := MeshInstance3D.new()
 	sky.name = "HarborSkyline"
-	sky.mesh = st.commit()
+	sky.mesh = towers.commit()
 	sky.material_override = dark
 	arena.add_child(sky)
 	for g in AVIATION_GROUPS:

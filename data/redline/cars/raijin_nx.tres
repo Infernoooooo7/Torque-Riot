@@ -12,6 +12,7 @@ tagline = "Three motors and a V6"
 order = 13
 price = 198000
 model = "res://assets/models/redline/raijin_nx.glb"
+roof = Vector3(0.0, 1.1691, -0.0525)
 engine_voice = "v6_hybrid"
 default_paint = Color(0.62, 0.02, 0.03, 1)
 top_speed_kmh = 314.0

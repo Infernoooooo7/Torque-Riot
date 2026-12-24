@@ -310,3 +310,8 @@ you are set back rolling. At the end both phones show the same order and times.
 2. Try each camera, slow motion, another car, and drag the bar. Is anything hard to press?
 3. Press the phone's Back during the replay. Are you at the results again, and does Race again work?
 4. Then Settings > Copy phone report, and send it.
+
+## 2.13.1 on the phone (PHONE-2131)
+1. Open the game and tap RIOT. Does its home stay open? Go back and in again a few times, and into REDLINE.
+2. Start a battle and a race. Do they start without a hitch?
+3. If anything closes by itself: open the game again, tap the gear on the first screen (not RIOT), then Copy phone report, and send it. It now holds Android's own reason.

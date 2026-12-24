@@ -12,6 +12,7 @@ tagline = "A blade with ten cylinders"
 order = 5
 price = 125000
 model = "res://assets/models/redline/falcata_v10.glb"
+roof = Vector3(0.0, 1.1468, 0.1364)
 engine_voice = "v10_formula"
 default_paint = Color(0.95, 0.33, 0.02, 1)
 top_speed_kmh = 308.0

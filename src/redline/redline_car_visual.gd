@@ -176,9 +176,13 @@ func set_police(on: bool) -> void:
 	set_paint(body_color())
 	var old := _chassis.get_node_or_null(^"Beacons")
 	if on and old == null:
-		_chassis.add_child(RedlineBeacons.make(_bodies[2] if _bodies[2] != null else _bodies[0], _box, get_instance_id()))
+		_chassis.add_child(RedlineBeacons.make(spec.roof, _box, get_instance_id()))
 	elif not on and old != null:
 		old.queue_free()
+
+## For tools/models/bake_far.gd.
+func measure_roof() -> Vector3:
+	return RedlineBeacons.measure_roof(_bodies[2] if _bodies[2] != null else _bodies[0], _box)
 
 func paint_material() -> Material:
 	return _paint

@@ -447,8 +447,7 @@ func _build_barrier(side: float, mat: Material) -> void:
 			acc = 0.0
 	segs.append(pts[0])
 	var h := track_def.barrier_height
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var wall := MeshJoin.new()
 	for i in range(segs.size() - 1):
 		var a := segs[i]
 		var b := segs[i + 1]
@@ -465,10 +464,10 @@ func _build_barrier(side: float, mat: Material) -> void:
 		body.add_child(cs)
 		var bm := BoxMesh.new()
 		bm.size = box.size
-		st.append_from(bm, 0, Transform3D(basis, mid))
+		wall.add(bm, Transform3D(basis, mid))
 	var mi := MeshInstance3D.new()
 	mi.name = "BarrierMesh"
-	mi.mesh = BakedAO.shade_by_height(st.commit(), h)  # darker towards its foot (1.0.1)
+	mi.mesh = BakedAO.shade_by_height(wall.arrays(), h)  # darker towards its foot (1.0.1)
 	if mat != null:
 		mi.material_override = BakedAO.with_vertex_ao(mat)
 	body.add_child(mi)

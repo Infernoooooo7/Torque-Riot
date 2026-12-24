@@ -12,6 +12,7 @@ tagline = "Folded, not drawn"
 order = 14
 price = 255000
 model = "res://assets/models/redline/cuchilla_v12.glb"
+roof = Vector3(0.0, 1.1294, 0.0665)
 engine_voice = "v12_na"
 default_paint = Color(0.86, 0.52, 0.01, 1)
 top_speed_kmh = 352.0

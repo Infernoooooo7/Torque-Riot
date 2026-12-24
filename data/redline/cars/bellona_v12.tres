@@ -12,6 +12,7 @@ tagline = "Across a continent before dinner"
 order = 11
 price = 155000
 model = "res://assets/models/redline/bellona_v12.glb"
+roof = Vector3(0.0, 1.2467, 0.4374)
 engine_voice = "v12_na"
 default_paint = Color(0.3, 0.015, 0.045, 1)
 top_speed_kmh = 328.0

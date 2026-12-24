@@ -12,6 +12,7 @@ tagline = "The long tail that goes on accelerating"
 order = 19
 price = 600000
 model = "res://assets/models/redline/tyrfing_vmax.glb"
+roof = Vector3(0.0, 1.1626, 0.0664)
 engine_voice = "v8_mega_tt"
 default_paint = Color(0.1, 0.115, 0.135, 1)
 top_speed_kmh = 430.0

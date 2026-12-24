@@ -1199,3 +1199,15 @@ Next: phone report on 2.1.0, then speed or more RIOT content depending on it.
 - Pictures: tools/redline/replay_shot.tscn -- --track= --game= --secs= --dir=
 - Checks: full suite 1095/1095; LAN basic 18, redline 41, arcade 34 ok; soak arcade and riot without script errors.
 - Next: Neon Bay's street-level shops look flat from the TV cameras.
+
+## 2026-12-24: 2.13.1, RIOT closes when tapped (owner), stability and speed
+- Owner: "game crashing as soon as i click on riot". NOT reproduced here: shipped pack with release and debug engines,
+  1 MB / 512 KB / 256 KB stacks, every car and preset under Vulkan validation, 120 random in-and-out rounds, all clean.
+- Best suspect (unproven): RIOT-built cars read their whole model back from the GPU (`surface_get_arrays`) to stand the
+  gun on the roof; only RIOT's home did so, REDLINE's never. No code a player runs reads a mesh back now
+  (tests/unit/test_mesh_readback.gd scans src/ for it). `tools/models/bake_far.tscn` bakes far cars, far guns, gun and
+  patrol-lamp positions and the scrapyard's cars: run it after a car or gun model changes. `MeshJoin` joins primitives on the CPU.
+- Desktop timing: RIOT home ~407 -> ~355 ms, a rival kart ~32 -> ~8 ms (software renderer; a phone will differ).
+- If the last stop was on RIOT's home (`BlackBox.died_on`), it opens with a still picture until the next build.
+- The phone report adds Android's exit reasons and the native crash trace (`ExitReason`); untested on a real phone.
+- Next: the owner's phone report if it still closes. Then 2.14 (Neon Bay shop fronts, one new feature).

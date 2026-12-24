@@ -9,6 +9,7 @@ const VARIANTS := 3  ## open-topped ones; one more carries another piece on its 
 const REEF_LIGHT := 0.3  ## living coral glows a little in blue light
 const SEAM := 0.03  ## m between blocks
 const TRAFFIC := "res://assets/models/redline/traffic/%s.glb"
+const TO_PRESS := "res://assets/models/redline/traffic/pressed/%s.res"  ## their far meshes' arrays, by tools/models/bake_far.gd
 const CARS: Array[String] = ["saloon", "suv", "van"]
 const CAR_COLORS: Array[Color] = [Color(0.5, 0.045, 0.035), Color(0.05, 0.16, 0.36), Color(0.6, 0.57, 0.5), Color(0.06, 0.24, 0.13),
 	Color(0.68, 0.36, 0.03), Color(0.12, 0.13, 0.14), Color(0.16, 0.34, 0.42)]
@@ -493,16 +494,23 @@ func _roof(at: Vector3, size: Vector3, tone: Color) -> void:
 	_box(at + Vector3(0, 0.05, 0), Vector3(size.x * 0.97, 0.1, size.z * 0.95), Color(0.2, 0.05, 0.03), 0.6, 0.0)
 	_box(at + Vector3(0, size.y + 0.14, 0), Vector3(size.x * 0.56, 0.16, 0.2), tone, 1.0, 0.4)
 
+## The bake: a traffic car's far mesh as a file.
+static func arrays_to_press(kind: String) -> MeshArrays:
+	var scene := (load(TRAFFIC % kind) as PackedScene).instantiate()
+	var out := MeshArrays.new()
+	out.arrays = (scene.find_child("Far", true, false) as MeshInstance3D).mesh.surface_get_arrays(0)
+	scene.free()
+	return out
+
 ## A car of the traffic pressed into `size`, standing on `at`.
 func _press(kind: String, at: Vector3, size: Vector3, tone: Color, light: float) -> void:
-	var scene := (load(TRAFFIC % kind) as PackedScene).instantiate()
-	var mesh := (scene.find_child("Far", true, false) as MeshInstance3D).mesh
-	scene.free()
-	var arr := mesh.surface_get_arrays(0)
+	var arr := (load(TO_PRESS % kind) as MeshArrays).arrays
 	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 	var c: PackedColorArray = arr[Mesh.ARRAY_COLOR]
 	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
-	var box := mesh.get_aabb()
+	var box := AABB(v[0], Vector3.ZERO)
+	for p in v:
+		box = box.expand(p)
 	var off := rng.randf() * 90.0
 	var turned := -1.0 if rng.randf() < 0.5 else 1.0
 	var bent := PackedVector3Array()

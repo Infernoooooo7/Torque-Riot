@@ -12,6 +12,7 @@ tagline = "Small, loud and up for anything"
 order = 0
 price = 0
 model = "res://assets/models/redline/brisk_rs.glb"
+roof = Vector3(0.0, 1.4189, 0.1785)
 engine_voice = "i4_turbo"
 default_paint = Color(0.95, 0.72, 0.05, 1)
 top_speed_kmh = 208.0

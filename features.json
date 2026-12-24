@@ -2672,5 +2672,45 @@
   "verify": "manual",
   "passes": "needs_manual_check",
   "evidence": ""
+ },
+ {
+  "id": "STABLE-2131-1",
+  "milestone": "2.13.1",
+  "description": "Nothing a player does reads a mesh or picture back from the graphics chip",
+  "acceptance": "A scan of src/ finds no read-back outside bake tools, tests and photo mode; baked meshes and positions equal freshly measured ones",
+  "test": "tests/unit/test_mesh_readback.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-24: run_tests --filter=mesh_readback 6 passed; full suite 1110 passed, 0 failed"
+ },
+ {
+  "id": "STABLE-2131-2",
+  "milestone": "2.13.1",
+  "description": "The phone report says why Android closed the game",
+  "acceptance": "Exit reasons and native crash traces are read, decoded and shown as plain lines",
+  "test": "tests/unit/test_exit_reason.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-24: run_tests --filter=exit_reason 10 passed (decoder only; the Android call needs a phone)"
+ },
+ {
+  "id": "STABLE-2131-3",
+  "milestone": "2.13.1",
+  "description": "RIOT's home opens plainly after it crashed there",
+  "acceptance": "With a crash noted on that page, the home shows a still picture instead of the 3D car until the next build",
+  "test": "tests/unit/test_exit_reason.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-24: run_tests --filter=exit_reason 10 passed; checked by picture from an old build's crash note"
+ },
+ {
+  "id": "PHONE-2131",
+  "milestone": "2.13.1",
+  "description": "2.13.1 on the owner's phone: RIOT opens",
+  "acceptance": "Tapping RIOT opens its home every time, and matches start without a hitch",
+  "test": "MANUAL_TESTS.md",
+  "verify": "manual",
+  "passes": "needs_manual_check",
+  "evidence": ""
  }
 ]

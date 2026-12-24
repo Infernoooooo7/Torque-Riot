@@ -12,6 +12,7 @@ tagline = "Gone before you hear it"
 order = 15
 price = 310000
 model = "res://assets/models/redline/ionis_e.glb"
+roof = Vector3(0.0, 1.1658, -0.029)
 engine_voice = "electric"
 default_paint = Color(0.62, 0.65, 0.69, 1)
 top_speed_kmh = 344.0

@@ -55,10 +55,21 @@ func go(scene_path: String) -> void:
 	await RedlineWorldAhead.settle()  # one that Free Ride no longer needs
 	get_tree().change_scene_to_file(scene_path)
 	if scene_path != MATCH:
-		BlackBox.at(scene_path.get_file().get_basename())
+		_first_pictures(scene_path.get_file().get_basename())
 	await get_tree().process_frame
 	fade(0.0)
 	busy = false
+
+const FIRST_PICTURES := 20  ## frames in which a phone builds what a new page needs
+
+## A page that ends the game does it in its first pictures: tell that apart from later (2.13.1).
+func _first_pictures(page: String) -> void:
+	var now := page + ", first pictures"
+	BlackBox.at(now)
+	for i in FIRST_PICTURES:
+		await get_tree().process_frame
+	if BlackBox.place() == now:
+		BlackBox.at(page)
 
 ## Offline match: search while the track is built, show the grid, then split open onto the match, which
 ## has been waiting.

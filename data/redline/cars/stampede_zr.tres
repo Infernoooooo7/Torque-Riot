@@ -12,6 +12,7 @@ tagline = "Loud first, polite never"
 order = 10
 price = 138000
 model = "res://assets/models/redline/stampede_zr.glb"
+roof = Vector3(0.0, 1.1721, -0.1991)
 engine_voice = "v8_supercharged"
 default_paint = Color(0.015, 0.12, 0.6, 1)
 top_speed_kmh = 318.0

@@ -55,20 +55,19 @@ static func ground_strip(node_name: String, segments: Array) -> MeshInstance3D:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return mi
 
-## The same mesh with vertex colours that darken towards y = 0 (wall faces).
-static func shade_by_height(mesh: ArrayMesh, height: float) -> ArrayMesh:
+## A mesh from arrays, with vertex colours that darken towards y = 0 (wall faces).
+static func shade_by_height(arr: Array, height: float) -> ArrayMesh:
 	var out := ArrayMesh.new()
-	for s in mesh.get_surface_count():
-		var arr := mesh.surface_get_arrays(s)
-		var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-		var cols := PackedColorArray()
-		cols.resize(verts.size())
-		for i in verts.size():
-			var k := lerpf(FACE_FOOT, 1.0, clampf(verts[i].y / maxf(0.01, height * FACE_RISE), 0.0, 1.0))
-			cols[i] = Color(k, k, k)
-		arr[Mesh.ARRAY_COLOR] = cols
-		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-		out.surface_set_material(s, mesh.surface_get_material(s))
+	var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	if verts.is_empty():
+		return out
+	var cols := PackedColorArray()
+	cols.resize(verts.size())
+	for i in verts.size():
+		var k := lerpf(FACE_FOOT, 1.0, clampf(verts[i].y / maxf(0.01, height * FACE_RISE), 0.0, 1.0))
+		cols[i] = Color(k, k, k)
+	arr[Mesh.ARRAY_COLOR] = cols
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	return out
 
 ## A material that shows the baked face shading (a copy: the original is shared with the floor).

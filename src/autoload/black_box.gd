@@ -13,6 +13,7 @@ const SAMPLE_EVERY := 15  ## frames between looks at the engine's own clocks
 var save_path: String = "user://black_box.cfg"
 var last_stop: String = ""  ## "" = the game has always been closed properly
 var matches: PackedStringArray = []  ## newest first
+var died: Dictionary = {}  ## page the game stopped on by itself -> the build that found out (2.13.1)
 var errors := ErrorTrail.new()
 
 var _file := ConfigFile.new()
@@ -40,16 +41,35 @@ func open() -> void:
 	if _file.load(save_path) == OK:
 		last_stop = str(_file.get_value(HISTORY, "stop", ""))
 		matches = _file.get_value(HISTORY, "matches", PackedStringArray())
+		var was: Variant = _file.get_value(HISTORY, "died", {})
+		died = was if was is Dictionary else {}
+		if not _file.has_section_key(HISTORY, "died") and last_stop.contains(" in "):  # a build before 2.13.1 saw it
+			died[page_of(last_stop.get_slice(" in ", 1).get_slice(" after ", 0))] = _version()
 		if bool(_file.get_value(SECTION, "open", false)):
 			last_stop = "%s in %s" % [_file.get_value(SECTION, "version", "?"), _file.get_value(SECTION, "place", "?")]
 			var before: PackedStringArray = _file.get_value(SECTION, "errors", PackedStringArray())
 			if not before.is_empty():
 				last_stop += " after " + before[0]
+			died[page_of(str(_file.get_value(SECTION, "place", "?")))] = _version()
 	_store(true)
 
+static func _version() -> String:
+	return str(ProjectSettings.get_setting("application/config/version", ""))
+
+## "opening main_menu" and "main_menu, first pictures" are both main_menu.
+static func page_of(place: String) -> String:
+	return place.trim_prefix("opening ").get_slice(",", 0)
+
+## True when the game stopped by itself on this page, until the next build tries again.
+func died_on(page: String) -> bool:
+	return str(died.get(page, "")) == _version()
+
+func place() -> String:
+	return _place
+
 ## Where the player is now. Written at once: the next moment may be the last.
-func at(place: String) -> void:
-	_place = place
+func at(p_place: String) -> void:
+	_place = p_place
 	_store(true)
 
 func close() -> void:
@@ -57,15 +77,16 @@ func close() -> void:
 	_store(false)
 
 func _store(is_open: bool) -> void:
-	var place := _place
+	var where := _place
 	if _stats != null:
-		place += ", %d s in, %d MB" % [int(_age), int(OS.get_static_memory_usage() / 1048576.0)]
+		where += ", %d s in, %d MB" % [int(_age), int(OS.get_static_memory_usage() / 1048576.0)]
 	_file.set_value(SECTION, "open", is_open)
-	_file.set_value(SECTION, "version", str(ProjectSettings.get_setting("application/config/version", "")))
-	_file.set_value(SECTION, "place", place)
+	_file.set_value(SECTION, "version", _version())
+	_file.set_value(SECTION, "place", where)
 	_file.set_value(SECTION, "errors", errors.lines())
 	_file.set_value(HISTORY, "stop", last_stop)
 	_file.set_value(HISTORY, "matches", matches)
+	_file.set_value(HISTORY, "died", died)
 	_file.save(save_path)
 	_since_write = 0.0
 

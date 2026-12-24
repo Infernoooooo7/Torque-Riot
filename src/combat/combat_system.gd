@@ -1187,15 +1187,14 @@ static func _crate_mesh(bait: bool) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	var core := BoxMesh.new()
 	core.size = Vector3.ONE * (CRATE_SIZE - CRATE_EDGE)
-	var st := SurfaceTool.new()
-	st.append_from(core, 0, Transform3D())
+	var box := MeshJoin.new()
+	box.add(core)
 	var steel := StandardMaterial3D.new()
 	steel.albedo_color = Color(0.16, 0.18, 0.17)
 	steel.metallic = 0.7
 	steel.roughness = 0.45
-	st.set_material(steel)
-	st.commit(mesh)
-	var frame := SurfaceTool.new()
+	box.commit(mesh, steel)
+	var frame := MeshJoin.new()
 	var h := CRATE_SIZE * 0.5
 	for axis in 3:
 		for a in [-1.0, 1.0]:
@@ -1207,14 +1206,13 @@ static func _crate_mesh(bait: bool) -> ArrayMesh:
 				var pos := Vector3.ZERO
 				pos[(axis + 1) % 3] = a * h
 				pos[(axis + 2) % 3] = b * h
-				frame.append_from(bar, 0, Transform3D(Basis(), pos))
+				frame.add(bar, Transform3D(Basis(), pos))
 	var glow := StandardMaterial3D.new()
 	glow.albedo_color = Color(0.2, 0.9, 0.35)
 	glow.emission_enabled = true
 	glow.emission = Color(0.2, 0.95, 0.35)
 	glow.emission_energy_multiplier = 2.2 if not bait else 1.6  # bait also lacks the light beam
-	frame.set_material(glow)
-	frame.commit(mesh)
+	frame.commit(mesh, glow)
 	_crate_meshes[bait] = mesh
 	return mesh
 

@@ -12,6 +12,7 @@ tagline = "Nothing on it that isn't needed"
 order = 12
 price = 176000
 model = "res://assets/models/redline/kestrel_7lt.glb"
+roof = Vector3(0.0, 1.1402, 0.2344)
 engine_voice = "v8_flatplane_tt"
 default_paint = Color(0.02, 0.24, 0.62, 1)
 top_speed_kmh = 322.0

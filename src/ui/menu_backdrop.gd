@@ -17,11 +17,27 @@ const FRAME_SHIFT := -1.0  ## m: the car sits right of centre, clear of the opti
 const FRAME_LIFT := -0.42  ## m: and above the row of tiles
 const SPOT_COLORS: Array[Color] = [Color(1.0, 0.45, 0.1), Color(0.2, 0.65, 1.0), Color(1.0, 0.2, 0.5)]
 const SPARKS := 40
+const STILL_DIM := Color(0.45, 0.45, 0.5)  ## the plain picture, under white words
 
 var turntable: Node3D
 var car: KartVisual
 var _cam: Camera3D
 var _t: float = 0.0
+
+## Behind RIOT's home. `plain` (2.13.1): the game died on that page, so this build shows it a still picture
+## there instead of 3D; the player gets in, and the phone report has the reason.
+static func for_home(plain: bool) -> Control:
+	if not plain:
+		return MenuBackdrop.new()
+	var still := TextureRect.new()
+	still.name = "MenuBackdrop"
+	still.texture = MenuArt.pic("launch_riot")
+	still.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	still.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	still.self_modulate = STILL_DIM
+	still.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	still.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	return still
 
 func _ready() -> void:
 	name = "MenuBackdrop"

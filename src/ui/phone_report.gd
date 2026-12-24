@@ -22,7 +22,7 @@ const KEYS: PackedStringArray = ["game_version", "godot_version",
 	"preset", "preset_custom", "render_scale", "adaptive_scale", "adaptive_on",
 	"tex_etc2", "tex_astc", "tex_astc_hdr", "skies_loaded", "skies_total",
 	"steering", "tilt_sensitivity", "tilt_neutral", "gravity",
-	"photos", "photo_public", "matches", "last_stop", "errors"]
+	"photos", "photo_public", "matches", "last_stop", "errors", "deaths"]
 ## android.os.PowerManager THERMAL_STATUS_* names, from ThermalGuard.UNAVAILABLE (-1) up.
 const THERMAL_NAMES: PackedStringArray = ["UNAVAILABLE", "NONE", "LIGHT", "MODERATE", "SEVERE",
 	"CRITICAL", "EMERGENCY", "SHUTDOWN"]
@@ -70,6 +70,8 @@ static func build(s: Dictionary) -> String:
 		out.append("Match: " + m)
 	var stop := str(s.get("last_stop", ""))
 	out.append("Stopped by itself: " + (stop if not stop.is_empty() else "no"))
+	for d: String in s.get("deaths", PackedStringArray()):
+		out.append("Android says: " + d)
 	for e: String in s.get("errors", PackedStringArray()):
 		out.append("Error: " + e)
 	return "\n".join(out)
@@ -200,6 +202,7 @@ static func collect() -> Dictionary:
 	s["matches"] = BlackBox.matches
 	s["last_stop"] = BlackBox.last_stop
 	s["errors"] = BlackBox.errors.lines()
+	s["deaths"] = ExitReason.read()
 	s["photos"] = photo_count()
 	s["photo_public"] = null if PhotoMode.last_saved_path.is_empty() else not PhotoMode.last_public_path.is_empty()
 	return s

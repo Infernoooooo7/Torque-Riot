@@ -15,6 +15,7 @@ const TIERS: Array[String] = ["D", "C", "B", "A", "S"]
 @export var model: String = ""  ## res:// .glb (docs/redline/CONTRACT.md, "Car model")
 @export var engine_voice: String = "v8_crossplane"  ## data/engines/<id>.tres
 @export var default_paint: Color = Color(0.7, 0.05, 0.04)
+@export var roof: Vector3 = Vector3.ZERO  ## highest point over the cabin, where a patrol car's lamps stand (tools/models/bake_far.gd)
 @export_group("Stock performance")
 @export var top_speed_kmh: float = 210.0  ## without nitro, as the speedometer shows it
 @export var accel_0_100: float = 6.0  ## s

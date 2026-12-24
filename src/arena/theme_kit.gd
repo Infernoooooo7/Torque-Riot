@@ -142,13 +142,12 @@ static func compose(parts: Array) -> ArrayMesh:
 	for p: Array in parts:  # [PrimitiveMesh, Transform3D, Material]
 		var key: Material = p[2]
 		if not by_mat.has(key):
-			var st := SurfaceTool.new()
-			st.begin(Mesh.PRIMITIVE_TRIANGLES)
-			by_mat[key] = st
-		(by_mat[key] as SurfaceTool).append_from(p[0], 0, p[1])
+			by_mat[key] = MeshJoin.new()
+		(by_mat[key] as MeshJoin).add(p[0], p[1])
 	var mesh := ArrayMesh.new()
 	for m: Material in by_mat:
-		var st: SurfaceTool = by_mat[m]
+		var st := SurfaceTool.new()
+		st.create_from_arrays((by_mat[m] as MeshJoin).arrays())
 		st.generate_normals()
 		st.commit(mesh)
 		mesh.surface_set_material(mesh.get_surface_count() - 1, m)

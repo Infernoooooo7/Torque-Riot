@@ -12,6 +12,7 @@ tagline = "Long bonnet, longer legs"
 order = 3
 price = 30000
 model = "res://assets/models/redline/halden_gt.glb"
+roof = Vector3(0.0, 1.283, 0.5774)
 engine_voice = "v8_crossplane"
 default_paint = Color(0.05, 0.2, 0.13, 1)
 top_speed_kmh = 252.0

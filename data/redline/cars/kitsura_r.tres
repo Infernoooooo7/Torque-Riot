@@ -12,6 +12,7 @@ tagline = "Digs in and goes"
 order = 4
 price = 58000
 model = "res://assets/models/redline/kitsura_r.glb"
+roof = Vector3(0.0, 1.3316, 0.1855)
 engine_voice = "v8_flatplane_tt"
 default_paint = Color(0.28, 0.3, 0.34, 1)
 top_speed_kmh = 268.0

@@ -12,6 +12,7 @@ tagline = "Light tail, long slides"
 order = 1
 price = 9000
 model = "res://assets/models/redline/tanuki_s.glb"
+roof = Vector3(0.0, 1.2564, 0.4374)
 engine_voice = "i4_turbo"
 default_paint = Color(0.92, 0.93, 0.95, 1)
 top_speed_kmh = 216.0

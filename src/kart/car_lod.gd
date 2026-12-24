@@ -42,10 +42,27 @@ static func material() -> ShaderMaterial:
 		_material.shader = SHADER
 	return _material
 
-## The far mesh of roster car `car`: [TRIM_SURFACE, PAINT_SURFACE], built on first use and shared.
+const BAKED := "res://assets/models/cars/far/%s.res"  ## by tools/models/bake_far.gd
+
+static func baked_path(car: int) -> String:
+	return BAKED % Prefs.GARAGE.CARS.ids[car]
+
+## The far mesh of roster car `car`: [TRIM_SURFACE, PAINT_SURFACE], shared. Baked (2.13.1): building it here
+## meant reading every surface of the car back from the graphics chip as a match opened.
 static func body_mesh(car: int) -> ArrayMesh:
-	if _bodies.has(car):
-		return _bodies[car]
+	if not _bodies.has(car):
+		_bodies[car] = dressed(load(baked_path(car)) as ArrayMesh)
+	return _bodies[car]
+
+## A baked far mesh carries no materials: they are shared, and the car's own.
+static func dressed(m: ArrayMesh) -> ArrayMesh:
+	m.surface_set_material(TRIM_SURFACE, material())
+	if m.get_surface_count() > PAINT_SURFACE:
+		m.surface_set_material(PAINT_SURFACE, paint_placeholder())
+	return m
+
+## The bake.
+static func build_body(car: int) -> ArrayMesh:
 	var roster := Prefs.GARAGE.CARS
 	var root := (load(roster.models[car]) as PackedScene).instantiate() as Node3D
 	var tint := KartVisual.paint_tint(car)
@@ -76,7 +93,6 @@ static func body_mesh(car: int) -> ArrayMesh:
 	root.free()
 	var m := b.commit()
 	m.resource_name = "%s_far" % roster.ids[car]
-	_bodies[car] = m
 	return m
 
 ## How a surface looks up close (KartVisual._load_body): the shared car material, unless that one is

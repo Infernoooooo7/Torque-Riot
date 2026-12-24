@@ -34,7 +34,7 @@ func _init() -> void:
 	is_home = true
 
 func _ready() -> void:
-	add_child(MenuBackdrop.new())  # your car on a turntable behind the menu
+	add_child(MenuBackdrop.for_home(BlackBox.died_on("main_menu")))  # your car on a turntable behind the menu
 	super._ready()
 	(get_node("Backdrop") as CanvasItem).self_modulate.a = SCRIM_ALPHA
 	Updater.check_on_launch(self)
