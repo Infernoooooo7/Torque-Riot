@@ -85,6 +85,7 @@ snapshot; the player's own car is simulated there (`RedlineCar.predicted`, `remo
 host, so it emits its own signals. Never decide anything from a client's car.
 
 ### Ordinary traffic (civilians.gd, civilian_rules.gd, world/civilian_view.gd, data/redline/civilians.tres)
+- Blue Lights (`RedlineBlueLights`): `is_unit(id)`, `runners()`, `danger(id)` 0..1; events "arcade_heat" [n], "arcade_bust" [id, 0..1]. Patrol looks: `RedlineCarVisual.set_police`.
 - `RedlineMode.civilians` is null without traffic. Setting `RedlineCivilians.KEY`: none | light | busy; arcade games use their own
   `traffic` field. `place(i, at)` gives a car's transform on every peer from the race clock; only the host decides hits.
 - `RedlineCar.meet_civilian` reports a hit, `pass_close` a near miss. Rivals see the street through `RedlineDriver._see_street`.

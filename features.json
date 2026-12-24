@@ -2442,5 +2442,35 @@
   "verify": "manual",
   "passes": "needs_manual_check",
   "evidence": ""
+ },
+ {
+  "id": "REDLINE-BLUE-260",
+  "milestone": "2.6.0",
+  "description": "Blue Lights: a police chase arcade game",
+  "acceptance": "Bots are patrol cars; heat brings 2 to 7; slow beside one is caught; clean driving gets away on every circuit; works over Wi-Fi",
+  "test": "tests/redline/test_blue_lights.gd, LAN_GAME=blue_lights scripts/run_lan_test.sh --scenario arcade",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-24 test_blue_lights 7/7; LAN 19 ok, 0 failed; bot drives: 10 of 10 got away with 18k-29k points"
+ },
+ {
+  "id": "CAR-LOD-260",
+  "milestone": "2.6.0",
+  "description": "A car is whole at any distance it appears at",
+  "acceptance": "Near and far models hand over without a gap, also after a reset or a camera cut",
+  "test": "tests/redline/test_cars_model.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-24 test_cars_model 13/13; pixels drawn at 14 m after a cut: 863 before, 2484 after"
+ },
+ {
+  "id": "PHONE-260",
+  "milestone": "2.6.0",
+  "description": "2.6.0 on the owner's phone: Blue Lights, sirens, frame rate",
+  "acceptance": "The chase is fun and fair, sirens are pleasant, the race stays smooth",
+  "test": "MANUAL_TESTS.md",
+  "verify": "manual",
+  "passes": "needs_manual_check",
+  "evidence": ""
  }
 ]

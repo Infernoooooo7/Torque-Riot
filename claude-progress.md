@@ -1124,3 +1124,10 @@ Next: phone report on 2.1.0, then speed or more RIOT content depending on it.
 - RedlineCivilianView: MultiMesh near/far/shadow per kind; empty layers are off, each is drawn once unseen at the start.
 - A new Camera3D's get_camera_transform() reports its old place until the next frame when physics interpolation is on (tests).
 - LAN arcade scenario is only for games that end: Free Ride runs into the deadline.
+
+## 2026-12-24 — 2.6.0: Blue Lights, Crown City facades
+- RedlineBlueLights: bots are patrol cars (kept in a set, a leaver's car never becomes one). Rules: data/redline/arcade/blue_lights.tres;
+  driving: "Patrol" in driving.tres. Tune with tools/redline/arcade.tscn. Protocol tr-net-11.
+- Blockers slower than bust_speed caught clean drivers: patrol_crawl must stay above it. A unit idle out of reach is sent again.
+- Visibility ranges without fade: the margin is hysteresis, so something that APPEARS inside it shows neither level. Use visibility_parent.
+- show_shot: --shots=patrol@<m> --arcade=blue_lights.

@@ -264,3 +264,8 @@ you are set back rolling. At the end both phones show the same order and times.
 1. REDLINE > Quick Race with Traffic: Light, then Busy. Is it fun or in the way? Can you see the cars early enough?
 2. Hit a van from behind on purpose, then at full nitro. Does the crash feel right?
 3. Then Settings > Copy phone report, and send it.
+
+## 2.6.0 on the phone (PHONE-260)
+1. REDLINE > Arcade > Blue Lights, Normal. Too easy, too hard, or right? Were you ever caught unfairly?
+2. Are the sirens pleasant and loud enough?
+3. Then Settings > Copy phone report, and send it.

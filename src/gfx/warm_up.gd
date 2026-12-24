@@ -63,6 +63,7 @@ func _show(g: GeometryInstance3D) -> void:
 	g.transform = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * s), -box.get_center() * s)
 	g.visibility_range_begin = 0.0
 	g.visibility_range_end = 0.0
+	g.visibility_parent = NodePath()
 	g.top_level = false
 	g.visible = true
 	add_child(g)

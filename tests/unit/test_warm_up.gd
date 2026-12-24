@@ -23,12 +23,14 @@ func test_hidden_looks_are_drawn_once_and_left_alone() -> void:
 	twin.material_override = flame.material_override
 	twin.visible = false
 	root.add_child(twin)
+	flame.visibility_parent = flame.get_path_to(twin)  # a car's near model names its far one
 	var w := WarmUp.run(root, cam)
 	assert_true(w != null)
 	assert_eq(w.get_child_count(), 1, "one look, shown once; what is visible anyway isn't needed")
 	var copy := w.get_child(0) as MeshInstance3D
 	assert_true(copy.is_visible_in_tree() and copy.material_override == flame.material_override)
 	assert_true((copy.global_transform.basis * copy.get_aabb().size).length() < 0.01, "too small to see")
+	assert_true(copy.visibility_parent.is_empty(), "a copy has no partner to look for")
 	assert_false(flame.visible, "the effect itself stays off")
 	for i in WarmUp.FRAMES + 3:
 		await get_tree().process_frame
