@@ -48,3 +48,48 @@ func test_levels() -> void:
 
 func test_barriers_have_relief() -> void:
 	assert_true(FileAccess.get_file_as_string("res://src/shaders/redline/strip.gdshader").contains("normal_tex"))
+
+## Smoothed across its edges, a flat plate shades like a balloon.
+func test_flat_plates_are_lit_flat() -> void:
+	for id: String in ["scrap_kart", "shipping_container", "gantry_crane", "floodlight_tower"]:
+		var root := (load("res://assets/models/%s.glb" % id) as PackedScene).instantiate()
+		var worst := 1.0
+		for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+			for i in mi.mesh.get_surface_count():
+				var a := mi.mesh.surface_get_arrays(i)
+				var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+				var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+				var ind: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+				for t in range(0, ind.size(), 3):
+					var face := (v[ind[t + 2]] - v[ind[t]]).cross(v[ind[t + 1]] - v[ind[t]]).normalized()
+					if face != Vector3.ZERO:
+						for k in 3:
+							worst = minf(worst, face.dot(n[ind[t + k]]))
+		assert_gt(worst, 0.7, "%s: normals lean at most 45 degrees off their face" % id)
+		root.free()
+
+## The tread belongs on the tread, not across the side of the wheel.
+func test_tyre_sides_have_no_tread() -> void:
+	var tread := Vector2(0.29, 0.71)  # build_car_textures.gd: the tread and its shoulders
+	for id: String in ["scrap_kart", "cars/nordvind", "cars/bulldog"]:
+		var root := (load("res://assets/models/%s.glb" % id) as PackedScene).instantiate()
+		var tyre := root.find_child("WheelFR", true, false) as MeshInstance3D
+		var a := tyre.mesh.surface_get_arrays(_surface(tyre.mesh, "rubber"))
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+		var ind: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		var sides := 0
+		for t in range(0, ind.size(), 3):
+			var face := (v[ind[t + 2]] - v[ind[t]]).cross(v[ind[t + 1]] - v[ind[t]]).normalized()
+			if absf(face.x) > 0.8:
+				var at := (uv[ind[t]].y + uv[ind[t + 1]].y + uv[ind[t + 2]].y) / 3.0
+				assert_true(at < tread.x or at > tread.y, "%s: side of the tyre at %.2f of the picture" % [id, at])
+				sides += 1
+		assert_gt(sides, 0, "%s: the tyre has sides" % id)
+		root.free()
+
+func _surface(m: Mesh, kind: String) -> int:
+	for i in m.get_surface_count():
+		if KartVisual.surface_kind(m.surface_get_name(i)) == kind:
+			return i
+	return -1

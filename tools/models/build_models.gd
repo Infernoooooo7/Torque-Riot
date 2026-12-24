@@ -5,6 +5,17 @@ extends SceneTree
 ## separate nodes), shipping container, gantry crane, floodlight tower.
 
 const OUT := "res://assets/models/"
+const Lathe := preload("res://tools/models/lathe.gd")
+const KART_WHEEL := Vector2(0.28, 0.24)  ## radius, width
+const KART_WHEEL_SEGS := 28
+## Steel wheel (radius / R, x / width; outer face at +x): lip, barrel, dished centre, hub.
+const KART_RIM := [
+	Vector3(0.69, 0.38, 0.0), Vector3(0.735, 0.43, 0.0), Vector3(0.75, 0.47, 0.0), Vector3(0.735, 0.495, 0.0),
+	Vector3(0.7, 0.5, 0.0), Vector3(0.655, 0.475, 0.0), Vector3(0.625, 0.4, 0.0), Vector3(0.6, 0.2, 0.0),
+	Vector3(0.56, 0.14, 0.0), Vector3(0.44, 0.12, 0.0), Vector3(0.36, 0.24, 0.0), Vector3(0.2, 0.28, 0.0)]
+const KART_HUB := [Vector3(0.2, 0.28, 0.0), Vector3(0.19, 0.4, 0.0), Vector3(0.14, 0.45, 0.0), Vector3(0.0, 0.46, 0.0)]
+const KART_BACK := [Vector3(0.0, -0.3, 0.0), Vector3(0.72, -0.3, 0.0)]
+const KART_NUTS := 5
 
 ## Accumulates primitives per material key and merges them into one ArrayMesh (few draw calls).
 class MeshBuilder:
@@ -36,13 +47,11 @@ class MeshBuilder:
 		c.rings = 1
 		add(key, c, Transform3D(Basis.from_euler(rot_deg * PI / 180.0), pos))
 
-	## `regen_normals` = false keeps the normals each part came with (smooth lofted car bodies).
-	func build(node_name: String, regen_normals: bool = true) -> MeshInstance3D:
+	## Every part keeps its own normals: plates are flat, tubes and lofts are smooth.
+	func build(node_name: String) -> MeshInstance3D:
 		var mesh := ArrayMesh.new()
 		for key: String in parts:
 			var st: SurfaceTool = parts[key]
-			if regen_normals:
-				st.generate_normals()
 			st.generate_tangents()
 			st.commit(mesh)
 			mesh.surface_set_material(mesh.get_surface_count() - 1, mats.get(key))
@@ -130,45 +139,105 @@ func _kart() -> Node3D:
 		root.add_child(plate)
 	# Wheels (separate nodes: steer/spin)
 	for spec: Array in [["WheelFL", -0.68, -0.65], ["WheelFR", 0.68, -0.65], ["WheelRL", -0.68, 0.7], ["WheelRR", 0.68, 0.7]]:
-		var wb := MeshBuilder.new()
-		wb.material("rubber", mat(Color(0.05, 0.05, 0.05), 0.0, 0.9))
-		wb.material("rim", mat(Color(0.35, 0.35, 0.37), 0.9, 0.4))
-		wb.cyl("rubber", 0.28, 0.28, 0.24, Vector3.ZERO, Vector3(0, 0, 90), 18)
-		wb.cyl("rim", 0.16, 0.16, 0.26, Vector3.ZERO, Vector3(0, 0, 90), 10)
-		var w := wb.build(spec[0])
-		w.position = Vector3(spec[1], 0.28, spec[2])
+		var w := _kart_wheel(spec[0], spec[1] > 0.0)
+		w.position = Vector3(spec[1], KART_WHEEL.x, spec[2])
 		root.add_child(w)
 	return root
 
+## Off-road tyre on a dished steel wheel. Built for the right side; left ones are turned round.
+func _kart_wheel(wname: String, right: bool) -> MeshInstance3D:
+	var wb := MeshBuilder.new()
+	wb.material("rubber", mat(Color(0.05, 0.05, 0.05), 0.0, 0.9))
+	wb.material("rim", mat(Color(0.35, 0.35, 0.37), 0.9, 0.4))
+	var flip := Transform3D() if right else Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)
+	wb.add("rubber", Lathe.turn(Lathe.scaled(Lathe.TYRE_PROFILE, KART_WHEEL), KART_WHEEL_SEGS), flip)
+	for part: Array in [KART_RIM, KART_HUB, KART_BACK]:
+		wb.add("rim", Lathe.turn(Lathe.scaled(part, KART_WHEEL), KART_WHEEL_SEGS), flip)
+	for k in KART_NUTS:
+		var nut := CylinderMesh.new()
+		nut.top_radius = 0.011
+		nut.bottom_radius = 0.013
+		nut.height = 0.02
+		nut.radial_segments = 6
+		nut.rings = 1
+		var at := Vector3(0.0, 0.28 * KART_WHEEL.x, 0.0).rotated(Vector3.RIGHT, TAU * k / KART_NUTS)
+		at.x = 0.28 * KART_WHEEL.y
+		wb.add("rim", nut, flip * Transform3D(Basis(Vector3.BACK, -PI * 0.5), at))
+	return wb.build(wname)
+
 # ------------------------------------------------------------------ 20 ft container (6.06 x 2.59 x 2.44 m)
+const BOX := Vector3(6.06, 2.59, 2.44)
+const RAIL := 0.14  ## m, posts and rails
+## Pressed steel sheet, m: outer face, flank, inner face, depth.
+const WALL_WAVE := Vector4(0.08, 0.06, 0.078, 0.045)
+const DOOR_WAVE := Vector4(0.2, 0.05, 0.18, 0.03)
+const ROOF_WAVE := Vector4(0.25, 0.05, 0.22, 0.02)
+const CASTING := Vector3(0.18, 0.12, 0.162)
+
 func _container() -> Node3D:
 	var root := Node3D.new()
 	root.name = "ShippingContainer"
 	var mb := MeshBuilder.new()
 	mb.material("steel", mat(Color(0.55, 0.32, 0.2), 0.6, 0.6))
 	mb.material("frame", mat(Color(0.2, 0.2, 0.21), 0.8, 0.5))
-	var L := 6.06
-	var H := 2.59
-	var W := 2.44
-	mb.box("steel", Vector3(L - 0.1, H - 0.2, W - 0.12), Vector3(0, H * 0.5, 0))
-	# Corrugation ribs on the long sides
-	var ribs := 24
-	for i in ribs:
-		var x := -L * 0.5 + 0.2 + i * (L - 0.4) / (ribs - 1)
-		for side in [-1, 1]:
-			mb.box("steel", Vector3(0.1, H - 0.3, 0.05), Vector3(x, H * 0.5, side * (W * 0.5 - 0.04)))
-	# Corner posts and rails
-	for x in [-L * 0.5 + 0.06, L * 0.5 - 0.06]:
-		for z in [-W * 0.5 + 0.06, W * 0.5 - 0.06]:
-			mb.box("frame", Vector3(0.14, H, 0.14), Vector3(x, H * 0.5, z))
-	for y in [0.07, H - 0.07]:
-		for z in [-W * 0.5 + 0.06, W * 0.5 - 0.06]:
-			mb.box("frame", Vector3(L, 0.14, 0.14), Vector3(0, y, z))
-	# Door end: lock bars
-	for z in [-0.7, -0.35, 0.35, 0.7]:
-		mb.cyl("frame", 0.025, 0.025, H - 0.3, Vector3(L * 0.5 + 0.03, H * 0.5, z), Vector3.ZERO, 6)
+	var half := BOX * 0.5
+	var inside := BOX - Vector3.ONE * RAIL  # sheets end inside the rails
+	var up := Vector3(0, half.y, 0)
+	for side: float in [0.0, PI]:  # long sides
+		var turn := Basis(Vector3.UP, side)
+		mb.add("steel", _pressed(Vector2(inside.x, inside.y), WALL_WAVE), Transform3D(turn, up + turn * Vector3(0, 0, half.z - 0.01)))
+	var ahead := Basis(Vector3.UP, -PI * 0.5)
+	mb.add("steel", _pressed(Vector2(inside.z, inside.y), WALL_WAVE), Transform3D(ahead, up + ahead * Vector3(0, 0, half.x - 0.01)))
+	mb.add("steel", _pressed(Vector2(inside.x, inside.z), ROOF_WAVE), Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0, BOX.y - 0.01, 0)))
+	var floor_sheet := PlaneMesh.new()
+	floor_sheet.size = Vector2(inside.x, inside.z)
+	mb.add("steel", floor_sheet, Transform3D(Basis(Vector3.RIGHT, PI), Vector3(0, RAIL * 0.5, 0)))
+	# Doors: two leaves pressed crosswise, the seal between them, lock bars with their handles
+	var door := Basis(Vector3.UP, PI * 0.5) * Basis(Vector3.BACK, PI * 0.5)
+	for z: float in [-1.0, 1.0]:
+		mb.add("steel", _pressed(Vector2(inside.y, inside.z * 0.5), DOOR_WAVE), Transform3D(door, Vector3(half.x - 0.01, half.y, z * inside.z * 0.25)))
+	mb.box("frame", Vector3(0.05, BOX.y - RAIL * 2.0, 0.04), Vector3(half.x - 0.03, half.y, 0))
+	for z: float in [-0.75, -0.35, 0.35, 0.75]:
+		mb.cyl("frame", 0.02, 0.02, BOX.y - 0.2, Vector3(half.x + 0.02, half.y, z), Vector3.ZERO, 6)
+		mb.box("frame", Vector3(0.02, 0.035, 0.34), Vector3(half.x + 0.045, 1.05, z - signf(z) * 0.15))
+	# The painted frame, with the castings cranes and lorries hold it by
+	for x: float in [-1.0, 1.0]:
+		for z: float in [-1.0, 1.0]:
+			mb.box("steel", Vector3(RAIL, BOX.y, RAIL), Vector3(x * (half.x - 0.06), half.y, z * (half.z - 0.06)))
+			for y: float in [CASTING.y * 0.5 - 0.005, BOX.y - CASTING.y * 0.5 + 0.005]:
+				mb.box("frame", CASTING, Vector3(x * (half.x - CASTING.x * 0.5 + 0.015), y, z * (half.z - CASTING.z * 0.5 + 0.015)))
+	for y: float in [RAIL * 0.5, BOX.y - RAIL * 0.5]:
+		for z: float in [-1.0, 1.0]:
+			mb.box("steel", Vector3(BOX.x - RAIL, RAIL, RAIL), Vector3(0, y, z * (half.z - 0.07)))
+		for x: float in [-1.0, 1.0]:
+			mb.box("steel", Vector3(RAIL, RAIL, BOX.z - RAIL), Vector3(x * (half.x - 0.07), y, 0))
 	root.add_child(mb.build("Container"))
 	return root
+
+## Pressed steel sheet in the XY plane, facing +z, its waves side by side along x. Every face is flat.
+static func _pressed(size: Vector2, wave: Vector4) -> ArrayMesh:
+	var n := roundi(size.x / (wave.x + wave.z + wave.y * 2.0))
+	var fit := size.x / (n * (wave.x + wave.z + wave.y * 2.0))  # whole waves
+	var line: PackedVector2Array = [Vector2(-size.x * 0.5, 0.0)]
+	var steps: Array[Vector2] = [Vector2(wave.x * 0.5, 0.0)]
+	for i in n:
+		steps.append_array([Vector2(wave.y, -wave.w), Vector2(wave.z, 0.0), Vector2(wave.y, wave.w),
+			Vector2(wave.x * (1.0 if i < n - 1 else 0.5), 0.0)])
+	for s in steps:
+		line.append(line[-1] + Vector2(s.x * fit, s.y))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in line.size() - 1:
+		var a := line[i]
+		var b := line[i + 1]
+		st.set_normal(Vector3(a.y - b.y, 0.0, b.x - a.x).normalized())
+		for at: Vector2 in [Vector2(0, -0.5), Vector2(0, 0.5), Vector2(1, 0.5), Vector2(1, -0.5)]:
+			var p := a.lerp(b, at.x)
+			st.set_uv(Vector2(p.x, -at.y * size.y))
+			st.add_vertex(Vector3(p.x, at.y * size.y, p.y))
+		for k: int in [0, 1, 2, 0, 2, 3]:
+			st.add_index(i * 4 + k)
+	return st.commit()
 
 # ------------------------------------------------------------------ gantry crane (~34 m tall backdrop)
 func _crane() -> Node3D:

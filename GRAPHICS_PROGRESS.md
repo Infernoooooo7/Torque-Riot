@@ -83,6 +83,10 @@ still goes before all of these; the lamps' own shadows go with the fog cards; no
   wave in the lacquer of the cars, so what they mirror is no longer glass-flat. RIOT's tyres and stone had theirs already.
 - Setting: `normal_detail` 0 none, 1 maps only (LOW), 2 also the fine layer and the lacquer (MEDIUM and up).
 - Compared none and full on 4 views: mean light within 0.2 of 255, no more clipping. It is a close-up effect.
+- The models made here (`tools/models/build_models.gd`) had their normals smoothed across every edge, so flat plates shaded like
+  balloons: Scrap Kart, shipping container, gantry crane, floodlight tower. They have true normals now; a test checks it.
+  The containers' walls, doors and roofs are pressed steel sheet with sloped flanks instead of a box with ribs, and Scrap Kart has a
+  real tyre on a dished steel wheel. The crane's import must stay uncompressed: Godot's mesh compression bends its normals.
 
 ### 4. Sun shadows (2026-12-24)
 - One sun per map, one place for it: `src/gfx/sun_shadow.gd`, values in `data/sun_shadow.tres` (inspector): bias, normal bias, blur,

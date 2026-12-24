@@ -8,6 +8,7 @@ extends SceneTree
 
 const OUT := "res://assets/models/cars/"
 const BM := preload("res://tools/models/build_models.gd")
+const Lathe := preload("res://tools/models/lathe.gd")
 
 const WHEEL_R := 0.25  ## a bit smaller than the kart's 0.28: tucked into the arches
 const WHEELS := [["WheelFL", -0.6, -0.72], ["WheelFR", 0.6, -0.72], ["WheelRL", -0.62, 0.74], ["WheelRR", 0.62, 0.74]]
@@ -15,13 +16,6 @@ const PLATE_X := 0.64  ## armour panels sit on the body sides
 const LOFT_SUB := 3  ## 0.14.2: rings interpolated between each pair of loft sections (smooth silhouettes)
 const LOFT_RING := 28
 const WHEEL_SEGS := 36  ## around the tyre
-## Tyre cross-section, inner bead -> over the tread -> outer bead: (radius / R, x / width, texture v).
-## v matches tools/models/build_car_textures.gd (tread 0.36..0.64, grooves at 0.44 / 0.56).
-const TYRE_PROFILE := [
-	Vector3(0.70, -0.40, 0.0), Vector3(0.84, -0.49, 0.15), Vector3(0.94, -0.47, 0.27),
-	Vector3(0.985, -0.42, 0.33), Vector3(1.0, -0.36, 0.36), Vector3(1.0, -0.12, 0.44), Vector3(1.0, 0.0, 0.5),
-	Vector3(1.0, 0.12, 0.56), Vector3(1.0, 0.36, 0.64), Vector3(0.985, 0.42, 0.67), Vector3(0.94, 0.47, 0.73),
-	Vector3(0.84, 0.49, 0.85), Vector3(0.70, 0.40, 1.0)]
 ## Alloy rim (outer face at +x): flange under the bead, lip, then the barrel seen from the hub side.
 const RIM_PROFILE := [
 	Vector3(0.69, 0.38, 0.0), Vector3(0.74, 0.46, 0.0), Vector3(0.72, 0.49, 0.0), Vector3(0.66, 0.48, 0.0),
@@ -189,61 +183,6 @@ func _subdivide(sections: Array) -> Array:
 	out.append(sections[last])
 	return out
 
-## Surface of revolution about the X axis (wheels). `profile` points are (r, x, v); normals point to
-## the left of the walk in the (r, x) plane (walking +x along a cylinder faces away from the axle).
-## UV: u = around (0..1, seam duplicated), v from the profile, or planar over `planar_r` (discs).
-func lathe(profile: Array, segs: int, planar_r: float = 0.0) -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var n := profile.size()
-	for j in n:
-		var p: Vector3 = profile[j]
-		var prev: Vector3 = profile[maxi(j - 1, 0)]
-		var next: Vector3 = profile[mini(j + 1, n - 1)]
-		var dr := next.x - prev.x
-		var dx := next.y - prev.y
-		var n2 := Vector2(dx, -dr).normalized()  # (r, x) components
-		for k in segs + 1:
-			var a := TAU * float(k) / segs
-			var c := cos(a)
-			var sn := sin(a)
-			st.set_normal(Vector3(n2.y, n2.x * c, n2.x * sn).normalized())
-			if planar_r > 0.0:
-				st.set_uv(Vector2(0.5 + p.x * c / (2.0 * planar_r), 0.5 + p.x * sn / (2.0 * planar_r)))
-			else:
-				st.set_uv(Vector2(float(k) / segs, p.z))
-			st.add_vertex(Vector3(p.y, p.x * c, p.x * sn))
-	var row := segs + 1
-	for j in n - 1:
-		for k in segs:
-			var i0 := j * row + k
-			var i1 := i0 + 1
-			var i2 := i0 + row
-			var i3 := i2 + 1
-			for tri in [[i0, i2, i1], [i1, i2, i3]]:
-				st.add_index(tri[0])
-				st.add_index(tri[1])
-				st.add_index(tri[2])
-	var m := st.commit()
-	_orient_to_normals(m)
-	return m
-
-## Godot front faces wind clockwise: make every triangle face the way its vertex normals point.
-func _orient_to_normals(m: ArrayMesh) -> void:
-	var arr := m.surface_get_arrays(0)
-	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-	var nr: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
-	var ind: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
-	for i in range(0, ind.size(), 3):
-		var face := (v[ind[i + 1]] - v[ind[i]]).cross(v[ind[i + 2]] - v[ind[i]])
-		if face.dot(nr[ind[i]] + nr[ind[i + 1]] + nr[ind[i + 2]]) > 0.0:
-			var t := ind[i + 1]
-			ind[i + 1] = ind[i + 2]
-			ind[i + 2] = t
-	arr[Mesh.ARRAY_INDEX] = ind
-	m.clear_surfaces()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-
 ## Flip the loft's triangles if they face inwards (ring direction depends on the section maths).
 func _fix_winding_outward(m: ArrayMesh) -> void:
 	var arr := m.surface_get_arrays(0)
@@ -302,7 +241,7 @@ func finish(root: Node3D, mb: BM.MeshBuilder, plate_y: float = 0.36, plate_len: 
 		mb.box("caliper", Vector3(0.045, wheel_r * 0.2, wheel_r * 0.5),
 			Vector3(float(spec[1]) + out * wheel_w * DISC_X, wheel_r + cr * cos(ca), float(spec[2]) + cr * sin(ca)),
 			Vector3(-40.0, 0, 0))
-	root.add_child(mb.build("Body", false))  # keep the smooth loft normals
+	root.add_child(mb.build("Body"))
 	for side in [-1, 1]:  # side skirts double as the detachable armour plates
 		var pb := BM.MeshBuilder.new()
 		pb.material("plate", BM.mat(Color(0.5, 0.46, 0.4), 0.5, 0.45))
@@ -368,7 +307,7 @@ func fenders(mb: BM.MeshBuilder, R: float, W: float) -> void:
 			# the vertices of an unindexed mesh (no index refers to them).
 			(pair[0] as SurfaceTool).index()
 			var m := (pair[0] as SurfaceTool).commit()
-			_orient_to_normals(m)
+			Lathe.orient_to_normals(m)
 			mb.add(pair[1], m, Transform3D())
 
 ## 0.14.2 wheel: lathed tyre (tread UVs), concave multi-spoke alloy with lip and barrel, hub, lug nuts,
@@ -379,19 +318,14 @@ func _wheel(wname: String, right: bool, R: float, W: float, look: Dictionary) ->
 	wb.material("rim", BM.mat(look["color"], look["metal"], look["rough"]))
 	wb.material("disc", BM.mat(Color(0.35, 0.35, 0.37), 0.9, 0.45))
 	var flip := Transform3D() if right else Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)
-	var scaled := func(prof: Array) -> Array:
-		var o: Array = []
-		for p: Vector3 in prof:
-			o.append(Vector3(p.x * R, p.y * W, p.z))
-		return o
-	wb.add("rubber", lathe(scaled.call(TYRE_PROFILE), WHEEL_SEGS), flip)
-	wb.add("rim", lathe(scaled.call(RIM_PROFILE), WHEEL_SEGS), flip)
+	wb.add("rubber", Lathe.turn(Lathe.scaled(Lathe.TYRE_PROFILE, Vector2(R, W)), WHEEL_SEGS), flip)
+	wb.add("rim", Lathe.turn(Lathe.scaled(RIM_PROFILE, Vector2(R, W)), WHEEL_SEGS), flip)
 	var dr := DISC_R * R
 	var dx := DISC_X * W
 	var t := 0.012
-	wb.add("disc", lathe([Vector3(dr, dx + t, 0), Vector3(R * 0.12, dx + t, 0)], WHEEL_SEGS, dr), flip)  # outer face
-	wb.add("disc", lathe([Vector3(R * 0.2, dx - t, 0), Vector3(dr, dx - t, 0)], WHEEL_SEGS, dr), flip)  # inner face
-	wb.add("disc", lathe([Vector3(dr, dx - t, 0), Vector3(dr, dx + t, 0)], WHEEL_SEGS, dr), flip)  # rim edge
+	wb.add("disc", Lathe.turn([Vector3(dr, dx + t, 0), Vector3(R * 0.12, dx + t, 0)], WHEEL_SEGS, dr), flip)  # outer face
+	wb.add("disc", Lathe.turn([Vector3(R * 0.2, dx - t, 0), Vector3(dr, dx - t, 0)], WHEEL_SEGS, dr), flip)  # inner face
+	wb.add("disc", Lathe.turn([Vector3(dr, dx - t, 0), Vector3(dr, dx + t, 0)], WHEEL_SEGS, dr), flip)  # rim edge
 	var n: int = look["spokes"]
 	var r0 := R * 0.17
 	var r1 := R * 0.64
@@ -422,7 +356,7 @@ func _wheel(wname: String, right: bool, R: float, W: float, look: Dictionary) ->
 		nut.radial_segments = 6
 		nut.rings = 1
 		wb.add("rim", nut, flip * Transform3D(Basis(Vector3.BACK, -PI * 0.5), Vector3(x0 + 0.02, cos(a) * R * 0.12, sin(a) * R * 0.12)))
-	return wb.build(wname, false)
+	return wb.build(wname)
 
 ## 0.14.2 cockpit under the glass: trim floor, two bucket seats with headrests, dash, console, steering
 ## wheel. `y` = where the glass meets the body, `top` = glass height over the seats.

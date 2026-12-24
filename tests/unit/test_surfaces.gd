@@ -25,6 +25,7 @@ func test_values_are_the_briefs() -> void:
 	assert_true(v.dry_asphalt.x >= 0.8 - EPS and v.dry_asphalt.y <= 0.95 + EPS, "dry asphalt 0.8-0.95")
 	assert_near(float(RedlineMaterials.LOOKS["tyre"][2]), 0.9, 0.001, "rubber")
 	assert_near(CarMaterials.RUBBER_ROUGHNESS, 0.9, 0.001, "rubber")
+	assert_near(CarMaterials.rubber().metallic_specular, float(RedlineMaterials.LOOKS["tyre"][3]), 0.001, "rubber has the same dull sheen in both games")
 	for part: String in ["rim", "disc"]:
 		var r := float(RedlineMaterials.LOOKS[part][2])
 		assert_true(r >= 0.3 and r <= 0.5, "%s: metal 0.3-0.5" % part)

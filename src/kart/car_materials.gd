@@ -5,6 +5,7 @@ class_name CarMaterials
 
 const TEX := "res://assets/textures/cars/"
 const RUBBER_ROUGHNESS := 0.9
+const RUBBER_SPECULAR := 0.25  ## as RedlineMaterials.LOOKS["tyre"]
 const TREAD_DEPTH := 1.0  ## normal_scale of the moulded tread
 const DISC_METALLIC := 0.85
 const DISC_ROUGHNESS := 0.36
@@ -37,6 +38,7 @@ static func rubber() -> StandardMaterial3D:
 		_rubber.normal_texture = load(TEX + "tyre_normal.png")
 		_rubber.normal_scale = TREAD_DEPTH
 		_rubber.roughness = RUBBER_ROUGHNESS
+		_rubber.metallic_specular = RUBBER_SPECULAR
 	return _rubber
 
 static func disc() -> StandardMaterial3D:
