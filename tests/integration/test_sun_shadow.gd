@@ -46,6 +46,21 @@ func test_one_sun_follows_the_level_in_both_games() -> void:
 	yard.free()
 	track.free()
 
+## A wet road mirrors the sun's disc, but not through clouds.
+func test_clouds_hide_the_suns_glint() -> void:
+	var track := Redline.make_arena({"track": "sakura_heights"})
+	add_child(track)
+	await physics_frames(1)
+	var sun := _suns(track)[0] as DirectionalLight3D
+	assert_near(sun.light_specular, 1.0, 0.001, "clear sky")
+	track.set_rain(true, 0.95)
+	assert_lt(sun.light_specular, 0.3, "storm")
+	track.set_rain(false, 0.0)
+	assert_near(sun.light_specular, 1.0, 0.001, "and back")
+	track.set_fog_bank(95.0)
+	assert_lt(sun.light_specular, 0.3, "fog bank")
+	track.free()
+
 func test_every_circuit_has_its_shade_baked_at_every_hour() -> void:
 	for f in DirAccess.get_files_at("res://data/redline/worlds"):
 		var id := f.trim_suffix(".remap").trim_suffix(".tres")

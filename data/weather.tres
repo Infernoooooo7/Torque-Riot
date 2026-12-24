@@ -21,6 +21,7 @@ veil_wind = 2.6
 storm_sight = 330.0
 blizzard_sight = 130.0
 storm_sun = 0.22
+cloud_glint = 0.12
 storm_ambient = 0.8
 storm_sky = 0.4
 storm_fog = Color(0.5, 0.55, 0.62, 1)

@@ -96,11 +96,15 @@ static func build_body(car: int) -> ArrayMesh:
 	return m
 
 ## How a surface looks up close (KartVisual._load_body): the shared car material, unless that one is
-## textured (tyre tread, drilled disc): then the model's own flat colour stands in for it.
+## textured (tyre tread, drilled disc): then the model's own material in the texture's mean colour stands in.
 static func _flat_look(kind: String, own: Material) -> Material:
 	var shared := CarMaterials.for_surface(kind) as BaseMaterial3D
 	if shared != null and shared.albedo_texture == null:
 		return shared
+	if shared != null and own is BaseMaterial3D:
+		var flat := own.duplicate() as BaseMaterial3D
+		flat.albedo_color = texture_mean(shared.albedo_texture) * shared.albedo_color
+		return flat
 	return own
 
 ## `n`'s transform in `root`'s space (works outside the scene tree).

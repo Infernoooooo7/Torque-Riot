@@ -29,6 +29,21 @@ func test_values_are_the_briefs() -> void:
 		var r := float(RedlineMaterials.LOOKS[part][2])
 		assert_true(r >= 0.3 and r <= 0.5, "%s: metal 0.3-0.5" % part)
 
+## Nothing real is blacker than soot: under 2 % of the light no lamp or sky could show a tyre's grooves.
+func test_black_rubber_and_plastic_still_catch_light() -> void:
+	var shares := {"tyre": [0.03, 0.06], "trim": [0.018, 0.04]}
+	for part: String in shares:
+		var share := (RedlineMaterials.LOOKS[part][0] as Color).srgb_to_linear().get_luminance()
+		assert_true(share >= shares[part][0] and share <= shares[part][1], "%s reflects %.1f %%" % [part, share * 100.0])
+	var img := (CarMaterials.rubber().albedo_texture as Texture2D).get_image()
+	if img.is_compressed():
+		img.decompress()
+	var sum := 0.0
+	for k in 400:
+		sum += img.get_pixel((k * 37) % img.get_width(), (k * 101) % img.get_height()).srgb_to_linear().get_luminance()
+	var tint := CarMaterials.rubber().albedo_color.srgb_to_linear().get_luminance()
+	assert_true(sum / 400.0 * tint >= 0.02, "RIOT's tyres reflect %.1f %%" % (sum / 4.0 * tint))
+
 func test_glossy_paint_stays_in_the_clear_coat_range() -> void:
 	var v := SurfaceValues.shared()
 	for r: float in [0.05, 0.12]:

@@ -22,6 +22,7 @@ extends Resource
 @export var storm_sight: float  ## rain
 @export var blizzard_sight: float  ## snow, sand, ash
 @export var storm_sun: float  ## share of a day's sun left under the clouds
+@export var cloud_glint: float  ## how much of its disc still mirrors in a wet road under clouds or in fog
 @export var storm_ambient: float
 @export var storm_sky: float  ## share of a photographed sky's light left
 @export var storm_fog: Color

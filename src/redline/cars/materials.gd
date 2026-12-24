@@ -21,7 +21,7 @@ const TWILL := 2.0
 const DRILLED := 3.0
 ## kind: [colour, metal, roughness, specular, [pattern, cell (m), mean share of the colour, second colour]]
 const LOOKS := {
-	"trim": [Color(0.07, 0.07, 0.073), 0.0, 0.5, 0.3],
+	"trim": [Color(0.155, 0.155, 0.16), 0.0, 0.5, 0.3],
 	"grille": [Color(0.16, 0.16, 0.165), 0.0, 0.5, 0.4, [HONEYCOMB, 0.024, 0.4, Color(0.015, 0.015, 0.015)]],
 	"interior": [Color(0.27, 0.27, 0.285), 0.0, 0.8, 0.25],
 	"plate": [Color(0.55, 0.55, 0.53), 0.0, 0.45, 0.4],
@@ -31,7 +31,7 @@ const LOOKS := {
 	"light_head": [Color(0.85, 0.93, 1.0), 0.0, 0.2, 0.5],
 	"light_drl": [Color(0.85, 0.94, 1.0), 0.0, 0.2, 0.5],
 	"light_tail": [Color(0.45, 0.008, 0.01), 0.0, 0.2, 0.5],
-	"tyre": [Color(0.10, 0.10, 0.102), 0.0, 0.9, 0.25],
+	"tyre": [Color(0.215, 0.213, 0.21), 0.0, 0.9, 0.25],
 	"rim": [Color.WHITE, 0.6, 0.32, 0.4],
 	"disc": [Color(0.36, 0.36, 0.37), 0.7, 0.4, 0.4, [DRILLED, 0.017, 0.85, Color(0.05, 0.05, 0.05)]],
 	"caliper": [Color.WHITE, 0.0, 0.3, 0.4],

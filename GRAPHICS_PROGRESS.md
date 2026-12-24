@@ -100,3 +100,6 @@ still goes before all of these; the lamps' own shadows go with the fog cards; no
 - Checked: against 300 m of real 8192 shadows the road looks the same. No dark dots, and cars' shadows start at the tyres.
   With a still view, edges don't move by a single level between frames; while the view widens with speed the change is too small to matter.
 - Setting: "Sun and moon shadows" (`moon_shadows`), which now works in REDLINE too.
+- Found while looking at the result: in rain or fog the sun's disc still mirrored in the wet road as if the sky were clear; clouds
+  now hide it (`cloud_glint` in `data/weather.tres`). Tyres and black trim reflected 0.2 to 1 % of the light, too black to show
+  effect 3's grooves; they now have real values (rubber 3-4 %, plastic 2 %), in RIOT's far-away cars too.

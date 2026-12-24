@@ -145,6 +145,7 @@ func _apply_air() -> void:
 	_env.background_energy_multiplier = (sky if _sky_dims() else 1.0) * (1.0 + flash * (w.strike_sky - 1.0))
 	if _moon != null:
 		_moon.light_energy = _moon_energy * sun
+		_moon.light_specular = w.cloud_glint if _storm or is_foggy() else 1.0
 	if air != null:
 		air.set_air(haze, _fog_sight > 0.0, _storm)
 

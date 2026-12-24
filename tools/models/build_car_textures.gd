@@ -65,8 +65,9 @@ func _tyre() -> void:
 			var t := _tyre_height(u, v)
 			h.set_pixel(x, y, Color(t, t, t))
 			var on_tread := v >= TREAD.x and v <= TREAD.y
-			var base := 0.075 if on_tread else 0.05  # scrubbed tread is a touch lighter than the satin wall
-			var g := lerpf(0.018, base, clampf(t, 0.0, 1.0)) + rng.randf_range(-0.006, 0.006)
+			# Rubber reflects 3-5 % of the light (2.14; it was 0.3 %, too black to show the tread at all).
+			var base := 0.235 if on_tread else 0.28  # the satin wall lies at 0.55 of the height: about 0.19, a touch darker than the tread
+			var g := lerpf(0.07, base, clampf(t, 0.0, 1.0)) + rng.randf_range(-0.012, 0.012)
 			a.set_pixel(x, y, Color(g, g, g * 1.04))
 	_save(a, "tyre_albedo.png")
 	h.bump_map_to_normal_map(6.0)
