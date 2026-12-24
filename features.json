@@ -2412,5 +2412,35 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-23 test_career_hub 18/18"
+ },
+ {
+  "id": "TRAFFIC-250",
+  "milestone": "2.5.0",
+  "description": "Ordinary traffic on REDLINE's circuits",
+  "acceptance": "Same cars for everybody; near misses pay nitro; a hit costs speed; rivals steer round them; Off/Light/Busy; Free Ride and some career events have it",
+  "test": "tests/redline/test_civilians.gd, scripts/run_lan_test.sh --scenario redline",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-23 test_civilians 17/17; LAN redline (busy) 41 ok, 0 failed; robot 6 whole races in busy traffic, no errors"
+ },
+ {
+  "id": "TRAFFIC-DRAW-250",
+  "milestone": "2.5.0",
+  "description": "Traffic is cheap to draw",
+  "acceptance": "At most a handful of draws more than an empty road; no first-time shader stall",
+  "test": "tests/redline/test_civilians.gd, tools/redline/show_shot.tscn --count",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-23 Red Mesa MEDIUM 177/200 draws with busy traffic, 174/194 without"
+ },
+ {
+  "id": "PHONE-250",
+  "milestone": "2.5.0",
+  "description": "2.5.0 on the owner's phone: traffic, frame rate",
+  "acceptance": "Traffic is fun, readable at speed and the race stays smooth",
+  "test": "MANUAL_TESTS.md",
+  "verify": "manual",
+  "passes": "needs_manual_check",
+  "evidence": ""
  }
 ]

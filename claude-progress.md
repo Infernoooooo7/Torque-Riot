@@ -1117,3 +1117,10 @@ Next: phone report on 2.1.0, then speed or more RIOT content depending on it.
 - Grass: one clump in eight poked through a barrier in 2.3 (a clump is 2.6 m wide, only its middle was checked).
 - Sky: the panoramas have their own sun; don't draw another at the light's direction.
 - Next: road traffic for REDLINE (2.5).
+
+## 2026-12-24 — 2.5.0: road traffic
+- RedlineCivilians: a car's place follows from the seed and the race clock alone, so nothing is sent but the clock, hits and returns
+  ("civ_clock", "civ_hit", "civ_back"). Protocol tr-net-10. Rules in data/redline/civilians.tres; models tools/blender/civilians.py.
+- RedlineCivilianView: MultiMesh near/far/shadow per kind; empty layers are off, each is drawn once unseen at the start.
+- A new Camera3D's get_camera_transform() reports its old place until the next frame when physics interpolation is on (tests).
+- LAN arcade scenario is only for games that end: Free Ride runs into the deadline.

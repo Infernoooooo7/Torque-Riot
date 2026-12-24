@@ -84,6 +84,11 @@ On a client `MatchSession.net_view` (RedlineNetView) shows every car at one mome
 snapshot; the player's own car is simulated there (`RedlineCar.predicted`, `remote` = false) and corrected by the
 host, so it emits its own signals. Never decide anything from a client's car.
 
+### Ordinary traffic (civilians.gd, civilian_rules.gd, world/civilian_view.gd, data/redline/civilians.tres)
+- `RedlineMode.civilians` is null without traffic. Setting `RedlineCivilians.KEY`: none | light | busy; arcade games use their own
+  `traffic` field. `place(i, at)` gives a car's transform on every peer from the race clock; only the host decides hits.
+- `RedlineCar.meet_civilian` reports a hit, `pass_close` a near miss. Rivals see the street through `RedlineDriver._see_street`.
+
 ### Career, garage, admin (src/redline/ui/, src/redline/career/, data/redline/events*.tres)
 `RedlineProfile` (static, user://redline.cfg): `credits, owned, levels(car), paint(car), selected`,
 `buy(car)`, `upgrade(car, path)`, `award(result) -> Dictionary`, `player_look()`. `RedlineAdmin`: owner

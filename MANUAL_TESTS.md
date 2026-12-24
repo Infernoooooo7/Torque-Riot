@@ -259,3 +259,8 @@ you are set back rolling. At the end both phones show the same order and times.
 ## 2.4.0 on the phone (PHONE-230 still open)
 1. REDLINE > Arcade > Wreck Run: are the rivals fun to hunt, are they too rough or too tame?
 2. Sakura Heights: watch the bamboo grove for stutter. Then Settings > Copy phone report, and send it.
+
+## 2.5.0 on the phone (PHONE-250)
+1. REDLINE > Quick Race with Traffic: Light, then Busy. Is it fun or in the way? Can you see the cars early enough?
+2. Hit a van from behind on purpose, then at full nitro. Does the crash feel right?
+3. Then Settings > Copy phone report, and send it.

@@ -45,7 +45,7 @@ func _list(what: String) -> void:
 		"redline":
 			var n := 0
 			for t in RedlineCareer.playable_tracks():
-				plays.append({"redline": RedlineCareer.quick_race(str(t.id), 1, 5, "normal", weathers[n % weathers.size()], _look(n), n)})
+				plays.append({"redline": RedlineCareer.quick_race(str(t.id), 1, 5, "normal", weathers[n % weathers.size()], _look(n), n, "busy")})
 				n += 1
 		"arcade":
 			var n := 0
