@@ -127,6 +127,6 @@ void fragment() {
 	ROUGHNESS = v_surface.y;
 	SPECULAR = v_surface.z * ao;
 	EMISSION = v_glow;
-	AO = ao * ao;
+	AO = ao * ao * (1.0 - ROOF_SHADE * roof);
 	AO_LIGHT_AFFECT = 0.5;
 }

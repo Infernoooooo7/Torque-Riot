@@ -49,6 +49,7 @@ common/physics_interpolation=true
 
 renderer/rendering_method="mobile"
 renderer/rendering_method.cinematic="forward_plus"
+shading/overrides/force_lambert_over_burley=true
 textures/vram_compression/import_etc2_astc=true
 
 [gui]

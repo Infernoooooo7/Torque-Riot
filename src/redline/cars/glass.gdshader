@@ -31,5 +31,5 @@ void fragment() {
 	METALLIC = 0.0;
 	SPECULAR = 0.7;
 	ROUGHNESS = rough;
-	AO = mix(0.6, 1.0, COLOR.r);
+	AO = mix(0.6, 1.0, COLOR.r) * (1.0 - ROOF_SHADE * roof);
 }

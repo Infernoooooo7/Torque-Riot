@@ -601,6 +601,11 @@ func _build_grandstand() -> void:
 				_make_grandstand(Transform3D(Basis(x_axis, Vector3.UP, away), origin), footprint)
 				return
 
+## How one spectator stands: turned a little, slim or broad, tall or short. Never mirrored (inside out).
+static func spectator_turn(rng: RandomNumberGenerator) -> Basis:
+	var turn := Basis(Vector3.UP, rng.randf_range(-0.5, 0.5))
+	return turn * Basis.from_scale(Vector3(0.93 if rng.randf() < 0.5 else 1.07, rng.randf_range(0.92, 1.08), 1.0))
+
 func _make_grandstand(xform: Transform3D, footprint: Array[Vector3]) -> void:
 	var g := Node3D.new()
 	g.name = "Grandstand"
@@ -639,8 +644,7 @@ func _make_grandstand(xform: Transform3D, footprint: Array[Vector3]) -> void:
 		var x := CROWD_SPACING * 0.5
 		while x < GRAND_LENGTH:
 			if rng.randf() < CROWD_FILL:
-				var turn := Basis(Vector3.UP, rng.randf_range(-0.5, 0.5)) * Basis.from_scale(Vector3(-1.0 if rng.randf() < 0.5 else 1.0, rng.randf_range(0.92, 1.08), 1.0))
-				xforms.append(Transform3D(turn, Vector3(x + rng.randf_range(-0.1, 0.1),
+				xforms.append(Transform3D(spectator_turn(rng), Vector3(x + rng.randf_range(-0.1, 0.1),
 					GRAND_TIER_H * (t + 1) - 0.05, GRAND_TIER_D * (t + 0.55))))
 				colors.append(RedlineWorld.CLOTHES[rng.randi() % RedlineWorld.CLOTHES.size()])
 			x += CROWD_SPACING

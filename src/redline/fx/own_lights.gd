@@ -54,6 +54,11 @@ func update(track: RaceTrack, wash: bool, t: RedlineShowTuning, delta: float) ->
 		var c := (light + NIGHT_BASE) * lit * t.car_wash
 		_fill_mat.set_shader_parameter(&"light", Vector3(c.r, c.g, c.b))
 
+## The colour the lamps bring out on the body.
+func wash_tint() -> Color:
+	var c: Variant = _fill_mat.get_shader_parameter(&"body")
+	return c if c is Color else Color.WHITE
+
 ## The road ahead against the car's own plane: + = it climbs.
 func _rise(path: TrackPath, i: int) -> float:
 	var x := car_fx.last_xform
@@ -68,5 +73,7 @@ func _wash(on: bool) -> void:
 	# The body only: over the contact shadow it would glow, and wheels sit in the dark anyway.
 	var v := car_fx.car.visual as RedlineCarVisual
 	var body: MeshInstance3D = v.lod_body(0) if v != null else null
+	if v != null and on:
+		_fill_mat.set_shader_parameter(&"body", v.body_color())
 	if body != null:
 		body.material_overlay = _fill_mat if on else null

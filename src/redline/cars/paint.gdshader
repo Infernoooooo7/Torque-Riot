@@ -122,6 +122,6 @@ void fragment() {
 	ROUGHNESS = mix(gloss_rough, mix(0.75, 0.38, metal_bare), dull);
 	SPECULAR = mix(lacquer, 0.35, dull) * mix(0.4, 1.0, ao) * seen;
 	float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
-	AO = ao * seen * (1.0 - ground_shade * (1.0 - smoothstep(-0.4, 0.9, up)) * mix(1.0, 0.6, smoothstep(0.25, 0.95, v_pos.y)));
+	AO = ao * seen * (1.0 - ground_shade * (1.0 - smoothstep(-0.4, 0.9, up)) * mix(1.0, 0.6, smoothstep(0.25, 0.95, v_pos.y))) * (1.0 - ROOF_SHADE * roof);
 	AO_LIGHT_AFFECT = 0.4;
 }

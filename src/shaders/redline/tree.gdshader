@@ -7,8 +7,11 @@ uniform sampler2D noise_tex : hint_default_white, filter_linear_mipmap, repeat_e
 uniform float gain = 1.0;
 uniform float snow = 0.0;
 uniform float glow_through = 0.35;
+uniform float clumps = 0.7;  // how much tufts of leaves catch the light one by one
 uniform float dye = 0.0;  // 1: the instance colour replaces the leaf's own (blossom)
 varying vec3 wpos;
+varying vec3 trunk;  // the trunk's axis beside this point, as the camera sees it
+varying vec2 crown;  // half the crown's width (m), and how high up the card (0..1)
 varying float broad;  // how much of its face a card turns to the eye
 
 void vertex() {
@@ -19,7 +22,8 @@ void vertex() {
 	vec3 across = mat3(MODEL_MATRIX) * vec3(-lp.z, 0.0, lp.x);
 	vec3 mid = (MODEL_MATRIX * vec4(0.0, lp.y, 0.0, 1.0)).xyz;
 	broad = abs(dot(normalize(across.xz + vec2(1e-5)), normalize(mid.xz - CAMERA_POSITION_WORLD.xz)));
-	NORMAL = normalize(vec3(lp.x * 1.6, 0.55, lp.z * 1.6) + vec3(0.0, lp.y * 0.02, 0.0));
+	trunk = (VIEW_MATRIX * vec4(mid, 1.0)).xyz;
+	crown = vec2(length(mat3(MODEL_MATRIX) * vec3(lp.x, 0.0, lp.z)), step(0.0, lp.y));
 }
 
 void fragment() {
@@ -35,7 +39,8 @@ void fragment() {
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.15;
 	BACKLIGHT = col * glow_through;
-	if (!FRONT_FACING) {
-		NORMAL = -NORMAL;
-	}
+	// Lit as one ball of leaves turned to the eye, whichever card is in front: no seam where the cards cross.
+	vec2 ball = clamp(vec2((VERTEX.x - trunk.x) / crown.x, (crown.y - 0.52) * 1.5), vec2(-0.95), vec2(0.95));
+	ball += (vec2(n, lum * 1.6) - 0.5) * clumps;
+	NORMAL = normalize(vec3(ball, sqrt(max(0.12, 1.0 - dot(ball, ball)))));
 }

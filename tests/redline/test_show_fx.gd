@@ -137,8 +137,17 @@ func test_own_headlights_at_night_only() -> void:
 	for i in 60:
 		fx._process(1.0 / 60.0)
 	assert_true(c.lights.beam.visible, "on in the tunnel")
+	var worn: Color = (c.car.visual as RedlineCarVisual).body_color()
+	assert_eq(c.lights.wash_tint(), worn, "lamps light the paint in its own colour, never as a grey film")
 	s.arena.wetness = 1.0
 	assert_true(fx.covered(c), "and the road is dry in there")
+	var skin := (c.car.visual as RedlineCarVisual)
+	for level in 3:
+		assert_eq(skin.lod_body(level).get_instance_shader_parameter(&"roof"), 1.0, "LOD%d mirrors a roof, not the sky" % level)
+	c.hint = 0
+	for i in 60:
+		fx._process(1.0 / 60.0)
+	assert_eq(skin.lod_body(0).get_instance_shader_parameter(&"roof"), 0.0, "and the sky again outside")
 	s.queue_free()
 
 func test_haptics_follow_the_setting() -> void:

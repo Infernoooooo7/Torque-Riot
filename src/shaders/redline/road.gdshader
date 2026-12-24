@@ -92,7 +92,7 @@ void fragment() {
 	rough = mix(rough, 0.5, worn * 0.35);
 	// Cracks, poured shut with tar: black snakes that wander along the road.
 	float snake = abs(mid.g - 0.5) / max(fwidth(mid.g), 0.004);
-	float crack = (1.0 - smoothstep(0.6, 1.8, min(snake, abs(mid.g - 0.5) * 260.0))) * smoothstep(0.46, 0.62, stain.g) * smoothstep(0.44, 0.56, mid.b);
+	float crack = (1.0 - smoothstep(0.6, 1.8, min(snake, abs(mid.g - 0.5) * 260.0))) * smoothstep(0.53, 0.66, stain.g) * smoothstep(0.48, 0.6, mid.b);
 	float seam = band(mod(x + hw, lane_w), lane_w, 0.03, aax) * 0.6;
 	float dark = max(max(tar, crack * 0.85), seam);
 	col *= 1.0 - dark * 0.72;

@@ -28,6 +28,8 @@ var _shadow: MeshInstance3D
 var _casters: Array[MeshInstance3D] = []  ## stand-ins that only cast the near car's sun shadow
 var _far_caster: MeshInstance3D  ## a rival's: the far mesh, wheels and all in one (2.2.3)
 var _steer_shown: float = 0.0
+var _roof: float = 0.0
+var _roof_told: bool = false
 var _travel: float = 0.0  ## m driven (wrapped): the street slides through the lacquer with it
 var _box: AABB
 var _flip_axis: Vector3 = Vector3.FORWARD
@@ -251,6 +253,7 @@ func show_car(s: RedlineCarSpec) -> void:
 	_box = _bodies[0].transform * _bodies[0].get_aabb()
 	_skin.append_array(_bodies.filter(func(b: MeshInstance3D) -> bool: return b != null) + _ups)
 	wear.clear()
+	_roof_told = false
 	_mount_wheels()
 	_add_casters()
 	_add_headlight()
@@ -462,6 +465,16 @@ func _edge_towards(way: Vector3, flat: bool = false) -> Vector3:
 	var z := signf(way.z) if absf(way.z) > 0.05 and not flat else clampf(way.z * 1.6, -1.0, 1.0)
 	var x := clampf(way.x * 1.6, -1.0, 1.0)
 	return Vector3(mid.x + x * half.x, RULES.dent_height, mid.z + z * half.z * (1.0 - 0.12 * absf(x)))
+
+## Under a roof the lacquer mirrors concrete, not the sky. RedlineFx knows the road and says so every frame.
+func shelter(covered: bool, delta: float) -> void:
+	var to := move_toward(_roof, 1.0 if covered else 0.0, RULES.roof_rate * delta)
+	if to == _roof and _roof_told:
+		return
+	_roof = to
+	_roof_told = true
+	for mi in _skin:
+		mi.set_instance_shader_parameter(&"roof", _roof)
 
 ## The marks need their noise only once there are any.
 func _mark() -> void:

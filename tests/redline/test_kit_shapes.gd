@@ -46,3 +46,21 @@ func test_a_dome_stands_on_its_whole_radius() -> void:
 	var m := _measure(RedlineKit.arrays_of(dome))
 	assert_true((m["box"] as AABB).is_equal_approx(AABB(Vector3(-1.5, 0, -1.5), Vector3(3, 1.5, 3))), str(m["box"]))
 	assert_eq(m["inward"], 0)
+
+## The arcade's piers stand on either side of the road: built for their side, never mirrored in place (a
+## MultiMesh draws a mirrored copy inside out).
+func test_gallery_piers_face_outwards_on_both_sides() -> void:
+	for open: float in [-1.0, 1.0]:
+		var m := _measure(RedlineOpenWorld.pier_arrays(open))
+		var box: AABB = m["box"]
+		assert_eq(m["inward"], 0, "side %d: every face looks outwards" % open)
+		assert_eq(_measure(RedlineOpenWorld.pier_arrays(open, true))["inward"], 0, "the road side too")
+		assert_true(box.get_center().x * open > 0.0, "it stands outside the wall line")
+		assert_true(box.end.y < 5.4, "and ends inside the lintel, not through the ceiling (%.2f)" % box.end.y)
+		assert_true(box.size.z > 5.0 and box.size.z < RedlineOpenWorld.BAY, "spreading into arches")
+
+func test_spectators_are_never_inside_out() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	for i in 50:
+		assert_true(RaceTrack.spectator_turn(rng).determinant() > 0.0)

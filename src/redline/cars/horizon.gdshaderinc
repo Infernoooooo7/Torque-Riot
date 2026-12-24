@@ -2,9 +2,15 @@
 // lower half every flank looks like pale plastic. Returns a RADIANCE value (rgb, share).
 const vec3 ROAD_MIRROR = vec3(0.018, 0.018, 0.019);  // linear; the road as a car door sees it
 
+// Under a roof there is no sky to mirror, and far less light from all round: 1 = well inside a tunnel or gallery.
+instance uniform float roof : instance_index(12) = 0.0;
+const vec3 ROOF_MIRROR = vec3(0.075, 0.07, 0.064);  // linear; lit concrete as the lacquer sees it
+const float ROOF_SHADE = 0.65;  // share of the light from all round that is gone (the road there keeps about as little)
+
 vec4 road_in_mirror(vec3 normal, vec3 view, mat4 inv_view, float blur) {
 	float up = (inv_view * vec4(reflect(-view, normal), 0.0)).y;
-	return vec4(ROAD_MIRROR, 1.0 - smoothstep(-0.10 - blur, 0.03 + blur, up));
+	float sky = smoothstep(-0.10 - blur, 0.03 + blur, up);
+	return vec4(mix(ROAD_MIRROR, ROOF_MIRROR, sky * roof), max(1.0 - sky, roof * 0.92));
 }
 
 // The world a car mirrors as it drives: what stands along the road and what hangs over it slides through the
@@ -74,7 +80,7 @@ void car_mirror(vec3 normal, vec3 view, mat4 inv_view, mat4 model, vec3 at, floa
 	radiance = road_in_mirror(normal, view, inv_view, 0.02);
 	vec4 street = street_in_mirror(at, vec3(dot(ray, model[0].xyz), dot(ray, model[1].xyz), dot(ray, model[2].xyz)), travel);
 	radiance.rgb = mix(mirror_dark.rgb, radiance.rgb, radiance.a);
-	light = street.rgb * fresnel * (1.0 - radiance.a);
+	light = street.rgb * fresnel * (1.0 - radiance.a) * (1.0 - roof);
 	radiance.a = max(radiance.a, max(street.a, CALM * (1.0 - g * g) * step(0.01, mirror_side.w)));
 	if (mirror_side.w <= 0.0) {  // no world round it: the showroom's own soft horizon
 		light += skyline_in_mirror(normal, view, inv_view, f0);

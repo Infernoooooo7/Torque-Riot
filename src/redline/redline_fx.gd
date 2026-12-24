@@ -374,6 +374,9 @@ func _process(delta: float) -> void:
 		c.dress(delta, from == Vector3.ZERO or c.last_xform.origin.distance_squared_to(from) < 40000.0, budget, TUNING)
 		if c.drive.nitro_active and not burning:
 			_nitro_lit(c)
+		var skin := c.car.visual as RedlineCarVisual
+		if skin != null:
+			skin.shelter(covered(c), delta)
 	var me := my_car()
 	if me != null and me.drive.gear != _last_gear:
 		if _last_gear > 0 and me.drive.gear > _last_gear:

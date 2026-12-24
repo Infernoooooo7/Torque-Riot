@@ -399,24 +399,30 @@ func halo(p: Vector3, w: float, h: float, c: Color) -> void:
 func chevron_color() -> Color:
 	return Color(1.0, 0.75, 0.1, 0.4)
 
-## Lit arrow boards on the outside of the bends: they rush at you and tell you which way it goes.
-func _chevrons() -> void:
+## One arrow board; `way` +1 points right, -1 left.
+func _chevron_mesh(way: float) -> ArrayMesh:
 	var c := chevron_color()
 	var parts: Array = [[RedlineKit.box(Vector3(1.7, 1.25, 0.08)), RedlineKit.at(0, 1.75, 0), Color(0.03, 0.03, 0.035, 0.6)],
 		[RedlineKit.box(Vector3(0.1, 1.2, 0.1)), RedlineKit.at(0, 0.6, -0.06), Color(0.2, 0.2, 0.22, 0.6), 0.0, 0.5]]
-	for x: float in [-0.34, 0.34]:  # each arrow: two slanted bars, pointing to +x
+	for x: float in [-0.34, 0.34]:  # each arrow: two slanted bars, pointing to `way` x
 		for y: float in [-1.0, 1.0]:
-			parts.append([RedlineKit.box(Vector3(0.6, 0.17, 0.05)), RedlineKit.at(x, 1.75 + y * 0.2, 0.05, Basis(Vector3.BACK, -y * 0.75)), c, 1.6])
-	var mesh := RedlineKit.build(parts)
-	var xf: Array[Transform3D] = []
+			parts.append([RedlineKit.box(Vector3(0.6, 0.17, 0.05)), RedlineKit.at(x, 1.75 + y * 0.2, 0.05, Basis(Vector3.BACK, -y * way * 0.75)), c, 1.6])
+	return RedlineKit.build(parts)
+
+## Lit arrow boards on the outside of the bends: they rush at you and tell you which way it goes.
+func _chevrons() -> void:
+	var left: Array[Transform3D] = []
+	var right: Array[Transform3D] = []
 	for i in range(0, path.count(), CHEVRON_EVERY):
 		if path.radius_at(i) > CHEVRON_RADIUS or t.covered_at(i):
 			continue
 		var turn := signf(path.curvatures[i])  # + = right-hander: the board stands on the left, points right
-		var b := facing(i) * Basis(Vector3.UP, turn * 0.5)
-		xf.append(Transform3D(b * Basis.from_scale(Vector3(turn, 1, 1)), edge(i, -turn, 0.8, 0.2)))
-	if not xf.is_empty():
-		scatter("Chevrons", mesh, xf, 300.0)
+		var at := Transform3D(facing(i) * Basis(Vector3.UP, turn * 0.5), edge(i, -turn, 0.8, 0.2))
+		(right if turn > 0.0 else left).append(at)
+	for turn: float in [-1.0, 1.0]:  # a board for either way
+		var xf := right if turn > 0.0 else left
+		if not xf.is_empty():
+			scatter("ChevronsR" if turn > 0.0 else "ChevronsL", _chevron_mesh(turn), xf, 300.0)
 
 const STAND := Vector3(34.0, 0.62, 1.15)  ## length, tier height, tier depth
 const TIERS := 7
@@ -529,6 +535,7 @@ func scatter(node_name: String, mesh: Mesh, xforms: Array[Transform3D], far: flo
 	var groups := {}
 	cell = maxf(cell, coarse)
 	for i in xforms.size():
+		assert(xforms[i].basis.determinant() >= 0.0, "a mirrored copy is drawn inside out: %s" % node_name)
 		var o := xforms[i].origin
 		var key := Vector2i(floori(o.x / cell), floori(o.z / cell)) if far > 0.0 else Vector2i.ZERO
 		if not groups.has(key):

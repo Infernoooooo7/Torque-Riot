@@ -25,6 +25,10 @@ const BLADES := 84
 const CLUMP := Vector2(2.6, 2.2)  ## m
 const TUBE := 7.0  ## m: gallery ceiling over the road
 const BAY := 9.0  ## m between gallery pillars
+const PIER_X := Vector2(0.05, 1.0)  ## m outside the wall line
+const PIER_SHADE := Color(0.62, 0.52, 0.42)  ## no sky reaches the side under the vault: dimmer, and warm from the lamps
+const PIER: Array[Vector2] = [Vector2(0.75, 0.7), Vector2(0.75, 3.3), Vector2(0.92, 3.36), Vector2(0.92, 3.6), Vector2(0.78, 3.66), Vector2(0.92, 4.05),
+	Vector2(1.25, 4.45), Vector2(1.8, 4.82), Vector2(2.6, 5.08), Vector2(3.6, 5.2), Vector2(3.6, 5.3)]  ## (half width, height): shaft, moulding, arch
 
 var ground: RedlineTerrain
 var ground_mat: ShaderMaterial
@@ -291,12 +295,8 @@ func gallery(q: Dictionary, skin: Color, light_col: Color, lamps: Color) -> void
 		add_mesh(s.commit(), strip_mat, "Gallery%d" % a, 520.0, true)
 		a = b
 	_gallery_roof(sp, open)
-	var pillar := RedlineKit.build([
-		[RedlineKit.box(Vector3(1.0, 4.6, 1.5)), RedlineKit.at(0.55, 3.0, 0), dark.lightened(0.25)],
-		[RedlineKit.box(Vector3(1.0, 1.9, 0.6)), RedlineKit.at(0.55, 4.75, -0.95, Basis(Vector3.RIGHT, 0.62)), con],
-		[RedlineKit.box(Vector3(1.0, 1.9, 0.6)), RedlineKit.at(0.55, 4.75, 0.95, Basis(Vector3.RIGHT, -0.62)), con],
-		[RedlineKit.box(Vector3(1.0, 0.6, 2.0)), RedlineKit.at(0.55, 5.35, -1.9, Basis(Vector3.RIGHT, 0.25)), con],
-		[RedlineKit.box(Vector3(1.0, 0.6, 2.0)), RedlineKit.at(0.55, 5.35, 1.9, Basis(Vector3.RIGHT, -0.25)), con]], stone_mat)
+	var pillar := RedlineKit.build([[pier_arrays(open), Transform3D(), dark.lightened(0.25)],
+		[pier_arrays(open, true), Transform3D(), dark * PIER_SHADE]], stone_mat)
 	var from := float(q["from"])
 	var to := float(q["to"])
 	light.shade(from, to, 0.16, 7.0)
@@ -307,7 +307,7 @@ func gallery(q: Dictionary, skin: Color, light_col: Color, lamps: Color) -> void
 	var s1 := from + 1.0
 	while s1 < to:
 		var i := path.index_at(s1)
-		xf.append(Transform3D(facing(i) * Basis.from_scale(Vector3(open, 1, 1)), edge(i, open)))
+		xf.append(Transform3D(facing(i), edge(i, open)))
 		var mid := path.index_at(s1 + BAY * 0.5)
 		var sunny := not look.night and to_sun.dot(path.right_at(mid) * open) > 0.12
 		if not sunny:  # a shaded arcade is lit by the sky and the snow outside
@@ -341,6 +341,41 @@ func gallery(q: Dictionary, skin: Color, light_col: Color, lamps: Color) -> void
 			_halos.append(root.get_child(c))
 	for e: int in [sp.x, sp.y]:
 		_portal(posmod(e, path.count()), open, con, 1.0 if e == sp.x else -1.0)
+
+## A pier of the arcade in one piece, foot on the parapet, its head spreading into the two arches beside it.
+## Faces outwards on either side of the road (`open` -1 left, 1 right). `to_road`: only the face the vault shades,
+## else all the others.
+static func pier_arrays(open: float, to_road: bool = false) -> Array:
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var idx := PackedInt32Array()
+	var face := func(a: Vector3, b: Vector3, c: Vector3, d: Vector3, out: Vector3) -> void:
+		var base := v.size()
+		var normal := (c - a).cross(b - a).normalized()
+		var turned := normal.dot(out) < 0.0
+		v.append_array([a, b, c, d])
+		for _k in 4:
+			n.append(-normal if turned else normal)
+		idx.append_array([base, base + 2, base + 1, base, base + 3, base + 2] if turned else [base, base + 1, base + 2, base, base + 2, base + 3])
+	var x0 := PIER_X.x * open
+	var x1 := PIER_X.y * open
+	for k in PIER.size() - 1:
+		var lo := PIER[k]
+		var hi := PIER[k + 1]
+		if lo.y < hi.y:
+			for x: float in ([x0] if to_road else [x1]):
+				face.call(Vector3(x, lo.y, -lo.x), Vector3(x, lo.y, lo.x), Vector3(x, hi.y, hi.x), Vector3(x, hi.y, -hi.x), Vector3.RIGHT * open * (1.0 if x == x1 else -1.0))
+		if to_road:
+			continue
+		for z: float in [-1.0, 1.0]:
+			var out := Vector3(0.0, lo.x - hi.x, z * (hi.y - lo.y))
+			face.call(Vector3(x0, lo.y, z * lo.x), Vector3(x1, lo.y, z * lo.x), Vector3(x1, hi.y, z * hi.x), Vector3(x0, hi.y, z * hi.x), out)
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_NORMAL] = n
+	arr[Mesh.ARRAY_INDEX] = idx
+	return arr
 
 ## Unit prism of light: x along the road, y up, z the way the sun shines (0..1). Three slices.
 static func _shaft_mesh() -> ArrayMesh:

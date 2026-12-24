@@ -36,6 +36,7 @@ extends Resource
 @export var dirt_step: float = 0.02  ## the shaders hear of it in steps
 @export_group("Reflections")
 @export var travel_wrap: float = 7200.0  ## m until the pattern in the lacquer starts again (whole blocks and lamps)
+@export var roof_rate: float = 3.5  ## 1/s: how quickly the sky leaves the lacquer when a car drives under a roof
 @export_group("Lights")
 @export var head_color: Color = Color(0.86, 0.94, 1.0)
 @export var tail_color: Color = Color(1.0, 0.01, 0.03)
