@@ -3,6 +3,7 @@ extends Node
 ## otherwise the title screen.
 
 const MENU_SCENE := "res://src/ui/launch.tscn"
+const PREP_SCENE := "res://src/ui/prep_page.tscn"  ## first start after an update; opens the menu scene when it is through
 const BENCHMARK_SCENE := "res://src/main/benchmark.tscn"
 
 func _ready() -> void:
@@ -14,4 +15,4 @@ func _ready() -> void:
 		get_tree().change_scene_to_file.call_deferred(BENCHMARK_SCENE)
 		return
 	StartShow.due = true
-	get_tree().change_scene_to_file.call_deferred(MENU_SCENE)
+	get_tree().change_scene_to_file.call_deferred(PREP_SCENE if ShaderPrep.due() else MENU_SCENE)

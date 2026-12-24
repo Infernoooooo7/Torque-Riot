@@ -11,7 +11,7 @@ const COPIED_TEXT := "Copied — paste it to the developer"
 const SEP := " · "
 ## Line labels in report order (the test checks every one is present).
 const LINES: PackedStringArray = ["Game", "Device", "GPU", "Screen", "Frame rate", "Heat guard",
-	"Graphics", "Textures", "Steering", "Photos"]
+	"Graphics", "Textures", "Shaders prepared", "Steering", "Photos"]
 ## Snapshot keys collect() fills (a missing or null value reads "n/a").
 const KEYS: PackedStringArray = ["game_version", "godot_version",
 	"model", "os_name", "os_version", "cpu_count",
@@ -21,7 +21,7 @@ const KEYS: PackedStringArray = ["game_version", "godot_version",
 	"heat_guard", "thermal_raw", "thermal_applied",
 	"preset", "preset_custom", "render_scale", "adaptive_scale", "adaptive_on",
 	"tex_etc2", "tex_astc", "tex_astc_hdr", "skies_loaded", "skies_total",
-	"steering", "tilt_sensitivity", "tilt_neutral", "gravity",
+	"shaders", "steering", "tilt_sensitivity", "tilt_neutral", "gravity",
 	"photos", "photo_public", "matches", "last_stop", "errors", "deaths",
 	"gpu_ms", "costs", "benchmark"]
 ## android.os.PowerManager THERMAL_STATUS_* names, from ThermalGuard.UNAVAILABLE (-1) up.
@@ -63,6 +63,7 @@ static func build(s: Dictionary) -> String:
 		skies = "%d/%d loaded" % [int(s["skies_loaded"]), int(s["skies_total"])]
 	out.append(_line("Textures", ["ETC2 " + _yes_no(s.get("tex_etc2")), "ASTC " + _yes_no(s.get("tex_astc")),
 		"ASTC HDR " + _yes_no(s.get("tex_astc_hdr")), "skies " + skies]))
+	out.append(_line("Shaders prepared", [_v(s, "shaders")]))
 	out.append(_line("Steering", [_v(s, "steering"), "sensitivity %s" % _num(s.get("tilt_sensitivity"), 2),
 		"neutral %s°" % _num(s.get("tilt_neutral"), 1), "gravity " + _vec(s.get("gravity"))]))
 	out.append(_line("Photos", ["%s saved" % _v(s, "photos"),
@@ -201,6 +202,7 @@ static func collect() -> Dictionary:
 	var skies := sky_counts()
 	s["skies_loaded"] = skies.x
 	s["skies_total"] = skies.y
+	s["shaders"] = ShaderPrep.report()
 	var steering := str(Prefs.get_value("access", "steering"))
 	s["steering"] = steering
 	s["tilt_sensitivity"] = float(Prefs.get_value("access", "tilt_sensitivity"))

@@ -34,6 +34,7 @@ func _fixed() -> Dictionary:
 		"preset": "HIGH", "preset_custom": true, "render_scale": 0.85, "adaptive_scale": 0.8,
 		"adaptive_on": true,
 		"tex_etc2": true, "tex_astc": true, "tex_astc_hdr": false, "skies_loaded": 7, "skies_total": 7,
+		"shaders": "2.14.0: 118 in 14.2 s",
 		"steering": "tilt", "tilt_sensitivity": 1.25, "tilt_neutral": 3.5,
 		"gravity": Vector3(0.12, 9.7, 1.3),
 		"photos": 4, "photo_public": true,
@@ -50,7 +51,7 @@ func test_builder_has_every_line_from_a_fixed_snapshot() -> void:
 			"2780x1264", "120 Hz", "60/90/120/165", "asked 120 Hz",
 			"chosen Max (display)", "in use 90", "Engine.max_fps 90", "measured 89",
 			"on", "MODERATE (2)", "HIGH (custom)", "render scale 0.85", "adaptive 0.80 (on)",
-			"ETC2 yes", "ASTC yes", "ASTC HDR no", "skies 7/7 loaded",
+			"ETC2 yes", "ASTC yes", "ASTC HDR no", "skies 7/7 loaded", "Shaders prepared: 2.14.0: 118 in 14.2 s",
 			"tilt", "sensitivity 1.25", "neutral 3.5", "gravity (0.12, 9.70, 1.30)",
 			"4 saved", "Pictures: yes"]:
 		assert_true(text.contains(want), "has %s:\n%s" % [want, text])

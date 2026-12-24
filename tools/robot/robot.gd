@@ -3,18 +3,25 @@ extends Node
 ## same screen changes, leaves again after --stay seconds (or right away: --hurry), and prints what is left
 ## behind each time. Run it with --autodrive after `--` (a bot steers), in a real renderer (xvfb-run) for the
 ## engine's side and with --headless --fixed-fps 60 for long matches.
-##   --set=riot|cups|redline|arcade|free   --from=N --to=N (part of the list)   --stay=S   --only=<weather>   --rings=N (Free Ride)
+##   --set=pages|riot|cups|circuits|redline|arcade|free   --preset=HIGH   --from=N --to=N (part of the list)   --stay=S   --only=<weather>   --rings=N (Free Ride)
+##   --stuck=S   how long a screen may take to open   --deck=<file>   write down every shader met on the way (scripts/build_shader_deck.sh)
 
 const MATCH := "res://src/main/drive_test.tscn"
 const HOME := "res://src/ui/main_menu.tscn"
 const STUCK_S := 60.0
 const REST_S := 3.0
+const LOOK_EVERY := 0.5  ## s between looks around with --deck
+const PAGE_S := 1.0
+const HARVEST := preload("res://tools/gfx/material_harvest.gd")
 
 var plays: Array[Dictionary] = []
 var stay: float = 5.0
 var weathers: PackedStringArray = RaceMode.WEATHERS
 var _worst: int = 0
 var _last: int = 0
+var _harvest: HARVEST
+var _since_look: float = 0.0
+var _new: Array[Node] = []  ## with --deck: what appeared since the last frame, some of it for three frames only
 
 func _arg(key: String, other: String) -> String:
 	for a in OS.get_cmdline_user_args():
@@ -25,8 +32,14 @@ func _arg(key: String, other: String) -> String:
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	stay = _arg("stay", "5").to_float()
+	if _arg("deck", "") != "":
+		_harvest = HARVEST.new()
+		get_tree().node_added.connect(func(n: Node) -> void: _new.append(n))
 	if _arg("only", "") != "":
 		weathers = [_arg("only", "")]
+	if _arg("preset", "") != "":
+		GraphicsSettings.preset_name = _arg("preset", "").to_upper()
+		GraphicsSettings.apply()
 	for what in _arg("set", "riot").split(","):
 		_list(what)
 	var from := _arg("from", "0").to_int()
@@ -35,6 +48,15 @@ func _ready() -> void:
 
 func _list(what: String) -> void:
 	match what:
+		"pages":
+			for page: String in ["launch", "garage", "profile", "settings", "how_to_play", "credits", "host_join", "lobby"]:
+				plays.append({"page": "res://src/ui/%s.tscn" % page})
+			for i in Prefs.GARAGE.CARS.count():
+				plays.append({"page": HOME, "kart": i})
+			for t: Array in RedlineHub.TABS:
+				plays.append({"page": RedlineHub.SCENE, "tab": t[0]})
+			for c in RedlineCars.cars():
+				plays.append({"page": RedlineHub.SCENE, "tab": "garage", "car": str(c.id)})
 		"riot":
 			var modes := ["scrap_brawl", "last_engine", "beacon_hold", "bolt_rush", "crew_brawl", "tick_tock", "upgrade_ladder"]
 			for i in GreyboxArena.MAPS.size():
@@ -43,6 +65,9 @@ func _list(what: String) -> void:
 			var cups := ["riot_cup", "star_cup", "frontier_cup", "thunder_cup", "redline_cup"]
 			for i in cups.size():
 				plays.append({"mode": "race", "cup": cups[i], "weather": weathers[i % weathers.size()]})
+		"circuits":  # each one alone: a time trial
+			for f in ResourceLoader.list_directory("res://data/tracks"):
+				plays.append({"mode": "time_trial", "track": f.get_basename()})
 		"redline":
 			var n := 0
 			for t in RedlineCareer.playable_tracks():
@@ -72,6 +97,9 @@ func _run() -> void:
 		n += 1
 		var what := _name(p)
 		print("PLAY %d/%d %s" % [n, plays.size(), what])
+		if p.has("page"):
+			await _page(p, what)
+			continue
 		var home: String = HOME if not p.has("redline") else RedlineHub.SCENE
 		if p.has("redline"):
 			Prefs.set_value("profile", "practice_mode", Redline.MODE, false)
@@ -80,6 +108,7 @@ func _run() -> void:
 			Prefs.set_value("profile", "practice_mode", p["mode"], false)
 			Prefs.set_value("profile", "practice_map", p.get("map", "random"), false)
 			Prefs.set_value("profile", "practice_cup", p.get("cup", ""), false)
+			Prefs.set_value("profile", "practice_track", p.get("track", ""), false)
 			Prefs.set_value("profile", "race_weather", p.get("weather", "clear"), false)
 		var t0 := Time.get_ticks_msec()
 		await _go(MATCH, what)
@@ -110,15 +139,37 @@ func _run() -> void:
 			loaded, frames, worst, over, Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
 			Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT),
 			Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0])
+	_look_around()
 	print("SOAK DONE %d plays" % plays.size())
 	await get_tree().create_timer(REST_S, true).timeout  # quitting within ~10 frames of leaving a race can hang the engine's shutdown
 	get_tree().quit()
 
+## One menu page. Launch opens with its show; the garage pages with the asked car.
+func _page(p: Dictionary, what: String) -> void:
+	StartShow.due = str(p["page"]) == Screen.LAUNCH
+	if p.has("kart"):
+		Prefs.set_value("profile", "car", p["kart"], false)
+	RedlineHub.open_tab = p.get("tab", RedlineHub.HOME)
+	await _go(p["page"], what)
+	if p.has("car"):
+		for hall: RedlineShowroom in get_tree().root.find_children("*", "RedlineShowroom", true, false):
+			hall.set_look({"car": p["car"], "paint": "aa2211", "levels": {}})
+	await get_tree().create_timer(PAGE_S if not StartShow.due else stay, true).timeout
+	_look_around()
+
+func _look_around() -> void:
+	if _harvest == null:
+		return
+	_harvest.take(get_tree().root)
+	_harvest.save(_arg("deck", ""))
+
 func _name(p: Dictionary) -> String:
+	if p.has("page"):
+		return "PAGE %s %s%s" % [str(p["page"]).get_file(), p.get("tab", ""), p.get("car", p.get("kart", ""))]
 	if p.has("redline"):
 		var r: Dictionary = p["redline"]
 		return "REDLINE %s %s %s %s" % [r.get(RedlineArcade.KEY, "race"), r["track"], r.get("weather", ""), r.get(RedlineTime.KEY, "")]
-	return "RIOT %s %s %s" % [p["mode"], p.get("map", p.get("cup", "")), p.get("weather", "")]
+	return "RIOT %s %s %s" % [p["mode"], p.get("map", p.get("cup", p.get("track", ""))), p.get("weather", "")]
 
 func _go(scene: String, what: String) -> void:
 	while Transition.busy:  # a ring of light may have us
@@ -127,7 +178,7 @@ func _go(scene: String, what: String) -> void:
 	await _settled(what)
 
 func _settled(what: String) -> void:
-	var until := Time.get_ticks_msec() + int(STUCK_S * 1000.0)
+	var until := Time.get_ticks_msec() + int(_arg("stuck", str(STUCK_S)).to_float() * 1000.0)
 	while Transition.busy:
 		if Time.get_ticks_msec() > until:
 			push_error("STUCK: %s" % what)
@@ -135,7 +186,17 @@ func _settled(what: String) -> void:
 			return
 		await get_tree().process_frame
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if _harvest != null:
+		var fresh := _new.duplicate()
+		_new.clear()
+		for n: Variant in fresh:
+			if is_instance_valid(n) and (n as Node).is_inside_tree():
+				_harvest.node(n)
+		_since_look += delta
+		if _since_look > LOOK_EVERY:
+			_since_look = 0.0
+			_look_around()
 	var now := Time.get_ticks_msec()
 	if _last > 0:
 		_worst = maxi(_worst, now - _last)

@@ -1,0 +1,563 @@
+[gd_resource type="Resource" script_class="ShaderDeck" format=3]
+
+[ext_resource type="Script" path="res://src/gfx/shader_deck.gd" id="1_yt2h7"]
+
+[resource]
+script = ExtResource("1_yt2h7")
+looks = Array[Dictionary]([{
+"alpha_antialiasing_mode": 0,
+"kind": "StandardMaterial3D",
+"transparency": 2
+}, {
+"ao_enabled": true,
+"kind": "StandardMaterial3D",
+"normal_enabled": true,
+"roughness_texture_channel": 1,
+"uv1_triplanar": true,
+"uv1_world_triplanar": true
+}, {
+"billboard_keep_scale": true,
+"billboard_mode": 1,
+"blend_mode": 1,
+"disable_fog": true,
+"kind": "StandardMaterial3D",
+"no_depth_test": true,
+"shading_mode": 0,
+"transparency": 1
+}, {
+"billboard_keep_scale": true,
+"billboard_mode": 1,
+"blend_mode": 1,
+"kind": "StandardMaterial3D",
+"shading_mode": 0,
+"transparency": 1
+}, {
+"billboard_keep_scale": true,
+"billboard_mode": 1,
+"cull_mode": 2,
+"kind": "StandardMaterial3D",
+"shading_mode": 0,
+"texture_repeat": false,
+"transparency": 1,
+"vertex_color_is_srgb": true,
+"vertex_color_use_as_albedo": true
+}, {
+"billboard_mode": 1,
+"blend_mode": 1,
+"kind": "StandardMaterial3D",
+"shading_mode": 0,
+"transparency": 1
+}, {
+"billboard_mode": 1,
+"blend_mode": 1,
+"kind": "StandardMaterial3D",
+"shading_mode": 0
+}, {
+"billboard_mode": 1,
+"distance_fade_mode": 1,
+"kind": "StandardMaterial3D",
+"shading_mode": 0,
+"transparency": 1
+}, {
+"billboard_mode": 1,
+"kind": "StandardMaterial3D",
+"shading_mode": 0,
+"transparency": 1,
+"vertex_color_use_as_albedo": true
+}, {
+"billboard_mode": 1,
+"kind": "StandardMaterial3D",
+"shading_mode": 0,
+"transparency": 1
+}, {
+"billboard_mode": 2,
+"blend_mode": 1,
+"distance_fade_mode": 1,
+"kind": "StandardMaterial3D",
+"shading_mode": 0,
+"transparency": 1
+}, {
+"billboard_mode": 2,
+"disable_receive_shadows": true,
+"distance_fade_mode": 1,
+"kind": "StandardMaterial3D",
+"shading_mode": 0,
+"transparency": 1
+}, {
+"billboard_mode": 2,
+"distance_fade_mode": 1,
+"kind": "StandardMaterial3D",
+"shading_mode": 0,
+"transparency": 1
+}, {
+"billboard_mode": 2,
+"kind": "StandardMaterial3D",
+"shading_mode": 0,
+"transparency": 1
+}, {
+"billboard_mode": 3,
+"blend_mode": 1,
+"kind": "StandardMaterial3D",
+"particles_anim_loop": false,
+"shading_mode": 0,
+"transparency": 1,
+"vertex_color_use_as_albedo": true
+}, {
+"billboard_mode": 3,
+"disable_fog": true,
+"distance_fade_mode": 1,
+"kind": "StandardMaterial3D",
+"particles_anim_loop": false,
+"shading_mode": 0,
+"transparency": 1,
+"vertex_color_use_as_albedo": true
+}, {
+"billboard_mode": 3,
+"disable_receive_shadows": true,
+"kind": "StandardMaterial3D",
+"particles_anim_loop": false,
+"shading_mode": 0,
+"transparency": 1,
+"vertex_color_use_as_albedo": true
+}, {
+"billboard_mode": 3,
+"distance_fade_mode": 1,
+"kind": "StandardMaterial3D",
+"particles_anim_loop": false,
+"shading_mode": 0,
+"transparency": 1,
+"vertex_color_use_as_albedo": true
+}, {
+"billboard_mode": 3,
+"kind": "StandardMaterial3D",
+"particles_anim_loop": false,
+"shading_mode": 0,
+"transparency": 1
+}, {
+"blend_mode": 1,
+"cull_mode": 2,
+"disable_receive_shadows": true,
+"distance_fade_mode": 1,
+"kind": "StandardMaterial3D",
+"shading_mode": 0,
+"transparency": 1
+}, {
+"blend_mode": 1,
+"cull_mode": 2,
+"kind": "StandardMaterial3D",
+"shading_mode": 0,
+"transparency": 1
+}, {
+"blend_mode": 1,
+"kind": "StandardMaterial3D",
+"shading_mode": 0,
+"transparency": 1
+}, {
+"blend_mode": 3,
+"cull_mode": 2,
+"depth_draw_mode": 2,
+"kind": "StandardMaterial3D",
+"shading_mode": 0,
+"vertex_color_use_as_albedo": true
+}, {
+"blend_mode": 3,
+"depth_draw_mode": 2,
+"kind": "StandardMaterial3D",
+"shading_mode": 0
+}, {
+"clearcoat_enabled": true,
+"kind": "StandardMaterial3D",
+"normal_enabled": true,
+"roughness_texture_channel": 1,
+"uv1_triplanar": true
+}, {
+"clearcoat_enabled": true,
+"kind": "StandardMaterial3D",
+"normal_enabled": true,
+"uv1_triplanar": true
+}, {
+"clearcoat_enabled": true,
+"kind": "StandardMaterial3D",
+"uv1_triplanar": true
+}, {
+"cull_mode": 2,
+"kind": "StandardMaterial3D",
+"metadata/_gltf_primary_texture_coord": 0,
+"metallic_texture_channel": 2,
+"normal_enabled": true,
+"roughness_texture_channel": 1,
+"transparency": 4
+}, {
+"cull_mode": 2,
+"kind": "StandardMaterial3D",
+"metadata/_gltf_primary_texture_coord": 0,
+"metallic_texture_channel": 2,
+"normal_enabled": true,
+"roughness_texture_channel": 1
+}, {
+"cull_mode": 2,
+"kind": "StandardMaterial3D",
+"shading_mode": 0,
+"texture_repeat": false,
+"transparency": 1,
+"vertex_color_is_srgb": true,
+"vertex_color_use_as_albedo": true
+}, {
+"cull_mode": 2,
+"kind": "StandardMaterial3D"
+}, {
+"disable_fog": true,
+"kind": "StandardMaterial3D",
+"shading_mode": 0,
+"vertex_color_is_srgb": true,
+"vertex_color_use_as_albedo": true
+}, {
+"disable_receive_shadows": true,
+"kind": "StandardMaterial3D",
+"shading_mode": 0,
+"transparency": 1
+}, {
+"emission_enabled": true,
+"kind": "StandardMaterial3D",
+"transparency": 1
+}, {
+"emission_enabled": true,
+"kind": "StandardMaterial3D"
+}, {
+"file": "res://src/kart/car_far.gdshader"
+}, {
+"file": "res://src/redline/cars/beacon_glare.gdshader"
+}, {
+"file": "res://src/redline/cars/beacons.gdshader"
+}, {
+"file": "res://src/redline/cars/glass.gdshader"
+}, {
+"file": "res://src/redline/cars/paint.gdshader"
+}, {
+"file": "res://src/redline/cars/parts.gdshader"
+}, {
+"file": "res://src/redline/fx/shaders/beam.gdshader"
+}, {
+"file": "res://src/redline/fx/shaders/confetti.gdshader"
+}, {
+"file": "res://src/redline/fx/shaders/fill.gdshader"
+}, {
+"file": "res://src/redline/fx/shaders/flame.gdshader"
+}, {
+"file": "res://src/redline/fx/shaders/glow.gdshader"
+}, {
+"file": "res://src/redline/fx/shaders/puff.gdshader"
+}, {
+"file": "res://src/redline/fx/shaders/radial_blur.gdshader"
+}, {
+"file": "res://src/redline/fx/shaders/shimmer.gdshader"
+}, {
+"file": "res://src/redline/fx/shaders/skid.gdshader"
+}, {
+"file": "res://src/redline/fx/shaders/spark.gdshader"
+}, {
+"file": "res://src/redline/fx/shaders/streaks.gdshader"
+}, {
+"file": "res://src/redline/fx/shaders/trail.gdshader"
+}, {
+"file": "res://src/redline/fx/shaders/warp.gdshader"
+}, {
+"file": "res://src/redline/fx/shaders/wind.gdshader"
+}, {
+"file": "res://src/redline/hud/gauge.gdshader"
+}, {
+"file": "res://src/redline/ui/showroom_floor.gdshader"
+}, {
+"file": "res://src/redline/ui/showroom_wall.gdshader"
+}, {
+"file": "res://src/redline/ui/studio_sky.gdshader"
+}, {
+"file": "res://src/shaders/boost_pad.gdshader"
+}, {
+"file": "res://src/shaders/bubble.gdshader"
+}, {
+"file": "res://src/shaders/caustics.gdshader"
+}, {
+"file": "res://src/shaders/cover.gdshader"
+}, {
+"file": "res://src/shaders/crowd.gdshader"
+}, {
+"file": "res://src/shaders/fireball.gdshader"
+}, {
+"file": "res://src/shaders/harbor_water.gdshader"
+}, {
+"file": "res://src/shaders/kelp.gdshader"
+}, {
+"file": "res://src/shaders/lava.gdshader"
+}, {
+"file": "res://src/shaders/light_shaft.gdshader"
+}, {
+"file": "res://src/shaders/race_road.gdshader"
+}, {
+"file": "res://src/shaders/redline/bamboo.gdshader"
+}, {
+"file": "res://src/shaders/redline/beam.gdshader"
+}, {
+"file": "res://src/shaders/redline/board.gdshader"
+}, {
+"file": "res://src/shaders/redline/civilian.gdshader"
+}, {
+"file": "res://src/shaders/redline/crowd.gdshader"
+}, {
+"file": "res://src/shaders/redline/facade.gdshader"
+}, {
+"file": "res://src/shaders/redline/facade_day.gdshader"
+}, {
+"file": "res://src/shaders/redline/flag.gdshader"
+}, {
+"file": "res://src/shaders/redline/foam.gdshader"
+}, {
+"file": "res://src/shaders/redline/ghost.gdshader"
+}, {
+"file": "res://src/shaders/redline/ghost_depth.gdshader"
+}, {
+"file": "res://src/shaders/redline/grass.gdshader"
+}, {
+"file": "res://src/shaders/redline/halo.gdshader"
+}, {
+"file": "res://src/shaders/redline/holo.gdshader"
+}, {
+"file": "res://src/shaders/redline/house.gdshader"
+}, {
+"file": "res://src/shaders/redline/lawn.gdshader"
+}, {
+"file": "res://src/shaders/redline/masonry.gdshader"
+}, {
+"file": "res://src/shaders/redline/portal.gdshader"
+}, {
+"file": "res://src/shaders/redline/prop.gdshader"
+}, {
+"file": "res://src/shaders/redline/ramp.gdshader"
+}, {
+"file": "res://src/shaders/redline/road.gdshader"
+}, {
+"file": "res://src/shaders/redline/roof.gdshader"
+}, {
+"file": "res://src/shaders/redline/shaft.gdshader"
+}, {
+"file": "res://src/shaders/redline/sign.gdshader"
+}, {
+"file": "res://src/shaders/redline/sky_night.gdshader"
+}, {
+"file": "res://src/shaders/redline/sky_panorama.gdshader"
+}, {
+"file": "res://src/shaders/redline/strip.gdshader"
+}, {
+"file": "res://src/shaders/redline/terrain.gdshader"
+}, {
+"file": "res://src/shaders/redline/traffic.gdshader"
+}, {
+"file": "res://src/shaders/redline/tree.gdshader"
+}, {
+"file": "res://src/shaders/redline/water.gdshader"
+}, {
+"file": "res://src/shaders/redline/yard.gdshader"
+}, {
+"file": "res://src/shaders/shield.gdshader"
+}, {
+"file": "res://src/shaders/space_sky.gdshader"
+}, {
+"file": "res://src/shaders/spill.gdshader"
+}, {
+"file": "res://src/shaders/surface.gdshader"
+}, {
+"file": "res://src/shaders/tower_windows.gdshader"
+}, {
+"file": "res://src/shaders/underwater_sky.gdshader"
+}, {
+"file": "res://src/shaders/volcano_sky.gdshader"
+}, {
+"file": "res://src/shaders/wet_asphalt.gdshader"
+}, {
+"file": "res://src/ui/studio_sky.gdshader"
+}, {
+"kind": "StandardMaterial3D",
+"normal_enabled": true,
+"roughness_texture_channel": 1,
+"uv1_triplanar": true
+}, {
+"kind": "StandardMaterial3D",
+"normal_enabled": true
+}, {
+"kind": "StandardMaterial3D",
+"shading_mode": 0,
+"transparency": 1,
+"vertex_color_use_as_albedo": true
+}, {
+"kind": "StandardMaterial3D",
+"shading_mode": 0,
+"transparency": 1
+}, {
+"kind": "StandardMaterial3D",
+"shading_mode": 0,
+"vertex_color_use_as_albedo": true
+}, {
+"kind": "StandardMaterial3D",
+"shading_mode": 0
+}, {
+"kind": "StandardMaterial3D",
+"transparency": 1
+}, {
+"kind": "StandardMaterial3D",
+"transparency": 4,
+"vertex_color_use_as_albedo": true
+}, {
+"kind": "StandardMaterial3D",
+"uv1_triplanar": true
+}, {
+"kind": "StandardMaterial3D",
+"vertex_color_use_as_albedo": true
+}, {
+"kind": "StandardMaterial3D"
+}])
+shape_of = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 2, 0, 0, 0, 0, 0, 3, 4, 0, 0, 0, 5, 0, 0, 6, 6, 6, 7, 0, 6, 8, 7, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 9, 0, 0, 0, 0, 0, 10, 0, 0, 6, 11, 11, 11, 0, 0, 0, 0, 12, 0, 0, 11, 0, 11, 0, 11, 8, 5, 13, 14, 14, 0, 0, 5, 15, 7, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 6, 0, 6, 0)
+shapes = Array[Dictionary]([{
+"aabb": AABB(0, 0, 0, 1, 1, 1e-05),
+"attribute_data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63),
+"format": 34359742487,
+"index_count": 3,
+"index_data": PackedByteArray(0, 0, 1, 0, 2, 0),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 3,
+"vertex_data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 255, 127, 255, 127, 255, 255, 255, 191, 255, 127, 255, 127, 255, 255, 255, 191, 255, 127, 255, 127, 255, 255, 255, 191)
+}, {
+"aabb": AABB(0, 0, 0, 1, 1, 1e-05),
+"attribute_data": PackedByteArray(255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255),
+"format": 34359738383,
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 3,
+"vertex_data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 255, 127, 255, 127, 255, 255, 255, 191, 255, 127, 255, 127, 255, 255, 255, 191, 255, 127, 255, 127, 255, 255, 255, 191)
+}, {
+"aabb": AABB(0, 0, 0, 1, 1, 1e-05),
+"attribute_data": PackedByteArray(0, 0, 0, 0, 255, 255, 0, 0, 0, 0, 255, 255),
+"format": 34896613399,
+"index_count": 3,
+"index_data": PackedByteArray(0, 0, 1, 0, 2, 0),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 3,
+"vertex_data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 128, 255, 255, 0, 0, 0, 0, 0, 128, 0, 0, 255, 255, 0, 0, 0, 128, 255, 127, 255, 255, 255, 127, 255, 255, 255, 127, 255, 255)
+}, {
+"aabb": AABB(0, 0, 0, 1, 1, 1e-05),
+"format": 34359738375,
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 3,
+"vertex_data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 255, 127, 255, 127, 255, 255, 255, 191, 255, 127, 255, 127, 255, 255, 255, 191, 255, 127, 255, 127, 255, 255, 255, 191)
+}, {
+"aabb": AABB(0, 0, 0, 1, 1, 1e-05),
+"attribute_data": PackedByteArray(255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255),
+"format": 34359742473,
+"index_count": 3,
+"index_data": PackedByteArray(0, 0, 1, 0, 2, 0),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 3,
+"vertex_data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0)
+}, {
+"aabb": AABB(0, 0, 0, 1, 1, 1e-05),
+"attribute_data": PackedByteArray(255, 255, 255, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 255, 255, 255, 0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 255, 255, 255, 255, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 128, 63),
+"format": 34359742527,
+"index_count": 3,
+"index_data": PackedByteArray(0, 0, 1, 0, 2, 0),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 3,
+"vertex_data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 255, 127, 255, 127, 255, 255, 255, 191, 255, 127, 255, 127, 255, 255, 255, 191, 255, 127, 255, 127, 255, 255, 255, 191)
+}, {
+"aabb": AABB(0, 0, 0, 1, 1, 1e-05),
+"attribute_data": PackedByteArray(255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255),
+"format": 34896613391,
+"index_count": 3,
+"index_data": PackedByteArray(0, 0, 1, 0, 2, 0),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 3,
+"vertex_data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 128, 255, 255, 0, 0, 0, 0, 0, 128, 0, 0, 255, 255, 0, 0, 0, 128, 255, 127, 255, 255, 255, 127, 255, 255, 255, 127, 255, 255)
+}, {
+"aabb": AABB(0, 0, 0, 1, 1, 1e-05),
+"attribute_data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63),
+"format": 34359738385,
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 3,
+"vertex_data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0)
+}, {
+"aabb": AABB(0, 0, 0, 1, 1, 1e-05),
+"attribute_data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 128, 63),
+"format": 34359738423,
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 3,
+"vertex_data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 255, 127, 255, 127, 255, 255, 255, 191, 255, 127, 255, 127, 255, 255, 255, 191, 255, 127, 255, 127, 255, 255, 255, 191)
+}, {
+"aabb": AABB(0, 0, 0, 1, 1, 1e-05),
+"attribute_data": PackedByteArray(255, 255, 255, 255, 0, 0, 0, 0, 0, 0, 0, 0, 255, 255, 255, 255, 0, 0, 128, 63, 0, 0, 0, 0, 255, 255, 255, 255, 0, 0, 0, 0, 0, 0, 128, 63),
+"format": 34359742489,
+"index_count": 3,
+"index_data": PackedByteArray(0, 0, 1, 0, 2, 0),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 3,
+"vertex_data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0)
+}, {
+"aabb": AABB(0, 0, 0, 1, 1, 1e-05),
+"attribute_data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 128, 63),
+"format": 34359742519,
+"index_count": 3,
+"index_data": PackedByteArray(0, 0, 1, 0, 2, 0),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 3,
+"vertex_data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 255, 127, 255, 127, 255, 255, 255, 191, 255, 127, 255, 127, 255, 255, 255, 191, 255, 127, 255, 127, 255, 255, 255, 191)
+}, {
+"aabb": AABB(0, 0, 0, 1, 1, 1e-05),
+"attribute_data": PackedByteArray(255, 255, 255, 255, 0, 0, 0, 0, 0, 0, 0, 0, 255, 255, 255, 255, 0, 0, 128, 63, 0, 0, 0, 0, 255, 255, 255, 255, 0, 0, 0, 0, 0, 0, 128, 63),
+"format": 34359742511,
+"index_count": 3,
+"index_data": PackedByteArray(0, 0, 1, 0, 2, 0),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 3,
+"vertex_data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 255, 127, 255, 127, 255, 255, 255, 191, 255, 127, 255, 127, 255, 255, 255, 191, 255, 127, 255, 127, 255, 255, 255, 191)
+}, {
+"aabb": AABB(0, 0, 0, 1, 1, 1e-05),
+"attribute_data": PackedByteArray(255, 255, 255, 255, 0, 0, 0, 0, 0, 0, 0, 0, 255, 255, 255, 255, 0, 0, 128, 63, 0, 0, 0, 0, 255, 255, 255, 255, 0, 0, 0, 0, 0, 0, 128, 63),
+"format": 34359738399,
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 3,
+"vertex_data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 255, 127, 255, 127, 255, 255, 255, 191, 255, 127, 255, 127, 255, 255, 255, 191, 255, 127, 255, 127, 255, 255, 255, 191)
+}, {
+"aabb": AABB(0, 0, 0, 1, 1, 1e-05),
+"attribute_data": PackedByteArray(255, 255, 255, 255, 0, 0, 0, 0, 0, 0, 0, 0, 255, 255, 255, 255, 0, 0, 128, 63, 0, 0, 0, 0, 255, 255, 255, 255, 0, 0, 0, 0, 0, 0, 128, 63),
+"format": 34359738415,
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 3,
+"vertex_data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 255, 127, 255, 127, 255, 255, 255, 191, 255, 127, 255, 127, 255, 255, 255, 191, 255, 127, 255, 127, 255, 255, 255, 191)
+}, {
+"aabb": AABB(0, 0, 0, 1, 1, 1e-05),
+"attribute_data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63),
+"format": 34359738391,
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 3,
+"vertex_data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 255, 127, 255, 127, 255, 255, 255, 191, 255, 127, 255, 127, 255, 255, 255, 191, 255, 127, 255, 127, 255, 255, 255, 191)
+}, {
+"aabb": AABB(0, 0, 0, 1, 1, 1e-05),
+"format": 34359742471,
+"index_count": 3,
+"index_data": PackedByteArray(0, 0, 1, 0, 2, 0),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 3,
+"vertex_data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 255, 127, 255, 127, 255, 255, 255, 191, 255, 127, 255, 127, 255, 255, 255, 191, 255, 127, 255, 127, 255, 255, 255, 191)
+}])

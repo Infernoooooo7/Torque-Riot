@@ -20,3 +20,4 @@ Thumbs.db
 
 # Paid agent skills (Agensi): kept out of the public repo
 skills/
+override.cfg

@@ -34,6 +34,22 @@ Also not available on Mobile: SSR, SSIL, SDFGI, auto exposure (exposure is fixed
 - **Here:** the software renderer's times say nothing about a phone. Pictures and their light are compared with
   `res://tools/gfx/compare.tscn` (see the top of `compare.gd`): same view, effect off and on, mean / dark / bright / clipped.
 
+## Shaders are prepared once after each update
+
+Found while checking effect 4: on a first start (no shaders stored yet) the game could freeze for good after tapping RIOT. It is a bug
+in Godot 4.7.2's Mobile renderer ([#123060](https://github.com/godotengine/godot/issues/123060), fixed in 4.8 by
+[#123312](https://github.com/godotengine/godot/pull/123312)): the main thread waits for a new shader while holding a lock that the
+workers need for the pipelines queued before it. It takes at least as many waiting pipelines as workers. Seen here every time with
+4 workers, never with 6 or more. Every new shader makes it likelier, so this brief needs it out of the way.
+
+- `src/gfx/shader_prep.gd` compiles every shader once after an update: started, then taken by the workers, only then used. In that order
+  the wait always ends. The engine keeps the results in `user://shader_cache` and never waits for them again.
+- `src/ui/prep_page.tscn` shows the bar. `user://graphics_ready.cfg` remembers the version. If a shader ends the game there, the page is
+  skipped until the next build, and the phone report names the shaders it was at.
+- `data/shader_deck.tres` lists the shaders: every `.gdshader` in `src/`, and the switches of every engine material the test robot met.
+  **After adding or changing a material run `scripts/build_shader_deck.sh`** (a unit test says when), then `scripts/check_shaders.sh`:
+  a first start, then the robot plays on and nothing new may be compiled.
+
 ## Order of giving things up when fps drops below 60
 
 Planar reflection, SSAO (none), fog cards, bloom passes, shadow distance.

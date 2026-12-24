@@ -2774,6 +2774,16 @@
   "evidence": ""
  },
  {
+  "id": "GFX-PREP",
+  "milestone": "2.14.0",
+  "description": "Shaders are prepared once after each update",
+  "acceptance": "First start after an update shows a bar while every shader is compiled, in an order that can't lock up; later starts skip it; after it the robot's tour of both games compiles nothing new",
+  "test": "tests/unit/test_shader_prep.gd",
+  "verify": "auto",
+  "passes": false,
+  "evidence": ""
+ },
+ {
   "id": "PHONE-2140",
   "milestone": "2.14.0",
   "description": "2.14.0 on the owner's phone: effects 1-4",

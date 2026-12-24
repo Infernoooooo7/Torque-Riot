@@ -317,6 +317,8 @@ you are set back rolling. At the end both phones show the same order and times.
 3. If anything closes by itself: open the game again, tap the gear on the first screen (not RIOT), then Copy phone report, and send it. It now holds Android's own reason.
 
 ## 2.14.0 on the phone (PHONE-2140): graphics effects 1-4
+0. First start after the update: a page "Preparing graphics" with a bar (the phone report says how long it took). Close the game and
+   start it again: the page must not come back. Then tap RIOT: it opens.
 1. Settings > Graphics > Speed test: "REDLINE effect costs", then "RIOT effect costs". Then "REDLINE benchmark". Use the preset you play on.
 2. REDLINE by day (Red Mesa, Crown City): do the shadows on the road stay still as you drive, or does any flicker or pop up ahead?
 3. The road right in front of the car: is the grain sharp up close and calm in the distance?

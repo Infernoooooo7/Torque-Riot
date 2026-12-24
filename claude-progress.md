@@ -1218,4 +1218,10 @@ Next: phone report on 2.1.0, then speed or more RIOT content depending on it.
 - Tools: res://tools/gfx/compare.tscn (same view, effect off/on), res://tools/gfx/bake_sun.tscn (run after moving scenery on a
   circuit), Settings > Speed test > effect costs (src/main/effect_cost.gd).
 - After changing tyre or car textures run tools/models/bake_far.tscn: far cars carry the texture's mean colour.
+- **Freeze found:** with an empty shader store and 4 workers the game stood still for good after tapping RIOT, every time (engine bug
+  godotengine/godot#123060, fixed in 4.8). Never with 6 or more workers, and the 2.13.1 code passed under phone-like conditions, so it
+  is probably not the owner's crash. Now every shader is compiled once after an update, in an order that can't lock up
+  (src/gfx/shader_prep.gd, page src/ui/prep_page.tscn, list data/shader_deck.tres).
+- After adding or changing a material: scripts/build_shader_deck.sh (robot tour, about an hour), then scripts/check_shaders.sh.
+- Home-made models (tools/models/build_models.gd) have true normals now; containers are pressed steel; Scrap Kart has a real wheel.
 - Next: the owner's phone check (PHONE-2140), then effects 5-8. RIOT's crash (2.13.1) still waits for the owner's word.

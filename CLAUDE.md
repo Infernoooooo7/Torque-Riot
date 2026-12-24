@@ -16,6 +16,7 @@ Spec: SPEC.md. Features + acceptance: features.json. Decisions: DECISIONS.md.
 - REDLINE (car racing mode): read docs/redline/CONTRACT.md first
 - LAN test: `scripts/run_lan_test.sh [--scenario name]` (headless host + clients on 127.0.0.1)
 - Screenshots: `scripts/screenshot.sh <name>` (Xvfb + lavapipe; look at the PNGs and describe them)
+- After adding or changing a material or shader: `scripts/build_shader_deck.sh`, then `scripts/check_shaders.sh` (why: GRAPHICS_PROGRESS.md)
 - Android APK: `scripts/setup_android.sh` once (JDK + apksigner via apt, debug keystore), then
   `scripts/export.sh android-debug|android-release` → builds/android/; `linux-server` → builds/linux/ (LAN test `--binary`)
 - Publish every build: notes in docs/release_notes/<version>.md, then `scripts/publish_release.sh` (GitHub Release; in-app updater; key pinned, docs/UPDATES.md)
