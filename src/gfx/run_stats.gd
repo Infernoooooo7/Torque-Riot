@@ -41,3 +41,23 @@ func low_fps() -> float:
 
 func worst_ms() -> float:
 	return _worst
+
+## Pipelines the engine has built since the game started, by what asked for them. "draw" ones hold the picture up.
+const BUILT := {"2d": Performance.PIPELINE_COMPILATIONS_CANVAS, "mesh": Performance.PIPELINE_COMPILATIONS_MESH,
+	"surface": Performance.PIPELINE_COMPILATIONS_SURFACE, "draw": Performance.PIPELINE_COMPILATIONS_DRAW,
+	"special": Performance.PIPELINE_COMPILATIONS_SPECIALIZATION}
+
+static func pipelines() -> int:
+	var n := 0
+	for m: int in BUILT.values():
+		n += int(Performance.get_monitor(m))
+	return n
+
+## What the phone counts for this game, the graphics driver's share included (0: this system doesn't say).
+static func process_mb() -> int:
+	var f := FileAccess.open("/proc/self/status", FileAccess.READ)
+	while f != null and not f.eof_reached():
+		var line := f.get_line()
+		if line.begins_with("VmRSS:"):
+			return line.trim_prefix("VmRSS:").strip_edges().to_int() / 1024
+	return 0

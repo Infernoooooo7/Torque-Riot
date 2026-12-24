@@ -53,8 +53,22 @@ workers need for the pipelines queued before it. It takes at least as many waiti
 ## Order of giving things up when fps drops below 60
 
 Planar reflection, SSAO (none), fog cards, bloom passes, shadow distance.
-In the game: `relief` in `data/graphics_presets.tres`, one step at a time when a race stays slow. Edge smoothing (MSAA to FXAA)
-still goes before all of these; the lamps' own shadows go with the fog cards; no sun shadows at all is the very last step.
+In the game: `relief` in `data/graphics_presets.tres`, one step at a time when a race stays slow. The lamps' own shadows go with
+the fog cards; no sun shadows at all is the very last step. Edge smoothing (MSAA to FXAA) and the shadows' filter are given up
+too, but only when the race is over: they need new pipelines, and the picture would stand still meanwhile.
+
+## Pipelines (2026-12-24)
+
+A pipeline is a shader made ready for one kind of mesh and picture. Building one takes a phone long enough to see.
+- **Setting the sun shadow's filter throws every pipeline away in Godot 4.7.2, even when it is the same filter.** The game did so
+  whenever graphics were applied, also in the middle of a race that was already too slow. Now it is set only when it changes
+  (`GraphicsSettings._filter_shadows`). Nothing else of 18 settings tried does that; MSAA needs its own set once.
+- With its last material a shader goes, and its pipelines with it: each match built the same 400 again. `ShaderKeep` holds one
+  material of every look for the session: all of them after the first start, one a frame in the menus on later ones.
+- Kept pipelines take memory. Above 1000 (`GraphicsSettings.MOST_PIPELINES`, about four maps on HIGH) all go in the dark between two
+  screens. The phone report says after each match how much memory the game takes and how many pipelines are kept.
+- Harbor four times in a row, HIGH, software renderer: opening the second match took 28 s before and 16 s now, the fourth 28 and 13.
+- `tools/robot` prints the counts after each match. Add `--steady`, or this slow machine gives effects up and skews them.
 
 ## Notes per effect
 
@@ -90,7 +104,7 @@ still goes before all of these; the lamps' own shadows go with the fog cards; no
 ### 3. Normal maps (2026-12-24)
 - Fixed: road pictures are laid by the compass (world x and z), but their bumps were lit along the road's own direction, so on
   every road not running due north the light came from the wrong side. `src/shaders/relief.gdshaderinc` leans the surface
-  along the picture's own axes; all four ground shaders and the barriers use it.
+  along the picture's own axes; all three ground shaders and the barriers use it.
 - Imports checked by a test: linear, mipmaps, green up (OpenGL, as Godot wants). Format on the phone: **ETC2 RG11, not ASTC**.
   It gives the two channels a normal map needs 8 bits per pixel, the same size as ASTC 4x4, each channel packed by itself.
 - Strengths in `data/surfaces.tres`: 1.0 for the maps (the road was at 1.7), 0.6 for the asphalt's second, finer layer, which

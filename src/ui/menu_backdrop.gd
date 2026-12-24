@@ -106,6 +106,7 @@ func _ready() -> void:
 	car = KartVisual.new()
 	car.name = "ShowcaseCar"
 	turntable.add_child(car)
+	car.look = Prefs.look()
 	car.setup_preview()
 	car.apply_look(Prefs.look(), 6)
 	var key := DirectionalLight3D.new()

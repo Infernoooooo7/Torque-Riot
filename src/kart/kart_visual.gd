@@ -38,7 +38,7 @@ func set_ghost_look(on: bool) -> void:
 	_on_graphics(GraphicsSettings.current)
 
 ## Garage look (paint, decal) — horn is played by Juice. `number` shows on the Race Number decal.
-var look: Dictionary = {}
+var look: Dictionary = {}  ## set it before setup() or setup_preview() and the right car is built at once
 var decal: Node3D
 var is_local: bool = false:  ## the player's own kart (headlight shadows, always a real headlight)
 	set(v):
@@ -58,10 +58,7 @@ func apply_look(p_look: Dictionary, number: int) -> void:
 	_load_body(int(look.get("car", 0)))
 	_place_exhaust_fx()
 	set_body_color(Prefs.GARAGE.paint(int(look.get("paint", 0))))
-	if _body_mat != null:
-		Prefs.GARAGE.apply_finish(_body_mat, int(look.get("finish", 0)))
-		if Prefs.GARAGE.CARS.ids[car_index] != "scrap_kart":  # the kart keeps its rusty-panel maps
-			CarMaterials.set_flake(_body_mat, Prefs.GARAGE.flake(int(look.get("finish", 0))))
+	_finish_paint()
 	if _shell != null:
 		_dress_shell(int(look.get("decal", 0)))
 	_apply_parts()
@@ -348,7 +345,7 @@ const DRIFT_TIER_COLORS: Array[Color] = [Color(1.0, 0.75, 0.3), Color(0.2, 0.9, 
 var _headlight: SpotLight3D
 
 func _build_placeholder() -> void:
-	_load_body(0)
+	_load_body(int(look.get("car", 0)))
 	blob = Decal.new()  # soft contact shadow for presets without moon shadows
 	blob.name = "BlobShadow"
 	blob.size = Vector3(1.6, 0.5, 2.4)  # thin box at ground level: stays off the chassis
@@ -425,6 +422,7 @@ func _load_body(car: int) -> void:
 	add_child(_body)
 	_body_mat = _kart_paint() if roster.ids[car] == "scrap_kart" else _car_paint()
 	_body_mat.albedo_color = color
+	_finish_paint()  # before anything wears it: each half-finished state would be a shader of its own
 	for mi: MeshInstance3D in _body.find_children("*", "MeshInstance3D", true, false):
 		for i in mi.mesh.get_surface_count():
 			var n := surface_kind(mi.mesh.surface_get_name(i))
@@ -644,6 +642,14 @@ func _kart_paint() -> StandardMaterial3D:
 	m.uv1_triplanar = true
 	m.uv1_scale = Vector3.ONE * 1.5
 	return m
+
+func _finish_paint() -> void:
+	if _body_mat == null:
+		return
+	var finish := int(look.get("finish", 0))
+	Prefs.GARAGE.apply_finish(_body_mat, finish)
+	if Prefs.GARAGE.CARS.ids[car_index] != "scrap_kart":  # the kart keeps its rusty-panel maps
+		CarMaterials.set_flake(_body_mat, Prefs.GARAGE.flake(finish))
 
 ## Road cars: glossy clear-coated paint that catches the floodlights and wet reflections.
 func _car_paint() -> StandardMaterial3D:

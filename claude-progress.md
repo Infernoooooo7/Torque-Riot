@@ -1222,6 +1222,9 @@ Next: phone report on 2.1.0, then speed or more RIOT content depending on it.
   godotengine/godot#123060, fixed in 4.8). Never with 6 or more workers, and the 2.13.1 code passed under phone-like conditions, so it
   is probably not the owner's crash. Now every shader is compiled once after an update, in an order that can't lock up
   (src/gfx/shader_prep.gd, page src/ui/prep_page.tscn, list data/shader_deck.tres).
-- After adding or changing a material: scripts/build_shader_deck.sh (robot tour, about an hour), then scripts/check_shaders.sh.
+- After adding or changing a material: scripts/build_shader_deck.sh (the robot plays both games on every preset without a picture),
+  then scripts/check_shaders.sh (real renderer: nothing new may be compiled after a first start).
+- Setting the sun shadow's filter throws every pipeline away in 4.7.2, even with the same value: only `GraphicsSettings._filter_shadows`
+  may do it, and never in a race. `ShaderKeep` holds one material of every look, so a match's pipelines outlive it.
 - Home-made models (tools/models/build_models.gd) have true normals now; containers are pressed steel; Scrap Kart has a real wheel.
 - Next: the owner's phone check (PHONE-2140), then effects 5-8. RIOT's crash (2.13.1) still waits for the owner's word.

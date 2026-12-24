@@ -80,7 +80,10 @@ func relieve() -> void:
 		return
 	relief += 1
 	var soft := adaptive_scale
-	apply()
+	var race := get_tree().current_scene if is_inside_tree() else null
+	apply(race != null)
+	if race != null and not race.tree_exited.is_connected(_apply_slow_ones):
+		race.tree_exited.connect(_apply_slow_ones, CONNECT_ONE_SHOT)
 	adaptive_scale = minf(soft, current.render_scale)
 	if get_viewport() != null:
 		get_viewport().scaling_3d_scale = adaptive_scale
@@ -177,9 +180,13 @@ func set_override(field: String, value: Variant) -> void:
 	apply()
 	save_settings()
 
-var shadow_quality: int = RenderingServer.SHADOW_QUALITY_HARD  ## last applied sun shadow filter (0.14.1)
+var shadow_quality: int = -1  ## last applied sun shadow filter (0.14.1); -1 = none yet
+## Another value here and the engine builds its pipelines anew, while the picture stands still. So what a race gives up
+## of these waits until it is over (2.14.0).
+const NEEDS_NEW_PIPELINES: PackedStringArray = ["msaa", "fxaa", "soft_shadows"]
 
-func apply() -> void:
+## `racing`: leave out what would make the race stand still.
+func apply(racing: bool = false) -> void:
 	current = PRESETS.relieved(effective(), relief)
 	var vp := get_viewport()
 	if vp != null:
@@ -189,18 +196,43 @@ func apply() -> void:
 		_adapt_clock = 0.0  # fresh measurements for the new settings
 		_gpu_ms_sum = 0.0
 		_gpu_samples = 0
-		vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][clampi([0, 2, 4].find(current.msaa), 0, 2)]
-		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if current.fxaa else Viewport.SCREEN_SPACE_AA_DISABLED
 		vp.anisotropic_filtering_level = ANISO.get(current.anisotropy, _default_aniso)  # 1.0.25
 		vp.mesh_lod_threshold = current.lod_threshold
 	RenderingServer.directional_shadow_atlas_set_size(current.shadow_atlas, true)
-	shadow_quality = [RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_LOW,
-		RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_HIGH][clampi(current.soft_shadows, 0, 3)]
-	RenderingServer.directional_soft_shadow_filter_set_quality(shadow_quality)
+	if not racing:
+		_apply_slow_ones()
 	SurfaceValues.apply(current)
 	_applied_cap = -1
 	refresh_frame_cap()
 	changed.emit(current)
+
+func _apply_slow_ones() -> void:
+	var vp := get_viewport()
+	if vp != null:
+		vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][clampi([0, 2, 4].find(current.msaa), 0, 2)]
+		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if current.fxaa else Viewport.SCREEN_SPACE_AA_DISABLED
+	var filter: int = [RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_LOW,
+		RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_HIGH][clampi(current.soft_shadows, 0, 3)]
+	if filter != shadow_quality:
+		_filter_shadows(filter)
+
+## Godot 4.7.2 throws every pipeline away here, even when the filter stays the same.
+func _filter_shadows(quality: int) -> void:
+	shadow_quality = quality
+	RenderingServer.directional_soft_shadow_filter_set_quality(quality)
+	_swept_at = RunStats.pipelines()
+
+const MOST_PIPELINES := 1000  ## a match on HIGH builds about 400, the next map 50 to 230 more
+var _swept_at: int = 0  ## how many had been built when they were last thrown away
+
+## ShaderKeep lets pipelines outlive a match, and each takes memory. With too many of them all go, in the dark between two
+## screens, and the next one builds its own.
+func sweep_pipelines(kept: int = pipelines_kept()) -> void:
+	if kept > MOST_PIPELINES:
+		_filter_shadows(shadow_quality)
+
+func pipelines_kept() -> int:
+	return RunStats.pipelines() - _swept_at
 
 # ---------------------------------------------------------------- heat guard
 

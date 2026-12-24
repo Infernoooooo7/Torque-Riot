@@ -53,6 +53,7 @@ func go(scene_path: String) -> void:
 		return
 	await fade(1.0).finished
 	await RedlineWorldAhead.settle()  # one that Free Ride no longer needs
+	GraphicsSettings.sweep_pipelines()
 	get_tree().change_scene_to_file(scene_path)
 	if scene_path != MATCH:
 		_first_pictures(scene_path.get_file().get_basename())

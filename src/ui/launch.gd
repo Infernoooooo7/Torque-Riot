@@ -51,6 +51,7 @@ func build() -> void:
 		_open_with_show()
 	else:
 		Updater.check_on_launch.call_deferred(self)
+		ShaderKeep.begin(get_tree())
 
 ## The start-up show plays over this page; as it ends the two games slide in from their sides.
 func _open_with_show() -> void:
@@ -65,7 +66,9 @@ func _open_with_show() -> void:
 		for h in halves:
 			t.tween_property(h, "slide", 0.0, SLIDE_S if not Prefs.reduced_motion() else 0.01)
 		t.tween_property(header, "modulate:a", 1.0, SLIDE_S))
-	s.finished.connect(func() -> void: Updater.check_on_launch(self))
+	s.finished.connect(func() -> void:
+		Updater.check_on_launch(self)
+		ShaderKeep.begin(get_tree()))
 	add_child(s)
 
 ## The game played last is the one a gamepad's A opens.

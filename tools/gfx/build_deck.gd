@@ -14,7 +14,12 @@ func _init() -> void:
 	var all := {}  # shape -> how often
 	var paths := Array(OS.get_cmdline_user_args()).filter(func(a: String) -> bool: return not a.begins_with("--"))
 	for path: String in paths:
-		var part: Dictionary = str_to_var(FileAccess.get_file_as_string(path))
+		var read: Variant = str_to_var(FileAccess.get_file_as_string(path))
+		if not read is Dictionary:
+			push_error("no notes in " + path)
+			quit(1)
+			return
+		var part: Dictionary = read
 		looks.merge(part["looks"])
 		for k: String in part["shapes"]:
 			var had: Dictionary = shapes.get_or_add(k, {})

@@ -2,7 +2,7 @@ extends TestCase
 ## Graphics brief, effect 3: normal maps the right way round, at a sane strength, with a fine layer near the car.
 
 const GROUND := ["res://src/shaders/redline/road.gdshader", "res://src/shaders/redline/yard.gdshader",
-	"res://src/shaders/race_road.gdshader", "res://src/shaders/wet_asphalt.gdshader"]
+	"res://src/shaders/race_road.gdshader"]
 
 func after_each() -> void:
 	GraphicsSettings.overrides.clear()

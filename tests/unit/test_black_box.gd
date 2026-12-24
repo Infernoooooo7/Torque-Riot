@@ -85,3 +85,15 @@ func test_the_report_tells_about_matches_stops_and_errors() -> void:
 	assert_true(text.contains("Stopped by itself: 2.2.3 in Free Ride"), text)
 	assert_true(text.contains("Error: a.gd:12 x5 Bad"), text)
 	assert_true(PhoneReport.build({}).contains("Stopped by itself: no"), "and says when there is nothing")
+
+## 2.14.0: what the engine keeps from match to match shows only here.
+func test_a_match_says_how_much_memory_is_in_use() -> void:
+	var b := _box()
+	b._place = "Race, harbor"
+	b._stats = RunStats.new()
+	b._stats.add(1.0 / 60.0)
+	var line: String = b.summary()
+	var memory := RegEx.create_from_string("memory ([0-9]+) MB, ([0-9]+) pipelines").search(line)
+	assert_true(memory != null, line)
+	assert_gt(memory.get_string(1).to_int(), 50, line)
+	b.free()

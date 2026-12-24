@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Proves that data/shader_deck.tres is complete: a first start gets the graphics ready (src/gfx/shader_prep.gd), then
 # the test robot plays on, and nothing new may be compiled any more. The first start must also never stand still, not
-# even on few worker threads (WORKERS=2 is fewer than any phone has).
+# even on few worker threads (WORKERS=2 is fewer than any phone has). What is compiled all the same is named with the
+# line of script that asked for it.
 # Usage: [WORKERS=2] [PRESET=HIGH] scripts/check_shaders.sh [robot sets…]     default: pages riot redline
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -29,15 +30,17 @@ echo "FIRST START ready after $(($(date +%s) - begun)) s, $(stored | wc -l) shad
 sleep 10  # on to the launch screen
 pkill -f -- "--first-start=$WORK" || true
 wait "$wrapper" 2>/dev/null || true
+robot() { game "$ROBOT_LIMIT" --verbose --resolution 426x240 res://tools/robot/robot.tscn -- --autodrive --trace --preset="${PRESET:-HIGH}" --stuck=600 "$@"; }
+robot --to=0 > "$WORK/empty.log" 2>&1 || true  # the engine stores one 2D shader of its own whenever it ends properly
 
 bad=0
 for set in "$@"; do
   stored > "$WORK/before.txt"
-  game "$ROBOT_LIMIT" --resolution 426x240 res://tools/robot/robot.tscn -- --autodrive --set="$set" --preset="${PRESET:-HIGH}" --stay="${STAY:-5}" \
-    --stuck=600 --deck="$WORK/$set.txt" > "$WORK/$set.log" 2>&1 || true
+  robot --set="$set" --stay="${STAY:-5}" --deck="$WORK/$set.txt" > "$WORK/$set.log" 2>&1 || true
   grep -aq "SOAK DONE" "$WORK/$set.log" || { echo "FAIL $set: stood still or crashed ($WORK/$set.log)"; bad=1; }
   new="$(stored | comm -13 "$WORK/before.txt" - | cut -d/ -f1 | sort | uniq -c)"
-  if [ -n "$new" ]; then echo "FAIL $set: compiled after the first start:"; echo "$new"; bad=1; else echo "OK $set: nothing new to compile"; fi
+  if [ -n "$new" ]; then echo "FAIL $set: compiled after the first start:"; echo "$new"; grep -a "^COMPILED" "$WORK/$set.log" | sort | uniq -c || true; bad=1
+  else echo "OK $set: nothing new to compile"; fi
   "$GODOT" --headless --path "$ROOT" --script res://tools/gfx/build_deck.gd -- --missing "$WORK/$set.txt" 2>/dev/null | grep -a "^not in the deck" || true
 done
 exit $bad

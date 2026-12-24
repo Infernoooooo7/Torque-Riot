@@ -681,7 +681,6 @@ func _gantry() -> void:
 	for i in RaceTrack.START_LIGHTS:
 		var m := StandardMaterial3D.new()
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.emission_enabled = true
 		add_mesh(bulb, m, "Lamp%d" % i, 420.0, false, g).position = Vector3((float(i) - (RaceTrack.START_LIGHTS - 1) * 0.5) * 1.05, GANTRY_Y - 1.05, 0.5)
 		t._light_mats.append(m)
 	var fw := Fireworks.new()

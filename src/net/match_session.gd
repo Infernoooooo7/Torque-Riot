@@ -543,18 +543,19 @@ func _spawn_local(kart_id: int, owner_peer: int, kart_name: String, pos: Vector3
 	kart.remote = as_remote
 	kart.position = pos
 	kart.rotation.y = heading
+	looks[kart_id] = look if not look.is_empty() else Prefs.GARAGE.bot_look(kart_id)
+	(kart.get_node("Visual") as KartVisual).look = looks[kart_id]
 	arena.add_child(kart)
 	karts[kart_id] = kart
 	owners[kart_id] = owner_peer
 	names[kart_id] = kart_name
-	looks[kart_id] = look if not look.is_empty() else Prefs.GARAGE.bot_look(kart_id)
 	kart.visual.apply_look(looks[kart_id], kart_id)
 	combat.register_kart(kart_id)
 	mode.add_kart(kart_id)
 	if owner_peer == multiplayer.get_unique_id() and owner_peer != BOT_OWNER:
 		local_kart_id = kart_id
 		kart.visual.is_local = true
-		if DisplayServer.get_name() != "headless":
+		if GreyboxArena.wants_dressing():
 			_camera = RedlineCamera.new() if redline() else KartCamera.new()
 			add_child(_camera)
 			_camera.follow(kart)

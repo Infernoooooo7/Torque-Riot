@@ -161,9 +161,6 @@ func _crane_visual(p: Vector3) -> Node3D:
 	torus.outer_radius = def.crane_radius
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color(1.0, 0.35, 0.05)
-	mat.emission_enabled = true
-	mat.emission = Color(1.0, 0.35, 0.05)
-	mat.emission_energy_multiplier = 3.0
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	torus.material = mat
 	ring.mesh = torus

@@ -47,6 +47,33 @@ func test_roster_and_models() -> void:
 				"Ford", "Mustang", "Shelby", "Dodge", "Charger", "Challenger", "Chevrolet", "Camaro", "Hemi", "Pontiac"]:
 			assert_false(n.contains(brand), "no real brand or person in car names: " + n)
 
+## Until 2.14 every car was built as a scrap kart first and thrown away again: 40 % of its loading time.
+func test_a_car_is_built_once_as_what_it_is() -> void:
+	var s := CombatHarness.session(self)
+	var bodies: Array[Node] = []
+	var seen := func(n: Node) -> void:
+		if n.name == &"Body" and n.get_parent() is KartVisual:
+			bodies.append(n)
+	get_tree().node_added.connect(seen)
+	s._spawn_local(7, MatchSession.BOT_OWNER, "Rival", Vector3(20, 0, LANE_Z), FACE_WEST, false, {"paint": 1, "decal": 0, "horn": 0, "car": 2, "finish": 1})
+	var v: KartVisual = (s.karts[7] as Kart).visual
+	get_tree().node_added.disconnect(seen)
+	assert_eq(v.car_index, 2)
+	assert_eq(bodies.size(), 1, "one body")
+
+## A half-finished paint on a body makes the phone compile a shader nobody ever sees.
+func test_paint_is_finished_before_a_body_wears_it() -> void:
+	for car in [0, 2]:
+		for finish in Prefs.GARAGE.finish_names.size():
+			var v := KartVisual.new()
+			add_child(v)
+			v.look = {"paint": 1, "decal": 0, "horn": 0, "car": car, "finish": finish}
+			v.setup_preview()
+			var worn := ShaderLook.key(ShaderLook.of(v._body_mat))
+			v.apply_look(v.look, 0)
+			assert_eq(ShaderLook.key(ShaderLook.of(v._body_mat)), worn, "%s, %s" % [Prefs.GARAGE.CARS.ids[car], Prefs.GARAGE.finish_names[finish]])
+			v.queue_free()
+
 func test_every_car_drives_exactly_the_same() -> void:
 	var finals: Array = []
 	for car in [0, 2, 4, 7]:

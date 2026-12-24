@@ -52,6 +52,7 @@ func setup(p_session: MatchSession) -> void:
 	car = KartVisual.new()
 	car.name = "GhostCar"
 	add_child(car)
+	car.look = Prefs.look()
 	car.setup_preview()
 	car.apply_look(Prefs.look(), 0)
 	car.set_ghost_look(true)

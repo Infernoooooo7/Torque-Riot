@@ -4,14 +4,21 @@ extends Node
 ## behind each time. Run it with --autodrive after `--` (a bot steers), in a real renderer (xvfb-run) for the
 ## engine's side and with --headless --fixed-fps 60 for long matches.
 ##   --set=pages|riot|cups|circuits|redline|arcade|free   --preset=HIGH   --from=N --to=N (part of the list)   --stay=S   --only=<weather>   --rings=N (Free Ride)
+##   --times=N (that part, over and over: what still grows then is a leak)
+##   --whole   on to the end of each match and its show, or for 4 minutes
+##   --steady   the picture keeps its settings, however slow this machine draws
 ##   --stuck=S   how long a screen may take to open   --deck=<file>   write down every shader met on the way (scripts/build_shader_deck.sh)
+##   --trace   in a real renderer, with the engine's --verbose: which line of script made it compile something new
 
 const MATCH := "res://src/main/drive_test.tscn"
 const HOME := "res://src/ui/main_menu.tscn"
 const STUCK_S := 60.0
 const REST_S := 3.0
+const WHOLE_S := 240
+const SHOW_S := 12.0
 const LOOK_EVERY := 0.5  ## s between looks around with --deck
 const PAGE_S := 1.0
+const TRACE := preload("res://tools/gfx/compile_trace.gd")
 const HARVEST := preload("res://tools/gfx/material_harvest.gd")
 
 var plays: Array[Dictionary] = []
@@ -22,6 +29,7 @@ var _last: int = 0
 var _harvest: HARVEST
 var _since_look: float = 0.0
 var _new: Array[Node] = []  ## with --deck: what appeared since the last frame, some of it for three frames only
+var _trace: TRACE
 
 func _arg(key: String, other: String) -> String:
 	for a in OS.get_cmdline_user_args():
@@ -34,7 +42,14 @@ func _ready() -> void:
 	stay = _arg("stay", "5").to_float()
 	if _arg("deck", "") != "":
 		_harvest = HARVEST.new()
+		GreyboxArena.force_dressing = true  # what is only for the eye too, with --headless
 		get_tree().node_added.connect(func(n: Node) -> void: _new.append(n))
+	if "--trace" in OS.get_cmdline_user_args():
+		_trace = TRACE.new()
+		OS.add_logger(_trace)
+	if "--steady" in OS.get_cmdline_user_args():
+		GraphicsSettings.set_process(false)
+	ShaderKeep.begin(get_tree())  # as the launch page does
 	if _arg("only", "") != "":
 		weathers = [_arg("only", "")]
 	if _arg("preset", "") != "":
@@ -43,7 +58,10 @@ func _ready() -> void:
 	for what in _arg("set", "riot").split(","):
 		_list(what)
 	var from := _arg("from", "0").to_int()
-	plays = plays.slice(from, _arg("to", str(plays.size())).to_int())
+	var part := plays.slice(from, _arg("to", str(plays.size())).to_int())
+	plays = []
+	for i in _arg("times", "1").to_int():
+		plays.append_array(part)
 	_run.call_deferred()
 
 func _list(what: String) -> void:
@@ -99,6 +117,7 @@ func _run() -> void:
 		print("PLAY %d/%d %s" % [n, plays.size(), what])
 		if p.has("page"):
 			await _page(p, what)
+			print("PAGED %s | process %d MB | pipelines %s" % [what, RunStats.process_mb(), _pipelines()])
 			continue
 		var home: String = HOME if not p.has("redline") else RedlineHub.SCENE
 		if p.has("redline"):
@@ -117,6 +136,8 @@ func _run() -> void:
 		_last = 0
 		var frames := Engine.get_process_frames()
 		await get_tree().create_timer(stay, true).timeout
+		if "--whole" in OS.get_cmdline_user_args():
+			await _to_the_end()
 		for ring in _arg("rings", "0").to_int():  # Free Ride: on through the rings, ready or not
 			var ride := (get_tree().current_scene.get("session") as MatchSession).mode as RedlineFreeRide
 			var to := ride.next_world
@@ -135,14 +156,27 @@ func _run() -> void:
 		await _go(home, what + " (leaving)")
 		for i in 10:
 			await get_tree().process_frame
-		print("LEFT %s | in %d ms, %d frames, slowest %d ms, over %s | objects %d nodes %d orphans %d resources %d | memory %.0f MB, video %.0f MB" % [what,
+		print("LEFT %s | in %d ms, %d frames, slowest %d ms, over %s | objects %d nodes %d orphans %d resources %d | memory %.0f MB, video %.0f MB, process %d MB | pipelines %s" % [what,
 			loaded, frames, worst, over, Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
 			Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT),
-			Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0])
+			Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
+			RunStats.process_mb(), _pipelines()])
 	_look_around()
 	print("SOAK DONE %d plays" % plays.size())
 	await get_tree().create_timer(REST_S, true).timeout  # quitting within ~10 frames of leaving a race can hang the engine's shutdown
 	get_tree().quit()
+
+func _to_the_end() -> void:
+	for i in WHOLE_S:
+		var s: MatchSession = get_tree().current_scene.get("session") if get_tree().current_scene != null else null
+		if s == null or s.mode == null or s.mode.over:
+			break
+		await get_tree().create_timer(1.0, true).timeout
+	await get_tree().create_timer(SHOW_S, true).timeout
+
+## Compiled so far, by what asked for it: a phone builds and keeps every one.
+func _pipelines() -> String:
+	return " ".join(RunStats.BUILT.keys().map(func(k: String) -> String: return "%s %d" % [k, Performance.get_monitor(RunStats.BUILT[k])]))
 
 ## One menu page. Launch opens with its show; the garage pages with the asked car.
 func _page(p: Dictionary, what: String) -> void:
@@ -187,6 +221,9 @@ func _settled(what: String) -> void:
 		await get_tree().process_frame
 
 func _process(delta: float) -> void:
+	if _trace != null:
+		for found in _trace.take():
+			print("COMPILED ", found)
 	if _harvest != null:
 		var fresh := _new.duplicate()
 		_new.clear()

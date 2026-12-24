@@ -196,13 +196,12 @@ script = ExtResource("2")
 presets = [SubResource("LOW"), SubResource("MEDIUM"), SubResource("HIGH"), SubResource("ULTRA"), SubResource("RTX"), SubResource("CINEMATIC")]
 default_preset = "MEDIUM"
 relief = Array[Dictionary]([{
-"fxaa": true,
-"msaa": 0
-}, {
 "floodlight_shadows": false,
 "fog_cards": false,
+"fxaa": true,
 "headlight_shadows": false,
 "light_cones": false,
+"msaa": 0,
 "particle_scale": 0.5,
 "rival_headlights": false
 }, {

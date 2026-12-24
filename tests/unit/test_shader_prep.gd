@@ -49,6 +49,34 @@ func test_every_shader_file_is_in_the_deck() -> void:
 	for f: String in listed:
 		assert_true(f.is_empty() or ResourceLoader.exists(f), "%s is gone: run scripts/build_shader_deck.sh" % f)
 
+## Each one costs time at the first start.
+func test_no_shader_file_is_left_over() -> void:
+	var text := _all_text("res://src") + _all_text("res://data") + _all_text("res://ui")
+	for f in HARVEST.shader_files("res://src"):
+		var file := f.get_file().get_basename()
+		var ways: Array[String] = [f, ResourceUID.id_to_text(ResourceLoader.get_resource_uid(f))]
+		if "sky" in file.split("_"):  # named by the map's data
+			ways.append('sky_mode = "%s"' % file.trim_prefix("sky_").trim_suffix("_sky"))
+		elif f.begins_with("res://src/shaders/redline/"):  # RedlineWorld.material("facade")
+			ways.append('"%s"' % file)
+		assert_true(ways.any(func(way: String) -> bool: return text.contains(way)), "%s is used by nothing: delete it" % f)
+
+func _all_text(folder: String) -> String:
+	var out: PackedStringArray = []
+	for d in DirAccess.get_directories_at(folder):
+		out.append(_all_text(folder.path_join(d)))
+	for f in DirAccess.get_files_at(folder):
+		if f.get_extension() in ["gd", "tscn", "tres"] and folder.path_join(f) != ShaderPrep.DECK:
+			out.append(FileAccess.get_file_as_string(folder.path_join(f)))
+	return "\n".join(out)
+
+## The engine compiles them into a shader of its own and then ignores them.
+func test_unshaded_materials_carry_no_light_switches() -> void:
+	for look in _deck().looks:
+		if int(look.get("shading_mode", BaseMaterial3D.SHADING_MODE_PER_PIXEL)) == BaseMaterial3D.SHADING_MODE_UNSHADED:
+			for k in ["emission_enabled", "normal_enabled", "clearcoat_enabled", "rim_enabled", "ao_enabled", "roughness_texture_channel", "metallic_texture_channel"]:
+				assert_false(look.has(k), "%s on an unshaded material: %s" % [k, look])
+
 func test_a_look_is_the_switches_not_the_values() -> void:
 	var a := StandardMaterial3D.new()
 	a.albedo_color = Color.RED
@@ -62,6 +90,15 @@ func test_a_look_is_the_switches_not_the_values() -> void:
 	assert_true(ShaderLook.key(ShaderLook.of(a)) != ShaderLook.key(ShaderLook.of(b)), "a switch makes another shader")
 	var again := ShaderLook.make(ShaderLook.of(b))
 	assert_eq(ShaderLook.key(ShaderLook.of(again)), ShaderLook.key(ShaderLook.of(b)), "made again from its name")
+
+## The editor hides the light switches of an unshaded material; the engine writes them into its shader all the same.
+func test_hidden_switches_count_too() -> void:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var plain := ShaderLook.key(ShaderLook.of(m))
+	m.emission_enabled = true
+	assert_true(ShaderLook.key(ShaderLook.of(m)) != plain, "another shader")
+	assert_true((ShaderLook.make(ShaderLook.of(m)) as StandardMaterial3D).emission_enabled, "and made again from its name")
 
 ## Taken by the workers before the main thread waits for it: then the wait always ends.
 func test_shaders_are_taken_by_the_workers_before_they_are_used() -> void:
@@ -163,3 +200,62 @@ func test_pages_draw_with_nothing_outside_the_deck() -> void:
 		assert_true(h.looks.size() > 0, "%s has materials" % page)
 		for k: String in h.looks:
 			assert_true(listed.has(k), "%s draws with %s, which is not in the deck: run scripts/build_shader_deck.sh" % [page.get_file(), k])
+
+func test_effects_of_a_fight_draw_with_nothing_outside_the_deck() -> void:
+	var known := {}
+	for look in _deck().looks:
+		known[ShaderLook.key(look)] = true
+	var h := HARVEST.new()
+	for sample in FxLooks.samples():
+		h.node(sample)
+		sample.free()
+	assert_gt(h.looks.size(), 5)
+	for k: String in h.looks:
+		assert_true(known.has(k), "a fight draws with %s, which is not in the deck" % k)
+
+## With its last material the engine lets a shader go, and every pipeline built for it: each match built its own again.
+func test_after_an_update_every_shader_stays_for_the_session() -> void:
+	ShaderKeep.held.clear()
+	var p := ShaderPrep.new()
+	add_child(p)
+	await p.run()
+	p.queue_free()
+	assert_eq(ShaderKeep.held.size(), _deck().looks.size(), "one material of each")
+	for i in ShaderKeep.held.size():
+		assert_eq(ShaderLook.key(ShaderLook.of(ShaderKeep.held[i])), ShaderLook.key(_deck().looks[i]))
+	assert_false(ShaderKeep.wanted(), "nothing left to make")
+
+## On later starts there is no page with a bar: one a frame while a menu is open and nothing moves.
+func test_later_starts_make_them_in_the_menus() -> void:
+	ShaderKeep.held.clear()
+	assert_false(ShaderKeep.wanted(), "not before the first start is through: they would be compiled one by one")
+	var c := ConfigFile.new()
+	c.set_value("ready", "version", ShaderPrep._version())
+	c.save(STAMP)
+	assert_true(ShaderKeep.wanted())
+	var tests := get_tree().current_scene
+	var k := ShaderKeep.new()
+	add_child(k)
+	await physics_frames(5)
+	assert_eq(ShaderKeep.held.size(), 0, "not while something else is on the screen: a match")
+	var page := (load("res://src/ui/credits.tscn") as PackedScene).instantiate()
+	get_tree().root.add_child(page)
+	get_tree().current_scene = page
+	Transition.busy = true
+	await physics_frames(5)
+	assert_eq(ShaderKeep.held.size(), 0, "not while screens change")
+	Transition.busy = false
+	var frames := 0
+	while is_instance_valid(k) and frames < 400:
+		var had := ShaderKeep.held.size()
+		await get_tree().process_frame
+		assert_true(ShaderKeep.held.size() <= had + 1, "one a frame")
+		frames += 1
+	assert_eq(ShaderKeep.held.size(), _deck().looks.size(), "all of them, and then it goes")
+	assert_false(is_instance_valid(k))
+	get_tree().current_scene = tests
+	page.queue_free()
+
+func test_the_launch_page_starts_it_when_its_show_is_over() -> void:
+	var launch := FileAccess.get_file_as_string("res://src/ui/launch.gd")
+	assert_eq(launch.count("ShaderKeep.begin("), 2, "with the show and without")

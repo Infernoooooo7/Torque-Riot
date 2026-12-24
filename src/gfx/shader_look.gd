@@ -8,6 +8,8 @@ const KIND := "kind"
 const VALUES: Array[StringName] = [&"render_priority", &"heightmap_min_layers", &"heightmap_max_layers",
 	&"particles_anim_h_frames", &"particles_anim_v_frames"]  ## whole numbers the shader only reads
 
+static var _plain: Dictionary = {}  ## class -> a material nobody has touched
+
 ## {} for a material without a shader.
 static func of(m: Material) -> Dictionary:
 	if m is ShaderMaterial:
@@ -15,12 +17,15 @@ static func of(m: Material) -> Dictionary:
 		return {FILE: s.resource_path} if s != null else {}
 	if m == null:
 		return {}
-	var out := {KIND: m.get_class()}
-	for p in m.get_property_list():
+	var kind := m.get_class()
+	if not _plain.has(kind):
+		_plain[kind] = ClassDB.instantiate(kind)
+	var out := {KIND: kind}
+	for p in ClassDB.class_get_property_list(kind):  # not the material's own list: that hides switches it thinks unused
 		if not p.usage & PROPERTY_USAGE_STORAGE or not p.type in [TYPE_BOOL, TYPE_INT] or StringName(p.name) in VALUES:
 			continue
 		var v: Variant = m.get(p.name)
-		if v != ClassDB.class_get_property_default_value(m.get_class(), p.name):
+		if v != (_plain[kind] as Material).get(p.name):
 			out[str(p.name)] = v
 	return out
 

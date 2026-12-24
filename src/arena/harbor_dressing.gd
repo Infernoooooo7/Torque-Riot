@@ -1,49 +1,18 @@
 class_name HarborDressing
 extends RefCounted
 ## Turns the greybox layout into the rain-slick harbor yard (ART_DIRECTION.md) without changing any
-## collision: wet-asphalt floor, container models on the container bodies, floodlight towers with
+## collision: container models on the container bodies, floodlight towers with
 ## sodium spotlights and fake light shafts, gantry cranes over the water, a skyline with blinking
 ## aviation lights, a reflection probe. Preset-dependent parts follow GraphicsSettings.
 
 const CONTAINER := preload("res://assets/models/shipping_container.glb")
 const TOWER := preload("res://assets/models/floodlight_tower.glb")
 const CRANE := preload("res://assets/models/gantry_crane.glb")
-const WET := preload("res://src/shaders/wet_asphalt.gdshader")
-const ASPHALT := "res://assets/textures/asphalt_track/asphalt_track_1k_"
-const METAL := "res://assets/textures/rusty_metal_02/rusty_metal_02_1k_"
 const CONTAINER_PAINTS: Array[Color] = [Color(0.62, 0.16, 0.1), Color(0.1, 0.32, 0.55), Color(0.12, 0.42, 0.25),
 	Color(0.75, 0.55, 0.12), Color(0.55, 0.56, 0.58), Color(0.55, 0.1, 0.3)]
 const PAINT_GAIN := 1.7  ## satin paint gives back more light than the old dark mirror did
 const SODIUM := Color(1.0, 0.62, 0.25)
 const AVIATION_RED := Color(1.0, 0.08, 0.03)
-
-static func floor_material() -> ShaderMaterial:
-	var m := ShaderMaterial.new()
-	m.shader = WET
-	m.set_shader_parameter("albedo_tex", load(ASPHALT + "albedo.jpg"))
-	m.set_shader_parameter("normal_tex", load(ASPHALT + "normal.jpg"))
-	m.set_shader_parameter("orm_tex", load(ASPHALT + "orm.jpg"))
-	var puddles := NoiseTexture2D.new()
-	puddles.width = 256
-	puddles.height = 256
-	puddles.seamless = true
-	var fn := FastNoiseLite.new()
-	fn.frequency = 0.02
-	fn.fractal_octaves = 3
-	puddles.noise = fn
-	m.set_shader_parameter("puddle_noise", puddles)
-	var rip := NoiseTexture2D.new()
-	rip.width = 128
-	rip.height = 128
-	rip.seamless = true
-	rip.as_normal_map = true
-	rip.bump_strength = 6.0
-	var rn := FastNoiseLite.new()
-	rn.frequency = 0.09
-	rip.noise = rn
-	m.set_shader_parameter("ripple_normal", rip)
-	m.set_shader_parameter("wetness", 0.35)
-	return m
 
 ## Steel loading ramp: dark worn metal with the rusty-metal detail maps.
 static func ramp_material() -> ShaderMaterial:
@@ -268,9 +237,6 @@ static func aviation_mesh() -> SphereMesh:
 		var mat := StandardMaterial3D.new()
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		mat.albedo_color = AVIATION_RED
-		mat.emission_enabled = true
-		mat.emission = AVIATION_RED
-		mat.emission_energy_multiplier = 6.0
 		_aviation_mesh.material = mat
 	return _aviation_mesh
 

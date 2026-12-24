@@ -195,6 +195,7 @@ func _preview_box() -> Control:
 	preview = KartVisual.new()
 	preview.name = "KartPreview"
 	_pivot.add_child(preview)
+	preview.look = Prefs.look()
 	preview.setup_preview()
 	var cam := Camera3D.new()
 	cam.position = Vector3(0, 1.6, 3.4)

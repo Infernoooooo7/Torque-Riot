@@ -113,3 +113,68 @@ func test_choosing_again_brings_everything_back() -> void:
 	gs.overrides = over
 	gs.apply()
 	DirAccess.remove_absolute("user://test_relief.cfg")
+
+## Notes how often the engine would have to build every pipeline anew.
+class Counting extends "res://src/autoload/graphics_settings.gd":
+	var rebuilds: int = 0
+
+	func _filter_shadows(quality: int) -> void:
+		rebuilds += 1
+		super._filter_shadows(quality)
+
+## Setting the sun shadow's filter makes Godot 4.7.2 throw every pipeline away, even when it is the same filter.
+func test_the_same_graphics_again_rebuild_nothing() -> void:
+	var gs := Counting.new()
+	gs.save_path = "user://test_rebuild.cfg"
+	add_child(gs)
+	gs.preset_name = "HIGH"
+	gs.apply()
+	var before := gs.rebuilds
+	gs.apply()
+	gs.apply()
+	assert_eq(gs.rebuilds, before, "nothing has changed")
+	gs.preset_name = "LOW"
+	gs.apply()
+	assert_eq(gs.rebuilds, before + 1, "another filter")
+	# what is kept from match to match stays in the phone's memory: with too much of it all goes, between two screens
+	gs.sweep_pipelines(gs.MOST_PIPELINES)
+	assert_eq(gs.rebuilds, before + 1, "a few maps' worth is fine")
+	gs.sweep_pipelines(gs.MOST_PIPELINES + 1)
+	assert_eq(gs.rebuilds, before + 2, "too many")
+	gs.free()
+	GraphicsSettings.shadow_quality = -1  # the engine has LOW's now
+	GraphicsSettings.apply()
+
+## A phone that can't keep up must not be stopped altogether for a second on top of it: what needs every pipeline
+## built anew waits until this match is over.
+func test_what_a_race_gives_up_never_makes_it_stand_still() -> void:
+	var gs := GraphicsSettings
+	var was: String = gs.preset_name
+	var tests := get_tree().current_scene
+	var race := Node.new()
+	get_tree().root.add_child(race)
+	get_tree().current_scene = race
+	gs.preset_name = "HIGH"
+	gs.apply()
+	var vp := get_viewport()
+	var smooth := vp.msaa_3d
+	var filter: int = gs.shadow_quality
+	assert_true(smooth != Viewport.MSAA_DISABLED, "HIGH smooths edges")
+	for i in gs.PRESETS.relief.size():
+		gs.relieve()
+	assert_false(gs.current.glow, "bloom is off at once")
+	assert_eq(vp.msaa_3d, smooth, "edge smoothing stays while the race runs")
+	assert_eq(gs.shadow_quality, filter, "and so does the shadows' filter")
+	race.free()
+	assert_eq(vp.msaa_3d, Viewport.MSAA_DISABLED, "the next screen opens without")
+	assert_eq(gs.shadow_quality, RenderingServer.SHADOW_QUALITY_SOFT_LOW)
+	get_tree().current_scene = tests
+	gs.relief = 0
+	gs.preset_name = was
+	gs.apply()
+
+## Each step must do something there and then.
+func test_no_step_of_relief_is_only_for_later() -> void:
+	var gs := GraphicsSettings
+	for step: Dictionary in gs.PRESETS.relief:
+		assert_true(step.keys().any(func(key: String) -> bool: return not key in gs.NEEDS_NEW_PIPELINES), "%s" % step)

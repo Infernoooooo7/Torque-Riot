@@ -61,9 +61,6 @@ static func _make(kind: String, color: Color) -> StandardMaterial3D:
 			m.emission_energy_multiplier = 2.5
 			return m
 		"telegraph":
-			m.emission_enabled = true
-			m.emission = color
-			m.emission_energy_multiplier = 2.5
 			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 			return m
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

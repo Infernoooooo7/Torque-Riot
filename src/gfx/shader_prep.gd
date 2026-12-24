@@ -57,6 +57,7 @@ static func _files(folder: String) -> PackedStringArray:
 func run() -> void:
 	clear_old(STORE, STORE_FULL)
 	deck = load(DECK) as ShaderDeck
+	ShaderKeep.held.clear()
 	var begun := Time.get_ticks_msec()
 	var n := deck.looks.size()
 	for i in range(0, n, BATCH):
@@ -82,6 +83,7 @@ func _batch(from: int, to: int) -> void:
 	for i in range(from, to):
 		made.append(_start(deck.looks[i]))
 	_taken()
+	ShaderKeep.held.append_array(made)
 	var using: Array = []
 	for i in made.size():
 		using.append(_use(made[i], from + i))
@@ -92,8 +94,11 @@ func _batch(from: int, to: int) -> void:
 			(u as Node).queue_free()
 	_in_use = using
 
-## Asking for its RID makes the engine compile the shader, on the workers.
 func _start(look: Dictionary) -> Material:
+	return start(look)
+
+## Asking for its RID makes the engine compile the shader, on the workers, or read it from the phone's storage.
+static func start(look: Dictionary) -> Material:
 	var m := ShaderLook.make(look)
 	m.get_rid()
 	return m

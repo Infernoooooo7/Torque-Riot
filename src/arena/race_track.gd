@@ -530,7 +530,6 @@ func _build_gantry() -> void:
 		var lamp := MeshInstance3D.new()
 		lamp.mesh = ThemeKit.sphere(0.32)
 		var m := StandardMaterial3D.new()
-		m.emission_enabled = true
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		lamp.material_override = m
 		lamp.position = Vector3((float(i) - (START_LIGHTS - 1) * 0.5) * 0.9, GANTRY_HEIGHT, 0.35)

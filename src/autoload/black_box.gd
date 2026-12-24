@@ -154,6 +154,7 @@ func _finish_match() -> void:
 func summary() -> String:
 	var g := GraphicsSettings
 	var n := maxf(1.0, _samples)
-	return "%s: %d s, %d FPS, slowest 1%% %d FPS, %d stutters, worst %d ms, GPU %.1f, draw %.1f, logic %.1f, physics %.1f ms, %s at %.2f, eased %d, cap %d" % [
+	return "%s: %d s, %d FPS, slowest 1%% %d FPS, %d stutters, worst %d ms, GPU %.1f, draw %.1f, logic %.1f, physics %.1f ms, %s at %.2f, eased %d, cap %d, memory %d MB, %d pipelines" % [
 		_place, int(_stats.seconds), roundi(_stats.average_fps()), roundi(_stats.low_fps()), _stats.stutters, roundi(_stats.worst_ms()),
-		_sums.gpu / n, _sums.draw / n, _sums.logic / n, _sums.physics / n, g.preset_name, g.adaptive_scale, g.relief, g.effective_fps_cap()]
+		_sums.gpu / n, _sums.draw / n, _sums.logic / n, _sums.physics / n, g.preset_name, g.adaptive_scale, g.relief, g.effective_fps_cap(),
+		RunStats.process_mb(), g.pipelines_kept()]
