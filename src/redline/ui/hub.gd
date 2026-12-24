@@ -8,7 +8,7 @@ extends Screen
 const SCENE := "res://src/redline/ui/hub.tscn"
 const RACE := "res://src/main/drive_test.tscn"
 const HOME := "home"
-const TABS: Array = [[HOME, "REDLINE"], ["career", "Career"], ["quick", "Quick Race"], ["arcade", "Arcade"], ["garage", "Garage"], ["upgrades", "Upgrades"],
+const TABS: Array = [[HOME, "REDLINE"], ["career", "Career"], ["quick", "Quick Race"], ["daily", "Daily Race"], ["arcade", "Arcade"], ["garage", "Garage"], ["upgrades", "Upgrades"],
 	["paint", "Paint"], ["owner", "Owner"]]
 const GARAGE_PAGES: Array[String] = ["garage", "upgrades", "paint"]
 const SETTINGS := "res://src/ui/settings.tscn"
@@ -117,11 +117,12 @@ func build() -> void:
 ## Room for the field being typed in: the page buttons and the car's name step aside.
 func keyboard_changed(open_now: bool) -> void:
 	bar.visible = not open_now and GARAGE_PAGES.has(tab_id)
-	car_box.visible = not open_now and tab_id != HOME
+	car_box.visible = not open_now and tab_id != HOME and tab_id != "daily"
 
 func _make_tab(id: String) -> RedlineTab:
 	match id:
 		"quick": return RedlineQuickTab.new()
+		"daily": return RedlineDailyTab.new()
 		"arcade": return RedlineArcadeTab.new()
 		"garage": return RedlineGarageTab.new()
 		"upgrades": return RedlineUpgradeTab.new()
@@ -138,7 +139,7 @@ func show_tab(id: String, by_hand: bool = true) -> void:
 	for k: String in tab_buttons:
 		(tab_buttons[k] as Button).set_pressed_no_signal(k == id)
 	bar.visible = GARAGE_PAGES.has(id)
-	car_box.visible = id != HOME  # the home page names the car itself, large
+	car_box.visible = id != HOME and id != "daily"  # named large at home; the daily race lends another
 	home_buttons.visible = id == HOME
 	(header.get_node("Title") as Label).text = "Garage" if bar.visible else str(TABS.filter(func(t: Array) -> bool: return t[0] == id)[0][1])
 	back_button.text = "‹ Games" if id == HOME else "‹ Back"

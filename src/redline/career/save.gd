@@ -91,4 +91,4 @@ static func clean(raw: Variant) -> Dictionary:
 	var selected := str(d.get("selected", ""))
 	return {"version": VERSION, "credits": _num(d.get("credits"), 0, CREDITS_MAX, RedlineRewards.ECONOMY.start_credits),
 		"owned": owned, "levels": levels, "paint": paint, "selected": selected if owned.has(selected) else owned[0],
-		"events": events, "arcade": arcade, "races": _num(d.get("races"), 0, CREDITS_MAX, 0), "unlocked": bool(d.get("unlocked") == true)}
+		"events": events, "arcade": arcade, "daily": RedlineDaily.clean(d.get("daily")), "races": _num(d.get("races"), 0, CREDITS_MAX, 0), "unlocked": bool(d.get("unlocked") == true)}

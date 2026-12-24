@@ -41,6 +41,7 @@ static func result_of(session: MatchSession, extra: Dictionary = {}) -> Dictiona
 	var arcade := RedlineArcade.of(session.settings)
 	out["track"] = str(race.track().track_def.id) if race.track() != null else ""
 	out["event"] = str(session.settings.get("event", ""))
+	out["daily"] = str(session.settings.get(RedlineDaily.KEY, ""))
 	out["rating"] = RedlineField.rating_of((session.looks.get(me, {}) as Dictionary).get(RedlineCars.LOOK_KEY, {}))
 	out["prize"] = int(session.settings["redline_prize"]) if session.settings.has("redline_prize") else RedlineRewards.quick_prize(
 		_field_average(session), arcade.prize_laps if arcade != null else race.laps_total(), str(session.settings.get("bot_difficulty", "normal")))
@@ -72,6 +73,8 @@ static func again(race: Dictionary) -> Dictionary:
 	var look := RedlineProfile.player_look()
 	if e != null:
 		return RedlineCareer.event_race(e, look, randi())
+	if race.has(RedlineDaily.KEY):
+		return RedlineDaily.race(str(race[RedlineDaily.KEY]))
 	if not race.has("redline_field"):
 		return race.duplicate(true)
 	var time := str(race.get(RedlineTime.KEY, RedlineTime.OWN))

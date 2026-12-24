@@ -1169,3 +1169,13 @@ Next: phone report on 2.1.0, then speed or more RIOT content depending on it.
 - strip.gdshader: UV2.y below 0 = laid stone. The concrete picture is dark (5 % reflectance): tex_gain 9 by day, 3.6 at night.
 - APK: imported assets were 0.2 MB over 165; the AO maps of asphalt_track and rusty_metal_02 are now 512 px like the others (164.0).
 - show_shot: --shots=ghost@<m> --arcade=time_trial.
+
+## 2026-12-24: 2.11.0, daily race and a realism step
+- Daily race: src/redline/career/daily.gd (pure rules from the date), data/redline/daily.tres, page src/redline/ui/tab_daily.gd,
+  progress in the save's "daily" block. Fixed prize plus bonus: a normal prize grows with the car's rating, and the car is lent.
+  Changing daily.tres, the car list or the track list changes the race of the day, so phones on different versions can differ.
+- Realism: ball-lit crowns, car shaded under roofs (instance uniform 12), street light tinted by the paint, gallery arches,
+  Red Mesa retinted, light_shaft.gdshader for the jungle. MultiMesh copies with a mirrored basis are drawn inside out:
+  RedlineWorld.scatter asserts none. force_lambert_over_burley is on everywhere so desktop pictures match the phone.
+- Checks: full suite 1084/1084; LAN basic 18, redline 41, arcade 34 ok; soak 6 REDLINE and 14 RIOT plays without errors.
+- Next: Crown City's empty white plaza, Sakura's dark hillsides; phone frame rate still unmeasured (needs a phone report).

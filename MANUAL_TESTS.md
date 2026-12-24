@@ -292,3 +292,9 @@ you are set back rolling. At the end both phones show the same order and times.
 2. Are the medal times too easy, too hard, or right?
 3. Glacier Pass and Crown City by day: do the mountains, the park and the walls look real? Does it stay smooth?
 4. Then Settings > Copy phone report, and send it.
+
+## 2.11.0 on the phone (PHONE-2110)
+1. REDLINE > Daily Race. Finish in the top three: is the bonus paid once, and does the page say it is collected?
+2. Is the lent car fun, and are the rivals a fair match?
+3. Glacier Pass and Red Mesa by day: do the car in the gallery and the red rock look real? Does it stay smooth?
+4. Then Settings > Copy phone report, and send it.

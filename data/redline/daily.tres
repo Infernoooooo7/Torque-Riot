@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="RedlineDailyRules" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/redline/career/daily_rules.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+seed_salt = 4211
+laps = Array[int]([2, 3])
+weathers = Array[String](["clear", "clear", "changing", "storm", "fog"])
+times = Array[String](["own", "day", "sunset", "night"])
+traffic = Array[String](["none", "light", "light", "busy"])
+difficulties = Array[String](["easy", "normal", "normal", "hard"])
+rivals = 5
+level_min = 1
+level_max = 4
+prize = 1500
+places = 3
+bonus = 3000
+streak_share = 0.25
+streak_max = 7

@@ -1,7 +1,7 @@
 class_name RedlineHomeTab
 extends RedlineTab
-## REDLINE's front page: your car, the next career race with one big Race button, and six pictures
-## that lead to a free ride, the career, a quick race, the arcade games, the garage and Wi-Fi.
+## REDLINE's front page: your car, the next career race with one big Race button, and seven
+## pictures that lead to a free ride, the career, the daily race, a quick race, the arcade games, the garage and Wi-Fi.
 
 const CARD_W := 400.0
 const TILES_H := 150.0
@@ -43,8 +43,11 @@ func build() -> void:
 	tiles.offset_bottom = 0.0
 	var stars := RedlineCareer.total_stars(RedlineProfile.progress())
 	var owned := RedlineCars.cars().filter(func(c: RedlineCarSpec) -> bool: return RedlineProfile.owns(str(c.id))).size()
+	var today := RedlineDaily.today()
 	for p: Array in [["FreeRide", "Free Ride", "Every world, one drive", "rl_free_ride", _arcade.bind(RedlineFreeRide.ID)],
 			["Career", "Career", "%d stars won" % stars, "rl_career", hub.show_tab.bind("career")],
+			["Daily", "Daily Race", "Bonus collected" if RedlineDaily.collected(today) else "Bonus %s" % RedlineRewards.money(RedlineDaily.bonus(RedlineDaily.streak(today) + 1)),
+				"rl_" + str(RedlineDaily.pick(today)["track"]), hub.show_tab.bind("daily")],
 			["QuickRace", "Quick Race", "Any track, your rules", "rl_quick", hub.show_tab.bind("quick")],
 			["Arcade", "Arcade", "%d short games" % (RedlineArcade.all().size() - 1), "rl_arcade", _arcade.bind("")],
 			["Garage", "Garage", "%d of %d cars" % [owned, RedlineCars.cars().size()], "rl_garage", hub.show_tab.bind("garage")],

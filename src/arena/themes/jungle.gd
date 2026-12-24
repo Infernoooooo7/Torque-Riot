@@ -4,6 +4,8 @@ extends RefCounted
 ## canopy, and wildlife: scarlet macaws and blue-and-yellow macaws circling, toucans on the trees,
 ## a spider monkey swinging, a jaguar prowling the treeline. Tropical downpour on the rain shift.
 
+const SHAFT := preload("res://src/shaders/light_shaft.gdshader")
+const SHAFT_H := 24.0  ## m
 const SEED := 41
 const TREE_COUNT := 46
 const FERN_COUNT := 60
@@ -116,18 +118,12 @@ static func _ferns(arena: GreyboxArena, half: float, rng: RandomNumberGenerator)
 		xs.append(ThemeKit.xf(p, Vector3(0, rng.randf() * 360.0, 0), Vector3.ONE * rng.randf_range(0.7, 1.4)))
 	ThemeKit.scatter(arena, "Ferns", fern, xs)
 
-## Warm light shafts slanting through the canopy (fake volumetrics, unshaded additive).
+## Warm light shafts slanting through the canopy (fake volumetrics: light_shaft.gdshader).
 static func _shafts(arena: GreyboxArena, rng: RandomNumberGenerator) -> void:
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.albedo_color = Color(1.0, 0.9, 0.6, 0.05)
-	m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
-	m.distance_fade_min_distance = 3.0
-	m.distance_fade_max_distance = 12.0
-	var shaft := ThemeKit.cone(2.2, 0.6, 24.0, 8)
+	var m := ShaderMaterial.new()
+	m.shader = SHAFT
+	m.set_shader_parameter(&"height", SHAFT_H)
+	var shaft := ThemeKit.cone(3.2, 1.0, SHAFT_H, 20)
 	shaft.material = m
 	var xs: Array = []
 	for i in 6:

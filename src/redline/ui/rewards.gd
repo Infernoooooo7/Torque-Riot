@@ -64,7 +64,7 @@ func _panel(parent: Node, node_name: String, width: float) -> VBoxContainer:
 func _place_panel(parent: Node) -> void:
 	var v := _panel(parent, "PlacePanel", LEFT_W)
 	var e := RedlineCareer.event(str(receipt.get("event", "")))
-	RedlineTab.text(v, e.title if e != null else (_arcade().title if _arcade() != null else ("LAN race" if lan else "Quick Race")), "RlKickerLabel", "RaceName")
+	RedlineTab.text(v, e.title if e != null else (_arcade().title if _arcade() != null else ("LAN race" if lan else ("Daily Race" if receipt.has("daily") else "Quick Race"))), "RlKickerLabel", "RaceName")
 	var finished := bool(receipt.get("finished", true))
 	var place := int(receipt.get("place", 0))
 	RedlineTab.text(v, str(receipt.get("place_label", RedlineRewards.ordinal(place))) if finished and place > 0 else "DNF", "RlWinLabel" if finished and place == 1 else "RlPlaceLabel", "Place")
@@ -166,7 +166,7 @@ func _buttons(parent: Node) -> void:
 		add.call("Next: %s" % next.title, "Next", _next.bind(next), "RlPrimaryButton")
 	add.call("Race again", "Again", rematch_requested.emit, "RlButton" if can_next else "RlPrimaryButton")
 	add.call("Upgrade", "Upgrade", _to_hub.bind("upgrades"))
-	var home: Array = ["Career", "career"] if was_event else (["Arcade", "arcade"] if _arcade() != null else ["Garage", "garage"])
+	var home: Array = ["Career", "career"] if was_event else (["Arcade", "arcade"] if _arcade() != null else (["Daily Race", "daily"] if receipt.has("daily") else ["Garage", "garage"]))
 	add.call(home[0], "Hub", _to_hub.bind(home[1]))
 
 func _next(e: RedlineEvent) -> void:

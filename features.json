@@ -2592,5 +2592,35 @@
   "verify": "manual",
   "passes": "needs_manual_check",
   "evidence": ""
+ },
+ {
+  "id": "DAILY-2110",
+  "milestone": "2.11.0",
+  "description": "REDLINE daily race in a lent car",
+  "acceptance": "Picked from the date alone; a top-three finish pays a bonus once a day that grows with days in a row; a clock set back pays nothing; the page fits 1152x648 and 1426x648",
+  "test": "tests/redline/test_daily_race.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-24 test_daily_race 7/7; full suite 1084/1084"
+ },
+ {
+  "id": "SCENE-2110",
+  "milestone": "2.11.0",
+  "description": "Cars and scenery take the light they stand in",
+  "acceptance": "Own car shaded under roofs and lit in its own colour; no copies drawn inside out; MEDIUM budget kept",
+  "test": "tests/redline/test_show_fx.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-24 test_show_fx, test_kit_shapes and test_track_budget pass; pictures of six circuits looked at; full suite 1084/1084"
+ },
+ {
+  "id": "PHONE-2110",
+  "milestone": "2.11.0",
+  "description": "2.11.0 on the owner's phone: daily race, frame rate",
+  "acceptance": "The bonus is paid once and the race stays smooth",
+  "test": "MANUAL_TESTS.md",
+  "verify": "manual",
+  "passes": "needs_manual_check",
+  "evidence": ""
  }
 ]

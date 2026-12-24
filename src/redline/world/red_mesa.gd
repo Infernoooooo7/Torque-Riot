@@ -67,8 +67,8 @@ func dress() -> void:
 	_cross = plan(path.pos_at((float(def.piece("bridge_arch")["from"]) + float(def.piece("bridge_arch")["to"])) * 0.5))
 	ground_mat = shader("terrain", {"ground_tex": load("res://assets/textures/aerial_sand/aerial_sand_1k_albedo.jpg"),
 		"rock_tex": load("res://assets/textures/sandstone_cracks/sandstone_cracks_1k_albedo.jpg"), "rock_normal": load("res://assets/textures/sandstone_cracks/sandstone_cracks_1k_normal.jpg"),
-		"noise_tex": RedlineWorld.noise_texture(), "ground_a": Color(0.98, 0.76, 0.61), "ground_b": Color(0.85, 0.62, 0.5), "ground_gain": 1.05,
-		"rock_tint": Color(0.93, 0.71, 0.59), "rock_gain": 1.05, "bands": 1.0})
+		"noise_tex": RedlineWorld.noise_texture(), "ground_a": Color(0.84, 0.76, 0.7), "ground_b": Color(0.72, 0.63, 0.58), "ground_gain": 1.05,
+		"rock_tint": Color(0.8, 0.74, 0.7), "rock_gain": 1.05, "bands": 1.0})
 	open_country(HALF, 8.0, shape, rule)
 	ground.build(self, ground_mat, -200.0, 0.0)
 	verges(func(i: int, _side: float) -> float:

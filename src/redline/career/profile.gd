@@ -188,6 +188,11 @@ static func award(result: Dictionary) -> Dictionary:
 		progress()[e.id] = {"stars": bits_before | bits, "best": best}
 	var new_bits := bits & ~bits_before
 	var paid := RedlineRewards.lines(result, prize, RedlineCareer.star_count(new_bits), first_win)
+	var daily := str(result.get("daily", ""))
+	var extra := RedlineDaily.earned(daily, int(result.get("place", 0)), bool(result.get("finished", true)))
+	if extra > 0:
+		s.data["daily"] = RedlineDaily.after(daily)
+		paid.append(["Daily bonus, day %d" % RedlineDaily.streak(daily), extra])
 	var arcade := RedlineArcade.by_id(str(result.get("arcade", "")))
 	var points := roundi(float(result.get("points", 0.0)))
 	var old_best := 0
@@ -204,6 +209,8 @@ static func award(result: Dictionary) -> Dictionary:
 		"lines": paid, "total": credits - before, "credits_before": before, "credits_after": credits,
 		"stars": bits_before | bits, "new_stars": new_bits, "first_win": first_win,
 		"next_event": next.id, "opened_event": next.id != next_before.id and e != null}
+	if not daily.is_empty():
+		out["daily"] = daily
 	if arcade != null:
 		out.merge({"arcade": arcade.id, "points": points, "best": points if arcade.beats(points, old_best) else old_best, "new_best": arcade.beats(points, old_best)})
 		if result.has("place_label"):
