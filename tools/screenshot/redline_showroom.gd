@@ -38,6 +38,15 @@ func _ready() -> void:
 	for s in RedlineCars.cars():
 		if (only.is_empty() or str(s.id) == only) and (ResourceLoader.exists(s.model) or not args.has("--made")):
 			show.append(s)
+	# --liveries: the one --car in every pattern, then in every finish
+	var styles: Array[Dictionary] = []
+	if args.has("--liveries"):
+		for l in RedlineLivery.RULES.patterns:
+			styles.append({"livery": l, "second": _arg("second", "f2f2ef")})
+		for f in RedlineLivery.RULES.finishes:
+			styles.append({"finish": f, "second": _arg("second", "f2f2ef")})
+		while show.size() < styles.size():
+			show.append(show[0])
 	var cols := mini(4, show.size())
 	for i in show.size():
 		var v := RedlineCarVisual.new()
@@ -47,7 +56,9 @@ func _ready() -> void:
 		var levels := {}
 		for id in RedlineUpgrades.RULES.ids:
 			levels[id] = level
-		v.apply_look({"car": str(show[i].id), "paint": _arg("paint", show[i].default_paint.to_html(false)), "levels": levels}, i)
+		var look := {"car": str(show[i].id), "paint": _arg("paint", show[i].default_paint.to_html(false)), "levels": levels}
+		look.merge(styles[i] if i < styles.size() else {})
+		v.apply_look(look, i)
 		if args.has("--brake"):
 			v.set_braking(true)
 		if args.has("--steer"):

@@ -69,9 +69,13 @@ static func clean(raw: Variant) -> Dictionary:
 			owned.append(str(c.id))
 	var levels := {}
 	var paint := {}
+	var styles := {}
 	var raw_levels: Dictionary = d["levels"] if d.get("levels") is Dictionary else {}
 	var raw_paint: Dictionary = d["paint"] if d.get("paint") is Dictionary else {}
+	var raw_styles: Dictionary = d["styles"] if d.get("styles") is Dictionary else {}
 	for id: String in cars:
+		if raw_styles.get(id) is Dictionary:
+			styles[id] = RedlineLivery.clean(raw_styles[id])
 		if raw_levels.has(id):
 			levels[id] = RedlineUpgrades.sanitize(raw_levels[id])
 		if raw_paint.get(id) is String and Color.html_is_valid(raw_paint[id]):
@@ -90,5 +94,5 @@ static func clean(raw: Variant) -> Dictionary:
 			arcade[key] = best
 	var selected := str(d.get("selected", ""))
 	return {"version": VERSION, "credits": _num(d.get("credits"), 0, CREDITS_MAX, RedlineRewards.ECONOMY.start_credits),
-		"owned": owned, "levels": levels, "paint": paint, "selected": selected if owned.has(selected) else owned[0],
+		"owned": owned, "levels": levels, "paint": paint, "styles": styles, "selected": selected if owned.has(selected) else owned[0],
 		"events": events, "arcade": arcade, "daily": RedlineDaily.clean(d.get("daily")), "races": _num(d.get("races"), 0, CREDITS_MAX, 0), "unlocked": bool(d.get("unlocked") == true)}

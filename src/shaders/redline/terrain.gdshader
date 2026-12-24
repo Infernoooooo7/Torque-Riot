@@ -17,6 +17,7 @@ uniform float big_rock = 1.0;  // under 1 the rock picture is stretched: relief 
 uniform float snow_holds = 0.62;  // how level the ground must be before snow stays on it
 uniform float snow_drifts = 0.0;  // how much the relief of the rock decides that
 uniform float bands = 1.0;  // how strongly the rock is layered
+uniform float moss = 0.0;  // how much of the steep ground is held by plants
 uniform float beach = -10000.0;  // m: wet stone and sand below this height
 uniform float wetness = 0.0;
 varying vec3 wpos;
@@ -39,6 +40,8 @@ void fragment() {
 	vec3 ground = texture(ground_tex, wpos.xz * 0.085).rgb * (0.6 + 0.9 * texture(ground_tex, wpos.zx * 0.017).g);
 	ground *= mix(ground_a, ground_b, smoothstep(0.35, 0.65, big.r * 0.6 + mid.g * 0.4)) * ground_gain;
 	float steep = smoothstep(0.86, 0.68, n.y + (mid.r - 0.5) * 0.28);
+	float held = moss * smoothstep(0.3, 0.62, mid.b * 0.5 + texture(noise_tex, wpos.xy * 0.06 + wpos.zz * 0.045).g * 0.5) * smoothstep(0.12, 0.45, n.y);
+	steep *= 1.0 - held;
 	vec3 col = mix(ground, rock, steep);
 	vec3 bump = texture(rock_normal, side * vec2(0.055, 0.075) * big_rock).rgb * 2.0 - 1.0;
 	float snow = smoothstep(snow_line - snow_soft, snow_line + snow_soft, wpos.y + (mid.r - 0.5) * 40.0) * smoothstep(snow_holds, snow_holds + 0.18, n.y + (mid.g - 0.5) * 0.35 + bump.y * snow_drifts);

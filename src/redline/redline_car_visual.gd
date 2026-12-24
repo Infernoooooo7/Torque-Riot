@@ -33,6 +33,7 @@ var _roof_told: bool = false
 var _travel: float = 0.0  ## m driven (wrapped): the street slides through the lacquer with it
 var _box: AABB
 var _flip_axis: Vector3 = Vector3.FORWARD
+var _style: Dictionary = {}  ## the look the livery comes from
 var police: bool = false  ## livery and flashing lights of a patrol car
 var _flip: float = 0.0  ## rad a trick has turned the car, as shown
 var wear: RedlineWear = RedlineWear.new()  ## dents, scrapes and dirt of this race
@@ -76,6 +77,7 @@ func apply_look(p_look: Dictionary, _number: int) -> void:
 
 func _wear(d: Dictionary) -> void:
 	show_car(RedlineCars.car(str(d["car"])))
+	_style = d
 	set_paint(Color.html(str(d["paint"])))
 	set_upgrades(d["levels"])
 
@@ -87,6 +89,14 @@ func set_body_color(c: Color) -> void:
 
 func set_paint(c: Color) -> void:
 	RedlineMaterials.set_paint(_paint, c)
+	RedlineMaterials.dress(_paint, _style, c)
+	if police:
+		_paint.set_shader_parameter(&"livery", POLICE_LIVERY)
+
+## The pattern, its colour and the finish (RedlineLivery's keys).
+func set_style(d: Dictionary) -> void:
+	_style = d
+	set_paint(body_color())
 
 ## Levels you can see: "Up_Aero3" shows from aero level 3; tyres change the rims, brakes the calipers.
 func set_upgrades(p_levels: Dictionary) -> void:
@@ -163,7 +173,7 @@ func set_braking(on: bool) -> void:
 ## A patrol car (Blue Lights): squares along the doors, a bar of lamps on the roof.
 func set_police(on: bool) -> void:
 	police = on
-	_paint.set_shader_parameter(&"livery", POLICE_LIVERY if on else 0)
+	set_paint(body_color())
 	var old := _chassis.get_node_or_null(^"Beacons")
 	if on and old == null:
 		_chassis.add_child(RedlineBeacons.make(_bodies[2] if _bodies[2] != null else _bodies[0], _box, get_instance_id()))

@@ -298,3 +298,9 @@ you are set back rolling. At the end both phones show the same order and times.
 2. Is the lent car fun, and are the rivals a fair match?
 3. Glacier Pass and Red Mesa by day: do the car in the gallery and the red rock look real? Does it stay smooth?
 4. Then Settings > Copy phone report, and send it.
+
+## 2.12.0 on the phone (PHONE-2120)
+1. REDLINE > Garage > Paint. Try every pattern and finish, then change the pattern's colour. Is anything hard to press or slow?
+2. Race with it. Do the pattern and finish look right on the road, and on the rivals?
+3. Two phones: does the other phone see your livery?
+4. Then Settings > Copy phone report, and send it.

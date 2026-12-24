@@ -22,7 +22,9 @@ func count() -> int:
 	return names.size()
 
 func look(i: int) -> Dictionary:
-	return RedlineCars.sanitize_look({"car": cars[i], "paint": paints[i]})
+	var l := {"car": cars[i], "paint": paints[i]}
+	l.merge(RedlineLivery.rival(hash(names[i]), Color.html(paints[i])))
+	return RedlineCars.sanitize_look(l)
 
 ## `n` rivals for a race: [{"rival": index, "name", "look"}, ...]. With a `field` (looks the career
 ## chose) they drive those cars, each given to someone who likes it if there is one; without, the

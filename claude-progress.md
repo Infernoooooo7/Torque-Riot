@@ -1179,3 +1179,12 @@ Next: phone report on 2.1.0, then speed or more RIOT content depending on it.
   RedlineWorld.scatter asserts none. force_lambert_over_burley is on everywhere so desktop pictures match the phone.
 - Checks: full suite 1084/1084; LAN basic 18, redline 41, arcade 34 ok; soak 6 REDLINE and 14 RIOT plays without errors.
 - Next: Crown City's empty white plaza, Sakura's dark hillsides; phone frame rate still unmeasured (needs a phone report).
+
+## 2026-12-24: 2.12.0, liveries
+- Look keys "livery", "second", "finish": rules in src/redline/cars/livery.gd + data/redline/liveries.tres, put on by
+  RedlineMaterials.dress, drawn by paint.gdshader (livery 4..8). Saved in the save's "styles". RedlineLivery must not refer to
+  RedlineMaterials: Prefs loads it and that is a cycle. Older phones ignore the new keys, so the protocol stays tr-net-12.
+- Crown City tunnel front (stone_front in neon_bay.gd), terrain.gdshader `moss` for Sakura.
+- Tried and dropped: small cherry crowns as azalea bushes on the slopes; they read as floating blobs.
+- Pictures: tools/screenshot/redline_showroom.tscn -- --car=<id> --liveries --paint= --second=
+- Checks: full suite 1089/1089; LAN basic 18, redline 41, arcade 34 ok; soak 6 races and 8 arcade games without errors.

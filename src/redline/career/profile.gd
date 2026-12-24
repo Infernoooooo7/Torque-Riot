@@ -144,8 +144,18 @@ static func set_paint(id: String, c: Color) -> void:
 	(save().data["paint"] as Dictionary)[id] = c.to_html(false)
 	save().save_file()
 
+## Pattern, second colour and finish of a car (RedlineLivery).
+static func style(id: String) -> Dictionary:
+	return RedlineLivery.clean((save().data["styles"] as Dictionary).get(id))
+
+static func set_style(id: String, d: Dictionary) -> void:
+	(save().data["styles"] as Dictionary)[id] = RedlineLivery.clean(d)
+	save().save_file()
+
 static func look(id: String) -> Dictionary:
-	return {"car": id, "paint": paint(id).to_html(false), "levels": levels(id)}
+	var out := {"car": id, "paint": paint(id).to_html(false), "levels": levels(id)}
+	out.merge(style(id))
+	return out
 
 ## The car sent over LAN and driven in every REDLINE race.
 static func player_look() -> Dictionary:

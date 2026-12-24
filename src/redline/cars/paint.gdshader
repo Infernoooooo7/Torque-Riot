@@ -18,7 +18,9 @@ uniform float rich : hint_range(1.0, 2.0) = 1.12;  // pigment: >1 deepens and sa
 uniform float pigment : hint_range(0.0, 1.0) = 0.6;  // share of light the base gives back (lacquered paint is dark)
 uniform float flake : hint_range(0.0, 1.0) = 0.22;
 uniform float flake_cell = 0.0014;  // m
-uniform int livery = 0;  // RIOT: 1 = racing stripes, 2 = hazard chevrons, 3 = patrol car
+uniform int livery = 0;  // 1 = racing stripes, 2 = hazard chevrons, 3 = patrol car; REDLINE: 4 = centre band, 5 = two-tone, 6 = flash, 7 = fade, 8 = splinter
+uniform float pearl : hint_range(0.0, 1.0) = 0.0;  // livery_a showing where the panel turns away
+uniform float matte : hint_range(0.0, 1.0) = 0.0;  // no sharp mirror image of the street
 uniform vec3 livery_a : source_color = vec3(0.93, 0.93, 0.9);
 uniform vec3 livery_b : source_color = vec3(0.02);
 uniform float ground_shade : hint_range(0.0, 1.0) = 0.6;  // panels that face the road get that much less sky
@@ -98,6 +100,34 @@ void fragment() {
 		base = mix(base, mix(vec3(0.01, 0.06, 0.42), vec3(0.95, 0.72, 0.02), abs(sq.x - sq.y)), on);
 		base = mix(base, livery_b, smoothstep(0.55, 0.8, v_up.y) * smoothstep(0.85, 0.9, abs(v_pos.z)) * (1.0 - smoothstep(0.95, 1.05, v_pos.y)));
 	}
+	else if (livery == 4) {  // one broad band down the middle between two fine lines
+		float x = abs(v_pos.x);
+		float w = fwidth(x) + 0.002;
+		float on = 1.0 - smoothstep(0.25 - w, 0.25 + w, x) + smoothstep(0.3 - w, 0.3 + w, x) * (1.0 - smoothstep(0.33 - w, 0.33 + w, x));
+		base = mix(base, livery_a, on * smoothstep(0.05, 0.25, v_up.y));
+	} else if (livery == 5) {  // the second colour below a line that climbs to the tail, a gap, a fine line
+		float y = v_pos.y - (0.5 + 0.06 * v_pos.z + 0.012 * v_pos.z * v_pos.z);
+		float w = fwidth(y) + 0.002;
+		float on = 1.0 - smoothstep(-w, w, y) + smoothstep(0.022 - w, 0.022 + w, y) * (1.0 - smoothstep(0.036 - w, 0.036 + w, y));
+		base = mix(base, livery_a, on);
+	} else if (livery == 6) {  // a wedge along the flank, opening to the tail, sliced at its point
+		float along = clamp((v_pos.z + 1.7) / 3.6, 0.0, 1.0);
+		float y = abs(v_pos.y - 0.56 - 0.07 * v_pos.z) - mix(0.012, 0.17, along);
+		float w = fwidth(y) + 0.002;
+		float c = (v_pos.z - v_pos.y * 0.8) / 0.3;
+		float cw = fwidth(c) + 0.01;
+		float slice = smoothstep(0.12 - cw, 0.12 + cw, abs(fract(c) - 0.5));
+		float on = (1.0 - smoothstep(-w, w, y)) * mix(slice, 1.0, smoothstep(0.42, 0.44, along)) * step(0.001, along);
+		base = mix(base, livery_a, on * smoothstep(0.35, 0.55, abs(v_up.x)));
+	} else if (livery == 7) {  // from one colour at the nose to the other at the tail
+		base = mix(base, livery_a, smoothstep(-1.0, 1.7, v_pos.z + (v_pos.y - 0.6) * 0.7));
+	} else if (livery == 8) {  // shards
+		vec2 q = vec2(v_pos.z * 1.25 + v_pos.y * 0.9 + abs(v_pos.x) * 0.5, v_pos.y * 1.9 - v_pos.z * 0.55 + abs(v_pos.x) * 1.3) + 40.0;
+		vec2 f = fract(q);
+		float shard = fract(sin(dot(floor(q) + step(f.y, f.x) * 0.5, vec2(12.9898, 78.233))) * 43758.5453);
+		base = mix(base, mix(livery_a, base * 0.35, step(0.36, shard)), mix(step(shard, 0.6), 0.6, smoothstep(0.1, 0.4, max(fwidth(q.x), fwidth(q.y)) * 0.5)));
+	}
+	base = mix(base, livery_a, pearl * smoothstep(0.3, 0.95, g));
 	base *= mix(1.0, 1.0 - depth, g * g);
 	float near = flake * clamp(1.0 - length(VERTEX) / flake_far, 0.0, 1.0);
 	if (near > 0.0) {
@@ -116,6 +146,7 @@ void fragment() {
 	vec4 radiance;
 	vec3 light;
 	car_mirror(NORMAL, VIEW, INV_VIEW_MATRIX, MODEL_MATRIX, v_pos, travel, 0.10, radiance, light);
+	light *= 1.0 - matte;
 	RADIANCE = radiance;
 	EMISSION = (light * seen * (1.0 - dull) + base * lamps_overhead(NORMAL, INV_VIEW_MATRIX, v_pos, travel)) * ao;
 	METALLIC = mix(metal * (1.0 - dirty), 0.9, metal_bare * (1.0 - dirty));

@@ -65,9 +65,29 @@ static func paint(color: Color) -> ShaderMaterial:
 
 static func set_paint(m: ShaderMaterial, color: Color) -> void:
 	m.set_shader_parameter(&"paint", color)
-	var light := clampf(color.get_luminance() * 1.4, 0.0, 1.0)
-	m.set_shader_parameter(&"metal", lerpf(METAL_DARK, METAL_LIGHT, light))
-	m.set_shader_parameter(&"pigment", lerpf(PIGMENT_DARK, PIGMENT_LIGHT, light))
+	m.set_shader_parameter(&"metal", metal_of(color))
+	m.set_shader_parameter(&"pigment", lerpf(PIGMENT_DARK, PIGMENT_LIGHT, _lightness(color)))
+
+## The livery of a look on a paint material, after set_paint: the finish scales the colour's own metal.
+static func dress(m: ShaderMaterial, look: Dictionary, color: Color) -> void:
+	var rules := RedlineLivery.RULES
+	var s := RedlineLivery.clean(look)
+	var f := rules.finishes.find(s["finish"])
+	m.set_shader_parameter(&"livery", RedlineLivery.shader_index(s["livery"]))
+	m.set_shader_parameter(&"livery_a", Color.html(s["second"]))
+	m.set_shader_parameter(&"metal", clampf(metal_of(color) * rules.metal[f], 0.0, 1.0))
+	m.set_shader_parameter(&"gloss_rough", rules.rough[f])
+	m.set_shader_parameter(&"lacquer", rules.lacquer[f])
+	m.set_shader_parameter(&"flake", rules.flake[f])
+	m.set_shader_parameter(&"pearl", rules.pearl[f])
+	m.set_shader_parameter(&"matte", rules.matte[f])
+
+## The metal a glossy paint of this colour wants.
+static func metal_of(color: Color) -> float:
+	return lerpf(METAL_DARK, METAL_LIGHT, _lightness(color))
+
+static func _lightness(color: Color) -> float:
+	return clampf(color.get_luminance() * 1.4, 0.0, 1.0)
 
 static func glass() -> ShaderMaterial:
 	if _glass == null:

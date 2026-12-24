@@ -36,10 +36,13 @@ static func car(id: String) -> RedlineCarSpec:
 			return c
 	return cars()[0]
 
-## A car choice made safe (LAN input is untrusted): {"car", "paint" (html), "levels"}.
+## A car choice made safe (LAN input is untrusted): {"car", "paint" (html), "levels"} and
+## RedlineLivery's "livery", "second" (html) and "finish".
 static func sanitize_look(v: Variant) -> Dictionary:
 	var d: Dictionary = v if v is Dictionary else {}
 	var spec := car(str(d.get("car", "")))
 	var paint := str(d.get("paint", ""))
-	return {"car": str(spec.id), "paint": paint if Color.html_is_valid(paint) else spec.default_paint.to_html(false),
+	var out := {"car": str(spec.id), "paint": paint if Color.html_is_valid(paint) else spec.default_paint.to_html(false),
 		"levels": RedlineUpgrades.sanitize(d.get("levels", {}))}
+	out.merge(RedlineLivery.clean(d))
+	return out

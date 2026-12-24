@@ -19,6 +19,7 @@ var paint := {  ## surface colours; Crown City gives this city a sunny set
 	"deck_glow": 2.2, "pier": Color(0.27, 0.28, 0.31, 0.85), "ledge_a": Color(0.17, 0.17, 0.21), "ledge_b": Color(0.3, 0.26, 0.26),
 	"tile": Color(0.34, 0.36, 0.42, 0.25), "vault": Color(0.07, 0.075, 0.09, 0.6), "line_l": Color(0.1, 0.8, 1.0, 0.0), "line_r": Color(1.0, 0.15, 0.55, 0.0),
 	"rib_a": Color(0.75, 0.9, 1.0), "rib_b": Color(1.0, 0.3, 0.65), "shell": Color(0.2, 0.2, 0.23, 1.0), "portal": Color(0.1, 0.1, 0.13, 0.5), "portal_line": Color(1.0, 0.1, 0.45, 0.3)}
+const FRONT_WING := 9.0  ## m of wall beside a tunnel mouth
 var sunlit := false  ## the towers throw shadows
 var _occ: Dictionary = {}
 var _b_xf: Array[Transform3D] = []
@@ -247,17 +248,38 @@ func _tunnel() -> void:
 		var w := t.wall_line(i)
 		var fr: Color = paint["portal"]
 		var red: Color = paint["portal_line"]
-		var parts: Array = [
+		var parts: Array = stone_front(w, fr) if sunlit else [
 			[RedlineKit.box(Vector3(9.0, 13.0, 3.0)), RedlineKit.at(-w - 4.7, 6.0, 0), fr], [RedlineKit.box(Vector3(9.0, 13.0, 3.0)), RedlineKit.at(w + 4.7, 6.0, 0), fr],
 			[RedlineKit.box(Vector3(w * 2.0 + 18.0, 5.2, 3.0)), RedlineKit.at(0, TUNNEL_TOP + 2.8, 0), fr]]
-		for z: float in [-1.6, 1.6]:
+		for z: float in ([] if sunlit else [-1.6, 1.6]):
 			parts.append([RedlineKit.box(Vector3(0.22, 7.2, 0.12)), RedlineKit.at(-w - 0.05, 3.6, z), red, 4.0])
 			parts.append([RedlineKit.box(Vector3(0.22, 7.2, 0.12)), RedlineKit.at(w + 0.05, 3.6, z), red, 4.0])
 			parts.append([RedlineKit.box(Vector3(w * 2.0 + 0.3, 0.22, 0.12)), RedlineKit.at(0, TUNNEL_TOP + 0.1, z), red, 4.0])
-		var mi := add_mesh(RedlineKit.build(parts), null, "Portal%d" % i, 700.0)
+		var mi := add_mesh(RedlineKit.build(parts, stone_mat if sunlit else null), null, "Portal%d" % i, 700.0)
 		mi.transform = Transform3D(facing(i), path.positions[i])
 		var face := facing(i) * Basis(Vector3.UP, 0.0 if end == sp.x else PI)
 		_wide(Transform3D(face * Basis.from_scale(Vector3(13.0, 3.6, 1)), path.positions[i] + Vector3.UP * (TUNNEL_TOP + 2.9) + face.z * 1.66), 7 if end == sp.x else 5, 1.0)
+
+## A tunnel mouth of cut stone for a city by day: wings on a dark plinth, pilasters, a cornice that
+## throws a shadow, a parapet, and voussoirs over the road. `w`: half the opening.
+static func stone_front(w: float, c: Color) -> Array:
+	var stone := RedlineKit.rough(c, 0.9)
+	var wide := w * 2.0 + FRONT_WING * 2.0
+	var top := TUNNEL_TOP + 5.4
+	var parts: Array = [
+		[RedlineKit.box(Vector3(wide, top - TUNNEL_TOP - 0.2, 3.0)), RedlineKit.at(0, (top + TUNNEL_TOP + 0.2) * 0.5, 0), stone],
+		[RedlineKit.box(Vector3(wide + 1.6, 0.35, 4.4)), RedlineKit.at(0, top + 0.17, 0), stone.lightened(0.18)],
+		[RedlineKit.box(Vector3(wide + 1.0, 0.3, 3.8)), RedlineKit.at(0, top - 0.15, 0), stone.lightened(0.05)],
+		[RedlineKit.box(Vector3(wide, 1.0, 1.2)), RedlineKit.at(0, top + 0.85, 0), stone],
+		[RedlineKit.box(Vector3(wide + 0.3, 0.2, 1.6)), RedlineKit.at(0, top + 1.45, 0), stone.lightened(0.15)],
+		[RedlineKit.box(Vector3(w * 2.0 + 1.6, 0.9, 3.5)), RedlineKit.at(0, TUNNEL_TOP + 0.55, 0), stone.darkened(0.22)]]
+	for side: float in [-1.0, 1.0]:
+		parts.append([RedlineKit.box(Vector3(FRONT_WING, TUNNEL_TOP + 7.0, 3.0)), RedlineKit.at(side * (w + FRONT_WING * 0.5 + 0.1), TUNNEL_TOP * 0.5 - 3.3, 0), stone])
+		parts.append([RedlineKit.box(Vector3(FRONT_WING + 0.4, 6.5, 3.9)), RedlineKit.at(side * (w + FRONT_WING * 0.5 + 0.3), -1.9, 0), stone.darkened(0.35)])
+		for x: float in [0.75, FRONT_WING * 0.5, FRONT_WING - 0.6]:
+			parts.append([RedlineKit.box(Vector3(1.1, top - 0.3, 4.0)), RedlineKit.at(side * (w + x), (top - 0.3) * 0.5, 0), stone.lightened(0.08)])
+			parts.append([RedlineKit.box(Vector3(1.5, 0.35, 4.3)), RedlineKit.at(side * (w + x), top - 0.95, 0), stone.lightened(0.18)])
+	return parts
 
 # ------------------------------------------------------------------ bridge
 

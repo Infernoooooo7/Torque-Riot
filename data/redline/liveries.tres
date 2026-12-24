@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="RedlineLiveryRules" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/redline/cars/livery_rules.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+patterns = Array[String](["plain", "stripes", "centre", "twotone", "flash", "fade", "splinter"])
+pattern_names = Array[String](["Plain", "Stripes", "Centre", "Two-tone", "Flash", "Fade", "Splinter"])
+pattern_shader = Array[int]([0, 1, 4, 5, 6, 7, 8])
+finishes = Array[String](["gloss", "metallic", "pearl", "satin", "matte"])
+finish_names = Array[String](["Gloss", "Metallic", "Pearl", "Satin", "Matte"])
+rough = Array[float]([0.05, 0.12, 0.05, 0.3, 0.55])
+lacquer = Array[float]([0.8, 0.8, 0.85, 0.6, 0.42])
+flake = Array[float]([0.22, 0.75, 0.4, 0.1, 0.0])
+metal = Array[float]([1.0, 2.1, 1.3, 1.5, 0.3])
+pearl = Array[float]([0.0, 0.0, 0.55, 0.0, 0.0])
+matte = Array[float]([0.0, 0.0, 0.0, 0.55, 0.9])
+second = Color(0.93, 0.93, 0.9, 1)
+second_on_light = Color(0.05, 0.055, 0.07, 1)
+light_from = 0.45
+rival_plain = 0.4

@@ -63,7 +63,7 @@ func dress() -> void:
 	ground_mat = shader("terrain", {"ground_tex": load("res://assets/textures/aerial_grass_rock/aerial_grass_rock_1k_albedo.jpg"),
 		"rock_tex": load("res://assets/textures/dark_rock_02/dark_rock_02_1k_albedo.jpg"), "rock_normal": load("res://assets/textures/dark_rock_02/dark_rock_02_1k_normal.jpg"),
 		"noise_tex": RedlineWorld.noise_texture(), "ground_a": Color(0.6, 0.82, 0.36), "ground_b": Color(0.42, 0.62, 0.28), "ground_gain": 1.5,
-		"rock_tint": Color(1.0, 0.95, 0.95), "rock_gain": 1.7, "bands": 0.2})
+		"rock_tint": Color(1.0, 0.95, 0.88), "rock_gain": 2.5, "bands": 0.2, "moss": 0.9})
 	open_country(HALF, 8.0, shape, rule)
 	ground.build(self, ground_mat, -200.0, 0.0)
 	verges(func(i: int, _side: float) -> float:

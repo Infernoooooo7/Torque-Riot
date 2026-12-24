@@ -2622,5 +2622,35 @@
   "verify": "manual",
   "passes": "needs_manual_check",
   "evidence": ""
+ },
+ {
+  "id": "LIVERY-2120",
+  "milestone": "2.12.0",
+  "description": "REDLINE liveries: patterns, a second colour and finishes",
+  "acceptance": "Seven patterns and five finishes, each different on the paint; kept per car; unsafe input falls back; rivals wear them; the page fits 1152x648 and 1426x648 with 48 px controls",
+  "test": "tests/redline/test_livery.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-24 test_livery 5/5; LAN redline 41 ok; full suite 1089/1089"
+ },
+ {
+  "id": "SCENE-2120",
+  "milestone": "2.12.0",
+  "description": "Crown City tunnel front and Sakura slopes",
+  "acceptance": "Cut stone tunnel front by day, mossy slopes; MEDIUM budget kept",
+  "test": "tests/redline/test_track_budget.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-24 test_track_budget passes; pictures looked at; full suite 1089/1089"
+ },
+ {
+  "id": "PHONE-2120",
+  "milestone": "2.12.0",
+  "description": "2.12.0 on the owner's phone: liveries",
+  "acceptance": "Patterns and finishes look right in the garage and in races, also on a second phone",
+  "test": "MANUAL_TESTS.md",
+  "verify": "manual",
+  "passes": "needs_manual_check",
+  "evidence": ""
  }
 ]

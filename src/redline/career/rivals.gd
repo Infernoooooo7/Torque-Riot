@@ -30,7 +30,9 @@ static func build(rating: int, count: int, seed_value: int, max_tier: String = "
 		var paint := spec.default_paint
 		if not paints.is_empty():
 			paint = paints.pop_at(rng.randi_range(0, paints.size() - 1))
-		out.append({"car": str(spec.id), "paint": paint.to_html(false), "levels": _levels(spec, want, rng)})
+		var look := {"car": str(spec.id), "paint": paint.to_html(false), "levels": _levels(spec, want, rng)}
+		look.merge(RedlineLivery.rival(hash([seed_value, i, "livery"]), paint))
+		out.append(look)
 	for i in range(out.size() - 1, 0, -1):  # shuffled, so the grid is not in order of strength
 		var j := rng.randi_range(0, i)
 		var tmp := out[i]
@@ -79,7 +81,10 @@ static func equal_look(look: Dictionary) -> Dictionary:
 	var levels := {}
 	for id in RedlineUpgrades.RULES.ids:
 		levels[id] = d.equal_level
-	return {"car": d.equal_car, "paint": RedlineCars.sanitize_look(look)["paint"], "levels": levels}
+	var out := RedlineCars.sanitize_look(look)
+	out["car"] = d.equal_car
+	out["levels"] = levels
+	return out
 
 ## A player's (sanitized) look as the host spawns it.
 static func race_look(settings: Dictionary, look: Dictionary) -> Dictionary:

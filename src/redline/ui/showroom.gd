@@ -93,7 +93,7 @@ func shot(from: Vector3, at: Vector3, fov: float) -> void:
 	_cam.fov = fov
 	_cam.look_at_from_position(from, at)
 
-## Show a car: {"car", "paint", "levels"}.
+## Show a car: {"car", "paint", "levels"} and the livery.
 func set_look(look: Dictionary) -> void:
 	var l := RedlineCars.sanitize_look(look)
 	var spec := RedlineCars.car(l["car"])
@@ -106,6 +106,7 @@ func set_look(look: Dictionary) -> void:
 			v.apply_look(full, NUMBER)
 			_fit(v)
 		if v.has_method(&"set_paint"):
+			v.call(&"set_style", l)
 			v.call(&"set_paint", Color.html(l["paint"]))
 		else:
 			v.set_body_color(Color.html(l["paint"]))
