@@ -9,9 +9,11 @@ const GLASS := Color(0.4, 0.55, 0.64, 0.08)
 
 func raise(frame: YardFrame) -> Dictionary:
 	yard = frame
-	paint.merge({"ground": Color(0.4, 0.4, 0.39, 0.9), "quay": Color(0.55, 0.52, 0.47, 0.9), "ledge_a": Color(0.7, 0.67, 0.61), "ledge_b": Color(0.8, 0.8, 0.79)}, true)
+	paint.merge({"ground": Color(0.4, 0.4, 0.39, 0.9), "quay": Color(0.55, 0.52, 0.47, 0.9), "ledge_a": Color(0.5, 0.45, 0.37), "ledge_b": Color(0.6, 0.58, 0.54)}, true)
 	sunlit = true
-	facade = shader("facade_day")
+	awnings = CITY.AWNINGS
+	awning_dim = 0.0
+	facade = shader("facade_day", {"noise_tex": RedlineWorld.noise_texture()})
 	signs = shader("sign", {"atlas": load(ATLAS)})
 	if yard.track == null:
 		yard.lay_ground("asphalt_02", {"marks": 2, "uv_scale": 0.3, "bump": 0.3, "tint": Color(1.0, 0.95, 0.86), "gain": 3.4})

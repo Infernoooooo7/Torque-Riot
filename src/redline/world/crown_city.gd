@@ -6,6 +6,7 @@ const WHITE := Color(0.86, 0.87, 0.88, 0.45)
 const GOLD := Color(0.9, 0.62, 0.22, 0.3)
 const PARK := Rect2(-660, -140, 330, 200)  ## plan
 const CROWN_AT := Vector2(-80, 150)  ## plan
+const AWNINGS: Array[Color] = [Color(0.05, 0.12, 0.08), Color(0.24, 0.04, 0.04), Color(0.05, 0.07, 0.15), Color(0.55, 0.5, 0.42), Color(0.08, 0.08, 0.08)]
 const RAIL_Z := 205.0  ## plan: the monorail's line
 const RAIL_Y := 13.5
 const LEAVES: Array[Color] = [Color(0.36, 0.56, 0.17), Color(0.44, 0.62, 0.2), Color(0.3, 0.5, 0.18), Color(0.52, 0.62, 0.2)]
@@ -33,12 +34,14 @@ func probe_spots() -> PackedFloat32Array:
 
 func dress() -> void:
 	paint.merge({"ground": Color(0.4, 0.4, 0.39, 0.9), "quay": Color(0.55, 0.52, 0.47, 0.9), "deck": Color(0.72, 0.73, 0.74, 1.0), "deck_line": Color(0.02, 0.2, 0.5, 0.0),
-		"deck_glow": 0.0, "pier": Color(0.7, 0.71, 0.72, 0.85), "ledge_a": Color(0.7, 0.67, 0.61), "ledge_b": Color(0.8, 0.8, 0.79),
+		"deck_glow": 0.0, "pier": Color(0.7, 0.71, 0.72, 0.85), "ledge_a": Color(0.5, 0.45, 0.37), "ledge_b": Color(0.6, 0.58, 0.54),
 		"tile": Color(0.72, 0.7, 0.66, 0.2), "vault": Color(0.5, 0.48, 0.45, 0.5), "line_l": Color(1.0, 0.72, 0.36, 0.0), "line_r": Color(1.0, 0.72, 0.36, 0.0),
 		"rib_a": Color(1.0, 0.93, 0.8), "rib_b": Color(1.0, 0.78, 0.45), "shell": Color(0.6, 0.6, 0.6, 1.0), "portal": Color(0.72, 0.69, 0.62, 0.6), "portal_line": Color(1.0, 0.75, 0.4, 0.3)}, true)
 	core_at = Vector2(-60, 130)
+	awnings = AWNINGS
+	awning_dim = 0.0
 	sunlit = true
-	facade = shader("facade_day")
+	facade = shader("facade_day", {"noise_tex": RedlineWorld.noise_texture()})
 	signs = shader("sign", {"atlas": load(ATLAS)})
 	_grandstands()
 	_crown()

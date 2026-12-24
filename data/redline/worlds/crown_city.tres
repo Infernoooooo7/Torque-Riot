@@ -30,6 +30,7 @@ lamp_color = Color(1, 0.88, 0.66, 1)
 weather_name = "CLOUDBURST"
 weather_fog_mult = 3.6
 road_gain = 3.0
+road_bounce = Color(0.95, 0.97, 1, 1)
 road_tint = Color(0.9, 0.96, 1.07, 1)
 kerb_a = Color(0.02, 0.2, 0.5, 1)
 kerb_b = Color(0.92, 0.92, 0.9, 1)

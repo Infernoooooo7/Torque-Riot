@@ -48,5 +48,6 @@ func _ready() -> void:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		var out := "res://%s/%s%s_%d.png" % [a.get("out", "builds/shots/riot21"), a.get("map", "neon_bay"), "_" + str(a["track"]) if a.has("track") else "", k]
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out).get_base_dir())
 		get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path(out))
 	OS.kill(OS.get_process_id())  # software Vulkan can hang while it shuts down; the pictures are written

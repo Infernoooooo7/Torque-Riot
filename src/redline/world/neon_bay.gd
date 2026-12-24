@@ -340,6 +340,8 @@ func _tower(xf: Transform3D, w: float, d: float, h: float, lit: float, near: boo
 
 var mast_from := 95.0  ## m: towers this high carry a mast
 const FLOORS := Vector3(3.4, 3.8, 3.6)  ## m per floor of the three facade styles (facade.gdshader)
+var awnings: Array[Color] = SIGN_COLORS  ## before `awning_dim`
+var awning_dim: float = 0.45
 var _r_xf: Array[Transform3D] = []
 var _r_col := PackedColorArray()
 
@@ -375,7 +377,7 @@ func _relief(xf: Transform3D, w: float, d: float, kind: Vector2, towards: Vector
 	var sh := int(w / 6.0)
 	for k in sh:
 		if rng.randf() < 0.55:
-			var c := SIGN_COLORS[rng.randi() % 16].darkened(0.45)
+			var c := awnings[rng.randi() % awnings.size()].darkened(awning_dim)
 			_block(xf, Vector3((k + 0.5) * 6.0 - w * 0.5, 3.75, front + z * 0.95), Vector3(4.8, 0.1, 1.9), c, z * 0.28)
 
 ## Where no buildings stand by the road.
