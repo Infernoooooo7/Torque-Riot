@@ -112,10 +112,24 @@ void fragment() {
 	}
 	float kerb = mix(COLOR.r, COLOR.g, step(0.0, x)) * step(edge, 1.15) * step(-0.05, edge);
 	float stripe = smoothstep(-aas, aas, abs(mod(s, 5.0) - 2.5) - 1.25);
-	paint_col = mix(paint_col, mix(kerb_a, kerb_b, stripe) * mix(0.7, 1.0, wear), step(0.5, kerb));
-	paint = max(paint, step(0.5, kerb) * 0.95);
+	float on_kerb = step(0.5, kerb);
+	// Kerbs are cast concrete, painted: ribbed across, a joint in every block, the paint rubbed off to the
+	// concrete in places, tyres dragged black over the side the cars use, dust in the grooves.
+	float rib_close = 1.0 - smoothstep(0.05, 0.2, aas);
+	float rib = abs(fract(s / 0.42) - 0.5) * 2.0;
+	float drag = textureLod(noise_tex, vec2(x * 0.42, s * 0.021), 0.5).r;
+	float marks = smoothstep(0.4, 0.68, drag + 0.22 * smoothstep(0.1, 1.1, edge)) * on_kerb;
+	float bare = smoothstep(0.62, 0.8, mid.b * 0.6 + fine.g * 0.5 + (1.0 - wear) * 0.35);
+	vec3 kerb_col = mix(kerb_a, kerb_b, stripe) * mix(0.68, 0.98, wear) * mix(0.8, 1.05, stain.g);
+	kerb_col = mix(kerb_col, vec3(0.3, 0.29, 0.27) * (0.6 + fine.g * 2.0), bare * 0.8);
+	kerb_col = mix(kerb_col, vec3(0.035, 0.034, 0.036), marks * 0.72);
+	kerb_col *= mix(1.0, mix(0.62, 1.06, smoothstep(0.0, 0.45, rib)), rib_close);
+	kerb_col *= 1.0 - 0.55 * band(mod(s, 1.25), 0.625, 0.018, aas) * rib_close;
+	kerb_col *= mix(0.55, 1.0, smoothstep(0.0, 0.12 + aax, edge) * smoothstep(1.15, 1.06 - aax, edge));
+	paint_col = mix(paint_col, kerb_col, on_kerb);
+	paint = max(paint, on_kerb);
 	col = mix(col, paint_col, paint);
-	rough = mix(rough, 0.5, paint);
+	rough = mix(rough, mix(0.5, 0.74, on_kerb), paint);
 
 	// Run-off: paler, dusty, with grit gathered against the wall.
 	float off = smoothstep(0.0, -0.3, edge);

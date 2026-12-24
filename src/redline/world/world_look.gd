@@ -7,6 +7,7 @@ extends MapTheme
 @export var base_wetness: float = 0.0  ## how wet the road is in clear weather
 @export var road_tint: Color = Color.WHITE
 @export var road_gain: float = 1.0
+@export var mortar: Color = Color(0.42, 0.38, 0.33)  ## between cut stones
 @export var road_bounce: Color = Color.BLACK  ## what sunlit ground throws back onto road in the shade
 @export var kerb_a: Color = Color(0.75, 0.05, 0.04)
 @export var kerb_b: Color = Color(0.9, 0.9, 0.9)

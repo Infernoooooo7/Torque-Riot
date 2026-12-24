@@ -97,7 +97,7 @@ func dress() -> void:
 			return 0.0 if side > 0.0 else 9.0
 		return 13.0)
 	_sea()
-	gallery(def.piece("tunnel"), Color(0.72, 0.62, 0.5), Color(1.0, 0.72, 0.45), Color(1.0, 0.78, 0.55))
+	gallery(def.piece("tunnel"), Color(0.72, 0.64, 0.54), Color(1.0, 0.8, 0.6), Color(1.0, 0.84, 0.66))
 	viaduct(def.piece("viaduct"), Color(0.72, 0.6, 0.46, 1.0), 26.0, 9.0)
 	_town()
 	_trees()
@@ -225,7 +225,7 @@ func _town() -> void:
 		parts.append([RedlineKit.box(Vector3(w * 2.0 + 0.4, 2.6, 3.6)), RedlineKit.at(0, 9.6, 0), wall])
 		for k in int(w):
 			parts.append([RedlineKit.box(Vector3(1.0, 0.9, 3.8)), RedlineKit.at(-w + 1.0 + k * 2.0, 11.3, 0), wall.lightened(0.08)])
-		add_mesh(RedlineKit.build(parts), null, "Gate%d" % i, 700.0, true).transform = Transform3D(facing(i), path.positions[i])
+		add_mesh(RedlineKit.build(parts, stone_mat), null, "Gate%d" % i, 700.0, true).transform = Transform3D(facing(i), path.positions[i])
 		cast_shade(edge(i, 1.0, 2.0), 11.0, 5.0)
 
 func _church(xf: Transform3D) -> void:

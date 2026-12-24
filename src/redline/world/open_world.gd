@@ -293,9 +293,7 @@ func gallery(q: Dictionary, skin: Color, light_col: Color, lamps: Color) -> void
 		[RedlineKit.box(Vector3(1.0, 1.9, 0.6)), RedlineKit.at(0.55, 4.75, -0.95, Basis(Vector3.RIGHT, 0.62)), con],
 		[RedlineKit.box(Vector3(1.0, 1.9, 0.6)), RedlineKit.at(0.55, 4.75, 0.95, Basis(Vector3.RIGHT, -0.62)), con],
 		[RedlineKit.box(Vector3(1.0, 0.6, 2.0)), RedlineKit.at(0.55, 5.35, -1.9, Basis(Vector3.RIGHT, 0.25)), con],
-		[RedlineKit.box(Vector3(1.0, 0.6, 2.0)), RedlineKit.at(0.55, 5.35, 1.9, Basis(Vector3.RIGHT, -0.25)), con]])
-	for part in 1:
-		pass
+		[RedlineKit.box(Vector3(1.0, 0.6, 2.0)), RedlineKit.at(0.55, 5.35, 1.9, Basis(Vector3.RIGHT, -0.25)), con]], stone_mat)
 	var from := float(q["from"])
 	var to := float(q["to"])
 	light.shade(from, to, 0.16, 7.0)
@@ -402,7 +400,7 @@ func _portal(i: int, open: float, con: Color, _dir: float) -> void:
 		[RedlineKit.box(Vector3(w * 2.0 + 7.4, 0.6, 3.2)), RedlineKit.at(0, TUBE + 2.9, 0), c.lightened(0.15)]]
 	for x: float in [-1.0, 1.0]:
 		parts.append([RedlineKit.box(Vector3(4.2, 1.6, 2.4)), RedlineKit.at(x * (w - 0.9), TUBE - 0.75, 0, Basis(Vector3.BACK, -x * 0.7)), c])
-	var mi := add_mesh(RedlineKit.build(parts), null, "Portal%d" % i, 700.0, true)
+	var mi := add_mesh(RedlineKit.build(parts, stone_mat), null, "Portal%d" % i, 700.0, true)
 	mi.transform = Transform3D(facing(i), path.positions[i])
 
 # ------------------------------------------------------------------ viaducts
@@ -427,15 +425,15 @@ func viaduct(q: Dictionary, stone: Color, bay: float, rise: float) -> void:
 			var b := Basis.looking_at(d, Vector3.UP)
 			arches.append(Transform3D(b * Basis.from_scale(Vector3(t.wall_line(i) + 0.55, 1, len)), (p + path.pos_at(s + len)) * 0.5 + Vector3.UP * (m.y - (p.y + path.pos_at(s + len).y) * 0.5)))
 	var c := RedlineKit.rough(stone, 0.95)
-	scatter("ViaductPiers", RedlineKit.build([[RedlineKit.box(Vector3(2.0, 1.0, 3.6)), RedlineKit.at(0, 0.5, 0), c], [RedlineKit.box(Vector3(2.12, 0.016, 4.4)), RedlineKit.at(0, 0.99 - rise / 60.0, 0), c.lightened(0.12)]]), piers, 0.0, [], [], false, true)
-	scatter("ViaductArches", _arch_mesh(rise, c), arches, 0.0, [], [], false, true)
+	scatter("ViaductPiers", RedlineKit.build([[RedlineKit.box(Vector3(2.0, 1.0, 3.6)), RedlineKit.at(0, 0.5, 0), c], [RedlineKit.box(Vector3(2.12, 0.016, 4.4)), RedlineKit.at(0, 0.99 - rise / 60.0, 0), c.lightened(0.12)]], stone_mat), piers, 0.0, [], [], false, true)
+	scatter("ViaductArches", _arch_mesh(rise, c, stone_mat), arches, 0.0, [], [], false, true)
 	var strip := RedlineStrip.new()
 	for side: float in [-1.0, 1.0]:
 		strip.sweep(path, sp.x, sp.y, 4, side, t.wall_line, [[0.4, 0.2, stone, 0.0], [0.95, 0.2, stone, 0.0], [0.95, -0.7, stone, 0.0], [0.5, -0.95, stone, 0.0]])
 	add_mesh(strip.commit(), strip_mat, "ViaductEdge", 700.0)
 
 ## One span, unit wide (x -1..1) and long (z -0.5..0.5): two faces and the curved underside.
-static func _arch_mesh(rise: float, c: Color) -> ArrayMesh:
+static func _arch_mesh(rise: float, c: Color, mat: Material) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	const N := 14
@@ -459,7 +457,7 @@ static func _arch_mesh(rise: float, c: Color) -> ArrayMesh:
 			st.set_uv2(Vector2.ZERO)
 			st.add_vertex(under[e])
 	var m := st.commit()
-	m.surface_set_material(0, RedlineKit.material())
+	m.surface_set_material(0, mat)
 	return m
 
 # ------------------------------------------------------------------ mountains

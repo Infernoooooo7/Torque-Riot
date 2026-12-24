@@ -11,6 +11,7 @@ const CELL := 220.0  ## m: scenery is grouped into squares this big
 const ACROSS: Array[float] = [-1.0, -0.5, 0.0, 0.5, 1.0]
 const ASPHALT := "res://assets/textures/asphalt_track/asphalt_track_1k_"
 const CONCRETE := "res://assets/textures/concrete_block_wall/concrete_block_wall_1k_albedo.jpg"
+const CHIPS := "res://assets/textures/sandstone_cracks/sandstone_cracks_1k_normal.jpg"
 
 var t: RedlineTrack
 var path: TrackPath
@@ -21,6 +22,7 @@ var root: Node3D
 var rng := RandomNumberGenerator.new()
 var road_mat: ShaderMaterial
 var strip_mat: ShaderMaterial
+var stone_mat: ShaderMaterial  ## cut stone for RedlineKit meshes: arches, piers, portals
 var storm_mats: Array[ShaderMaterial] = []  ## get "wetness" with the weather
 var timings: Dictionary = {}  ## step -> ms (tests and the report read it)
 var _near: Dictionary = {}  ## Vector2i cell -> PackedInt32Array of path samples
@@ -114,7 +116,8 @@ func _materials() -> void:
 		"kerb_a": look.kerb_a, "kerb_b": look.kerb_b, "lamp_gain": look.lamp_gain, "snow": look.road_snow, "sky_low": look.sky_low * (1.0 if look.night else 0.3)})
 	strip_mat = shader("strip", {"albedo_tex": load(CONCRETE), "lap": path.length, "lamp_gain": look.lamp_gain,
 		"glow_gain": look.glow_gain, "wetness": look.base_wetness})
-	storm_mats = [road_mat, strip_mat]
+	stone_mat = shader("masonry", {"noise_tex": noise_texture(), "chip_tex": load(CHIPS), "mortar": look.mortar, "wetness": look.base_wetness})
+	storm_mats = [road_mat, strip_mat, stone_mat]
 
 ## What all worlds share now belongs to this one (it may have been built while another was driven).
 func go_live() -> void:
