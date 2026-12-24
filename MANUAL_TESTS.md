@@ -269,3 +269,8 @@ you are set back rolling. At the end both phones show the same order and times.
 1. REDLINE > Arcade > Blue Lights, Normal. Too easy, too hard, or right? Were you ever caught unfairly?
 2. Are the sirens pleasant and loud enough?
 3. Then Settings > Copy phone report, and send it.
+
+## 2.7.0 on the phone (PHONE-270)
+1. REDLINE > Quick Race, Red Mesa, 3 laps. Hit a wall hard, scrape along another. Do the dents and scrapes look right, too much or too little?
+2. Costa Alta: drive through the town gate and the coast tunnel. Does the stone look real at speed?
+3. Then Settings > Copy phone report, and send it.

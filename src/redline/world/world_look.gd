@@ -13,6 +13,7 @@ extends MapTheme
 @export var kerb_b: Color = Color(0.9, 0.9, 0.9)
 @export var lamp_gain: float = 1.0  ## strength of the baked lamp light
 @export var glow_gain: float = 1.0  ## strength of glowing strips
+@export var road_dirt: Color = Color(0.3, 0.26, 0.21, 0.6)  ## what gathers on the cars; alpha: how much
 @export var road_snow: float = 0.0
 @export var sky_low: Color = Color(0, 0, 0)  ## the low sky a wet road mirrors
 @export var sky_colors: Array[Color] = []  ## the night sky's zenith, middle, horizon and second glow (empty: Neon Bay's)

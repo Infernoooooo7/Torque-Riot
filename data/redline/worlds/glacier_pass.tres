@@ -33,6 +33,7 @@ weather_fog_mult = 5.0
 kick_up = "snow"
 kick_color = Color(0.93, 0.96, 1, 0.6)
 road_gain = 3.1
+road_dirt = Color(0.6, 0.63, 0.66, 0.5)
 road_tint = Color(0.95, 0.98, 1.02, 1)
 road_snow = 0.75
 kerb_a = Color(0.78, 0.05, 0.04, 1)

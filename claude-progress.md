@@ -1131,3 +1131,10 @@ Next: phone report on 2.1.0, then speed or more RIOT content depending on it.
 - Blockers slower than bust_speed caught clean drivers: patrol_crawl must stay above it. A unit idle out of reach is sent again.
 - Visibility ranges without fade: the margin is hysteresis, so something that APPEARS inside it shows neither level. Use visibility_parent.
 - show_shot: --shots=patrol@<m> --arcade=blue_lights.
+
+## 2026-12-24 — 2.7.0: marks of the race
+- RedlineWear (src/redline/cars/wear.gd) keeps 4 dents, 2 scrapes and the dirt; wear.gdshaderinc bends paint, trim and glass alike through
+  instance uniforms 7-11. Tuning: "Wear" in cars/car_visual_rules.gd. Dirt colour per world: road_dirt in worlds/*.tres (shader global).
+- Looks only, each phone works it out from the hits it sees: nothing new on the wire (still tr-net-11, plays with 2.6).
+- masonry.gdshader (stone_mat) for RedlineKit meshes; colour between the blocks: `mortar` in the world look.
+- show_shot: --shots=worn@<m>.

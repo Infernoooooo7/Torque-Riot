@@ -20,6 +20,20 @@ extends Resource
 @export var pitch_max: float = 0.032
 @export var heave_per_g: float = 0.012  ## m the body settles in a hard corner
 @export var lean_rate: float = 7.0  ## 1/s
+@export_group("Wear")
+@export var dent_from: float = 4.0  ## m/s into something before the body gives
+@export var dent_per_speed: float = 0.007  ## m deeper per m/s
+@export var dent_max: float = 0.12  ## m
+@export var dent_join: float = 0.45  ## m: a hit this near an old dent makes that one deeper
+@export var dent_again: float = 0.5  ## share of its depth such a hit adds
+@export var dent_height: float = 0.5  ## m over the road
+@export var scrape_hit: float = 0.02  ## paint gone per m/s into a wall
+@export var scrape_metre: float = 0.004  ## and per metre along it
+@export var wreck_speed: float = 22.0  ## m/s a wreck counts as, on three corners
+@export var dirt_metres: float = 9000.0  ## m until a clean car is as dirty as it gets
+@export var dirt_wet: float = 0.15  ## what heavy rain leaves on
+@export var wash_metres: float = 1200.0  ## m of heavy rain to get there
+@export var dirt_step: float = 0.02  ## the shaders hear of it in steps
 @export_group("Reflections")
 @export var travel_wrap: float = 7200.0  ## m until the pattern in the lacquer starts again (whole blocks and lamps)
 @export_group("Lights")

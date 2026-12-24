@@ -33,6 +33,9 @@ var _box: AABB
 var _flip_axis: Vector3 = Vector3.FORWARD
 var police: bool = false  ## livery and flashing lights of a patrol car
 var _flip: float = 0.0  ## rad a trick has turned the car, as shown
+var wear: RedlineWear = RedlineWear.new()  ## dents, scrapes and dirt of this race
+var _skin: Array[MeshInstance3D] = []  ## what shows them: the three bodies and the upgrades
+var _was_wrecked: bool = false
 
 # ---------------------------------------------------------------- KartVisual's public API
 
@@ -51,6 +54,10 @@ func _build_placeholder() -> void:
 		_backfire.initial_velocity_max = 6.0
 		_backfire.visible = false
 		_place_exhaust_fx()
+	if car != null and not preview_only:
+		car.wall_hit.connect(_on_wall_hit)
+		car.car_hit.connect(_on_car_hit)
+		car.wrecked.connect(_on_wrecked)
 	if not GraphicsSettings.changed.is_connected(_on_graphics):
 		GraphicsSettings.changed.connect(_on_graphics)
 	_on_graphics(GraphicsSettings.current)
@@ -222,7 +229,7 @@ func show_car(s: RedlineCarSpec) -> void:
 	if _body != null:
 		remove_child(_body)
 		_body.queue_free()
-	for list: Array in [_ups, _dressed, _casters]:
+	for list: Array in [_ups, _dressed, _casters, _skin]:
 		list.clear()
 	_radii.clear()
 	_body = Node3D.new()
@@ -242,6 +249,8 @@ func show_car(s: RedlineCarSpec) -> void:
 	for i in 3:
 		_bodies[i] = _chassis.get_node_or_null("Body" + ("" if i == 0 else "_LOD%d" % i)) as MeshInstance3D
 	_box = _bodies[0].transform * _bodies[0].get_aabb()
+	_skin.append_array(_bodies.filter(func(b: MeshInstance3D) -> bool: return b != null) + _ups)
+	wear.clear()
 	_mount_wheels()
 	_add_casters()
 	_add_headlight()
@@ -420,11 +429,64 @@ func _tumble(delta: float) -> void:
 func shown_up() -> Vector3:
 	return _body.global_basis.y.normalized()
 
+# ---------------------------------------------------------------- marks of the race
+
+func _on_wall_hit(speed: float) -> void:
+	var way := (_kart as RedlineCar).hit_way() * global_basis.orthonormalized()  # into the car's own space
+	wear.hit(_edge_towards(way), speed)
+	wear.scrape(signf(way.x), speed * RULES.scrape_hit)
+	_mark()
+
+func _on_car_hit(other: RedlineCar, speed: float) -> void:
+	if other == null:  # an ordinary car: nose first
+		wear.hit(_edge_towards(Vector3.FORWARD), speed)
+	else:
+		var way := (other.get_kart_position() - _kart.get_kart_position()) * global_basis.orthonormalized()
+		wear.hit(_edge_towards(way.normalized(), true), speed)
+		if absf(way.x) > absf(way.z) * 0.5:
+			wear.scrape(signf(way.x), speed * RULES.scrape_hit)
+	_mark()
+
+func _on_wrecked() -> void:
+	_was_wrecked = true
+	var out := (_kart as RedlineCar).stunt_dir
+	for way: Vector3 in [Vector3(out, 0, -1), Vector3(-out, 0, -1), Vector3(out, 0, 1)]:
+		wear.hit(_edge_towards(way.normalized()), RULES.wreck_speed)
+	_mark()
+
+## The point of the body that meets something lying `way` (own space). Sliding along a wall it is the front
+## corner; `flat`: another car, which leans on the whole side.
+func _edge_towards(way: Vector3, flat: bool = false) -> Vector3:
+	var half := _box.size * 0.5
+	var mid := _box.get_center()
+	var z := signf(way.z) if absf(way.z) > 0.05 and not flat else clampf(way.z * 1.6, -1.0, 1.0)
+	var x := clampf(way.x * 1.6, -1.0, 1.0)
+	return Vector3(mid.x + x * half.x, RULES.dent_height, mid.z + z * half.z * (1.0 - 0.12 * absf(x)))
+
+## The marks need their noise only once there are any.
+func _mark() -> void:
+	if _paint.get_shader_parameter(&"wear_noise") == null:
+		_paint.set_shader_parameter(&"wear_noise", RedlineWorld.noise_texture())
+
+func _weather(car: RedlineCar, speed: float, delta: float) -> void:
+	if _was_wrecked and not car.is_wrecked():  # set back on the road: a straight car
+		_was_wrecked = false
+		wear.clear()
+	if car.grounded:
+		wear.drive(speed * delta, car.wet)
+		if car.wall_side != 0.0:
+			wear.scrape(car.wall_side, speed * delta * RULES.scrape_metre)
+	if wear.is_worn():
+		_mark()
+	wear.show_on(_skin)
+
 func _animate_wheels(delta: float) -> void:
 	_lean(delta)
 	_tumble(delta)
 	var car := _kart as RedlineCar
 	var speed := _kart.get_speed()
+	if car != null and not preview_only:
+		_weather(car, speed, delta)
 	var slip_speed := car.wheelspin * RULES.burnout_speed if car != null else 0.0
 	_travel = fposmod(_travel + speed * delta, RULES.travel_wrap)
 	_bodies[0].set_instance_shader_parameter(&"travel", _travel)

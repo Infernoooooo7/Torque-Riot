@@ -5,6 +5,9 @@ shader_type spatial;
 // flakes that sparkle only up close. COLOR.r = ambient occlusion baked per vertex (tools/blender/build.py).
 render_mode cull_back, depth_draw_opaque, diffuse_burley, specular_schlick_ggx;
 #include "res://src/redline/cars/horizon.gdshaderinc"
+#include "res://src/redline/cars/wear.gdshaderinc"
+global uniform vec4 road_dirt;  // colour of the dirt here (rgb), how much of it there is
+uniform sampler2D wear_noise : hint_default_white, filter_linear_mipmap, repeat_enable;  // set once a car has marks
 
 uniform vec3 paint : source_color = vec3(0.7, 0.05, 0.04);
 uniform float metal : hint_range(0.0, 1.0) = 0.2;
@@ -25,10 +28,12 @@ instance uniform float travel : instance_index(6) = 0.0;  // m driven: what stan
 
 varying vec3 v_pos;
 varying vec3 v_up;  // the panel's own normal, car space
+varying float v_crush;
 
 void vertex() {
 	v_pos = VERTEX;
 	v_up = NORMAL;
+	v_crush = bend(VERTEX, NORMAL);
 }
 
 float hash(vec3 p) {
@@ -38,6 +43,35 @@ float hash(vec3 p) {
 }
 
 void fragment() {
+	// marks of the race: creased panels, paint scraped to the primer and the metal, dirt
+	float bare = 0.0;
+	float metal_bare = 0.0;
+	float scuff = 0.0;
+	float dirty = 0.0;
+	if (v_crush + wear.x + wear.y + wear.z > 0.01) {
+		vec2 uv = abs(v_up.x) > 0.5 ? v_pos.zy : (abs(v_up.y) > 0.6 ? v_pos.xz : v_pos.xy);
+		vec4 blotch = texture(wear_noise, uv * 0.42);
+		vec4 crease = texture(wear_noise, uv * 0.9 + 0.31);
+		// long thin lines along the car, bunched where it leaned on the wall, in a dull scuff
+		float line = texture(wear_noise, vec2(uv.x * 0.09, uv.y * 4.7)).g * 0.6 + texture(wear_noise, vec2(uv.x * 0.17 + 0.4, uv.y * 11.0)).b * 0.4;
+		float bunch = smoothstep(0.38, 0.62, texture(wear_noise, vec2(uv.x * 0.13, uv.y * 0.9)).r);
+		float side = v_pos.x < 0.0 ? wear.x : wear.y;
+		float band = smoothstep(0.35, 0.75, abs(v_up.x)) * smoothstep(0.24, 0.4, v_pos.y) * (1.0 - smoothstep(0.55, 0.8, v_pos.y));
+		float worn = side * band * bunch;
+		float cut = 0.72 - 0.17 * worn;
+		scuff = worn * 0.55 * smoothstep(0.35, 0.6, line);
+		bare = smoothstep(cut, cut + 0.05, line) * step(0.02, worn);
+		metal_bare = smoothstep(cut + 0.05, cut + 0.09, line) * bare;
+		// crushed panels: the lacquer cracks along the folds
+		float ridge = 1.0 - smoothstep(0.0, 0.05, abs(crease.r - 0.5));
+		float torn = ridge * smoothstep(0.3, 0.9, v_crush);
+		bare = max(bare, torn);
+		metal_bare = max(metal_bare, torn * smoothstep(0.5, 0.65, crease.b));
+		scuff = max(scuff, 0.5 * smoothstep(0.2, 0.9, v_crush) * smoothstep(0.35, 0.6, blotch.r));
+		vec3 fold = (crease.rgb - 0.5) * 2.2 * smoothstep(0.08, 0.8, v_crush);
+		NORMAL = normalize(NORMAL + (VIEW_MATRIX * MODEL_MATRIX * vec4(fold, 0.0)).xyz);
+		dirty = dirt_at(v_pos, blotch.g) * road_dirt.a;
+	}
 	float facing = dot(NORMAL, VIEW);
 	float ndv = clamp(facing, 0.0, 1.0);
 	float g = 1.0 - ndv;
@@ -74,15 +108,19 @@ void fragment() {
 	// the full grazing reflection glitters in the few pixels it covers
 	float seen = smoothstep(-0.2, 0.0, facing);
 	float ao = COLOR.r;
-	ALBEDO = base * pigment * mix(0.6, 1.0, ao);
+	vec3 skin = mix(base * pigment, mix(vec3(0.11, 0.11, 0.115), vec3(0.42), metal_bare), bare);
+	skin = mix(skin, skin * 0.6 + 0.035, scuff);
+	skin = mix(skin, road_dirt.rgb, dirty);
+	float dull = clamp(max(bare, scuff) + dirty * 1.15, 0.0, 1.0);
+	ALBEDO = skin * mix(0.6, 1.0, ao);
 	vec4 radiance;
 	vec3 light;
 	car_mirror(NORMAL, VIEW, INV_VIEW_MATRIX, MODEL_MATRIX, v_pos, travel, 0.10, radiance, light);
 	RADIANCE = radiance;
-	EMISSION = (light * seen + base * lamps_overhead(NORMAL, INV_VIEW_MATRIX, v_pos, travel)) * ao;
-	METALLIC = metal;
-	ROUGHNESS = gloss_rough;
-	SPECULAR = lacquer * mix(0.4, 1.0, ao) * seen;
+	EMISSION = (light * seen * (1.0 - dull) + base * lamps_overhead(NORMAL, INV_VIEW_MATRIX, v_pos, travel)) * ao;
+	METALLIC = mix(metal * (1.0 - dirty), 0.9, metal_bare * (1.0 - dirty));
+	ROUGHNESS = mix(gloss_rough, mix(0.75, 0.38, metal_bare), dull);
+	SPECULAR = mix(lacquer, 0.35, dull) * mix(0.4, 1.0, ao) * seen;
 	float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
 	AO = ao * seen * (1.0 - ground_shade * (1.0 - smoothstep(-0.4, 0.9, up)) * mix(1.0, 0.6, smoothstep(0.25, 0.95, v_pos.y)));
 	AO_LIGHT_AFFECT = 0.4;

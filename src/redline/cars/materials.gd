@@ -45,10 +45,10 @@ static var _glass: ShaderMaterial
 ## What stands beside and over the road of this world, for the cars to mirror (horizon.gdshaderinc);
 ## null: nothing, as in the showroom.
 static func mirror_world(look: RedlineWorldLook) -> void:
-	mirrored = {&"mirror_over": Vector4.ZERO, &"mirror_side": Vector4.ZERO, &"mirror_dark": Vector4.ZERO}
+	mirrored = {&"mirror_over": Vector4.ZERO, &"mirror_side": Vector4.ZERO, &"mirror_dark": Vector4.ZERO, &"road_dirt": Vector4.ZERO}
 	if look != null:
 		mirrored = {&"mirror_over": _tint(look.mirror_over, look.mirror_over_every), &"mirror_side": _tint(look.mirror_side, look.mirror_side_height),
-			&"mirror_dark": _tint(look.mirror_dark, look.mirror_dark.a)}
+			&"mirror_dark": _tint(look.mirror_dark, look.mirror_dark.a), &"road_dirt": _tint(look.road_dirt, look.road_dirt.a)}
 	for k: StringName in mirrored:
 		RenderingServer.global_shader_parameter_set(k, mirrored[k])
 

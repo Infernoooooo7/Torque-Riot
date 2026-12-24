@@ -30,6 +30,7 @@ lamp_color = Color(1, 0.72, 0.42, 1)
 weather_name = "SPRING STORM"
 weather_fog_mult = 4.0
 road_gain = 3.0
+road_dirt = Color(0.26, 0.22, 0.18, 0.5)
 road_tint = Color(0.98, 0.97, 1.03, 1)
 kerb_a = Color(0.72, 0.06, 0.04, 1)
 kerb_b = Color(0.92, 0.88, 0.86, 1)

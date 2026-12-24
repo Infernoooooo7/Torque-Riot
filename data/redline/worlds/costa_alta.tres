@@ -30,6 +30,7 @@ lamp_color = Color(1, 0.75, 0.45, 1)
 weather_name = "COASTAL SQUALL"
 weather_fog_mult = 2.2
 road_gain = 3.2
+road_dirt = Color(0.34, 0.27, 0.19, 0.6)
 road_bounce = Color(1, 0.9, 0.8, 1)
 lamp_gain = 1.6
 road_tint = Color(1, 0.98, 0.95, 1)

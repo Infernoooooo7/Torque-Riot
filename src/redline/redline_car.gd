@@ -1035,6 +1035,10 @@ func wreck(dir: int) -> void:
 		push(_forward(_up).cross(_up) * dir * HANDLING.wreck_side)
 	wrecked.emit()
 
+## From the car's middle towards what it hit last (world, level); zero: nothing yet.
+func hit_way() -> Vector3:
+	return -_wall_normal
+
 func is_wrecked() -> bool:
 	return wreck_time >= 0.0
 
@@ -1149,6 +1153,7 @@ func _remote_tick(delta: float) -> void:
 			_touch_at[near] = _clock
 			car_hit.emit(near, jolt.length())
 		else:
+			_wall_normal = jolt.normalized()
 			wall_hit.emit(jolt.length())
 	_wall_quiet = maxf(0.0, _wall_quiet - delta)
 	_after(speed, clampf(accel_long, 0.0, 1.0), delta)

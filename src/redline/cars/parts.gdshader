@@ -8,6 +8,7 @@ shader_type spatial;
 // Wheels roll and steer here, in the vertex shader: all four and their brakes are one mesh.
 render_mode cull_back, depth_draw_opaque, diffuse_burley, specular_schlick_ggx;
 #include "res://src/redline/cars/horizon.gdshaderinc"
+#include "res://src/redline/cars/wear.gdshaderinc"
 
 const int MAX_KINDS = 16;
 // RedlineMaterials.KINDS: the ones whose colour belongs to the car
@@ -75,6 +76,7 @@ void vertex() {
 		VERTEX = at + p;
 	} else {
 		v_pos = VERTEX;
+		bend(VERTEX, NORMAL);
 	}
 }
 

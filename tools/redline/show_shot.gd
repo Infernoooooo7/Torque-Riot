@@ -10,7 +10,7 @@ extends Node
 ##   "ramp@0", "stunt@0", "spin@0": the first ramp of the circuit ahead, and a trick off it
 ##   "crash@3", "pass@3": into, or close past, the fourth car of the ordinary traffic (--traffic=busy)
 ##   "patrol@900": patrol cars round you 900 m round the lap (--arcade=blue_lights)
-##   "surge", "blast": the strongest nitro; "wreck": the car just wrecked
+##   "surge", "blast": the strongest nitro; "wreck": the car just wrecked; "worn": dented, scraped and dirty
 ##   "nitro@1900" first puts the car on the road 1900 m round the lap (circuits: --track=neon_bay)
 ## plus drive_test.gd's own arguments. It drives through InputFrames like any driver; only the tank is
 ## topped up, the weather switched and the finish announced.
@@ -23,7 +23,7 @@ const SPOT_SPEED := 62.0  ## m/s a car starts at on a spot
 const COST_FRAMES := 8
 const FULL_FRAMES := 14  ## drawn at full size before a picture
 ## name -> ticks this part lasts; its picture is its last frame
-const PARTS := {"intro": 110, "nitro": 430, "drift": 330, "scrape": 200, "wet": 330, "finish": 70, "card": 170, "ramp": 48, "stunt": 270, "spin": 270, "surge": 230, "blast": 170, "wreck": 200, "crash": 78, "pass": 52, "patrol": 110}
+const PARTS := {"intro": 110, "nitro": 430, "drift": 330, "scrape": 200, "wet": 330, "finish": 70, "card": 170, "ramp": 48, "stunt": 270, "spin": 270, "surge": 230, "blast": 170, "wreck": 200, "crash": 78, "pass": 52, "patrol": 110, "worn": 430}
 const RAMP_RUN := 75.0  ## m
 const STRONG_FROM := 130  ## ticks before the picture the nitro is lit
 const WRECK_AT := 16
@@ -244,6 +244,15 @@ func _drive(_tick: int) -> InputFrame:
 		f.fire = left in ([STRONG_FROM, STRONG_FROM - 8] if now == "blast" else [STRONG_FROM])
 		if now == "surge" and left < STRONG_FROM - 30 and car.nitro_level == RedlineCar.BURN:
 			f.fire = car.second_tap() == RedlineCar.SURGE
+	if now == "worn" and left == 40:  # a hard race behind it, seen from close by
+		var body := car.visual as RedlineCarVisual
+		body.wear.hit(Vector3(0.9, 0.5, 1.9), 14.0)
+		body.wear.hit(Vector3(-0.5, 0.5, 2.1), 9.0)
+		body.wear.hit(Vector3(0.95, 0.5, -1.7), 18.0)
+		body.wear.scrapes = Vector2(0.25, 0.9)
+		body.wear.dirt = 0.9
+		body._mark()
+		body.wear._new = true
 	if now == "wreck" and left == WRECK_AT:
 		car.wreck(1)
 	return f

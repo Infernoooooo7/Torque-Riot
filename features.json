@@ -2472,5 +2472,35 @@
   "verify": "manual",
   "passes": "needs_manual_check",
   "evidence": ""
+ },
+ {
+  "id": "CAR-WEAR-270",
+  "milestone": "2.7.0",
+  "description": "REDLINE cars show dents, scraped paint and dirt",
+  "acceptance": "A hard hit dents the corner that took it, on every level of detail; leaning on a wall only scrapes; dirt gathers with distance and rain washes it off; a wrecked car comes back whole",
+  "test": "tests/redline/test_car_wear.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-24 test_car_wear 6/6; full suite 1047 passed, 0 failed; LAN redline 41 ok, arcade 34 ok; clean and worn cars compared in pictures"
+ },
+ {
+  "id": "LOOK-270",
+  "milestone": "2.7.0",
+  "description": "Cut stone, cast kerbs and weathered rails on REDLINE's circuits",
+  "acceptance": "Arches, piers, portals and gates show stone courses; shaded road in Costa Alta is not black; budgets hold",
+  "test": "tests/redline/test_track_budget.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-24 test_track_budget 4/4; pictures of Costa Alta, Glacier Pass, Sakura Heights, Red Mesa and Crown City looked at, 119 to 224 draws"
+ },
+ {
+  "id": "PHONE-270",
+  "milestone": "2.7.0",
+  "description": "2.7.0 on the owner's phone: damage, dirt, frame rate",
+  "acceptance": "Damage looks right and not too much, the race stays smooth",
+  "test": "MANUAL_TESTS.md",
+  "verify": "manual",
+  "passes": "needs_manual_check",
+  "evidence": ""
  }
 ]
