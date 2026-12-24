@@ -186,6 +186,10 @@ class Checker:
         for name, c in (("clientA", a), ("clientB", b)):
             cs = [(e["victim"], e["attacker"]) for e in events(c, "smash")]
             self.check(cs == hs, f"{name} saw the same {len(hs)} smash events in order")
+        drums = {n: [(e["what"], e["group"], e["by"], e["standing"]) for e in events(r, "drums")] for n, r in (("host", h), ("clientA", a), ("clientB", b))}
+        self.check(len(drums["host"]) >= 1, f"at least one group of fuel drums went off ({len(drums['host'])})")
+        for name in ("clientA", "clientB"):
+            self.check(drums[name] == drums["host"], f"{name}: the same drums went off and came back, in order")
         ends = {n: events(r, "round_end") for n, r in (("host", h), ("clientA", a), ("clientB", b))}
         if self.check(all(len(v) == 1 for v in ends.values()), "round ended on all three"):
             st = {n: v[0]["standings"] for n, v in ends.items()}

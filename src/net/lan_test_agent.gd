@@ -183,6 +183,8 @@ func _on_game_event(kind: String, a: Array) -> void:
 			_event("fired", {"kart_id": int(a[0]), "weapon": str(a[1])})
 		"smash":
 			_event("smash", {"victim": int(a[0]), "attacker": int(a[1])})
+		"drum_blow", "drum_ready":
+			_event("drums", {"what": kind, "group": int(a[0]), "by": int(a[1]) if a.size() > 1 else -1, "standing": Net.session.combat.drums.standing()})
 		"race_go":
 			_event("race_go", {})
 		"race_lap":

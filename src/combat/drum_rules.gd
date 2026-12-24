@@ -11,7 +11,7 @@ extends Resource
 @export var shot_reach: float = 1.15  ## m a bullet may land from the middle
 @export var blast_radius: float = 5.0  ## m: a plate from everyone in here with a clear line
 @export var ram_speed: float = 9.0  ## m/s: driven into faster than this, they go off
-@export var ram_reach: float = 2.0  ## m, car to drums
+@export var ram_reach: float = 1.55  ## m, car to drums: touching, with a tick of travel; brushing past is fine
 @export var chain_delay: float = 0.22  ## s until the next group in the blast goes off
 @export var back_after: float = 24.0  ## s until new drums stand there
 @export var back_clear: float = 5.0  ## m: not while a car is this close

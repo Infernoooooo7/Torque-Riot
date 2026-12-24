@@ -274,3 +274,9 @@ you are set back rolling. At the end both phones show the same order and times.
 1. REDLINE > Quick Race, Red Mesa, 3 laps. Hit a wall hard, scrape along another. Do the dents and scrapes look right, too much or too little?
 2. Costa Alta: drive through the town gate and the coast tunnel. Does the stone look real at speed?
 3. Then Settings > Copy phone report, and send it.
+
+## 2.8.0 on the phone (PHONE-280)
+1. RIOT > Battle, 5 bots, any map. Shoot a group of drums with a rival beside it, then ram one. Is the blast fair, and does it look and sound right?
+2. Set off several at once. Does the picture stay smooth?
+3. Look at the cover up close on Volcano, Underwater and Scrapyard. Real enough?
+4. Then Settings > Copy phone report, and send it.

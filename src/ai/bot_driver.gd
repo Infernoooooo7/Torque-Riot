@@ -74,6 +74,7 @@ func think(kart: Kart, tick: int) -> InputFrame:
 	var fire_now := false
 	var rear_now := false
 	var race_throttle := -1.0
+	var dodging := false
 	if combat != null and kart_id != -1 and combat.hull(kart_id) != null:
 		var race_track := combat.session.arena as RaceTrack
 		var plan := {}
@@ -94,6 +95,14 @@ func think(kart: Kart, tick: int) -> InputFrame:
 		_aim_ticks = _aim_ticks + 1 if fire_now else 0
 		fire_now = fire_now and _aim_ticks > reaction_ticks  # reaction time (easy bots hesitate)
 		rear_now = plan.get("rear", false)
+		if race_track == null and not combat.drums.drums.is_empty():
+			if not fire_now and _drum_shot(kart, pos):
+				fire_now = true
+				rear_now = false
+			var round_them: Variant = _round_drums(kart, pos, target)
+			if round_them is Vector3:
+				target = round_them
+				dodging = true
 	# Fire on a fresh press only (the host fires on the rising edge); race bots hold the trigger on
 	# the automatic pistol.
 	f.fire = fire_now and (not _prev_fire or _hold_trigger)
@@ -107,7 +116,7 @@ func think(kart: Kart, tick: int) -> InputFrame:
 		return f
 	f.steer = clampf(-err / STEER_FULL_ANGLE, -1.0, 1.0)
 	f.throttle = 1.0 if absf(err) < 1.2 else 0.5
-	var wall := _wall_ahead(kart)
+	var wall := _wall_ahead(kart) and not dodging
 	if wall:
 		f.steer = 1.0 if f.steer >= 0.0 else -1.0
 		f.throttle = 0.6
@@ -421,6 +430,53 @@ static func heading_error(kart: Kart, target: Vector3) -> float:
 	var d := target - kart.get_kart_position()
 	var desired := atan2(-d.x, -d.z)
 	return angle_difference(kart.heading, desired)
+
+## Fuel drums (2.8): bots go round them, and shoot them when a rival stands close.
+const DRUM_AHEAD := 16.0  ## m
+const DRUM_WIDE := 3.0  ## m off our line that still counts as in the way
+const DRUM_PASS := 3.8  ## m from their middle to the line round them
+const DRUM_SAFE := 1.5  ## m more than the blast reaches: how far off a bot must be to shoot
+const DRUM_ALIGN := 0.6  ## m off the line of fire at most
+const DRUM_GUNS: Array[StringName] = [&"", &"rivet_spitter", &"flare_rocket"]
+
+## Where to steer to get round drums on the way to `target` (null = the way is free).
+func _round_drums(kart: Kart, pos: Vector3, target: Vector3) -> Variant:
+	var way := Vector3(target.x - pos.x, 0, target.z - pos.z)
+	var far := minf(DRUM_AHEAD, way.length())
+	var i := combat.drums.in_the_way(pos, way.normalized(), far, DRUM_WIDE)
+	if i == -1:
+		i = combat.drums.in_the_way(pos, kart.forward_dir(), minf(DRUM_AHEAD, absf(kart.get_speed())), DRUM_WIDE)
+	if i == -1:
+		return null
+	var at := combat.drums.drums[i].pos
+	var to := Vector3(at.x - pos.x, 0, at.z - pos.z)
+	var side := Vector3(-to.z, 0, to.x).normalized()
+	var line := kart.forward_dir()
+	if side.dot(line) < 0.0:
+		side = -side  # the side the car is already going to
+	for s: float in [1.0, -1.0]:  # the other one if cover stands there
+		var past := at + side * s * DRUM_PASS
+		if combat.drums.open_way(pos, Vector3(past.x, pos.y, past.z)):
+			return past
+	return at + side * DRUM_PASS
+
+## Is a shot at drums straight ahead worth it: a rival in the blast, and we are out of it?
+func _drum_shot(kart: Kart, pos: Vector3) -> bool:
+	var h := combat.hull(kart_id)
+	if level < 2 or not DRUM_GUNS.has(h.weapon) or (h.weapon == &"" and not combat.mode.sidearm):
+		return false
+	var reach := CombatSystem.weapon_def(CombatSystem.SIDEARM_ID).range
+	var i := combat.drums.in_the_way(pos, kart.forward_dir(), reach, DRUM_ALIGN)
+	if i == -1:
+		return false
+	var at := combat.drums.drums[i].pos
+	var blast := FuelDrums.RULES.blast_radius
+	if pos.distance_to(at) < blast + DRUM_SAFE or not combat.drums.open_way(pos, at):
+		return false
+	for id in combat.live_karts():
+		if id != kart_id and combat.session.mode.allows_damage(kart_id, id) and combat.kart(id).get_kart_position().distance_to(at) < blast:
+			return true
+	return false
 
 func _wall_ahead(kart: Kart) -> bool:
 	var space := kart.ball.get_world_3d().direct_space_state

@@ -32,6 +32,28 @@ func setup(cs: CombatSystem, points: PackedVector3Array) -> void:
 		g.body = _make_body(points[i], i)
 		drums.append(g)
 
+## Which groups stand, as this peer sees it.
+func standing() -> Array:
+	return drums.map(func(g: Group) -> bool: return g.live)
+
+## The nearest group standing within `ahead` m in front of `from` and less than `wide` m off that line (-1 = none).
+func in_the_way(from: Vector3, dir: Vector3, ahead: float, wide: float) -> int:
+	var best := -1
+	var near := ahead
+	for i in drums.size():
+		if not drums[i].live:
+			continue
+		var to := drums[i].pos - from
+		var along := to.x * dir.x + to.z * dir.z
+		if along > 0.0 and along < near and absf(to.x * dir.z - to.z * dir.x) < wide:
+			near = along
+			best = i
+	return best
+
+## Nothing but the drums themselves between two places on the ground.
+func open_way(from: Vector3, to: Vector3) -> bool:
+	return _clear(from, to)
+
 func is_live(i: int) -> bool:
 	return i >= 0 and i < drums.size() and drums[i].live
 

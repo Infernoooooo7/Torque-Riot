@@ -1138,3 +1138,11 @@ Next: phone report on 2.1.0, then speed or more RIOT content depending on it.
 - Looks only, each phone works it out from the hits it sees: nothing new on the wire (still tr-net-11, plays with 2.6).
 - masonry.gdshader (stone_mat) for RedlineKit meshes; colour between the blocks: `mortar` in the world look.
 - show_shot: --shots=worn@<m>.
+
+## 2026-12-24 — 2.8.0: cover, fuel drums, fire
+- CoverKit (src/arena/cover_kit.gd) sculpts the cover of eight arenas, one shared material per map (cover.gdshader). Its size counts in the
+  circuits' triangle budget too: scrap_alley is the tightest (test_render_budget). A layer of a stack needs a dark core or sky shows through.
+- FuelDrums (src/combat/fuel_drums.gd, data/drums.tres): host decides, events "drum_blow"/"drum_ready". Lobby option "drums". Protocol tr-net-12.
+- Bots first rammed 9 groups a minute; ram_reach must stay near touching distance (1.55 m), or brushing past sets them off.
+- Fireball (src/fx/fireball.gd): one mesh, one draw per blast. Pictures: tools/screenshot/blast_view.tscn.
+- LAN "smash" compares which drums went off on all three peers.

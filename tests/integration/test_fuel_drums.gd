@@ -81,6 +81,16 @@ func test_ramming_costs_a_plate_and_creeping_does_not() -> void:
 	assert_false(_drums().is_live(0), "rammed at speed they go off")
 	assert_eq(s.combat.hull(b).plates, 1, "and it costs a plate")
 
+func test_passing_close_beside_them_is_safe() -> void:
+	await _lane(Vector3(0, 0, LANE_Z))
+	var a := CombatHarness.kart(s, Vector3(18, 0, LANE_Z + 2.0), FACE_WEST, "A")
+	await physics_frames(10)
+	var f := InputFrame.new()
+	f.throttle = 1.0
+	await CombatHarness.frames(self, s, a, f, 120)
+	assert_lt(s.karts[a].get_kart_position().x, -4.0, "drove past")
+	assert_true(_drums().is_live(0), "2 m beside their middle is not a ram")
+
 func test_they_come_back_but_not_under_a_car() -> void:
 	await _lane(Vector3(-4, 0, LANE_Z))
 	_drums().host_blast(_drums().drums[0].pos, 1.0, -1, s.tick)
@@ -102,3 +112,36 @@ func test_off_when_the_lobby_or_the_mode_says_so() -> void:
 		assert_eq(o.combat.drums.drums.size(), 0, "none with %s" % extra)
 		o.queue_free()
 		await physics_frames(2)
+
+func _bot(at: Vector3, heading: float, goal: Vector3) -> Array:
+	for cid: int in s.combat.crates:
+		s.combat.crates[cid]["active"] = false  # nothing else to go for
+	s.combat.shield_pickups.clear()
+	var id := CombatHarness.kart(s, at, heading, "Bot")
+	var b := BotDriver.new(PackedVector3Array([goal]))
+	b.combat = s.combat
+	b.kart_id = id
+	return [id, b]
+
+func test_bots_drive_round_them() -> void:
+	for off: float in [0.0, 0.6, -0.6]:
+		await _lane(Vector3(0, 0, LANE_Z))
+		var goal := Vector3(-18, 0, LANE_Z)
+		var made := _bot(Vector3(18, 0, LANE_Z + off), FACE_WEST, goal)
+		var past := false
+		for i in 420:
+			await CombatHarness.frames(self, s, made[0], (made[1] as BotDriver).think(s.karts[made[0]], s.tick), 1)
+			past = past or s.karts[made[0]].get_kart_position().x < goal.x * 0.5
+		assert_true(_drums().is_live(0), "not rammed (%.1f m beside their middle)" % off)
+		assert_true(past, "and it got past")
+		s._remove_kart(made[0])
+
+func test_bots_shoot_them_when_a_rival_is_near() -> void:
+	await _lane(Vector3(0, 0, LANE_Z))
+	var made := _bot(Vector3(14, 0, LANE_Z), FACE_WEST, Vector3(-30, 0, LANE_Z))
+	var b: BotDriver = made[1]
+	await physics_frames(10)
+	assert_false(b.think(s.karts[made[0]], s.tick).fire, "nobody there: not worth it")
+	CombatHarness.kart(s, Vector3(-1, 0, LANE_Z - 4.0), FACE_WEST, "T")
+	await physics_frames(10)
+	assert_true(b.think(s.karts[made[0]], s.tick).fire, "a rival beside them")

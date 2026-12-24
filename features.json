@@ -2502,5 +2502,35 @@
   "verify": "manual",
   "passes": "needs_manual_check",
   "evidence": ""
+ },
+ {
+  "id": "COVER-280",
+  "milestone": "2.8.0",
+  "description": "Battle arenas have sculpted cover: rock, basalt, coral, crystal, ruins, shrines, ice, crushed cars",
+  "acceptance": "Each piece fits its collision box, faces outward, is one surface with one material per map; circuit budgets hold",
+  "test": "tests/integration/test_cover_kit.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-24 test_cover_kit 2/2, test_render_budget 4/4; full suite 1059 passed, 0 failed; pictures of all eight maps looked at"
+ },
+ {
+  "id": "DRUMS-280",
+  "milestone": "2.8.0",
+  "description": "Fuel drums in battle arenas",
+  "acceptance": "Shot or rammed they take a plate from everyone near with a clear line, credit the shooter, chain, come back, can be switched off; bots go round them and use them; every peer agrees",
+  "test": "tests/integration/test_fuel_drums.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-24 test_fuel_drums 10/10; LAN smash: same drums in the same order on three processes; full suite 1059 passed, 0 failed"
+ },
+ {
+  "id": "PHONE-280",
+  "milestone": "2.8.0",
+  "description": "2.8.0 on the owner's phone: drums, explosions, frame rate",
+  "acceptance": "The blast is fair and looks right, the battle stays smooth",
+  "test": "MANUAL_TESTS.md",
+  "verify": "manual",
+  "passes": "needs_manual_check",
+  "evidence": ""
  }
 ]
