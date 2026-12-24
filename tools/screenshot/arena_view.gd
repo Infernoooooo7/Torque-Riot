@@ -3,7 +3,8 @@ extends Node3D
 ## Args after --: --map=neon_bay [--track=riot_ring] [--preset=MEDIUM] [--rain] [--dark] [--out=dir] [--size=1100x500]
 ##   [--views=0,2]  indices into VIEWS; on a circuit: that many tenths of a lap
 
-const VIEWS: Array = [[Vector3(0, 3.0, 30), Vector3(-14, 2.0, -20)], [Vector3(-30, 3.0, 10), Vector3(40, 4.0, -20)], [Vector3(26, 3.0, -26), Vector3(-40, 2.5, 34)], [Vector3(-10, 3.0, -34), Vector3(8, 3.0, 50)], [Vector3(70, 60, 80), Vector3(0, 0, 0)]]
+const VIEWS: Array = [[Vector3(0, 3.0, 30), Vector3(-14, 2.0, -20)], [Vector3(-30, 3.0, 10), Vector3(40, 4.0, -20)], [Vector3(26, 3.0, -26), Vector3(-40, 2.5, 34)], [Vector3(-10, 3.0, -34), Vector3(8, 3.0, 50)], [Vector3(70, 60, 80), Vector3(0, 0, 0)], [Vector3(-6, 1.7, 14), Vector3(3, 1.6, -4)], [Vector3(-52, 1.7, 30), Vector3(-34, 1.4, 10)]]  # 5, 6: cover seen from a kart
+const DRUMS := 6  ## the first group of fuel drums, close
 
 func _ready() -> void:
 	var a := {}
@@ -26,6 +27,10 @@ func _ready() -> void:
 		arena.set_rain(true, 0.95)
 	if a.has("dark"):
 		arena.set_floodlights(false)
+	var drums := MeshInstance3D.new()  # as a match would place them
+	drums.mesh = CoverKit.fuel_drums()
+	drums.position = arena.get_drum_points(FuelDrums.RULES)[0] if not a.has("track") else Vector3.DOWN * 50.0
+	add_child(drums)
 	var cam := Camera3D.new()
 	cam.fov = 70.0
 	cam.far = 4000.0
@@ -44,6 +49,10 @@ func _ready() -> void:
 		else:
 			cam.position = VIEWS[k][0]
 			cam.look_at(VIEWS[k][1])
+			if k == DRUMS:
+				var out := Vector3(drums.position.x, 0, drums.position.z).normalized()
+				cam.position = drums.position + Vector3(2.6, 1.5, 3.0)
+				cam.look_at(drums.position + Vector3(0, 0.7, 0) - out * 0.4)
 		for _f in 3:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw

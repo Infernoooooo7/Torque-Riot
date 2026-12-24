@@ -5,6 +5,7 @@ extends Screen
 const TIPS: PackedStringArray = [
 	"DRIVE: Touch anywhere at the bottom left and push. The kart goes where you point. Pull back to brake.",
 	"FIRE: Always shoots your Scrap Pistol. Drive through a GREEN LIGHT BEAM to grab a crate weapon.",
+	"RED DRUMS: Shoot them when a rival is close. Ram them and they blow up on you.",
 	"REAR AND FIRE: Every weapon also fires backwards. Great when somebody chases you.",
 	"DRIFT: Hold through a turn, let go for a boost. Longer drifts = bigger boost.",
 	"ARMOUR: You have two plates, and the second hit smashes you. Smash others to score; the leader wears the Crown (+2).",

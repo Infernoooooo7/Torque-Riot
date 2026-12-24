@@ -138,6 +138,8 @@ func _host_controls(v: VBoxContainer) -> Array:
 		func(on: bool) -> void: Net.set_setting("wreck_echo", on)))
 	out.append(_check(extra, "AimAssist", "Aim assist: shots bend toward a rival near the crosshair", bool(Net.settings.get("aim_assist", false)),
 		func(on: bool) -> void: Net.set_setting("aim_assist", on)))
+	out.append(_check(extra, "Drums", "Fuel drums: shoot or ram them and they blow up", bool(Net.settings.get("drums", false)),
+		func(on: bool) -> void: Net.set_setting("drums", on)))
 	out.append(_check(extra, "GlassHull", "Glass Hull (one hit smashes)", bool(Net.settings.get("glass_hull", false)),
 		func(on: bool) -> void: Net.set_setting("glass_hull", on)))
 	out.append(_check(bots, "BotTakeover", "Bots take over players who disconnect", bool(Net.settings.get("bot_takeover", false)),

@@ -24,8 +24,8 @@ static func dress(arena: GreyboxArena, theme: MapTheme) -> Dictionary:
 	ThemeKit.reskin(arena, "Wall", hull)
 	ThemeKit.reskin(arena, "Ramp", ThemeKit.flat(Color(0.36, 0.38, 0.42), 0.45, 0.7))
 	_wall_strips(arena)
-	for b in ThemeKit.bodies(arena, "Container"):
-		_crystals(b, rng)
+	var kit := CoverKit.new(rng, "moon_dusted_01", {"uv_scale": 0.5, "gain": 1.6, "growth": Color(0.5, 0.49, 0.52), "growth_amount": 0.5, "glow": Color(1, 1, 1), "glow_gain": 1.8})
+	kit.dress(arena, "Crystal", kit.crystals)
 	for b in ThemeKit.bodies(arena, "FloodPole"):
 		_pylon(b)
 	var wild := WildYard.new()
@@ -69,25 +69,6 @@ static func _wall_strips(arena: GreyboxArena) -> void:
 		strip.mesh = ThemeKit.compose(parts)
 		strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		b.add_child(strip)
-
-## Cover box → a cluster of glowing crystal prisms on a rock base.
-static func _crystals(body: StaticBody3D, rng: RandomNumberGenerator) -> void:
-	var size := ThemeKit.hide_box(body)
-	var rock := ThemeKit.pbr("moon_dusted_01", 0.8, Color(0.6, 0.6, 0.65), 0.95)
-	var cols: Array = [Color(0.45, 0.15, 0.95), Color(0.1, 0.7, 0.95), Color(0.85, 0.2, 0.8)]
-	var parts: Array = [[ThemeKit.box(Vector3(size.x, size.y * 0.45, size.z)), ThemeKit.xf(Vector3(0, -size.y * 0.275, 0)), rock]]
-	var mats: Array = cols.map(func(c: Color) -> Material: return ThemeKit.flat(c, 0.1, 0.4, 0.45))  # one per colour:
-	for k in 9:  # compose() makes a surface per material, so shared colours = 4 draws a cluster (was 10, 1.0.7)
-		var m: Material = mats[k % mats.size()]
-		var h := rng.randf_range(size.y * 0.6, size.y * 1.05)
-		var base := Vector3(rng.randf_range(-size.x, size.x) * 0.4, -size.y * 0.05, rng.randf_range(-size.z, size.z) * 0.3)
-		var tilt := Vector3(rng.randf_range(-22, 22), rng.randf() * 60.0, rng.randf_range(-22, 22))
-		var b := Basis.from_euler(tilt * PI / 180.0)
-		parts.append([ThemeKit.cone(rng.randf_range(0.22, 0.38), 0.04, h, 6), Transform3D(b, base + b * Vector3(0, h * 0.5, 0)), m])
-	var mi := MeshInstance3D.new()
-	mi.name = "Crystal"
-	mi.mesh = ThemeKit.compose(parts)
-	body.add_child(mi)
 
 ## Corner pillar → an energy pylon with a pulsing core.
 static func _pylon(body: StaticBody3D) -> void:

@@ -10,3 +10,4 @@ round_time = 180.0
 score_limit = 0
 beacon_countdown = 60.0
 holder_speed_mult = 0.85
+drums = true

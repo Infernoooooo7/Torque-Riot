@@ -36,6 +36,7 @@ extends Resource
 @export var aim_assist_stick_time: float = 0.6  ## ...for this many s after its rival leaves the wide cone
 @export var sidearm_hits_per_plate: int = 0  ## 0 = the pistol's own count; Race raises it
 @export var sidearm: bool = true  ## mode allows the Scrap Pistol (lobby option "sidearm"; off in Tick Tock)
+@export var drums: bool = false  ## fuel drums stand in the yard (2.8; lobby option "drums")
 @export var bolt_count: int = 12  ## Bolt Rush: bolts on the ground at once
 @export var bolt_pickup_radius: float = 2.0
 @export var bolt_scatter: float = 3.0  ## m, dropped bolts land this far from the victim

@@ -62,7 +62,7 @@ static func gold_time(track_id: String, laps: int, rules: DailyRules = RULES) ->
 ## MatchSession settings for one race of the challenge (Practice, offline).
 static func race_settings(ch: Dictionary) -> Dictionary:
 	return {"mode": "race", "bots": RULES.bots, "bot_difficulty": str(ch["bot_difficulty"]),
-		"seed": seed_of(str(ch["date"])), "sidearm": true, "aim_assist": true, "wreck_echo": false,
+		"seed": seed_of(str(ch["date"])), "sidearm": true, "aim_assist": true, "wreck_echo": false, "drums": true,
 		"weather": str(ch["weather"]), "map": str(ch["map"]), "track": str(ch["track"]),
 		"race_laps": int(ch["laps"]), "daily_date": str(ch["date"]), "daily_car": int(ch["car"]),
 		"daily_gold": float(ch["gold"])}

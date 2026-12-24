@@ -21,8 +21,8 @@ static func dress(arena: GreyboxArena, theme: MapTheme) -> Dictionary:
 	var stone := ThemeKit.pbr("mossy_rock", 0.35, Color(0.85, 0.9, 0.8))
 	ThemeKit.reskin(arena, "Wall", stone)
 	ThemeKit.reskin(arena, "Ramp", ThemeKit.pbr("mossy_rock", 0.5, Color(0.7, 0.65, 0.55)))
-	for b in ThemeKit.bodies(arena, "Container"):
-		_ruin_block(b, stone, rng)
+	var kit := CoverKit.new(rng, "mossy_rock", {"uv_scale": 0.55, "bump": 1.2, "gain": 1.9, "growth": Color(0.17, 0.24, 0.06), "growth_amount": 0.9})
+	kit.dress(arena, "Ruin", kit.ruin)
 	for b in ThemeKit.bodies(arena, "FloodPole"):
 		_kapok(b, rng)
 	var half := arena.tiles * arena.tile_size * 0.5
@@ -65,27 +65,6 @@ static func dress(arena: GreyboxArena, theme: MapTheme) -> Dictionary:
 	Audio.play_ambience(SfxSynth.jungle_ambience())
 	out["life"] = life
 	return out
-
-## Cover box → a stack of mossy temple stones with a vine or two.
-static func _ruin_block(body: StaticBody3D, stone: Material, rng: RandomNumberGenerator) -> void:
-	var size := ThemeKit.hide_box(body)
-	var parts: Array = []
-	var rows := 2
-	for r in rows:
-		var h := size.y / rows
-		var offset := rng.randf_range(-0.15, 0.15)
-		parts.append([ThemeKit.box(Vector3(size.x * 0.5 - 0.06, h - 0.05, size.z - 0.05)),
-			ThemeKit.xf(Vector3(-size.x * 0.25 + offset, -size.y * 0.5 + h * (r + 0.5), 0)), stone])
-		parts.append([ThemeKit.box(Vector3(size.x * 0.5 - 0.06, h - 0.05, size.z - 0.05)),
-			ThemeKit.xf(Vector3(size.x * 0.25 + offset, -size.y * 0.5 + h * (r + 0.5), 0)), stone])
-	var vine := ThemeKit.flat(Color(0.15, 0.4, 0.12), 0.9)
-	for v in 3:
-		parts.append([ThemeKit.cone(0.04, 0.04, size.y * rng.randf_range(0.5, 0.9), 5),
-			ThemeKit.xf(Vector3(rng.randf_range(-size.x, size.x) * 0.45, size.y * 0.1, size.z * 0.5 + 0.03)), vine])
-	var mi := MeshInstance3D.new()
-	mi.name = "Ruin"
-	mi.mesh = ThemeKit.compose(parts)
-	body.add_child(mi)
 
 ## Corner pillar → giant kapok trunk with buttress roots and a canopy.
 static func _kapok(body: StaticBody3D, rng: RandomNumberGenerator) -> void:

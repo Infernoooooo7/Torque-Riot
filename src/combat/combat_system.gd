@@ -73,6 +73,7 @@ var hulls: Dictionary = {}  ## kart_id -> Hull
 var crates: Dictionary = {}  ## crate_id -> {"pos": Vector3, "active": bool, "respawn": float, "node": Node3D}
 var projectiles: Dictionary = {}  ## id -> Projectile
 var entities: Dictionary = {}  ## id -> WorldEntity
+var drums: FuelDrums  ## 2.8, empty where a mode or the lobby has none
 var rng := RandomNumberGenerator.new()
 var enabled_weapons: Array[StringName] = []
 var round_over: bool = false
@@ -103,6 +104,10 @@ func setup(p_session: MatchSession, p_mode: ModeDef, host: bool, seed_value: int
 	mode = p_mode
 	is_host = host
 	rng.seed = seed_value
+	drums = FuelDrums.new()
+	drums.name = "FuelDrums"
+	add_child(drums)
+	drums.setup(self, session.arena.get_drum_points(FuelDrums.RULES) if mode.drums else PackedVector3Array())
 	enabled_weapons.clear()
 	if weapons == null:
 		for w: StringName in WEAPON_DEFS:
@@ -143,6 +148,8 @@ const SHOT_KART := 2  ## hit a car (metal sparks)
 
 func emit_shot(kart_id: int, from: Vector3, to: Vector3, impact: int = SHOT_MISS) -> void:
 	session.emit_event("shot", [kart_id, from, to, impact])
+	if impact == SHOT_WALL:
+		drums.host_shot(to, kart_id, session.tick)
 
 # ---------------------------------------------------------------- turret spread (host)
 var _bloom: Dictionary = {}  ## kart_id -> extra spread (deg) from recent shots
@@ -456,6 +463,7 @@ func host_tick(frames: Dictionary, tick: int, delta: float) -> void:
 	_host_crates(delta)
 	_host_projectiles(tick)
 	_host_entities(tick)
+	drums.host_tick(tick)
 	_host_rams(tick)
 
 ## Shield/respawn timers run on every peer (clients only display them; respawn itself is an event).
@@ -605,6 +613,7 @@ func _explode(p: Projectile, at: Vector3, tick: int) -> void:
 			continue  # no self-damage
 		if kart(id).get_kart_position().distance_to(at) <= p.splash + 0.5:
 			try_hit(id, p.owner, at)
+	drums.host_blast(at, p.splash, p.owner, tick)
 
 func _host_entities(tick: int) -> void:
 	for eid: int in entities.keys():
@@ -624,6 +633,7 @@ func _host_entities(tick: int) -> void:
 			if kart(id).get_kart_position().distance_to(e.pos) <= e.radius:
 				session.emit_event("ent_end", [eid, true])
 				try_hit(id, e.owner, e.pos)
+				drums.host_blast(e.pos, e.radius, e.owner, tick)
 				break
 
 func _host_rams(tick: int) -> void:
@@ -897,6 +907,8 @@ func ground_at(p: Vector3) -> Vector3:
 
 func apply_event(kind: String, a: Array) -> void:
 	match kind:
+		"drum_blow", "drum_ready":
+			drums.apply(kind, a)
 		"crate_taken":
 			var c: Dictionary = crates.get(int(a[0]), {})
 			if not c.is_empty():

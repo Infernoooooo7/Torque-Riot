@@ -21,7 +21,7 @@ var local_name: String = "Driver"
 var players: Dictionary = {}  ## peer id -> {"name": String}
 ## A new lobby's rules. "sidearm": empty-handed Fire shoots the Scrap Pistol (owner play-test).
 const DEFAULT_SETTINGS := {"mode": "scrap_brawl", "bots": 0, "bot_takeover": false, "sidearm": true,
-	"aim_assist": true, "wreck_echo": false}
+	"aim_assist": true, "wreck_echo": false, "drums": true}
 var settings: Dictionary = DEFAULT_SETTINGS.duplicate()
 var next_mode: String = ""  ## the game a lobby opened from a menu starts with ("" = as last time)
 var last_message: String = ""  ## shown by menus after a disconnect/refusal

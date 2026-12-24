@@ -13,3 +13,4 @@ spawn_shield = 2.0
 hull_plates = 2
 smash_points = 1
 crate_respawn = 12.0
+drums = true

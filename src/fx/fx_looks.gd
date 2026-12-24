@@ -4,7 +4,7 @@ extends RefCounted
 ## one gone the engine threw its shader away and built it again at the next shot, a jerk every time. Here each
 ## is made once and kept, and WarmUp draws them all while the match opens.
 
-const KINDS: PackedStringArray = ["tracer", "ring", "fire", "charred", "tyre_smoke", "dust", "token", "beam", "telegraph"]
+const KINDS: PackedStringArray = ["tracer", "ring", "fire", "charred", "tyre_smoke", "dust", "token", "beam", "telegraph", "scorch"]
 
 static var _made: Dictionary = {}
 static var _shield: ShaderMaterial
@@ -42,6 +42,10 @@ static func samples() -> Array[GeometryInstance3D]:
 	bubble.mesh = ball
 	bubble.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	out.append(bubble)
+	var ball_of_fire := MeshInstance3D.new()
+	ball_of_fire.mesh = Fireball.mesh()
+	ball_of_fire.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	out.append(ball_of_fire)
 	return out
 
 static func _make(kind: String, color: Color) -> StandardMaterial3D:
@@ -72,6 +76,9 @@ static func _make(kind: String, color: Color) -> StandardMaterial3D:
 			m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 			m.vertex_color_use_as_albedo = true
 			m.albedo_texture = HarborLife._puff_texture()
+		"scorch":
+			m.albedo_texture = HarborLife._puff_texture()
+			m.albedo_color = Color(0.012, 0.01, 0.008, 0.85)
 		"tyre_smoke":
 			m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 			m.albedo_texture = HarborLife._puff_texture()

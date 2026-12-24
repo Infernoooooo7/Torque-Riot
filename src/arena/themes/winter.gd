@@ -23,9 +23,8 @@ static func dress(arena: GreyboxArena, theme: MapTheme) -> Dictionary:
 	var snow_wall := ThemeKit.pbr("snow_02", 0.4, Color(0.92, 0.95, 1.0), 0.8)
 	ThemeKit.reskin(arena, "Wall", snow_wall)
 	ThemeKit.reskin(arena, "Ramp", ThemeKit.pbr("snow_02", 0.5, Color(0.85, 0.9, 1.0), 0.6))
-	var ice := _ice_material()
-	for b in ThemeKit.bodies(arena, "Container"):
-		_ice_block(b, ice, rng)
+	var kit := CoverKit.new(rng, "snow_02", {"uv_scale": 0.35, "bump": 0.5, "gain": 1.2, "growth": Color(0.9, 0.93, 0.98), "growth_amount": 1.0, "ice": 1.0})
+	kit.dress(arena, "IceBlock", kit.ice)
 	var half := arena.tiles * arena.tile_size * 0.5
 	var wild := WildYard.new()
 	var out := wild.raise(YardFrame.new(arena, theme as RedlineWorldLook, wild), WILD)
@@ -61,38 +60,6 @@ static func dress(arena: GreyboxArena, theme: MapTheme) -> Dictionary:
 	Audio.play_ambience(SfxSynth.wind_ambience("winter", 0.9, 520.0))
 	out["life"] = life
 	return out
-
-static func _ice_material() -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.62, 0.82, 0.95, 0.82)
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
-	m.roughness = 0.08
-	m.metallic_specular = 0.9
-	m.rim_enabled = true
-	m.rim = 0.5
-	m.emission_enabled = true
-	m.emission = Color(0.2, 0.45, 0.6)
-	m.emission_energy_multiplier = 0.25
-	m.resource_name = "Ice"
-	return m
-
-## Cover box → stacked, slightly offset ice blocks with a snow cap.
-static func _ice_block(body: StaticBody3D, ice: Material, rng: RandomNumberGenerator) -> void:
-	var size := ThemeKit.hide_box(body)
-	var cap := ThemeKit.flat(Color(0.96, 0.97, 1.0), 0.9)
-	var parts: Array = []
-	var cols := 3
-	for r in 2:
-		var h := size.y * 0.5
-		for c in cols:
-			var w := size.x / cols
-			parts.append([ThemeKit.box(Vector3(w - 0.05, h - 0.04, size.z - 0.05)),
-				ThemeKit.xf(Vector3(-size.x * 0.5 + w * (c + 0.5), -size.y * 0.5 + h * (r + 0.5), rng.randf_range(-0.06, 0.06))), ice])
-	parts.append([ThemeKit.box(Vector3(size.x + 0.1, 0.18, size.z + 0.1)), ThemeKit.xf(Vector3(0, size.y * 0.5 + 0.06, 0)), cap])
-	var mi := MeshInstance3D.new()
-	mi.name = "IceBlock"
-	mi.mesh = ThemeKit.compose(parts)
-	body.add_child(mi)
 
 ## Corner pillars → tall snow-loaded firs.
 static func _snow_pines(arena: GreyboxArena, rng: RandomNumberGenerator, wild: WildYard) -> void:

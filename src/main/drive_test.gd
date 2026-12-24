@@ -51,7 +51,7 @@ func _ready() -> void:
 	for a in args:
 		if a.begins_with("--mode="):
 			mode_id = a.substr(7)
-	var settings := {"mode": mode_id, "bots": bot_count, "bot_difficulty": str(Prefs.get_value("profile", "bot_difficulty")), "seed": seed_value, "sidearm": true, "aim_assist": true, "wreck_echo": false,
+	var settings := {"mode": mode_id, "bots": bot_count, "bot_difficulty": str(Prefs.get_value("profile", "bot_difficulty")), "seed": seed_value, "sidearm": true, "aim_assist": true, "wreck_echo": false, "drums": true,
 		"weather": weather_override if not weather_override.is_empty() else str(Prefs.get_value("profile", "race_weather")),  # races only (1.0.6)
 		"map": map_override if not map_override.is_empty() else str(Prefs.get_value("profile", "practice_map"))}
 	if mode_id == "time_trial":  # Time Trial (0.13.0): one circuit, alone, against your ghost

@@ -25,9 +25,8 @@ static func dress(arena: GreyboxArena, theme: MapTheme) -> Dictionary:
 	var sandstone := ThemeKit.pbr("sandstone_cracks", 0.35, Color(1.0, 0.88, 0.75), 0.95)
 	ThemeKit.reskin(arena, "Wall", sandstone)
 	ThemeKit.reskin(arena, "Ramp", ThemeKit.pbr("sandstone_cracks", 0.5, Color(0.95, 0.8, 0.65), 0.95))
-	var hoodoos := ThemeKit.bodies(arena, "Container")
-	for b in hoodoos:
-		_hoodoo(b, rng)
+	var kit := CoverKit.new(rng, "sandstone_cracks", {"uv_scale": 0.5, "bump": 1.3, "gain": 1.7, "growth": Color(0.72, 0.52, 0.34), "growth_amount": 0.7})
+	var hoodoos := kit.dress(arena, "Hoodoo", kit.hoodoo)
 	for b in ThemeKit.bodies(arena, "FloodPole"):
 		_saguaro_on(b, rng)
 	var wild := WildYard.new()
@@ -73,25 +72,6 @@ static func dress(arena: GreyboxArena, theme: MapTheme) -> Dictionary:
 	Audio.play_ambience(SfxSynth.wind_ambience("desert", 0.6, 320.0))
 	out["life"] = life
 	return out
-
-## Cover box → a sandstone hoodoo: stacked, weathered slabs with a cap rock.
-static func _hoodoo(body: StaticBody3D, rng: RandomNumberGenerator) -> void:
-	var size := ThemeKit.hide_box(body)
-	var cols: Array = [Color(0.85, 0.55, 0.35), Color(0.92, 0.7, 0.5), Color(0.78, 0.48, 0.3)]
-	var parts: Array = []
-	var layers := 4
-	for l in layers:
-		var h := size.y / layers
-		var shrink := rng.randf_range(0.9, 1.0) - 0.04 * l
-		var m := ThemeKit.pbr("sandstone_cracks", 0.8, cols[l % cols.size()], 0.95)
-		parts.append([ThemeKit.box(Vector3(size.x * shrink, h - 0.02, size.z * shrink)),
-			ThemeKit.xf(Vector3(rng.randf_range(-0.1, 0.1), -size.y * 0.5 + h * (l + 0.5), rng.randf_range(-0.06, 0.06))), m])
-	parts.append([ThemeKit.box(Vector3(size.x * 1.04, 0.3, size.z * 1.08)), ThemeKit.xf(Vector3(0, size.y * 0.5 + 0.1, 0), Vector3(0, 0, rng.randf_range(-3, 3))),
-		ThemeKit.pbr("sandstone_cracks", 0.8, Color(0.6, 0.4, 0.3), 0.95)])
-	var mi := MeshInstance3D.new()
-	mi.name = "Hoodoo"
-	mi.mesh = ThemeKit.compose(parts)
-	body.add_child(mi)
 
 ## A saguaro: ribbed trunk with arms turning upward. Origin at the base.
 static func _saguaro(height: float, arms: int, rng: RandomNumberGenerator) -> ArrayMesh:

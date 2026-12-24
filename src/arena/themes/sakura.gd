@@ -29,8 +29,8 @@ static func dress(arena: GreyboxArena, theme: MapTheme) -> Dictionary:
 	ThemeKit.reskin(arena, "Wall", ThemeKit.pbr("castle_wall_slates", 0.4, Color(0.9, 0.88, 0.85), 0.9))
 	ThemeKit.reskin(arena, "Ramp", ThemeKit.pbr("castle_wall_slates", 0.5, Color(0.8, 0.78, 0.75), 0.9))
 	_wall_caps(arena)
-	for b in ThemeKit.bodies(arena, "Container"):
-		_shrine(b)
+	var kit := CoverKit.new(rng, "castle_wall_slates", {"uv_scale": 0.6, "gain": 1.7})
+	kit.dress(arena, "Shrine", kit.shrine)
 	for b in ThemeKit.bodies(arena, "FloodPole"):
 		_pagoda(b)
 	var wild := WildYard.new()
@@ -74,24 +74,6 @@ static func _wall_caps(arena: GreyboxArena) -> void:
 		mi.name = "WallCap"
 		mi.mesh = ThemeKit.compose(parts)
 		b.add_child(mi)
-
-## Cover box → a small shrine pavilion: stone plinth, red posts, a dark flared roof.
-static func _shrine(body: StaticBody3D) -> void:
-	var size := ThemeKit.hide_box(body)
-	var stone := ThemeKit.pbr("castle_wall_slates", 0.9, Color(0.85, 0.83, 0.8), 0.9)
-	var post := ThemeKit.flat(LACQUER, 0.45)
-	var roof := ThemeKit.flat(ROOF, 0.5, 0.3)
-	var parts: Array = [[ThemeKit.box(Vector3(size.x, size.y * 0.35, size.z)), ThemeKit.xf(Vector3(0, -size.y * 0.325, 0)), stone]]
-	for sx in [-1.0, 1.0]:
-		for sz in [-1.0, 1.0]:
-			parts.append([ThemeKit.cone(0.1, 0.1, size.y * 0.6, 8), ThemeKit.xf(Vector3(sx * (size.x * 0.5 - 0.2), size.y * 0.15, sz * (size.z * 0.5 - 0.2))), post])
-	parts.append([ThemeKit.box(Vector3(size.x * 0.92, size.y * 0.55, size.z * 0.7)), ThemeKit.xf(Vector3(0, size.y * 0.12, 0)), ThemeKit.flat(Color(0.35, 0.22, 0.15), 0.8)])
-	parts.append([ThemeKit.box(Vector3(size.x + 0.9, 0.12, size.z + 0.9)), ThemeKit.xf(Vector3(0, size.y * 0.5 + 0.02, 0)), roof])
-	parts.append([ThemeKit.box(Vector3(size.x * 0.7, 0.2, size.z * 0.55)), ThemeKit.xf(Vector3(0, size.y * 0.5 + 0.18, 0)), roof])
-	var mi := MeshInstance3D.new()
-	mi.name = "Shrine"
-	mi.mesh = ThemeKit.compose(parts)
-	body.add_child(mi)
 
 ## Corner pillar → a five-tier pagoda with flared roofs and a spire.
 static func _pagoda(body: StaticBody3D) -> void:

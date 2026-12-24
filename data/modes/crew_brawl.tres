@@ -9,3 +9,4 @@ display_name = "Crew Brawl"
 round_time = 180.0
 score_limit = 25
 teams = 2
+drums = true

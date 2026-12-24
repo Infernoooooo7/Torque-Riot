@@ -107,6 +107,7 @@ func setup(as_host: bool, p_settings: Dictionary, players: Dictionary = {}) -> v
 	# that switch it off (Tick Tock).
 	mdef.sidearm = mdef.sidearm and bool(settings.get("sidearm", false))
 	mdef.aim_assist = mdef.aim_assist and bool(settings.get("aim_assist", false))
+	mdef.drums = mdef.drums and bool(settings.get("drums", false))
 	# Wreck Echo: absent = on (M4 behaviour); new lobbies and Practice switch it off (owner: a
 	# smashed car you can still drive looked like a bug).
 	mdef.wreck_echo = mdef.wreck_echo and bool(settings.get("wreck_echo", true))

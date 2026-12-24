@@ -52,6 +52,8 @@ func setup(p_session: MatchSession, p_camera: KartCamera) -> void:
 	session.mode.round_clock.connect(func(t: float) -> void: Audio.set_round_time_left(t))
 	session.mode.round_ended.connect(func(_s: Array, _a: Dictionary) -> void: Audio.calm_music())
 	session.event_applied.connect(func(kind: String, a: Array) -> void:
+		if kind == "drum_blow":
+			_drums_blow(int(a[0]))
 		if kind == "race_finish" and int(a[1]) == 1 and session.arena is RaceTrack:  # 1.0.17: the winner
 			(session.arena as RaceTrack).celebrate()
 		if kind == "race_finish" and int(a[0]) == session.local_kart_id and camera != null and session.arena is RaceTrack:
@@ -71,6 +73,7 @@ func _explode_car(victim: int) -> void:
 	Audio.play_at("explosion", at)
 	_flash(at + Vector3.UP * 1.0, Color(1.0, 0.55, 0.2), 12.0, 14.0)
 	_ring(at, 5.0)
+	_fire(at, WRECK_FIRE)
 	var wreck := Node3D.new()
 	wreck.name = "Wreck%d" % victim
 	session.add_child(wreck)
@@ -152,6 +155,28 @@ func _on_explosion(pos: Vector3, radius: float) -> void:
 	pool.burst(pos + Vector3.UP * 0.5, Color(0.45, 0.45, 0.45))
 	_flash(pos + Vector3.UP, Color(1.0, 0.55, 0.2), 8.0, maxf(6.0, radius * 3.0))
 	_ring(pos, maxf(radius, 1.5))
+	_fire(pos, clampf(radius * FIRE_PER_RADIUS, FIRE_MIN, FIRE_MAX))
+
+## 2.8: fire and smoke of a blast.
+const WRECK_FIRE := 2.2  ## m
+const FIRE_PER_RADIUS := 0.55
+const FIRE_MIN := 1.0  ## m
+const FIRE_MAX := 3.0
+const DRUM_SCORCH := 3.4  ## m
+const BARREL_UP := 10.5  ## m/s
+const BARREL_OUT := 3.0
+func _fire(at: Vector3, reach: float) -> void:
+	if GreyboxArena.wants_dressing():
+		Fireball.burst(session, at + Vector3.UP * 0.4, reach)
+
+func _drums_blow(i: int) -> void:
+	if not GreyboxArena.wants_dressing():
+		return
+	var at := session.combat.drums.drums[i].pos
+	Fireball.scorch(session, at, DRUM_SCORCH)
+	for k in 2:
+		var way := Vector3.RIGHT.rotated(Vector3.UP, i * 2.1 + k * 2.6)
+		Fireball.throw_barrel(session, at + Vector3.UP * 0.9, way * BARREL_OUT + Vector3.UP * (BARREL_UP - k * 2.5))
 
 func _on_fired(kart_id: int, _weapon: StringName, rear: bool) -> void:
 	var k: Kart = session.karts.get(kart_id)

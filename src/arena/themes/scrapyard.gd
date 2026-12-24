@@ -26,8 +26,8 @@ static func dress(arena: GreyboxArena, theme: MapTheme) -> Dictionary:
 	var half := arena.tiles * arena.tile_size * 0.5
 	ThemeKit.reskin(arena, "Wall", ThemeKit.pbr("rusty_metal_02", 0.5, Color(0.85, 0.75, 0.7), 0.85))
 	ThemeKit.reskin(arena, "Ramp", ThemeKit.pbr("rusty_metal_02", 0.6, Color(0.7, 0.65, 0.62), 0.8))
-	for b in ThemeKit.bodies(arena, "Container"):
-		_crushed_stack(b, rng)
+	var kit := CoverKit.new(rng, "rusty_metal_02", {"uv_scale": 0.9, "bump": 0.8, "gain": 2.2, "crease": 1.6, "crease_tex": load(ThemeKit.TEX % ["dark_rock_02", "dark_rock_02"] + "normal.jpg")})
+	kit.dress(arena, "CrushedStack", kit.crushed)
 	for b in ThemeKit.bodies(arena, "FloodPole"):
 		_magnet_tower(b)
 	var wild := WildYard.new()
@@ -68,20 +68,6 @@ static func _crushed(c: Color, size: Vector3, rng: RandomNumberGenerator, y: flo
 	var tilt := Vector3(rng.randf_range(-3, 3), rng.randf_range(-6, 6), rng.randf_range(-4, 4))
 	return [[ThemeKit.box(size), ThemeKit.xf(Vector3(rng.randf_range(-0.08, 0.08), y, 0), tilt), body],
 		[ThemeKit.box(Vector3(size.x * 0.6, size.y * 0.25, size.z + 0.02)), ThemeKit.xf(Vector3(0, y + size.y * 0.25, 0), tilt), dark]]
-
-## Cover box → a stack of three crushed cars.
-static func _crushed_stack(body: StaticBody3D, rng: RandomNumberGenerator) -> void:
-	var size := ThemeKit.hide_box(body)
-	var parts: Array = []
-	var layers := 3
-	var h := size.y / layers
-	for l in layers:
-		parts.append_array(_crushed(CAR_COLORS[rng.randi() % CAR_COLORS.size()], Vector3(size.x - 0.1, h - 0.04, size.z - 0.05),
-			rng, -size.y * 0.5 + h * (l + 0.5)))
-	var mi := MeshInstance3D.new()
-	mi.name = "CrushedStack"
-	mi.mesh = ThemeKit.compose(parts)
-	body.add_child(mi)
 
 ## Corner pillar → a lattice tower with an electromagnet hanging off a short jib.
 static func _magnet_tower(body: StaticBody3D) -> void:

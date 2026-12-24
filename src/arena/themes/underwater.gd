@@ -23,8 +23,8 @@ static func dress(arena: GreyboxArena, theme: MapTheme) -> Dictionary:
 	var reef_rock := ThemeKit.pbr("coral_gravel", 0.5, Color(0.72, 0.62, 0.7), 0.9)
 	ThemeKit.reskin(arena, "Wall", reef_rock)
 	ThemeKit.reskin(arena, "Ramp", ThemeKit.pbr("coral_gravel", 0.6, Color(0.8, 0.72, 0.62), 0.9))
-	for b in ThemeKit.bodies(arena, "Container"):
-		_coral_head(b, rng)
+	var kit := CoverKit.new(rng, "coral_gravel", {"uv_scale": 0.6, "bump": 1.3, "gain": 2.6, "glow": Color(1.0, 0.82, 0.74), "glow_gain": 1.0})
+	kit.dress(arena, "CoralHead", kit.coral)
 	for b in ThemeKit.bodies(arena, "FloodPole"):
 		_coral_spire(b, rng)
 	var wild := WildYard.new()
@@ -110,23 +110,6 @@ static func _caustics(arena: GreyboxArena, half: float) -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	arena.add_child(mi)
 	arena._cones.append(mi)  # a full-floor additive layer: preset light_cones (overdraw on low-end)
-
-## Cover box → a brain-coral boulder with sea fans and anemones.
-static func _coral_head(body: StaticBody3D, rng: RandomNumberGenerator) -> void:
-	var size := ThemeKit.hide_box(body)
-	var brain := ThemeKit.flat(Color(0.92, 0.72, 0.5), 0.95)
-	var groove := ThemeKit.flat(Color(0.78, 0.55, 0.38), 0.95)
-	var parts: Array = [[ThemeKit.box(size * Vector3(1.0, 0.7, 1.0)), ThemeKit.xf(Vector3(0, -size.y * 0.15, 0)), groove]]
-	for k in 3:
-		parts.append([ThemeKit.sphere(size.z * 0.55, size.y * 0.75, 12),
-			ThemeKit.xf(Vector3((k - 1) * size.x * 0.33, size.y * 0.12, 0), Vector3.ZERO, Vector3(size.x / size.z * 0.42, 1, 1)), brain])
-	var anem := ThemeKit.flat(Color(0.65, 0.35, 1.0), 0.6, 0.0, 0.4)
-	for k in 4:  # glowing anemones on top
-		parts.append([ThemeKit.sphere(0.2, 0.26, 8), ThemeKit.xf(Vector3(rng.randf_range(-size.x, size.x) * 0.4, size.y * 0.42, rng.randf_range(-0.3, 0.3))), anem])
-	var mi := MeshInstance3D.new()
-	mi.name = "CoralHead"
-	mi.mesh = ThemeKit.compose(parts)
-	body.add_child(mi)
 
 ## Corner pillar → a tall branching staghorn-coral spire.
 static func _coral_spire(body: StaticBody3D, rng: RandomNumberGenerator) -> void:

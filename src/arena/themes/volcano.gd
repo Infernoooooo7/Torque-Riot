@@ -28,8 +28,8 @@ static func dress(arena: GreyboxArena, theme: MapTheme) -> Dictionary:
 	var basalt := ThemeKit.pbr("dark_rock_02", 0.4, Color(1.0, 0.86, 0.82), 0.9)
 	ThemeKit.reskin(arena, "Wall", basalt)
 	ThemeKit.reskin(arena, "Ramp", ThemeKit.pbr("dark_rock_02", 0.5, Color(0.6, 0.55, 0.52), 0.9))
-	for b in ThemeKit.bodies(arena, "Container"):
-		_basalt_columns(b, rng)
+	var kit := CoverKit.new(rng, "dark_rock_02", {"uv_scale": 0.6, "bump": 1.2, "gain": 5.0, "growth": Color(0.16, 0.13, 0.12), "growth_amount": 0.5, "glow_gain": 1.6})
+	kit.dress(arena, "Basalt", kit.basalt)
 	for b in ThemeKit.bodies(arena, "FloodPole"):
 		_vent(b, rng)
 	var wild := WildYard.new()
@@ -47,25 +47,6 @@ static func dress(arena: GreyboxArena, theme: MapTheme) -> Dictionary:
 	arena._rain.direction = Vector3(0.6, -1.0, 0.2)
 	Audio.play_ambience(SfxSynth.volcano_ambience())
 	return out
-
-## Cover box → a cluster of hexagonal basalt columns with glowing seams at their feet.
-static func _basalt_columns(body: StaticBody3D, rng: RandomNumberGenerator) -> void:
-	var size := ThemeKit.hide_box(body)
-	var rock := ThemeKit.pbr("dark_rock_02", 0.9, Color(1.0, 0.86, 0.82), 0.85)
-	var seam := ThemeKit.flat(Color(1.0, 0.4, 0.05), 0.5, 0.0, 2.5)
-	var parts: Array = []
-	var cols := 5
-	var w := size.x / cols
-	for c in cols:
-		for r in 2:
-			var h := size.y * rng.randf_range(0.8, 1.15)
-			var pos := Vector3(-size.x * 0.5 + w * (c + 0.5), -size.y * 0.5 + h * 0.5, (r - 0.5) * size.z * 0.5)
-			parts.append([ThemeKit.cone(w * 0.55, w * 0.55, h, 6), ThemeKit.xf(pos, Vector3(0, rng.randf() * 60.0, 0)), rock])
-	parts.append([ThemeKit.box(Vector3(size.x + 0.1, 0.06, size.z + 0.1)), ThemeKit.xf(Vector3(0, -size.y * 0.5 + 0.03, 0)), seam])
-	var mi := MeshInstance3D.new()
-	mi.name = "Basalt"
-	mi.mesh = ThemeKit.compose(parts)
-	body.add_child(mi)
 
 ## Corner pillar → a steaming vent: a rock chimney with a glowing throat and a smoke plume.
 static func _vent(body: StaticBody3D, rng: RandomNumberGenerator) -> void:

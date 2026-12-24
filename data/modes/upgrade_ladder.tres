@@ -15,3 +15,4 @@ smash_points = 1
 crate_respawn = 12.0
 crates = false
 ladder = Array[String](["rivet_spitter", "flare_rocket", "mortar_pod", "magnet_pulse", "rivet_spitter"])
+drums = true

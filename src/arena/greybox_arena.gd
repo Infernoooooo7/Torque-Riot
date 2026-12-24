@@ -39,6 +39,8 @@ var _floor_mat: ShaderMaterial
 var _grade_lut: ImageTexture3D
 const LENS_DIRT_STRENGTH := 0.55
 const VOLUMETRIC_FOG_MULT := 6.0  ## volumetric fog density per unit of the map's distance fog (cinematic)
+const COVER := Vector3(6.1, 2.6, 2.44)  ## m, a cover box (a standard 20 ft container)
+const RAMP_REACH := 4.0  ## m, from the middle of a ramp to its side
 const DRY_WETNESS := 0.35  ## the yard is always damp at night
 var _base_fog: float = 0.0
 var _rain: CPUParticles3D
@@ -313,7 +315,7 @@ func _build_layout(asphalt: Material, metal: Material, concrete: Material) -> vo
 	add_child(BakedAO.ground_strip("YardWallAO", segs))
 	# Container stacks (6.1 x 2.6 x 2.44 m, standard 20 ft box) as cover in the middle ring.
 	for spec: Array in container_specs:
-		ArenaBuilder.box(self, Vector3(6.1, 2.6, 2.44),
+		ArenaBuilder.box(self, COVER,
 			Transform3D(Basis(Vector3.UP, deg_to_rad(spec[1])), _s(spec[0])), metal, "Container")
 	ArenaBuilder.ramp(self, _s(Vector3(-20, 0, -8)), 8.0, 8.0, 14.0, concrete)
 	ArenaBuilder.ramp(self, _s(Vector3(20, 0, 8)), 8.0, 8.0, 14.0, concrete).rotate_y(PI)
@@ -344,6 +346,36 @@ func get_beacon_point() -> Vector3:
 
 func get_crate_points() -> PackedVector3Array:
 	return _sa(crate_points)
+
+## Where fuel drums stand (2.8): against the cover, off the bots' way and clear of crates, spawns and ramps.
+func get_drum_points(r: DrumRules) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var keep := get_crate_points() + get_spawn_points()
+	keep.append(get_beacon_point())
+	var way := get_waypoints()
+	var ramps := ThemeKit.bodies(self, "Ramp")
+	for spec: Array in container_specs:
+		if out.size() >= r.count:
+			break
+		var at := _s(spec[0])
+		if at.y > COVER.y:
+			continue  # stands on another one
+		var turn := Basis(Vector3.UP, deg_to_rad(spec[1]))
+		for side: Vector3 in [Vector3(COVER.x * 0.5 + r.gap, 0, 0), Vector3(-COVER.x * 0.5 - r.gap, 0, 0), Vector3(1.6, 0, COVER.z * 0.5 + r.gap), Vector3(-1.6, 0, -COVER.z * 0.5 - r.gap)]:
+			var p := Vector3(at.x, 0, at.z) + turn * side
+			var fits := true
+			for q in keep:
+				fits = fits and p.distance_to(q) >= r.clear_of
+			for q in out:
+				fits = fits and p.distance_to(q) >= r.apart
+			for i in way.size():
+				fits = fits and p.distance_to(Geometry3D.get_closest_point_to_segment(p, way[i], way[(i + 1) % way.size()])) >= r.clear_of
+			for b: Node3D in ramps:
+				fits = fits and Vector2(p.x - b.global_position.x, p.z - b.global_position.z).length() >= r.clear_of + RAMP_REACH
+			if fits:
+				out.append(p)
+				break
+	return out
 
 func get_waypoints() -> PackedVector3Array:
 	return _sa(bot_waypoints)
