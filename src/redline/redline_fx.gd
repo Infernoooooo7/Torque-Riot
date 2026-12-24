@@ -436,7 +436,7 @@ func lens_effects(on: bool) -> void:
 ## Vibration scaled by the player's setting (0 = off).
 func buzz(ms: int) -> void:
 	var m := roundi(ms * _haptic_scale)
-	if m <= 0:
+	if m <= 0 or (session != null and session.hud is RedlineHud and (session.hud as RedlineHud).replaying()):
 		return
 	haptics += 1
 	last_haptic_ms = m

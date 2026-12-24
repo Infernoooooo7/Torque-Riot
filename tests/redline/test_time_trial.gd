@@ -107,3 +107,16 @@ func test_fewer_seconds_are_better() -> void:
 	assert_true(bool(paid.call(6900)["new_best"]))
 	assert_eq(RedlineProfile.arcade_best(d.id, TRACK), 6900)
 	assert_eq(d.points_text(6900), RedlineHudModel.clock(69.0))
+
+func test_alone_the_finish_card_counts_nobody() -> void:
+	var s := _start()
+	s.create_presentation(false)
+	await physics_frames(3)
+	var hud := s.hud as RedlineHud
+	hud.model.finished = true
+	hud.open_card()
+	await get_tree().process_frame
+	assert_eq(hud.card.total, 1)
+	assert_true(hud.card.find_child("of", true, false) == null, RedlineCareerHarness.texts(hud.card))
+	s.queue_free()
+	await physics_frames(2)

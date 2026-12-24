@@ -34,6 +34,7 @@ const RESET_SIZE := Vector2(260, 64)
 var model := RedlineHudModel.new()
 var arcade: RedlineArcadeMode  ## null in an ordinary race
 var watch: RedlineRaceWatch
+var replay: RedlineReplay
 var callout_view: RedlineCalloutView
 var card: RedlineFinishCard
 var place_label: Label
@@ -512,6 +513,9 @@ func _on_round_end(standings: Array, awards: Dictionary) -> void:
 	else:
 		open_card()
 
+func replaying() -> bool:
+	return replay != null and replay.playing
+
 func _open_results() -> void:
 	if results != null:
 		return
@@ -529,6 +533,10 @@ func _open_results() -> void:
 	for s: Signal in [rematch_requested, menu_requested, lobby_requested]:
 		if r.has_signal(s.get_name()):
 			r.connect(s.get_name(), func() -> void: s.emit())
+	if "can_replay" in r:
+		r.set("can_replay", replay != null and replay.can_watch())
+		if replay != null:
+			r.connect("replay_requested", replay.start)
 	results = r
 	add_child(r)
 	pause_button.visible = false

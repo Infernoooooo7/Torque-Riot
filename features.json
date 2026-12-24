@@ -2652,5 +2652,25 @@
   "verify": "manual",
   "passes": "needs_manual_check",
   "evidence": ""
+ },
+ {
+  "id": "REPLAY-2130",
+  "milestone": "2.13.0",
+  "description": "REDLINE race replays from the results screen (offline races)",
+  "acceptance": "The replay shows every car where it was, with tricks, wrecks, nitro, traffic and rain; play, pause, slow motion, seeking, four cameras and any car; it changes no result, points or credits, and leaves cars, camera and time as they were",
+  "test": "tests/redline/test_replay.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "scripts/run_tests.sh test_replay: 5 passed, 0 failed; full suite 1095/1095 (2026-12-24)"
+ },
+ {
+  "id": "PHONE-2130",
+  "milestone": "2.13.0",
+  "description": "2.13.0 on the owner's phone: race replays",
+  "acceptance": "A replay runs smoothly with sound and effects, and its controls are easy to use",
+  "test": "MANUAL_TESTS.md",
+  "verify": "manual",
+  "passes": "needs_manual_check",
+  "evidence": ""
  }
 ]

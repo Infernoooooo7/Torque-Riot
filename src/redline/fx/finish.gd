@@ -121,6 +121,14 @@ func tv_points() -> PackedVector3Array:
 		return PackedVector3Array()
 	return t.call(&"tv_points") if t.has_method(&"tv_points") else t.tv_camera_points()
 
+## The swing round the car and its slow motion end here (a replay takes over the picture).
+func leave() -> void:
+	orbiting = false
+	_paper_left = 0.0
+	if slow:
+		slow = false
+		Engine.time_scale = 1.0
+
 func _to_tv() -> void:
 	orbiting = false
 	if fx.camera != null:

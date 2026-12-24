@@ -1188,3 +1188,14 @@ Next: phone report on 2.1.0, then speed or more RIOT content depending on it.
 - Tried and dropped: small cherry crowns as azalea bushes on the slopes; they read as floating blobs.
 - Pictures: tools/screenshot/redline_showroom.tscn -- --car=<id> --liveries --paint= --second=
 - Checks: full suite 1089/1089; LAN basic 18, redline 41, arcade 34 ok; soak 6 races and 8 arcade games without errors.
+
+## 2026-12-24: 2.13.0, race replays
+- src/redline/replay.gd (RedlineReplay, child of MatchSession): writes every car down 20 times a second plus tricks, wrecks,
+  nitro, hit traffic and rain; plays it on the same cars in remote mode (RedlineCar.set_shown, set_down). Controls:
+  src/redline/ui/replay_view.gd. Offline only, not in Free Ride.
+- While it plays MatchSession.muted stops emit_event: cars' signals would otherwise reach the finished race again (a trick
+  shown called itself until the stack ran out). A Screen made in code needs set_anchors_and_offsets_preset.
+- Neon City searchlights use light_shaft.gdshader with `lamp` 1. A solo finish card already hid "of 1"; now tested.
+- Pictures: tools/redline/replay_shot.tscn -- --track= --game= --secs= --dir=
+- Checks: full suite 1095/1095; LAN basic 18, redline 41, arcade 34 ok; soak arcade and riot without script errors.
+- Next: Neon Bay's street-level shops look flat from the TV cameras.

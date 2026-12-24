@@ -6,6 +6,7 @@ extends Screen
 signal rematch_requested
 signal menu_requested
 signal lobby_requested
+signal replay_requested
 
 const LINE_S := 0.28  ## one reward line appearing
 const COUNT_S := 0.9
@@ -19,6 +20,7 @@ var result: Dictionary = {}  ## the race's numbers as the HUD measured them
 var race_rows: Array = []
 var can_rematch: bool = true
 var lan: bool = false
+var can_replay: bool = false
 var receipt: Dictionary = {}
 
 var _total: Label
@@ -165,6 +167,8 @@ func _buttons(parent: Node) -> void:
 	if can_next:
 		add.call("Next: %s" % next.title, "Next", _next.bind(next), "RlPrimaryButton")
 	add.call("Race again", "Again", rematch_requested.emit, "RlButton" if can_next else "RlPrimaryButton")
+	if can_replay:
+		add.call("Replay", "Replay", replay_requested.emit)
 	add.call("Upgrade", "Upgrade", _to_hub.bind("upgrades"))
 	var home: Array = ["Career", "career"] if was_event else (["Arcade", "arcade"] if _arcade() != null else (["Daily Race", "daily"] if receipt.has("daily") else ["Garage", "garage"]))
 	add.call(home[0], "Hub", _to_hub.bind(home[1]))

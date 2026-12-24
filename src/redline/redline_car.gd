@@ -252,6 +252,28 @@ func set_predicted(value: bool) -> void:
 	_seen_roster = -1
 	_client_body()
 
+## A replay moves this car (true); false: it is the race's again, standing where it was left.
+func set_shown(value: bool) -> void:
+	remote = value
+	ball.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+	ball.freeze = value or disabled
+	_reset_motion()
+	_last_velocity = Vector3.ZERO
+	_remote_velocity = Vector3.ZERO
+	if not value and not disabled:
+		ball.linear_velocity = Vector3.ZERO
+
+## Shown somewhere else from one tick to the next: no wreck, trick or bump of before goes with it.
+func set_down(pos: Vector3, velocity: Vector3, rot: Quaternion) -> void:
+	_reset_motion()
+	heading = rot.get_euler().y
+	_pose(pos, Basis(rot).y)
+	_last_velocity = Vector3.ZERO
+	_remote_velocity = velocity
+	_last_speed = velocity.length()
+	accel_long = 0.0
+	visual.snap_to_kart()
+
 ## A predicted car meets the world only: other cars are where the host says, bumps come from there too.
 func _client_body() -> void:
 	if predicted:

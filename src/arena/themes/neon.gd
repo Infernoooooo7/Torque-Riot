@@ -7,6 +7,11 @@ extends RefCounted
 const SEED := 103
 const CITY := preload("res://src/arena/city/neon_city_yard.gd")
 const SEARCHLIGHTS := 3
+const BEAM := preload("res://src/shaders/light_shaft.gdshader")
+const BEAM_H := 260.0  ## m
+const BEAM_COLOR := Color(0.62, 0.76, 1.0)
+const BEAM_GAIN := 0.32
+const BEAM_STREAKS := 0.08
 const DRONES := 3
 const RAIN := 240
 const NEON_COLORS: Array[Color] = [Color(1.0, 0.15, 0.6), Color(0.1, 0.9, 1.0), Color(0.75, 0.3, 1.0), Color(1.0, 0.55, 0.1)]
@@ -120,21 +125,22 @@ static func _searchlights(arena: GreyboxArena, half: float, rng: RandomNumberGen
 	var root := Node3D.new()
 	root.name = "Searchlights"
 	arena.add_child(root)
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.albedo_color = Color(0.7, 0.8, 1.0, 0.06)
+	var m := ShaderMaterial.new()
+	m.shader = BEAM
+	for u: Array in [[&"tint", BEAM_COLOR], [&"gain", BEAM_GAIN], [&"height", BEAM_H], [&"lamp", 1.0], [&"streaky", BEAM_STREAKS]]:
+		m.set_shader_parameter(u[0], u[1])
+	var cone := ThemeKit.cone(0.8, 9.0, BEAM_H, 20)
+	cone.cap_top = false
+	cone.cap_bottom = false
 	for i in SEARCHLIGHTS:
 		var pivot := Node3D.new()
 		var a := TAU * float(i) / SEARCHLIGHTS + 0.4
 		pivot.position = Vector3(cos(a), 0, sin(a)) * (half + 90.0) + Vector3(0, -10.0, 0)
 		root.add_child(pivot)
 		var beam := MeshInstance3D.new()
-		beam.mesh = ThemeKit.cone(0.8, 9.0, 260.0, 10)
+		beam.mesh = cone
 		beam.material_override = m
-		beam.position.y = 130.0
+		beam.position.y = BEAM_H * 0.5
 		beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		pivot.add_child(beam)
 		arena._cones.append(beam)  # additive sky beams: preset light_cones; a power cut kills them too

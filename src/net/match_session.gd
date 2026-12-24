@@ -33,6 +33,7 @@ const MODE_SCRIPTS := {"scrap_brawl": preload("res://src/modes/scrap_brawl.gd"),
 const CLOCK_SMOOTHING := 0.1
 const CLOCK_SNAP_MS := 250.0
 
+var muted: bool = false  ## a replay runs: what the cars do is not news
 var is_host: bool = false
 var arena: GreyboxArena
 var tick: int = 0
@@ -240,6 +241,10 @@ func create_presentation(with_touch: bool) -> Hud:
 		redline_fx.name = "RedlineFx"
 		add_child(redline_fx)
 		redline_fx.setup(self, _camera)
+		var replay := RedlineReplay.new()
+		add_child(replay)
+		replay.setup(self)
+		(hud as RedlineHud).replay = replay
 	else:
 		juice = Juice.new()
 		juice.name = "Juice"
@@ -373,6 +378,8 @@ func _drop_silent_peers() -> void:
 
 ## Host: apply a discrete event locally and replicate it reliably to every client (SPEC §10).
 func emit_event(kind: String, args: Array) -> void:
+	if muted:
+		return
 	if not is_host:
 		return
 	on_event(kind, args)

@@ -304,3 +304,9 @@ you are set back rolling. At the end both phones show the same order and times.
 2. Race with it. Do the pattern and finish look right on the road, and on the rivals?
 3. Two phones: does the other phone see your livery?
 4. Then Settings > Copy phone report, and send it.
+
+## 2.13.0 on the phone (PHONE-2130)
+1. REDLINE > Quick Race with rivals. On the results press Replay. Does it run smoothly, with sound, smoke and flames?
+2. Try each camera, slow motion, another car, and drag the bar. Is anything hard to press?
+3. Press the phone's Back during the replay. Are you at the results again, and does Race again work?
+4. Then Settings > Copy phone report, and send it.
