@@ -197,7 +197,8 @@ const GULLY := 0.17  ## of its radius: how deep the weather has cut
 
 ## One tower of rock added to `st` (whose next free vertex is `base`); returns the next free vertex. `lowest`: the
 ## ground's height at the lowest point under it (INF: flat ground). The vertex colour is how much light reaches it (2.17).
-static func butte(st: SurfaceTool, base: int, p: Vector3, r: float, high: float, turn: float, relief: FastNoiseLite, lowest: float = INF) -> int:
+## `points` round it: fewer where it only stands on the horizon.
+static func butte(st: SurfaceTool, base: int, p: Vector3, r: float, high: float, turn: float, relief: FastNoiseLite, lowest: float = INF, points: int = SEG) -> int:
 	var rows: Array[Vector3] = []  # radius, height (both shares), how much of the cliff's gullies show
 	for k in TALUS_ROWS:
 		var f := float(k) / (TALUS_ROWS - 1)
@@ -216,8 +217,8 @@ static func butte(st: SurfaceTool, base: int, p: Vector3, r: float, high: float,
 	rows.append(Vector3(0.0, 1.01, 0.0))
 	for row in rows.size():
 		var q := rows[row]
-		for k in SEG:
-			var a := TAU * k / SEG
+		for k in points:
+			var a := TAU * k / points
 			var rough := 1.0 + 0.3 * relief.get_noise_3d(cos(a) * 26.0 + turn * 40.0, sin(a) * 26.0, q.y * 8.0) + 0.2 * sin(a * 2.0 + turn)
 			# ridged noise: sharp buttresses with gullies between, nearly the same from top to foot
 			var cut := 1.0 - absf(relief.get_noise_3d(cos(a) * 62.0 - turn * 17.0, sin(a) * 62.0, q.y * 9.0)) * 2.6
@@ -234,12 +235,12 @@ static func butte(st: SurfaceTool, base: int, p: Vector3, r: float, high: float,
 			st.set_color(Color(light, light, light))
 			st.add_vertex(Vector3(p.x + cos(a) * rr, y, p.z + sin(a) * rr * 0.78))
 	for row in rows.size() - 1:
-		for k in SEG:
-			var a := base + row * SEG + k
-			var b := base + row * SEG + (k + 1) % SEG
-			for e: int in [a, b, a + SEG, b, b + SEG, a + SEG]:
+		for k in points:
+			var a := base + row * points + k
+			var b := base + row * points + (k + 1) % points
+			for e: int in [a, b, a + points, b, b + points, a + points]:
 				st.add_index(e)
-	return base + rows.size() * SEG
+	return base + rows.size() * points
 
 func _clash(p: Vector3, r: float) -> bool:
 	for q in _taken:

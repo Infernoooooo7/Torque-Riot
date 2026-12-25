@@ -115,6 +115,8 @@ static func _cacti(arena: GreyboxArena, half: float, rng: RandomNumberGenerator,
 		xs.append(ThemeKit.xf(p, Vector3(0, rng.randf() * 360.0, 0), Vector3.ONE * rng.randf_range(0.5, 1.2)))
 	ThemeKit.scatter(arena, "Cacti", _saguaro(6.0, 2, rng), wild.settle(xs))
 
+const MESA_POINTS := 28
+
 ## Flat-topped mesas on the horizon.
 static func _mesas(arena: GreyboxArena, half: float, rng: RandomNumberGenerator, wild: WildYard) -> void:
 	var relief := FastNoiseLite.new()
@@ -129,7 +131,7 @@ static func _mesas(arena: GreyboxArena, half: float, rng: RandomNumberGenerator,
 		if wild.gap(p, 120.0) < r * 2.0:
 			continue
 		p.y = wild.height(p) - 2.0
-		base = MESA.butte(st, base, p, r, rng.randf_range(38.0, 74.0), rng.randf() * 100.0, relief)
+		base = MESA.butte(st, base, p, r, rng.randf_range(38.0, 74.0), rng.randf() * 100.0, relief, INF, MESA_POINTS)
 	if base > 0:
 		st.generate_normals()
 		wild.add_mesh(st.commit(), wild.ground_mat, "Mesas", 0.0, true)
