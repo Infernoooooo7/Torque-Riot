@@ -192,6 +192,35 @@ func test_the_page_shows_its_words_and_the_bar() -> void:
 		vp.queue_free()
 		await get_tree().process_frame
 
+class Page extends "res://src/ui/prep_page.gd":
+	var left := 0
+	func _go_on() -> void:
+		left += 1
+
+## An error in it ends its work without a word. Nobody may be kept out of the game by that, now or at the next start.
+func test_the_page_goes_on_when_the_work_stands_still() -> void:
+	var page := Page.new()
+	page.prep.free()
+	page.prep = Still.new()
+	add_child(page)
+	await get_tree().process_frame
+	for i in 5:
+		page._process(100.0)
+	assert_eq(page.left, 0, "a phone that is busy with one shader for long draws nothing meanwhile: that is no standstill")
+	page.prep.moved.emit(0.6)
+	for i in int(page.STILL_S / 0.1) - 5:
+		page._process(0.1)
+	assert_eq(page.left, 0, "each step gives it time again")
+	for i in 20:
+		page._process(0.1)
+	assert_eq(page.left, 1, "on into the game, once")
+	assert_false(ShaderPrep.missing(), "and not again with this build")
+	assert_true(ShaderPrep.report().contains("gave up"), "the phone report says so: " + ShaderPrep.report())
+	assert_false(ShaderKeep.wanted(), "nor in the menus")
+	page.prep.finished.emit()
+	assert_eq(page.left, 1)
+	page.queue_free()
+
 func test_pages_draw_with_nothing_outside_the_deck() -> void:
 	var listed := {}
 	for look in _deck().looks:
@@ -238,6 +267,7 @@ func test_later_starts_make_them_in_the_menus() -> void:
 	assert_false(ShaderKeep.wanted(), "not before the first start is through: they would be compiled one by one")
 	var c := ConfigFile.new()
 	c.set_value("ready", "version", ShaderPrep._version())
+	c.set_value("ready", "shaders", _deck().looks.size())
 	c.save(STAMP)
 	assert_true(ShaderKeep.wanted())
 	var tests := get_tree().current_scene

@@ -29,8 +29,14 @@ static func due() -> bool:
 	return DisplayServer.get_name() != "headless" and not BlackBox.died_on(PLACE) and missing()
 
 static func missing() -> bool:
+	return stored() < 0
+
+## How many shaders this build has in the phone's storage: 0 = it gave up, -1 = it didn't try yet.
+static func stored() -> int:
 	var c := ConfigFile.new()
-	return c.load(stamp_path) != OK or str(c.get_value("ready", "version", "")) != _version()
+	if c.load(stamp_path) != OK or str(c.get_value("ready", "version", "")) != _version():
+		return -1
+	return int(c.get_value("ready", "shaders", 0))
 
 static func _version() -> String:
 	return str(ProjectSettings.get_setting("application/config/version", ""))
@@ -67,10 +73,15 @@ func run() -> void:
 		await _batch(i, mini(i + BATCH, n))
 		moved.emit(minf(1.0, float(i + BATCH) / n))
 		if i + BATCH >= n:
-			_remember((Time.get_ticks_msec() - begun) / 1000.0)
+			_remember(n, (Time.get_ticks_msec() - begun) / 1000.0)
 	_in_use.clear()
 	BlackBox.at("start")
 	finished.emit()
+
+## Something went wrong: not again with this build. Each shader is compiled when it is needed, as before 2.14.0.
+func give_up() -> void:
+	_remember(0, 0.0)
+	BlackBox.at("start")
 
 func _names(from: int) -> String:
 	var out: PackedStringArray = []
@@ -132,10 +143,11 @@ func _use(m: Material, i: int) -> Variant:
 			return dot
 	return m
 
-func _remember(seconds: float) -> void:
+func _remember(count: int, seconds: float) -> void:
 	var c := ConfigFile.new()
 	c.set_value("ready", "version", _version())
-	c.set_value("ready", "shaders", deck.looks.size())
+	c.set_value("ready", "shaders", count)
+	c.set_value("ready", "at", BlackBox.place())
 	c.set_value("ready", "seconds", seconds)
 	c.save(stamp_path)
 
@@ -144,4 +156,7 @@ static func report() -> String:
 	var c := ConfigFile.new()
 	if c.load(stamp_path) != OK:
 		return ""
-	return "%s: %d in %.1f s" % [c.get_value("ready", "version", ""), int(c.get_value("ready", "shaders", 0)), float(c.get_value("ready", "seconds", 0.0))]
+	var n := int(c.get_value("ready", "shaders", 0))
+	if n == 0:
+		return "%s: gave up %s" % [c.get_value("ready", "version", ""), c.get_value("ready", "at", "")]
+	return "%s: %d in %.1f s" % [c.get_value("ready", "version", ""), n, float(c.get_value("ready", "seconds", 0.0))]

@@ -44,8 +44,8 @@ workers need for the pipelines queued before it. It takes at least as many waiti
 
 - `src/gfx/shader_prep.gd` compiles every shader once after an update: started, then taken by the workers, only then used. In that order
   the wait always ends. The engine keeps the results in `user://shader_cache` and never waits for them again.
-- `src/ui/prep_page.tscn` shows the bar. `user://graphics_ready.cfg` remembers the version. If a shader ends the game there, the page is
-  skipped until the next build, and the phone report names the shaders it was at.
+- `src/ui/prep_page.tscn` shows the bar. `user://graphics_ready.cfg` remembers the version. If a shader ends the game there, or the work
+  stands still for 10 s, the page is skipped until the next build, and the phone report names the shaders it was at.
 - `data/shader_deck.tres` lists the shaders: every `.gdshader` in `src/`, and the switches of every engine material the test robot met.
   **After adding or changing a material run `scripts/build_shader_deck.sh`** (a unit test says when), then `scripts/check_shaders.sh`:
   a first start, then the robot plays on and nothing new may be compiled.

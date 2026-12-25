@@ -8,7 +8,7 @@ static var held: Array[Material] = []
 
 ## Only once they are all in the phone's storage: reading one takes a few milliseconds, compiling it far longer.
 static func wanted() -> bool:
-	return not ShaderPrep.missing() and held.size() < _looks().size()
+	return held.size() < _looks().size() and ShaderPrep.stored() >= _looks().size()
 
 static func begin(tree: SceneTree) -> void:
 	if DisplayServer.get_name() != "headless" and wanted() and not tree.root.has_node(^"ShaderKeep"):
