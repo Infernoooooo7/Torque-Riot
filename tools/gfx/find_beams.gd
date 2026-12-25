@@ -24,7 +24,7 @@ func _ready() -> void:
 			img.load_png_from_buffer(FileAccess.get_file_as_bytes(file))
 			var spots := _spots(img, def, path.length)
 			if not spots.is_empty():
-				out.spots["%s_%s" % [def.environment, hour]] = spots
+				out.spots["%s_%s" % [def.environment, hour]] = PackedVector2Array(spots)
 			print("%-16s %-7s %d" % [def.environment, hour, spots.size()])
 	ResourceSaver.save(out, "res://data/redline/sun_beams.tres")
 	get_tree().quit()
