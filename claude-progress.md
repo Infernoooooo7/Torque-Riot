@@ -1228,4 +1228,10 @@ Next: phone report on 2.1.0, then speed or more RIOT content depending on it.
 - Setting the sun shadow's filter throws every pipeline away in 4.7.2, even with the same value: only `GraphicsSettings._filter_shadows`
   may do it, and never in a race. `ShaderKeep` holds one material of every look, so a match's pipelines outlive it.
 - Home-made models (tools/models/build_models.gd) have true normals now; containers are pressed steel; Scrap Kart has a real wheel.
-- Next: the owner's phone check (PHONE-2140), then effects 5-8. RIOT's crash (2.13.1) still waits for the owner's word.
+- A `Packed*Array` export with a default is empty in an exported build: the new shader list had one, and the page with the bar would have
+  waited for good on the phone. The suite caught it; the page now also goes on by itself after 10 s without progress.
+- **Published 2.14.0 on 2026-12-25 (code 129, APK 197.7 MB of 200).** Suite 1167 passed, 0 failed; LAN basic, redline, arcade pass; 48 long
+  matches without an error; the APK's own files start both games and a match.
+- **Waiting for the owner:** the phone check (PHONE-2140) and a go-ahead. No work on effect 5 before that. RIOT's crash (2.13.1) also still
+  waits for the owner's word or a phone report.
+- Seen on the way, for later: the first battle runs on behind the "How to play" card, so a new player can be smashed while reading.
