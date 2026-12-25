@@ -21,7 +21,7 @@ Engine: Godot 4.7.2, **Mobile renderer** (Vulkan), Android only. Applies to both
 | 7 | Bloom | supported, but the picture buffer stops at brightness 2.0 | screen glow on dark maps only; lamps and pickups carry a soft light of their own on every map | **done** |
 | 8 | Fresnel rim | supported | in the paint of every car and on crates, shields and bolts; a short flash on boost, nitro and shield | **done** |
 | 9 | Fog look | volumetric fog not supported (and not wanted) | haze in the sky's colour, mist cards and valley sheets, light shafts over baked patches of sun | **done** |
-| 10 | Subsurface scattering | screen-space SSS not supported (and not wanted) | wrapped diffuse + backlight | |
+| 10 | Subsurface scattering | screen-space SSS not supported (and not wanted) | wrapped diffuse, sun through leaves with a thickness mask, warm shade on skin | **done** |
 | 11 | Water caustics | supported | shader, only where there is water | |
 | 12 | Planar reflection | no built-in one | mirrored camera in a small SubViewport, HIGH only | |
 
@@ -229,3 +229,12 @@ A pipeline is a shader made ready for one kind of mesh and picture. Building one
 - **Overdraw:** all banks of a world are one draw (60 cards at most), a card fades out from 46 to 16 m before the eye, nothing covers road or cars.
 - Settings: "Mist", "Haze in the sky's colour", "Light shafts" (all off on LOW, on from MEDIUM); each has its row in *Effect costs*.
 - Debanding was tried on night skies: no difference in the picture, left off.
+
+### 10. Subsurface scattering (2026-12-25)
+- No screen-space pass. Values in `data/soft_light.tres` (inspector); the sun's direction reaches every plant as one global (`leaf_sun`).
+- **Plants** (`src/shaders/leaf.gdshaderinc`: trees, grass, bamboo, kelp, ferns, and a little in flags): light wraps round them (the engine's own
+  `diffuse_lambert_wrap`), and with the sun behind them the thin parts glow in their own deep colour. The thickness mask costs no picture: a
+  crown is thick in its middle and thin at its edge, a blade of grass thin at its tip. Near things in the sun's shadow don't glow.
+- **Skin:** wrapped light and a warm red edge to its shade. **No car in either game shows a driver**, so this is on the spectators and on Crown
+  City's walkers, who wear the spectators' shader now (their faces used to take the colour of their shirts).
+- Setting: "Sun through leaves" (off on LOW), in *Effect costs*. The wrapping is free and stays on.

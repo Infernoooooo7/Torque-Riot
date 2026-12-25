@@ -1,9 +1,12 @@
 // People in the stands: one MultiMesh, clothes from the instance colour, skin and hair from UV2.x,
-// bobbing out of step. CrowdSound drives bob_height / bob_rate with the noise it makes.
+// bobbing out of step (walkers don't). Light wraps softly round them, and skin has a warm edge to its shade: what
+// went in on the sunny side and came out red (SoftLight). CrowdSound drives bob_height / bob_rate with the noise it makes.
 shader_type spatial;
+render_mode diffuse_lambert_wrap;
 uniform float bob_height = 0.08;
 uniform float bob_rate = 3.0;
 uniform float lift = 0.0;  // self light: stands are floodlit at night
+uniform vec3 warm : source_color = vec3(0.34, 0.1, 0.05);
 varying flat float id;
 
 void vertex() {
@@ -18,5 +21,8 @@ void fragment() {
 	vec3 c = UV2.x > 1.5 ? hair : (UV2.x > 0.5 ? skin : COLOR.rgb);
 	ALBEDO = c;
 	EMISSION = c * lift;
-	ROUGHNESS = 0.85;
+	bool bare = UV2.x > 0.5 && UV2.x < 1.5;
+	ROUGHNESS = 0.5;
+	SPECULAR = bare ? 0.4 : 0.15;
+	BACKLIGHT = bare ? warm : vec3(0.0);
 }

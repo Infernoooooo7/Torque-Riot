@@ -107,8 +107,13 @@ static func _forest(arena: GreyboxArena, half: float, rng: RandomNumberGenerator
 		wild.cards("KapokCrowns", "olive", kapoks, Color(0.46, 0.9, 0.34))
 
 static func _ferns(arena: GreyboxArena, half: float, rng: RandomNumberGenerator) -> void:
-	var fern := ThemeKit.compose([[ThemeKit.cone(0.0, 0.9, 0.7, 6), ThemeKit.xf(Vector3(0, 0.35, 0)), ThemeKit.flat(Color(0.18, 0.5, 0.14))],
-		[ThemeKit.sphere(0.6, 0.5, 6), ThemeKit.xf(Vector3(0.4, 0.3, 0.2)), ThemeKit.flat(Color(0.12, 0.4, 0.1))]])
+	var fronds := ShaderMaterial.new()
+	fronds.shader = load("res://src/shaders/plant.gdshader")
+	fronds.set_shader_parameter("color", Color(0.16, 0.45, 0.12))
+	fronds.set_shader_parameter("sway", 0.05)
+	fronds.set_shader_parameter("even", 0.4)
+	var fern := ThemeKit.compose([[ThemeKit.cone(0.0, 0.9, 0.7, 6), ThemeKit.xf(Vector3(0, 0.35, 0)), fronds],
+		[ThemeKit.sphere(0.6, 0.5, 6), ThemeKit.xf(Vector3(0.4, 0.3, 0.2)), fronds]])
 	var xs: Array = []
 	for i in FERN_COUNT:  # along the inside of the walls, out of the driving line
 		var side := i % 4

@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="SoftLight" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/gfx/soft_light.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+through = 2.4
+skin = Color(0.34, 0.1, 0.05, 1)

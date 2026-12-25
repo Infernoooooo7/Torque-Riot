@@ -3,7 +3,8 @@
 // the blades shrink into it with distance. UV = (side of the blade -1..1, height 0..1), NORMAL = the way it is
 // wide, COLOR.r = its own number.
 shader_type spatial;
-render_mode cull_disabled, specular_disabled;
+render_mode cull_disabled, specular_disabled, diffuse_lambert_wrap;
+#include "res://src/shaders/leaf.gdshaderinc"
 uniform sampler2D ground_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D noise_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform vec3 ground_a : source_color = vec3(1.0);
@@ -37,8 +38,8 @@ void vertex() {
 
 void fragment() {
 	ALBEDO = tone;
-	ROUGHNESS = 0.9;
-	BACKLIGHT = tone * 0.8;
+	ROUGHNESS = 0.4;  // how far the light wraps round
+	BACKLIGHT = through_leaf(tone, 0.8, UV.y, VIEW, VIEW_MATRIX);  // blades are thin at the tip
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;
 	}

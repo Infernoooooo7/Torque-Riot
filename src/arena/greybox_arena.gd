@@ -303,6 +303,7 @@ func _ready() -> void:
 	Bloom.live(_env)
 	EdgeLight.live(_env)
 	Mist.live(_env)
+	SoftLight.live(_moon)
 	GraphicsSettings.changed.connect(_on_graphics)
 	_on_graphics(GraphicsSettings.current)
 

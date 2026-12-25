@@ -531,7 +531,7 @@ func grandstand(s: float, side: float, out: float = 3.0, deep: float = 0.0) -> v
 		if look.night:
 			parts.append([RedlineKit.box(Vector3(2.2, 0.08, 0.3)), RedlineKit.at(x * 0.9, top + 3.35, 2.0), Color(1, 0.95, 0.85, 0.3), 3.0])
 	add_mesh(RedlineKit.build(parts), null, "Stand", 420.0, true, g)
-	var crowd := shader("crowd", {"lift": 0.35 if look.night else 0.0})
+	var crowd := SoftLight.people({"lift": 0.35 if look.night else 0.0})
 	var person := person_mesh(crowd)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D

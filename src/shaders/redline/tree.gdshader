@@ -1,7 +1,8 @@
 // Tree cards: crossed pictures of real trees (assets/textures/redline/trees.png), lit as one round
 // crown and letting low sun through. Instance colour tints; `snow` whitens what faces up.
 shader_type spatial;
-render_mode cull_disabled;
+render_mode cull_disabled, diffuse_lambert_wrap;
+#include "res://src/shaders/leaf.gdshaderinc"
 uniform sampler2D atlas : source_color, filter_linear_mipmap;
 uniform sampler2D noise_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform float gain = 1.0;
@@ -9,6 +10,7 @@ uniform float snow = 0.0;
 uniform float glow_through = 0.35;
 uniform float clumps = 0.7;  // how much tufts of leaves catch the light one by one
 uniform float dye = 0.0;  // 1: the instance colour replaces the leaf's own (blossom)
+const float WRAP = 0.45;
 varying vec3 wpos;
 varying vec3 trunk;  // the trunk's axis beside this point, as the camera sees it
 varying vec2 crown;  // half the crown's width (m), and how high up the card (0..1)
@@ -36,11 +38,13 @@ void fragment() {
 	float n = texture(noise_tex, UV * vec2(9.0, 5.0) + wpos.xz * 0.013).a;
 	col = mix(col, vec3(0.84, 0.9, 1.0), snow * smoothstep(0.42, 0.62, n * 0.7 + lum * 1.4));
 	ALBEDO = col;
-	ROUGHNESS = 0.9;
+	ROUGHNESS = WRAP;
 	SPECULAR = 0.15;
-	BACKLIGHT = col * glow_through;
 	// Lit as one ball of leaves turned to the eye, whichever card is in front: no seam where the cards cross.
 	vec2 ball = clamp(vec2((VERTEX.x - trunk.x) / crown.x, (crown.y - 0.52) * 1.5), vec2(-0.95), vec2(0.95));
+	// a crown is thick in the middle: the sun behind it comes through its edge, and between the tufts
+	float thin = smoothstep(0.15, 1.0, dot(ball, ball)) * mix(0.5, 1.2, smoothstep(0.1, 0.45, lum));
+	BACKLIGHT = through_leaf(col, glow_through, thin, VIEW, VIEW_MATRIX);
 	ball += (vec2(n, lum * 1.6) - 0.5) * clumps;
 	NORMAL = normalize(vec3(ball, sqrt(max(0.12, 1.0 - dot(ball, ball)))));
 }

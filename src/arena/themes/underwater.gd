@@ -135,7 +135,7 @@ static func _kelp(arena: GreyboxArena, radius: float, rng: RandomNumberGenerator
 	blade.size = Vector3(0.45, 16.0, 0.04)
 	blade.subdivide_height = 10
 	var m := ShaderMaterial.new()
-	m.shader = load("res://src/shaders/kelp.gdshader")
+	m.shader = load("res://src/shaders/plant.gdshader")
 	var xs: Array = []
 	for p in ThemeKit.ring(KELP_COUNT, radius + 2.0, radius + 22.0, rng):
 		var s := rng.randf_range(0.6, 1.4)

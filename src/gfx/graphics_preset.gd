@@ -22,6 +22,7 @@ extends Resource
 @export var lamp_halos: bool = true  ## soft light round lamps and pickups, on every map (2.15, Halo)
 @export var light_cones: bool = true  ## fake volumetric shafts under floodlights
 @export var fog_cards: bool = true  ## banks of mist, mist in valleys and tunnels (Mist)
+@export var leaf_glow: bool = true  ## leaves glow with the sun behind them (2.16, SoftLight)
 @export var sky_haze: bool = true  ## distance takes the colour of the sky behind it (2.16, Mist)
 @export var rain_amount: int = 600
 @export var particle_scale: float = 1.0  ## multiplies VFX particle counts

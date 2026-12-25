@@ -2804,6 +2804,16 @@
   "evidence": "tests/integration/test_mist.gd: 10 passed; test_shader_prep 17 passed; test_track_budget 5 passed (worst 218 of 220 draws), test_render_budget 4, test_arena_lighting 2, test_free_ride 11 passed (2026-12-25)"
  },
  {
+  "id": "GFX-10",
+  "milestone": "2.16.0",
+  "description": "Light inside things: leaves glow against the sun, skin has a warm shade",
+  "acceptance": "Every plant shader wraps its light and lets the sun through its thin parts, following the world's own sun; off on LOW; spectators and walkers have skin with a warm shade",
+  "test": "tests/integration/test_soft_light.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "tests/integration/test_soft_light.gd: 5 passed; test_track_budget 5, test_render_budget 4, test_city_maps 10 passed (2026-12-25)"
+ },
+ {
   "id": "HELP-HOLD",
   "milestone": "2.15.0",
   "description": "A new player's first offline match waits behind the \"How to play\" card until they tap \"Let's go\".",

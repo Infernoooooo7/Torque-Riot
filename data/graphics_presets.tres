@@ -31,6 +31,7 @@ surface_maps = false
 weathering = false
 edge_light = false
 sky_haze = false
+leaf_glow = false
 normal_detail = 1
 camera_rain = false
 speed_lines = false

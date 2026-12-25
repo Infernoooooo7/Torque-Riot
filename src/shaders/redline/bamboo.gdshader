@@ -1,7 +1,8 @@
 // Tall bamboo (Sakura Heights): jointed stems and cards of leaf sprays (assets/textures/redline/bamboo.png)
 // in one mesh. UV2.x = 1 on the leaves; UV.y of a stem = m above its foot.
 shader_type spatial;
-render_mode cull_disabled;
+render_mode cull_disabled, diffuse_lambert_wrap;
+#include "res://src/shaders/leaf.gdshaderinc"
 uniform sampler2D leaves : source_color, filter_linear_mipmap;
 uniform vec3 stem_low : source_color = vec3(0.42, 0.44, 0.19);
 uniform vec3 stem_high : source_color = vec3(0.24, 0.40, 0.13);
@@ -32,8 +33,8 @@ void fragment() {
 		vec4 c = texture(leaves, UV);
 		ALPHA = c.a * smoothstep(0.1, 0.3, broad);
 		col = c.rgb * mix(0.8, 1.15, own);
-		BACKLIGHT = col * 0.45 * dim;
-		ROUGHNESS = 0.65;
+		BACKLIGHT = through_leaf(col, 0.45, smoothstep(0.1, 0.4, c.g), VIEW, VIEW_MATRIX) * dim;
+		ROUGHNESS = 0.45;
 		SPECULAR = 0.25;
 	} else {
 		ALPHA = 1.0;

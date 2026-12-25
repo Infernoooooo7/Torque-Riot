@@ -18,7 +18,6 @@ const DAY_ROAD := 1.15  ## at least: the sunny cities ask for more (road_gain)
 const NIGHT_FILL := 1.7  ## x a night map's ambient light on a circuit
 const NIGHT_EXPOSURE := 1.3
 ## Trackside (0.12.4): grandstand on the start straight, tyre walls outside tight bends, 3-2-1 boards.
-const CROWD_SHADER := preload("res://src/shaders/redline/crowd.gdshader")
 const GRAND_STARTS: Array[float] = [8.0, 40.0, -60.0]  ## candidate track distances (m) for the stand
 const GRAND_LENGTH := 30.0
 const GRAND_TIERS := 5
@@ -648,9 +647,7 @@ func _make_grandstand(xform: Transform3D, footprint: Array[Vector3]) -> void:
 					GRAND_TIER_H * (t + 1) - 0.05, GRAND_TIER_D * (t + 0.55))))
 				colors.append(RedlineWorld.CLOTHES[rng.randi() % RedlineWorld.CLOTHES.size()])
 			x += CROWD_SPACING
-	var mat := ShaderMaterial.new()
-	mat.shader = CROWD_SHADER
-	mat.set_shader_parameter("lift", 0.35 if night else 0.0)
+	var mat := SoftLight.people({"lift": 0.35 if night else 0.0})
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true

@@ -49,6 +49,7 @@ func _ready() -> void:
 	Bloom.live(_env)
 	EdgeLight.live(_env)
 	Mist.live(_env)
+	SoftLight.live(_moon)
 	set_start_lights(0, false)
 	GraphicsSettings.changed.connect(_on_graphics)
 	_on_graphics(GraphicsSettings.current)

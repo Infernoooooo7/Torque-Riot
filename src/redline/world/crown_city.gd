@@ -329,8 +329,8 @@ func _people() -> void:
 static func person() -> ArrayMesh:
 	var skin := Color(0.62, 0.44, 0.34, 0.8)
 	var parts: Array = [[RedlineKit.tube(0.2, 0.25, 0.62, 7), RedlineKit.at(0, 1.16, 0, Basis.from_scale(Vector3(1, 1, 0.62))), Color(1, 1, 1, 0.9)],
-		[ThemeKit.sphere(0.125, -1.0, 7), RedlineKit.at(0, 1.66, 0), skin], [ThemeKit.sphere(0.135, -1.0, 7), RedlineKit.at(0, 1.7, 0.025), Color(0.06, 0.045, 0.04, 0.9)]]
+		[ThemeKit.sphere(0.125, -1.0, 7), RedlineKit.at(0, 1.66, 0), skin, 1.0], [ThemeKit.sphere(0.135, -1.0, 7), RedlineKit.at(0, 1.7, 0.025), Color(0.06, 0.045, 0.04, 0.9), 2.0]]
 	for x: float in [-1.0, 1.0]:
 		parts.append([RedlineKit.tube(0.075, 0.095, 0.88, 5), RedlineKit.at(x * 0.1, 0.44, x * 0.09, Basis(Vector3.RIGHT, x * 0.2)), Color(0.09, 0.1, 0.14, 0.9)])
 		parts.append([RedlineKit.tube(0.05, 0.06, 0.6, 5), RedlineKit.at(x * 0.28, 1.14, -x * 0.07, Basis(Vector3.RIGHT, -x * 0.25)), Color(0.9, 0.9, 0.9, 0.9)])
-	return RedlineKit.build(parts)
+	return RedlineKit.build(parts, SoftLight.people({"bob_height": 0.0}))
