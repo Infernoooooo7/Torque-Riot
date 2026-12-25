@@ -1272,3 +1272,6 @@ Next: phone report on 2.1.0, then speed or more RIOT content depending on it.
 - `Updater`: a download goes on from `<file>.part`. HTTPRequest deletes its file when the line breaks, so the file is renamed while it is written.
 - `butte()` (red_mesa.gd, also RIOT's Desert) carves its towers; terrain.gdshader multiplies by COLOR.r (white where a mesh has none).
 - Next ideas, all within the 60 fps budgets: the grandstand crowd (looks like toys), cacti, Neon Bay's shop fronts.
+- Found by the shader tour running out of memory: `YardFrame` and its world held each other, so every RIOT map played stayed in memory (since 2.1).
+  Broken in the arena's tree_exiting; tests/integration/test_map_let_go.gd. `robot.tscn -- --held` lists pictures still held after each match.
+- The software renderer itself takes 13.5 GB over seven RIOT maps at HIGH: run `riot:7-10` and `riot:10-14` apart.

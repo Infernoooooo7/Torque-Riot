@@ -2932,5 +2932,15 @@
   "verify": "manual",
   "passes": "needs_manual_check",
   "evidence": ""
+ },
+ {
+  "id": "MEM-MAP",
+  "milestone": "2.17.0",
+  "description": "A map that is left is released with its pictures",
+  "acceptance": "Yard and world of all 14 RIOT maps, as arena and as circuit, are freed two frames after leaving",
+  "test": "tests/integration/test_map_let_go.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-25 test_map_let_go: 1 passed (fails without the fix)"
  }
 ]

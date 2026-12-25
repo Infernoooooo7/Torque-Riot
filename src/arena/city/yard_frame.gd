@@ -339,18 +339,21 @@ func finish() -> Dictionary:
 	GraphicsSettings.changed.connect(_on_graphics)
 	arena.tree_exiting.connect(func() -> void:
 		if GraphicsSettings.changed.is_connected(_on_graphics):
-			GraphicsSettings.changed.disconnect(_on_graphics))
+			GraphicsSettings.changed.disconnect(_on_graphics)
+		world = null)  # it holds this frame too: together they kept every map played in memory (2.17)
 	_on_graphics(GraphicsSettings.current)
 	return {"floor_mat": ground}
 
 func _on_power(on: bool) -> void:
 	for e: Array in _powered:
 		(e[0] as Material).set(e[1], float(e[2]) * (1.0 if on else CUT))
+	if world == null:
+		return
 	for h in world._halos:
 		h.visible = on and (GraphicsSettings.current == null or GraphicsSettings.current.light_cones)
 
 func _on_graphics(p: GraphicsPreset) -> void:
-	if p == null:
+	if p == null or world == null:
 		return
 	world.apply_graphics(p)
 	if not arena.floodlights_on():

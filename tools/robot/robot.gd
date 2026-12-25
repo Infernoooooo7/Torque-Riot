@@ -104,6 +104,25 @@ func _list(what: String) -> void:
 				plays.append({"redline": RedlineArcade.race(RedlineFreeRide.ID, str(t.id), 3, "normal", weathers[n % weathers.size()], _look(n), n, str(RedlineTime.ids()[(n + 3) % 4]))})
 				n += 1
 
+## Pictures still in memory with the match gone: whoever holds one keeps its video memory (2.17).
+func _held() -> void:
+	await get_tree().create_timer(REST_S, true).timeout
+	print("RESTED video %.0f MB: textures %.0f, buffers %.0f" % [Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
+		Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0, Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED) / 1048576.0])
+	for dir: String in ["res://assets/textures", "res://assets/models", "res://assets/hdri"]:
+		for f in _files(dir):
+			if ResourceLoader.has_cached(f):
+				print("HELD ", f)
+
+static func _files(dir: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for f in ResourceLoader.list_directory(dir):
+		if f.ends_with("/"):
+			out.append_array(_files(dir.path_join(f.trim_suffix("/"))))
+		elif f.get_extension() in ["jpg", "png", "hdr", "webp"]:
+			out.append(dir.path_join(f))
+	return out
+
 func _look(n: int) -> Dictionary:
 	var cars := RedlineCars.cars()
 	return {"car": str(cars[(n * 5) % cars.size()].id), "paint": "aa2211", "levels": {}}
@@ -161,6 +180,8 @@ func _run() -> void:
 			Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT),
 			Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
 			RunStats.process_mb(), _pipelines()])
+		if "--held" in OS.get_cmdline_user_args():
+			await _held()
 	_look_around()
 	print("SOAK DONE %d plays" % plays.size())
 	await get_tree().create_timer(REST_S, true).timeout  # quitting within ~10 frames of leaving a race can hang the engine's shutdown
