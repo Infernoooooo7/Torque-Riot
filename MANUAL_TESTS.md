@@ -316,7 +316,9 @@ you are set back rolling. At the end both phones show the same order and times.
 2. Start a battle and a race. Do they start without a hitch?
 3. If anything closes by itself: open the game again, tap the gear on the first screen (not RIOT), then Copy phone report, and send it. It now holds Android's own reason.
 
-## 2.16.0 on the phone (PHONE-2160): graphics effects 9-12
+## 2.16.0 on the phone (PHONE-2160): RIOT opens, then graphics effects 9-12
+A. Tap RIOT. A still picture and "Simple page" stand there: start a battle and a race. Does either close the game?
+B. Settings > Copy phone report, and send it: the line "Android says" has the reason for the crash. "refresh request" says what became of 165 Hz.
 0. First start after the update: "Preparing graphics" once. Settings > Graphics > Speed test: "REDLINE effect costs", then "RIOT effect
    costs". Do it on MEDIUM, then on HIGH: the mirror only exists on HIGH and up.
 1. REDLINE, Glacier Pass and Red Mesa: haze in the valleys, light shafts in tunnels. Can you always see the next corner and the rivals?

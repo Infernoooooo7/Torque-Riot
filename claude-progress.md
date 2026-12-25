@@ -1251,3 +1251,15 @@ Next: phone report on 2.1.0, then speed or more RIOT content depending on it.
 - Effect 10 (sun through leaves, skin) done: `SoftLight`, leaf.gdshaderinc. The shader deck is rebuilt once after effect 12: until then test_shader_prep fails on purpose.
 - Effect 11 (caustics, Underwater map only) done: `WaterLight`, caustics.gdshader. Next: effect 12, then one deck build, full checks, 2.16.0.
 - Effect 12 (planar reflection) done: `FlatMirror`, flat.gdshaderinc, render layer 12 is its own. All twelve effects are in. Next: one deck build, full checks, 2.16.0.
+
+## 2026-12-25: 2.16.0, all twelve effects in; RIOT's crash, second round
+- Phone reports of 2.14.0 and 2.15.0: "Stopped by itself: in main_menu, first pictures". REDLINE runs well (60 fps, few stutters). Cause still unknown.
+- Our own mistake: every new build tried the full page again. Now `BlackBox.care(page)`: FULL, PLAIN (still picture), BARE (words and buttons),
+  kept across builds until `RECIPES` says the page is drawn another way. **Raise RECIPES["main_menu"] only with a proven cause.**
+- "Android says" was always empty: `list.call("get", i)` runs Godot's own Object.get in a release build. Now `toArray()`. Never call a Java
+  method by a name Godot's Object has (get, set, call, ...).
+- Suspects by comparison with REDLINE's hall, which works on that phone: four-step sun shadow in the menu, sky drawn with a 128 radiance picture,
+  triplanar floor, sparks; or Qualcomm's compiler itself (other projects: crashes in libllvm-glnext with parallel compiles or odd shaders).
+- `DisplayRate.vote_mode`: the window names preferredDisplayModeId (the surface votes were ignored: "phone kept 60 Hz").
+- In phone reports before 2.16 "logic" and "physics" are the slowest frame and tick of each second, not the usual cost.
+- Next (owner, 2026-12-25): 2.17 maximises the graphics; the 200 MB limit is lifted ("I don't mind if the file size increases and goes upto gigabytes").
