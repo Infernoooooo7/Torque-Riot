@@ -22,7 +22,7 @@ Engine: Godot 4.7.2, **Mobile renderer** (Vulkan), Android only. Applies to both
 | 8 | Fresnel rim | supported | in the paint of every car and on crates, shields and bolts; a short flash on boost, nitro and shield | **done** |
 | 9 | Fog look | volumetric fog not supported (and not wanted) | haze in the sky's colour, mist cards and valley sheets, light shafts over baked patches of sun | **done** |
 | 10 | Subsurface scattering | screen-space SSS not supported (and not wanted) | wrapped diffuse, sun through leaves with a thickness mask, warm shade on skin | **done** |
-| 11 | Water caustics | supported | shader, only where there is water | |
+| 11 | Water caustics | yes (one additive lit pass, no new picture) | shared noise picture read twice along the sun, min() of both | **done** |
 | 12 | Planar reflection | no built-in one | mirrored camera in a small SubViewport, HIGH only | |
 
 Also not available on Mobile: SSR, SSIL, SDFGI, auto exposure (exposure is fixed per map, as asked), TAA, FSR.
@@ -238,3 +238,13 @@ A pipeline is a shader made ready for one kind of mesh and picture. Building one
 - **Skin:** wrapped light and a warm red edge to its shade. **No car in either game shows a driver**, so this is on the spectators and on Crown
   City's walkers, who wear the spectators' shader now (their faces used to take the colour of their shirts).
 - Setting: "Sun through leaves" (off on LOW), in *Effect costs*. The wrapping is free and stays on.
+
+### 11. Water caustics (2026-12-25)
+- Only where something lies under water: RIOT's **Underwater** map, as an arena and as a circuit. The lakes and seas of the other maps can't be
+  looked into, so they get none (REDLINE has no such place at all).
+- One more pass over floor, coral, walls, ramps and the sea bed (`src/shaders/caustics.gdshader`, `src/gfx/water_light.gd`, values in
+  `data/water_light.tres`). It adds sunlight and nothing else, so it stops where a shadow falls, and goes out in a storm, a cloud of silt or a blackout.
+- The picture is the Voronoi channel of the shared noise: no new file. Read at 26 m and 19 m, at two speeds, the darker of both, thrown along the
+  sun; fades with depth and distance. Dark asphalt throws back 0.3 of it (`on_road`).
+- Red, green and blue part at the lines on HIGH and up only (three times the reads). The cars don't wear it: that would be a draw per part.
+- Setting: "Light under water" (off on LOW), in *Effect costs*. `compare.gd` can now dress a circuit: `race/reef_run/underwater`.

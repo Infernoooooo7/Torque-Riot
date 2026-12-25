@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="WaterLight" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/gfx/water_light.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+strength = 5.0
+on_road = 0.3
+size = Vector2(26, 19)
+speed = Vector2(0.5, 0.37)
+thin = 5.0
+surface = 60.0
+deep = 90.0
+far = 110.0
+split = 0.035

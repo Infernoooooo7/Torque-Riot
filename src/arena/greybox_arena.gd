@@ -35,6 +35,7 @@ var _moon_energy: float = 1.0
 var _ambient: float = 1.0
 var _floodlights: Array[Light3D] = []
 var _cones: Array[Node3D] = []
+var water_light: WaterLight  ## the net of light on a map under water
 var _fog_cards: Array[Node3D] = []
 var _floor_mat: ShaderMaterial
 var _grade_lut: ImageTexture3D
@@ -113,6 +114,8 @@ func _clear() -> float:
 func _show_cones() -> void:
 	for c in _cones:
 		c.visible = _cones_enabled and floodlights_on() and (theme.night or not (_storm or is_foggy()))
+	if water_light != null:
+		water_light.show(_graphics if _graphics != null else GraphicsSettings.current, not (_storm or is_foggy() or lights_out))
 
 ## The one place that sets sun, ambient light, sky and haze from fog, storm and Blackout together.
 func _apply_air() -> void:
@@ -195,6 +198,7 @@ func is_raining() -> bool:
 	return _rain.emitting
 
 var _cones_enabled: bool = true
+var _graphics: GraphicsPreset  ## as last applied here
 var probe: ReflectionProbe  ## null when headless (no dressing)
 
 ## Preset-driven parts of the yard (SPEC §8.2).
@@ -203,6 +207,7 @@ func _on_graphics(p: GraphicsPreset) -> void:
 		apply_preset(p)
 
 func apply_preset(p: GraphicsPreset) -> void:
+	_graphics = p
 	_cones_enabled = p.light_cones
 	_show_cones()
 	for f in _floodlights:

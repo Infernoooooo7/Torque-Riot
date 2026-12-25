@@ -22,7 +22,8 @@ static func dress(arena: GreyboxArena, theme: MapTheme) -> Dictionary:
 	var radius := half * sqrt(2.0) * BUBBLE_MARGIN
 	var reef_rock := ThemeKit.pbr("coral_gravel", 0.5, Color(0.72, 0.62, 0.7), 0.9)
 	ThemeKit.reskin(arena, "Wall", reef_rock)
-	ThemeKit.reskin(arena, "Ramp", ThemeKit.pbr("coral_gravel", 0.6, Color(0.8, 0.72, 0.62), 0.9))
+	var ramp := ThemeKit.pbr("coral_gravel", 0.6, Color(0.8, 0.72, 0.62), 0.9)
+	ThemeKit.reskin(arena, "Ramp", ramp)
 	var kit := CoverKit.new(rng, "coral_gravel", {"uv_scale": 0.6, "bump": 1.3, "gain": 2.6, "glow": Color(1.0, 0.82, 0.74), "glow_gain": 1.0})
 	kit.dress(arena, "CoralHead", kit.coral)
 	for b in ThemeKit.bodies(arena, "FloodPole"):
@@ -30,7 +31,7 @@ static func dress(arena: GreyboxArena, theme: MapTheme) -> Dictionary:
 	var wild := WildYard.new()
 	var out := wild.raise(YardFrame.new(arena, theme as RedlineWorldLook, wild), WILD)
 	_bubble(arena, radius)
-	_caustics(arena, half)
+	WaterLight.over(arena, half, [kit.mat, wild.ground_mat, reef_rock, ramp] as Array[Material])
 	_kelp(arena, radius, rng, wild)
 	_reef(arena, radius, rng, wild)
 	_rising_bubbles(arena, radius)
@@ -96,20 +97,6 @@ static func _bubble(arena: GreyboxArena, radius: float) -> void:
 	sm.mesh = seam
 	sm.scale = Vector3(1, 0.4, 1)
 	arena.add_child(sm)
-
-static func _caustics(arena: GreyboxArena, half: float) -> void:
-	var p := PlaneMesh.new()
-	p.size = Vector2(half * 2.0, half * 2.0)
-	var m := ShaderMaterial.new()
-	m.shader = load("res://src/shaders/caustics.gdshader")
-	p.material = m
-	var mi := MeshInstance3D.new()
-	mi.name = "Caustics"
-	mi.mesh = p
-	mi.position.y = 0.03
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	arena.add_child(mi)
-	arena._cones.append(mi)  # a full-floor additive layer: preset light_cones (overdraw on low-end)
 
 ## Corner pillar → a tall branching staghorn-coral spire.
 static func _coral_spire(body: StaticBody3D, rng: RandomNumberGenerator) -> void:

@@ -1,7 +1,7 @@
 extends Node3D
 ## The same still views of a circuit or arena with graphics effects on and off, side by side, and what each does
 ## to the picture's light (docs: GRAPHICS_PROGRESS.md). Args after --:
-##   --scene=redline/crown_city/day | race/riot_ring | riot/harbor   --at=0.02,0.4   shares of the lap (RIOT's yards: a view of YARD)
+##   --scene=redline/crown_city/day | race/riot_ring[/underwater] | riot/harbor   --at=0.02,0.4   shares of the lap (RIOT's yards: a view of YARD)
 ##   --variants="off:aces=false|on:aces=true"  GraphicsPreset fields; "tone.gain=1.2" sets data/film_tone.tres, "bloom.flame=4.0" data/bloom.tres, "edge.power=5" data/edge_light.tres
 ##   --preset=MEDIUM  --out=builds/shots/gfx  --rain  --fog  --near  cars close to the camera  --scale=1
 ##   --high=60  from 60 m up, looking steeply down: does anything repeat?
@@ -43,6 +43,8 @@ func _ready() -> void:
 	elif where[0] == "race":
 		var c := RaceTrack.new()
 		c.track_def = load("res://data/tracks/%s.tres" % where[1])
+		if where.size() > 2:
+			c.theme_id = where[2]
 		arena = c
 	else:
 		arena = load("res://src/arena/greybox_arena.tscn").instantiate()

@@ -2814,6 +2814,16 @@
   "evidence": "tests/integration/test_soft_light.gd: 5 passed; test_track_budget 5, test_render_budget 4, test_city_maps 10 passed (2026-12-25)"
  },
  {
+  "id": "GFX-11",
+  "milestone": "2.16.0",
+  "description": "Water caustics on the map that lies under water",
+  "acceptance": "The shared noise read twice along the sun at two sizes and speeds, the darker of both; only sunlight carries it, so shade, storm and silt put it out; only the Underwater map; off on LOW, colours split only on HIGH and up",
+  "test": "tests/integration/test_water_light.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "tests/integration/test_water_light.gd: 4 passed; test_maps 22, test_render_budget 4 passed (2026-12-25)"
+ },
+ {
   "id": "HELP-HOLD",
   "milestone": "2.15.0",
   "description": "A new player's first offline match waits behind the \"How to play\" card until they tap \"Let's go\".",

@@ -23,6 +23,8 @@ extends Resource
 @export var light_cones: bool = true  ## fake volumetric shafts under floodlights
 @export var fog_cards: bool = true  ## banks of mist, mist in valleys and tunnels (Mist)
 @export var leaf_glow: bool = true  ## leaves glow with the sun behind them (2.16, SoftLight)
+@export var caustics: bool = true  ## the net of light under water (2.16, WaterLight)
+@export var caustic_colours: bool = false  ## split into red, green and blue at its lines
 @export var sky_haze: bool = true  ## distance takes the colour of the sky behind it (2.16, Mist)
 @export var rain_amount: int = 600
 @export var particle_scale: float = 1.0  ## multiplies VFX particle counts
