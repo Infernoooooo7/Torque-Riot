@@ -8,17 +8,26 @@ const HISTORY := "history"
 const KEEP_MATCHES := 4
 const WRITE_EVERY := 10.0  ## s between writes during a match
 const SETTLE := 3.0  ## s of a match that don't count: the light still opens onto it
+## How a page the game died on opens from then on: FULL, PLAIN (nothing in 3D), BARE (no pictures either). A new build alone
+## doesn't try the full page again (2.14.0 and 2.15.0 did, and closed again): only a page that is drawn another way does, and
+## then its number here goes up.
+const FULL := 0
+const PLAIN := 1
+const BARE := 2
+const RECIPES := {"main_menu": 1}
 const SAMPLE_EVERY := 15  ## frames between looks at the engine's own clocks
 
 var save_path: String = "user://black_box.cfg"
 var last_stop: String = ""  ## "" = the game has always been closed properly
 var matches: PackedStringArray = []  ## newest first
 var died: Dictionary = {}  ## page the game stopped on by itself -> the build that found out (2.13.1)
+var cares: Dictionary = {}  ## page -> [how carefully it opens now, which recipe of the page that is for] (2.16)
 var errors := ErrorTrail.new()
 
 var _file := ConfigFile.new()
 var _session: MatchSession
 var _place: String = ""
+var _match: String = ""  ## the running match's name: the player may be on the way out already
 var _stats: RunStats
 var _age: float = 0.0
 var _since_write: float = 0.0
@@ -43,6 +52,8 @@ func open() -> void:
 		matches = _file.get_value(HISTORY, "matches", PackedStringArray())
 		var was: Variant = _file.get_value(HISTORY, "died", {})
 		died = was if was is Dictionary else {}
+		was = _file.get_value(HISTORY, "cares", {})
+		cares = was if was is Dictionary else {}
 		if not _file.has_section_key(HISTORY, "died") and last_stop.contains(" in "):  # a build before 2.13.1 saw it
 			died[page_of(last_stop.get_slice(" in ", 1).get_slice(" after ", 0))] = _version()
 		if bool(_file.get_value(SECTION, "open", false)):
@@ -50,7 +61,13 @@ func open() -> void:
 			var before: PackedStringArray = _file.get_value(SECTION, "errors", PackedStringArray())
 			if not before.is_empty():
 				last_stop += " after " + before[0]
-			died[page_of(str(_file.get_value(SECTION, "place", "?")))] = _version()
+			var page := page_of(str(_file.get_value(SECTION, "place", "?")))
+			if _file.has_section_key(HISTORY, "cares"):  # it died the way it was opened: more careful from now on
+				cares[page] = [mini(care(page) + 1, BARE), RECIPES.get(page, 1)]
+			died[page] = _version()
+		for page: String in died:
+			if not cares.has(page):
+				cares[page] = [PLAIN, RECIPES.get(page, 1)]
 	_store(true)
 
 static func _version() -> String:
@@ -60,9 +77,14 @@ static func _version() -> String:
 static func page_of(place: String) -> String:
 	return place.trim_prefix("opening ").get_slice(",", 0)
 
-## True when the game stopped by itself on this page, until the next build tries again.
+## How carefully this page opens on this phone.
+func care(page: String) -> int:
+	var c: Array = cares.get(page, [FULL, 0])
+	return int(c[0]) if int(c[1]) == int(RECIPES.get(page, 1)) else FULL
+
+## True when the game once stopped by itself on this page, as it is drawn now.
 func died_on(page: String) -> bool:
-	return str(died.get(page, "")) == _version()
+	return care(page) > FULL
 
 func place() -> String:
 	return _place
@@ -87,6 +109,7 @@ func _store(is_open: bool) -> void:
 	_file.set_value(HISTORY, "stop", last_stop)
 	_file.set_value(HISTORY, "matches", matches)
 	_file.set_value(HISTORY, "died", died)
+	_file.set_value(HISTORY, "cares", cares)
 	_file.save(save_path)
 	_since_write = 0.0
 
@@ -106,7 +129,8 @@ func watch(session: MatchSession) -> void:
 	_samples = 0
 	for k: String in _sums:
 		_sums[k] = 0.0
-	at(_name_of(session))
+	_match = _name_of(session)
+	at(_match)
 	session.tree_exiting.connect(func() -> void:
 		if _session == session:
 			_finish_match()
@@ -155,6 +179,6 @@ func summary() -> String:
 	var g := GraphicsSettings
 	var n := maxf(1.0, _samples)
 	return "%s: %d s, %d FPS, slowest 1%% %d FPS, %d stutters, worst %d ms, GPU %.1f, draw %.1f, logic %.1f, physics %.1f ms, %s at %.2f, eased %d, cap %d, memory %d MB, %d pipelines" % [
-		_place, int(_stats.seconds), roundi(_stats.average_fps()), roundi(_stats.low_fps()), _stats.stutters, roundi(_stats.worst_ms()),
+		_match, int(_stats.seconds), roundi(_stats.average_fps()), roundi(_stats.low_fps()), _stats.stutters, roundi(_stats.worst_ms()),
 		_sums.gpu / n, _sums.draw / n, _sums.logic / n, _sums.physics / n, g.preset_name, g.adaptive_scale, g.relief, g.effective_fps_cap(),
 		RunStats.process_mb(), g.pipelines_kept()]

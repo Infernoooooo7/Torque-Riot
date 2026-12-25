@@ -49,21 +49,30 @@ static func read() -> PackedStringArray:
 	if not am is Object or not (am as Object).call("has_java_method", "getHistoricalProcessExitReasons"):
 		return out  # API 29 and older
 	var list: Variant = (am as Object).call("getHistoricalProcessExitReasons", activity.call("getPackageName"), 0, LOOK_BACK)
-	if not list is Object:
-		return out
-	for i in int((list as Object).call("size")):
-		var info: Variant = (list as Object).call("get", i)
+	return of_records(list) if list is Object else out
+
+## Never `list.call("get", i)`: Godot's own Object.get answers first, with nothing, and the report stayed empty (2.13.1-2.15.0).
+static func of_records(list: Object) -> PackedStringArray:
+	var out := PackedStringArray()
+	var others := PackedStringArray()
+	var records: Variant = list.call("toArray")
+	if not records is Array:
+		return PackedStringArray(["its list of records can't be read"])
+	for info: Variant in records:
 		if not info is Object:
 			continue
 		var o: Object = info
 		var reason := int(o.call("getReason"))
 		if not is_death(reason):
+			others.append(str(reason))
 			continue
 		var words: Variant = o.call("getDescription")
 		var trace := _trace(o) if reason == CRASH_NATIVE else PackedByteArray()
 		out.append(describe(reason, str(words) if words is String else "", int(o.call("getTimestamp")), trace))
 		if out.size() >= KEEP:
 			break
+	if out.is_empty():
+		out.append("no crash on record (reasons %s)" % ", ".join(others))
 	return out
 
 static func _trace(info: Object) -> PackedByteArray:

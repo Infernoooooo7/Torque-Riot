@@ -104,7 +104,8 @@ static func request(cap: int) -> void:
 		surface.call("setFrameRate", hz, FRAME_RATE_COMPATIBILITY_DEFAULT, CHANGE_FRAME_RATE_ALWAYS)
 		if sv.call("has_java_method", "setRequestedFrameRate"):  # Android 15+: the view's own vote
 			sv.call("setRequestedFrameRate", hz)
-		status = "asked %d Hz" % int(hz)
+		var by_mode := vote_mode(window, modes if modes is Array else [], hz)
+		status = "asked %d Hz%s" % [int(hz), ", and for the display mode" if by_mode else ""]
 	var runnable: Variant = null
 	if rt.has_method("createRunnableFromGodotCallable"):
 		runnable = rt.call("createRunnableFromGodotCallable", work)
@@ -112,6 +113,30 @@ static func request(cap: int) -> void:
 		activity.call("runOnUiThread", runnable)
 	else:
 		work.call()
+
+## Android's strongest wish (2.16): the window names the display mode it wants, at the size the display has now. Votes on the
+## surface are only hints, and the owner's OnePlus answers them with 60 Hz. True when the window took it.
+static func vote_mode(window: Object, modes: Array, hz: float) -> bool:
+	var attrs: Object = window.call("getAttributes") if window != null else null
+	var now: Object = _mode_now(window)
+	if attrs == null or now == null:
+		return false
+	for m: Variant in modes:
+		var o: Object = m
+		if o == null or absf(float(o.call("getRefreshRate")) - hz) > SETTLE_HZ or int(o.call("getPhysicalWidth")) != int(now.call("getPhysicalWidth")):
+			continue
+		var field: Variant = attrs.call("getClass").call("getField", "preferredDisplayModeId")  # Godot can't set a Java field itself
+		if not field is Object:
+			return false
+		(field as Object).call("setInt", attrs, int(o.call("getModeId")))
+		window.call("setAttributes", attrs)
+		return true
+	return false
+
+static func _mode_now(window: Object) -> Object:
+	var wm: Object = window.call("getWindowManager") if window != null else null
+	var display: Object = wm.call("getDefaultDisplay") if wm != null else null
+	return display.call("getMode") if display != null else null
 
 ## Depth-first search of the view tree for the SurfaceView Godot renders into.
 static func _surface_view(view: Object, depth: int) -> Object:

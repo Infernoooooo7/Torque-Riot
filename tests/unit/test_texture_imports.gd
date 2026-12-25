@@ -14,7 +14,8 @@ func test_scanned_textures_import_compressed_with_mipmaps() -> void:
 				continue
 			var cfg := ConfigFile.new()
 			assert_eq(cfg.load("res://assets/textures/%s/%s" % [sub, f]), OK, f)
-			assert_eq(int(cfg.get_value("params", "compress/mode", -1)), 2, f + ": VRAM compressed")
+			# noise: four unrelated channels, block compression would smear them (tests/integration/test_noise.gd)
+			assert_eq(int(cfg.get_value("params", "compress/mode", -1)), 0 if sub == "noise" else 2, f + (": exact" if sub == "noise" else ": VRAM compressed"))
 			assert_true(bool(cfg.get_value("params", "mipmaps/generate", false)), f + ": mipmaps")
 			if f.contains("_normal."):
 				assert_eq(int(cfg.get_value("params", "compress/normal_map", 0)), 1, f + ": normal map")

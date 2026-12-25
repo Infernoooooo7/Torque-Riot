@@ -94,3 +94,51 @@ func test_fps_counter() -> void:
 	assert_true(s.find_child("ShowFps", true, false) != null, "a Show FPS switch in Settings > Graphics")
 	s.queue_free()
 	o.queue_free()
+
+class Mode extends RefCounted:
+	var id: int
+	var hz: float
+	var w: int
+	func _init(p_id: int, p_hz: float, p_w: int) -> void:
+		id = p_id
+		hz = p_hz
+		w = p_w
+	func getModeId() -> int:
+		return id
+	func getRefreshRate() -> float:
+		return hz
+	func getPhysicalWidth() -> int:
+		return w
+
+class Attrs extends RefCounted:  ## the layout params, their class and the field in one
+	var id: int = 0
+	func getClass() -> Object:
+		return self
+	func getField(f: String) -> Object:
+		return self if f == "preferredDisplayModeId" else null
+	func setInt(on: Object, v: int) -> void:
+		(on as Attrs).id = v
+
+class FakeWindow extends RefCounted:
+	var attrs := Attrs.new()
+	var applied: int = 0
+	func getAttributes() -> Object:
+		return attrs
+	func setAttributes(a: Object) -> void:
+		applied = (a as Attrs).id
+	func getWindowManager() -> Object:
+		return self
+	func getDefaultDisplay() -> Object:
+		return self
+	func getMode() -> Object:
+		return Mode.new(1, 60.0, 1272)
+
+## 2.16 (phone reports: "phone kept 60 Hz"): the window itself names the mode, at the size the display has.
+func test_the_window_asks_for_the_display_mode() -> void:
+	var w := FakeWindow.new()
+	var modes := [Mode.new(1, 60.0, 1272), Mode.new(7, 165.0, 1080), Mode.new(8, 165.0, 1272)]
+	assert_true(DisplayRate.vote_mode(w, modes, 165.0))
+	assert_eq(w.applied, 8)
+	assert_false(DisplayRate.vote_mode(w, modes, 144.0), "no such mode: nothing is asked")
+	assert_eq(w.applied, 8)
+	assert_false(DisplayRate.vote_mode(null, modes, 165.0))

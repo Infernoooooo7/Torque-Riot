@@ -55,6 +55,9 @@ static func pipelines() -> int:
 
 ## What the phone counts for this game, the graphics driver's share included (0: this system doesn't say).
 static func process_mb() -> int:
+	if OS.get_name() == "Android":  # the file below can't be opened there
+		var debug: Object = JavaClassWrapper.wrap("android.os.Debug")
+		return int(debug.call("getPss")) / 1024 if debug != null else 0
 	var f := FileAccess.open("/proc/self/status", FileAccess.READ)
 	while f != null and not f.eof_reached():
 		var line := f.get_line()

@@ -33,11 +33,17 @@ func _init() -> void:
 	see_through = true
 	is_home = true
 
+const PLAIN_NOTE := "Simple page: the game closed here before. Settings > Copy phone report tells why."
+var _bare: bool = false  ## the game died on the plain page too: words and buttons only
+
 func _ready() -> void:
-	add_child(MenuBackdrop.for_home(BlackBox.died_on("main_menu")))  # your car on a turntable behind the menu
+	_bare = BlackBox.care("main_menu") >= BlackBox.BARE
+	if not _bare:
+		add_child(MenuBackdrop.for_home(BlackBox.died_on("main_menu")))  # your car on a turntable behind the menu
 	super._ready()
-	(get_node("Backdrop") as CanvasItem).self_modulate.a = SCRIM_ALPHA
-	Updater.check_on_launch(self)
+	(get_node("Backdrop") as CanvasItem).self_modulate.a = 1.0 if _bare else SCRIM_ALPHA
+	if not _bare:
+		Updater.check_on_launch(self)
 
 func build() -> void:
 	back_button.text = "‹ Games"
@@ -45,12 +51,13 @@ func build() -> void:
 	back_button.custom_minimum_size = Vector2(130, HEAD_H)
 	(header.get_node("Title") as Label).theme_type_variation = "MenuTitleLabel"
 	RedlineTab.spacer(header)
-	message = RedlineTab.text(header, Net.last_message, "MenuTextLabel", "Message")
-	message.visible = not Net.last_message.is_empty()
+	var words := PLAIN_NOTE if Net.last_message.is_empty() and BlackBox.died_on("main_menu") else Net.last_message
+	message = RedlineTab.text(header, words, "MenuTextLabel", "Message")
+	message.visible = not words.is_empty()
 	message.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	Net.last_message = ""
 	var chip := UiKit.button(header, Prefs.driver_name(), func() -> void: UiKit.go(self, PROFILE), "ProfileChip", "MenuButton2")
-	chip.icon = AvatarArt.make(int(Prefs.get_value("profile", "avatar")))
+	chip.icon = AvatarArt.make(int(Prefs.get_value("profile", "avatar"))) if not _bare else null
 	chip.expand_icon = true
 	chip.custom_minimum_size = Vector2(CHIP_W, HEAD_H)
 	UiKit.icon_button(header, "gear", "Settings", func() -> void: UiKit.go(self, SETTINGS))
@@ -73,7 +80,7 @@ func build() -> void:
 	var row := RedlineTab.row(col, "MenuButtons")
 	row.custom_minimum_size.y = TILES_H
 	for m: Array in MODES:
-		var t := PictureTile.make(row, m[1], m[2], m[3], MenuArt.pic("mode_" + str(m[0])), choose.bind(m[0]))
+		var t := PictureTile.make(row, m[1], m[2], m[3], MenuArt.pic("mode_" + str(m[0])) if not _bare else null, choose.bind(m[0]))
 		t.toggle_mode = true
 		t.dim_unless_pressed = true
 		tiles[m[0]] = t
@@ -151,7 +158,7 @@ func _race() -> void:
 	Picker.make(panel, "PracticeCup", "Cup", cups.map(func(c: CupDef) -> String: return c.display_name),
 		_index(cups.map(func(c: CupDef) -> String: return str(c.id)), "practice_cup"),
 		func(i: int) -> void: Prefs.set_value("profile", "practice_cup", str(cups[i].id)),
-		cups.map(func(c: CupDef) -> Texture2D: return MenuArt.map(c.maps[0])))
+		cups.map(func(c: CupDef) -> Texture2D: return MenuArt.map(c.maps[0])) if not _bare else [])
 	var two := RedlineTab.row(panel)
 	Picker.make(two, "PracticeWeather", "Weather", RaceMode.WEATHER_NAMES, _index(RaceMode.WEATHERS, "race_weather"),
 		func(i: int) -> void: Prefs.set_value("profile", "race_weather", RaceMode.WEATHERS[i]))
@@ -210,7 +217,7 @@ func _map_picker(caption: String) -> void:
 	Picker.make(panel, "PracticeMap", caption,
 		ids.map(func(id: String) -> String: return "Random" if id == GreyboxArena.RANDOM else GreyboxArena.load_theme(id).display_name),
 		_index(ids, "practice_map"), func(i: int) -> void: Prefs.set_value("profile", "practice_map", ids[i]),
-		ids.map(func(id: String) -> Texture2D: return MenuArt.pic("mode_battle") if id == GreyboxArena.RANDOM else MenuArt.map(id)))
+		ids.map(func(id: String) -> Texture2D: return MenuArt.pic("mode_battle") if id == GreyboxArena.RANDOM else MenuArt.map(id)) if not _bare else [])
 
 func _bots(parent: Control) -> void:
 	Picker.make(parent, "PracticeBots", "Rivals", BotDifficulty.IDS.map(func(d: String) -> String: return BotDifficulty.get_def(d).display_name),

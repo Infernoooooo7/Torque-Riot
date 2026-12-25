@@ -65,6 +65,8 @@ const FIRST_PICTURES := 20  ## frames in which a phone builds what a new page ne
 
 ## A page that ends the game does it in its first pictures: tell that apart from later (2.13.1).
 func _first_pictures(page: String) -> void:
+	BlackBox.at(page + ", being built")
+	await get_tree().scene_changed
 	var now := page + ", first pictures"
 	BlackBox.at(now)
 	for i in FIRST_PICTURES:
