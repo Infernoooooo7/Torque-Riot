@@ -18,6 +18,11 @@ func _ready() -> void:
 	var ui := "res://src/ui/"
 	var pages: Array = [["launch", ui + "launch.tscn"], ["riot_battle", ui + "main_menu.tscn", _tile.bind("battle")], ["riot_race", ui + "main_menu.tscn", _tile.bind("race")],
 		["riot_trial", ui + "main_menu.tscn", _tile.bind("trial")], ["riot_daily", ui + "main_menu.tscn", _tile.bind("daily")], ["riot_wifi", ui + "main_menu.tscn", _tile.bind("wifi")],
+		["simple_battle", ui + "riot_simple.tscn", func(s: Screen) -> void: s.call("show_mode", "battle")],
+		["simple_wifi", ui + "riot_simple.tscn", func(s: Screen) -> void: s.call("show_mode", "wifi")],
+		["crash_card", ui + "crash_card.tscn", Callable(), func(_s: Screen) -> void:
+			BlackBox.last_stop = "2.17.0 in main_menu, first pictures"
+			BlackBox.deaths = ["crash in the phone's native code, 2026-12-25 11:50:00 UTC, crash, SIGSEGV SEGV_MAPERR, on GLThread 88: libexample.so+0x1 first < libexample.so+0x2 second"]],
 		["garage", ui + "garage.tscn"], ["wifi", ui + "host_join.tscn"], ["profile", ui + "profile.tscn"], ["stats", ui + "stats_screen.tscn"], ["credits", ui + "credits.tscn"],
 		["pause", ui + "pause_menu.tscn"], ["howto", ui + "how_to_play.tscn"], ["results", ui + "results_screen.tscn", Callable(), _results], ["lobby", ui + "lobby.tscn"]]
 	for t: String in ["Graphics", "Audio", "Controls", "Accessibility", "Updates", "About"]:

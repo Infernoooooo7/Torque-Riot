@@ -15,6 +15,12 @@ const FULL := 0
 const PLAIN := 1
 const BARE := 2
 const RECIPES := {"main_menu": 1}
+## A page that closed the game opens as another one from then on (2.17.1).
+const STAND_INS := {"main_menu": "res://src/ui/riot_simple.tscn"}
+## Where a page is known to close the game (the owner's phone, 2.13 to 2.17), even if this file is lost. Out again once the cause is found.
+const CLOSES_ON := {"main_menu": ["Adreno (TM) 829"]}
+const FONTS: PackedStringArray = ["res://assets/fonts/barlowsemicondensed/BarlowSemiCondensed-Medium.ttf",
+	"res://assets/fonts/barlowsemicondensed/BarlowSemiCondensed-SemiBold.ttf", "res://assets/fonts/sairastencilone/SairaStencilOne-Regular.ttf"]
 const SAMPLE_EVERY := 15  ## frames between looks at the engine's own clocks
 
 var save_path: String = "user://black_box.cfg"
@@ -22,6 +28,9 @@ var last_stop: String = ""  ## "" = the game has always been closed properly
 var matches: PackedStringArray = []  ## newest first
 var died: Dictionary = {}  ## page the game stopped on by itself -> the build that found out (2.13.1)
 var cares: Dictionary = {}  ## page -> [how carefully it opens now, which recipe of the page that is for] (2.16)
+var trying: String = ""  ## a page the player wants to try as it is once more (2.17.1)
+var just_died: bool = false  ## the last run ended by itself: CrashCard tells
+var deaths: PackedStringArray = []  ## what Android said about it, kept
 var errors := ErrorTrail.new()
 
 var _file := ConfigFile.new()
@@ -40,6 +49,9 @@ func _ready() -> void:
 	process_priority = 1000
 	OS.add_logger(errors)
 	open()
+	if died_on("main_menu"):
+		for path in FONTS:
+			own_letters(load(path) as FontFile)
 	at("start")
 
 func _exit_tree() -> void:
@@ -50,6 +62,7 @@ func open() -> void:
 	if _file.load(save_path) == OK:
 		last_stop = str(_file.get_value(HISTORY, "stop", ""))
 		matches = _file.get_value(HISTORY, "matches", PackedStringArray())
+		deaths = _file.get_value(HISTORY, "deaths", PackedStringArray())
 		var was: Variant = _file.get_value(HISTORY, "died", {})
 		died = was if was is Dictionary else {}
 		was = _file.get_value(HISTORY, "cares", {})
@@ -57,6 +70,7 @@ func open() -> void:
 		if not _file.has_section_key(HISTORY, "died") and last_stop.contains(" in "):  # a build before 2.13.1 saw it
 			died[page_of(last_stop.get_slice(" in ", 1).get_slice(" after ", 0))] = _version()
 		if bool(_file.get_value(SECTION, "open", false)):
+			just_died = true
 			last_stop = "%s in %s" % [_file.get_value(SECTION, "version", "?"), _file.get_value(SECTION, "place", "?")]
 			var before: PackedStringArray = _file.get_value(SECTION, "errors", PackedStringArray())
 			if not before.is_empty():
@@ -79,12 +93,40 @@ static func page_of(place: String) -> String:
 
 ## How carefully this page opens on this phone.
 func care(page: String) -> int:
+	if page == trying:
+		return FULL
+	if closes_on(page, RenderingServer.get_video_adapter_name()):
+		return PLAIN
 	var c: Array = cares.get(page, [FULL, 0])
 	return int(c[0]) if int(c[1]) == int(RECIPES.get(page, 1)) else FULL
 
 ## True when the game once stopped by itself on this page, as it is drawn now.
 func died_on(page: String) -> bool:
 	return care(page) > FULL
+
+func closes_on(page: String, gpu: String) -> bool:
+	return not cares.has(page) and (CLOSES_ON.get(page, []) as Array).has(gpu)
+
+## The page to open for `scene_path`: itself, unless the game closed on it.
+func stand_in(scene_path: String) -> String:
+	var page := scene_path.get_file().get_basename()
+	return STAND_INS[page] if STAND_INS.has(page) and died_on(page) else scene_path
+
+## A page got through its first pictures: one that was being tried is the usual one again.
+func held(page: String) -> void:
+	if page == trying:
+		trying = ""
+		cares[page] = [FULL, RECIPES.get(page, 1)]
+		died.erase(page)
+
+func keep(said: PackedStringArray) -> void:
+	if not said.is_empty():
+		deaths = said
+
+## Letters the game's fonts lack (an emoji in a name) are left out instead of looked up in the phone's own
+## fonts: one of the few things only RIOT's home did, and those files differ from phone to phone.
+static func own_letters(font: FontFile) -> void:
+	font.allow_system_fallback = false
 
 func place() -> String:
 	return _place
@@ -110,6 +152,7 @@ func _store(is_open: bool) -> void:
 	_file.set_value(HISTORY, "matches", matches)
 	_file.set_value(HISTORY, "died", died)
 	_file.set_value(HISTORY, "cares", cares)
+	_file.set_value(HISTORY, "deaths", deaths)
 	_file.save(save_path)
 	_since_write = 0.0
 

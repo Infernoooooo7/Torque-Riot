@@ -163,7 +163,7 @@ static func _on_off(x: Variant) -> String:
 # ---------------------------------------------------------------- live collector
 
 ## Fills every KEYS entry from the running game (null where the value can't be read).
-static func collect() -> Dictionary:
+static func collect(with_skies: bool = true) -> Dictionary:
 	var s := {}
 	s["game_version"] = str(ProjectSettings.get_setting("application/config/version", ""))
 	s["godot_version"] = str(Engine.get_version_info().get("string", ""))
@@ -199,9 +199,10 @@ static func collect() -> Dictionary:
 	s["adaptive_on"] = gs.adaptive_active()
 	for key: String in TEX_FEATURES:
 		s[key] = RenderingServer.has_os_feature(TEX_FEATURES[key])
-	var skies := sky_counts()
-	s["skies_loaded"] = skies.x
-	s["skies_total"] = skies.y
+	if with_skies:
+		var skies := sky_counts()
+		s["skies_loaded"] = skies.x
+		s["skies_total"] = skies.y
 	s["shaders"] = ShaderPrep.report()
 	var steering := str(Prefs.get_value("access", "steering"))
 	s["steering"] = steering
@@ -211,7 +212,8 @@ static func collect() -> Dictionary:
 	s["matches"] = BlackBox.matches
 	s["last_stop"] = BlackBox.last_stop
 	s["errors"] = BlackBox.errors.lines()
-	s["deaths"] = ExitReason.read()
+	CrashCard.ask_android()
+	s["deaths"] = BlackBox.deaths
 	s["photos"] = photo_count()
 	s["photo_public"] = null if PhotoMode.last_saved_path.is_empty() else not PhotoMode.last_public_path.is_empty()
 	return s
@@ -240,7 +242,9 @@ static func photo_count() -> int:
 
 ## Collect, build, put on the clipboard. Returns the text.
 static func copy_to_clipboard() -> String:
-	var text := build(collect())
+	return put_on_clipboard(build(collect()))
+
+static func put_on_clipboard(text: String) -> String:
 	DisplayServer.clipboard_set(text)
 	last_copied = text
 	return text

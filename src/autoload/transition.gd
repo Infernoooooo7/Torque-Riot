@@ -46,6 +46,7 @@ func go(scene_path: String) -> void:
 	if busy:
 		return
 	busy = true
+	scene_path = BlackBox.stand_in(scene_path)
 	BlackBox.at("opening " + scene_path.get_file().get_basename())
 	if scene_path == MATCH and not Prefs.reduced_motion():
 		await _into_match()
@@ -72,6 +73,7 @@ func _first_pictures(page: String) -> void:
 	for i in FIRST_PICTURES:
 		await get_tree().process_frame
 	if BlackBox.place() == now:
+		BlackBox.held(page)
 		BlackBox.at(page)
 
 ## Offline match: search while the track is built, show the grid, then split open onto the match, which

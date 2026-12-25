@@ -51,6 +51,7 @@ func build() -> void:
 		_open_with_show()
 	else:
 		Updater.check_on_launch.call_deferred(self)
+		CrashCard.open_on.call_deferred(self)
 		ShaderKeep.begin(get_tree())
 
 ## The start-up show plays over this page; as it ends the two games slide in from their sides.
@@ -68,6 +69,7 @@ func _open_with_show() -> void:
 		t.tween_property(header, "modulate:a", 1.0, SLIDE_S))
 	s.finished.connect(func() -> void:
 		Updater.check_on_launch(self)
+		CrashCard.open_on(self)
 		ShaderKeep.begin(get_tree()))
 	add_child(s)
 

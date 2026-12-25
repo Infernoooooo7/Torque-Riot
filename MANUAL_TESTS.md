@@ -357,3 +357,9 @@ B. Settings > Copy phone report, and send it: the line "Android says" has the re
 2. RIOT, Desert and Harbor: same question for the ground close to the car.
 3. Play three matches on three maps in a row: does the game stay open? Then Settings > Copy phone report, and send it (memory is in it).
 4. Settings > Graphics > Speed test on MEDIUM and HIGH: still 60 fps?
+
+## PHONE-2171: RIOT opens (2.17.1)
+1. Tap RIOT. Expected: a page with a list on the left (Battle, Race, ...), no 3D car. The game stays open.
+2. Start a battle, finish or leave it. Expected: back on the same page.
+3. "Try the usual page" at the foot. If the game closes: open it again. Expected: a page "The game closed by itself". Press Copy report and paste it to the developer.
+4. Close and open the game twice. Settings > Copy phone report still has the lines "Stopped by itself" and "Android says".

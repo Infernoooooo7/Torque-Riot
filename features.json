@@ -2942,5 +2942,35 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-25 test_map_let_go: 1 passed (fails without the fix)"
+ },
+ {
+  "id": "RIOT-SIMPLE",
+  "milestone": "2.17.1",
+  "description": "On a phone where RIOT's home closed the game, RIOT opens as a separate page made only of what Settings uses; the usual page can be tried again",
+  "acceptance": "BlackBox.stand_in leads there after a recorded stop; every mode starts from it; it holds no 3D, picker, tile or part of main_menu",
+  "test": "tests/integration/test_riot_simple.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-25: scripts/run_tests.sh test_riot_simple -> 8 passed, 0 failed; whole suite 0 failed; both pages looked at in the real renderer (tools/screenshot/pages.tscn)"
+ },
+ {
+  "id": "CRASH-CARD",
+  "milestone": "2.17.1",
+  "description": "After the game closed by itself the next start shows where, with Android's record and a button that copies the report; the record is kept",
+  "acceptance": "The card names the place; deaths survive later starts; the report contains both",
+  "test": "tests/integration/test_riot_simple.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-25: scripts/run_tests.sh test_riot_simple -> 8 passed, 0 failed; whole suite 0 failed; both pages looked at in the real renderer (tools/screenshot/pages.tscn)"
+ },
+ {
+  "id": "PHONE-2171",
+  "milestone": "2.17.1",
+  "description": "On the owner's phone RIOT opens and a battle starts",
+  "acceptance": "MANUAL_TESTS.md PHONE-2171",
+  "test": "MANUAL_TESTS.md",
+  "verify": "manual",
+  "passes": "needs_manual_check",
+  "evidence": ""
  }
 ]

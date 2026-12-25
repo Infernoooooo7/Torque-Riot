@@ -1275,3 +1275,13 @@ Next: phone report on 2.1.0, then speed or more RIOT content depending on it.
 - Found by the shader tour running out of memory: `YardFrame` and its world held each other, so every RIOT map played stayed in memory (since 2.1).
   Broken in the arena's tree_exiting; tests/integration/test_map_let_go.gd. `robot.tscn -- --held` lists pictures still held after each match.
 - The software renderer itself takes 13.5 GB over seven RIOT maps at HIGH: run `riot:7-10` and `riot:10-14` apart.
+
+## 2026-12-25: 2.17.1, RIOT's crash, third round
+- Owner on 2.17.0: RIOT still closes the game at once, "the report resets whenever game closes". On that build the phone should have opened the still picture
+  already (by its own notes), so the 3D scene is not the (only) cause. Settings opens there from the same launch page: Transition, Screen, UiKit's
+  cards, buttons and lists and the launch page's end are cleared. Left as suspects, all only on RIOT's home: driver name (letters from the phone's
+  own fonts), profile picture, picture tiles, Picker (clipped drawing), what main_menu.gd preloads.
+- Not another repair of that page: `BlackBox.stand_in` leads to `src/ui/riot_simple.tscn`, which shares nothing with main_menu.gd. Adreno 829 gets it
+  even without notes (`CLOSES_ON`: take it out once the cause is proven). "Try the usual page" = one full try (`BlackBox.trying`, `held`).
+- `CrashCard` on the next start shows Android's record; `BlackBox.deaths` keeps it. On a careful phone the fonts don't look letters up in the system's.
+- Next: the owner's copied report names the crashing library. Fix the real page from that, then raise RECIPES.
