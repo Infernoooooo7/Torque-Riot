@@ -2720,8 +2720,8 @@
   "acceptance": "Every preset uses ACES after bloom and before the HUD; exposure is each map's own fixed number; shadows are lifted, the brightest buffer value is white",
   "test": "tests/integration/test_film_tone.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "scripts/run_tests_parallel.sh: 1167 passed, 0 failed (2026-12-25), tests/integration/test_film_tone.gd among them; same views before and after with tools/gfx/compare.tscn: dark twentieth and bright twentieth both higher, no more white or black clipped than before"
  },
  {
   "id": "GFX-02",
@@ -2730,8 +2730,8 @@
   "acceptance": "Every scanned surface has one linear packed map; clear coat 0.05-0.15, wet road 0.1-0.3, metal 0.3-0.5, dry asphalt 0.8-0.95, rubber 0.9; smudges on lacquer; off on LOW",
   "test": "tests/unit/test_surfaces.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "scripts/run_tests_parallel.sh: 1167 passed, 0 failed (2026-12-25), tests/unit/test_surfaces.gd among them"
  },
  {
   "id": "GFX-03",
@@ -2740,8 +2740,8 @@
   "acceptance": "Relief is lit the way its picture lies, strengths 0.5-1.0, imported as normal maps, asphalt detail gone by 15 m",
   "test": "tests/unit/test_relief.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "scripts/run_tests_parallel.sh: 1167 passed, 0 failed (2026-12-25), tests/unit/test_relief.gd among them"
  },
  {
   "id": "GFX-04",
@@ -2750,8 +2750,8 @@
   "acceptance": "LOW 1 cascade 30 m 1024; HIGH 2 cascades 60-80 m 2048; soft PCF; every circuit and hour has its road shade baked and it matches the scenery; clouds hide the sun's glint",
   "test": "tests/integration/test_sun_shadow.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "scripts/run_tests_parallel.sh: 1167 passed, 0 failed (2026-12-25), tests/integration/test_sun_shadow.gd among them"
  },
  {
   "id": "GFX-COST",
@@ -2760,8 +2760,8 @@
   "acceptance": "A still view switches each effect off and on, reports milliseconds, leaves the player's settings alone and goes into the phone report",
   "test": "tests/unit/test_effect_cost.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "scripts/run_tests_parallel.sh: 1167 passed, 0 failed (2026-12-25), tests/unit/test_effect_cost.gd among them; phone numbers follow with PHONE-2140"
  },
  {
   "id": "GFX-RELIEF",
@@ -2770,8 +2770,8 @@
   "acceptance": "Fog cards, then bloom, then shadow distance, sun shadows last",
   "test": "tests/unit/test_adaptive_resolution.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "scripts/run_tests_parallel.sh: 1167 passed, 0 failed (2026-12-25), tests/unit/test_adaptive_resolution.gd among them; what would make the race stand still (edge smoothing, shadow filter) waits until it is over"
  },
  {
   "id": "GFX-PREP",
@@ -2780,8 +2780,8 @@
   "acceptance": "First start after an update shows a bar while every shader is compiled, in an order that can't lock up; later starts skip it; after it the robot's tour of both games compiles nothing new",
   "test": "tests/unit/test_shader_prep.gd",
   "verify": "auto",
-  "passes": false,
-  "evidence": ""
+  "passes": true,
+  "evidence": "scripts/run_tests_parallel.sh: 1167 passed, 0 failed (2026-12-25), tests/unit/test_shader_prep.gd among them; scripts/check_shaders.sh in a real renderer on HIGH: first start 118 looks in 14 s, then pages, riot (14 maps), cups, circuits, redline, arcade, free: nothing new to compile; WORKERS=2: first start ready, cups and pages the same; shipped files: 118 in 14.4 s, both games open"
  },
  {
   "id": "PHONE-2140",
