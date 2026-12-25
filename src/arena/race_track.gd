@@ -294,7 +294,7 @@ func _wet_road(look: RedlineWorldLook) -> void:
 		return
 	var out := track_def.road_width * 0.5 + track_def.runoff + BARRIER_THICKNESS + LAMP_SETBACK - LAMP_ARM
 	var lamp := look.lamp_color if look.night else Color.BLACK
-	var set_to := {"noise_tex": RedlineWorld.noise_texture(), "tint": look.road_tint if look.night else Color.WHITE,
+	var set_to := {"noise_tex": SurfaceValues.NOISE, "tint": look.road_tint if look.night else Color.WHITE,
 		"gain": NIGHT_ROAD if look.night else maxf(DAY_ROAD, look.road_gain), "sky_low": look.sky_low * (1.0 if look.night else 0.3),
 		"side_light": look.mirror_side, "side_dark": look.mirror_dark, "side_height": look.mirror_side_height,
 		"lamp_color": lamp, "lamp_every": path.length / int(path.length / LAMP_EVERY), "lamp_out": out, "lamp_high": LAMP_HEIGHT,

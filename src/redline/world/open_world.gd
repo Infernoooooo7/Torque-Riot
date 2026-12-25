@@ -58,7 +58,7 @@ func open_country(size: Vector2, cell: float, shape: Callable, rule: Callable) -
 	ground = RedlineTerrain.new(-size * 0.5, size, cell, shape)
 	ground.fit(path, t.wall_line, rule)
 	storm_mats.append(ground_mat)
-	tree_mat = shader("tree", {"atlas": load(TREES), "noise_tex": RedlineWorld.noise_texture()})
+	tree_mat = shader("tree", {"atlas": load(TREES), "noise_tex": SurfaceValues.NOISE})
 
 ## Strips of ground from the barrier down to the terrain, so the road's edge is never a knife.
 ## `kind`: Callable(sample, side) -> metres wide (0 = none: bridges, open galleries).
@@ -130,7 +130,7 @@ func beside(i: int, side: float, out: float) -> Vector3:
 ## Real blades on both sides of the road, `high` m tall. `thick` = share of the places that have some,
 ## `ok`: Callable(place) -> bool, `tip`: colour of the tips against the ground's.
 func grass(high: float, thick: float, tip: Color, ok: Callable = Callable()) -> void:
-	var mat := shader("grass", {"noise_tex": RedlineWorld.noise_texture(), "tip": tip})
+	var mat := shader("grass", {"noise_tex": SurfaceValues.NOISE, "tip": tip})
 	for k: String in ["ground_tex", "ground_a", "ground_b", "ground_gain"]:
 		mat.set_shader_parameter(k, ground_mat.get_shader_parameter(k))
 	storm_mats.append(mat)

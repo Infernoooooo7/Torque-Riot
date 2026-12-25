@@ -43,7 +43,7 @@ void fragment() {
 	vec2 lean = to.x < to.y ? vec2(sign(f.x), 0.0) : vec2(0.0, sign(f.y));
 	float big = texture(noise_tex, p * 0.045).r;
 	float fine = texture(noise_tex, p * 0.5 + hash(id)).r;
-	float streak = texture(noise_tex, vec2(p.x * 0.23, p.y * 0.018)).a;
+	float streak = texture(noise_tex, vec2(p.x * 0.48, p.y * 0.038)).g;
 	vec3 chip = texture(chip_tex, p * 0.4 + hash(id) * 0.7).xyz * 2.0 - 1.0;
 	float tone = mix(1.0, 0.6 + 0.5 * hash(id), 0.35 + 0.65 * close);
 	vec3 col = COLOR.rgb * tone * mix(0.6, 1.06, big) * mix(0.8, 1.08, fine);

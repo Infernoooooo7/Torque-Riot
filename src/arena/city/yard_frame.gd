@@ -51,7 +51,7 @@ func _init(p_arena: GreyboxArena, p_look: RedlineWorldLook, w: RedlineWorld) -> 
 	arena.add_child(w.root)
 	RedlineMaterials.mirror_world(look)
 	var props := RedlineKit.material()
-	props.set_shader_parameter("noise_tex", RedlineWorld.noise_texture())
+	props.set_shader_parameter("noise_tex", SurfaceValues.NOISE)
 	props.set_shader_parameter("glow_gain", look.glow_gain)
 	w.root.tree_exiting.connect(func() -> void:
 		RedlineMaterials.mirror_world(null)
@@ -137,7 +137,7 @@ func lay_ground(slug: String, extra: Dictionary = {}) -> ShaderMaterial:
 	ground = ShaderMaterial.new()
 	ground.shader = load("res://src/shaders/redline/yard.gdshader")
 	var set_to := {"albedo_tex": load(p + "albedo.jpg"), "normal_tex": load(p + "normal.jpg"), "orm_tex": load(p + "orm.jpg"),
-		"noise_tex": RedlineWorld.noise_texture(), "half_size": half, "reach": half + FRONTS, "mirror_top": MIRROR_TOP,
+		"noise_tex": SurfaceValues.NOISE, "half_size": half, "reach": half + FRONTS, "mirror_top": MIRROR_TOP,
 		"sky_low": look.sky_low * (1.0 if look.night else 0.3), "wetness": look.base_wetness, "tint": look.road_tint, "gain": look.road_gain,
 		"lamp_gain": look.lamp_gain, "snow": look.road_snow}
 	set_to.merge(extra, true)

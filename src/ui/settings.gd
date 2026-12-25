@@ -18,6 +18,7 @@ const ADVANCED := {
 	"rival_headlights": "Rival headlights", "floodlight_shadows": "Floodlight shadows",
 	"glow": "Glow", "light_cones": "Light shafts", "fog_cards": "Ground mist",
 	"reflection_probes": "Reflections", "blob_shadows": "Soft shadow under cars", "occlusion": "Shade in corners",
+	"weathering": "Dirt and cracks",
 	"camera_rain": "Rain on the lens", "speed_lines": "Speed lines"}
 const BUS_LABELS := {"Master": "Master", "Music": "Music", "SFX": "Effects", "UI": "Menus",
 	"Announcer": "Announcer", "Ambience": "Ambience"}

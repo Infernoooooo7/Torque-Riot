@@ -4,6 +4,7 @@ extends Node3D
 ##   --scene=redline/crown_city/day | race/riot_ring | riot/harbor   --at=0.02,0.4   shares of the lap (RIOT's yards: a view of YARD)
 ##   --variants="off:aces=false|on:aces=true"  GraphicsPreset fields; "tone.gain=1.2" sets data/film_tone.tres
 ##   --preset=MEDIUM  --out=builds/shots/gfx  --rain  --fog  --near  cars close to the camera  --scale=1
+##   --high=60  from 60 m up, looking steeply down: does anything repeat?
 ## Prints per picture: mean light, the darkest and brightest twentieth, and the share crushed to black or blown to white.
 
 const YARD := [[Vector3(0, 3.0, 30), Vector3(-14, 2.0, -20)], [Vector3(-30, 3.0, 10), Vector3(40, 4.0, -20)], [Vector3(26, 3.0, -26), Vector3(-40, 2.5, 34)]]
@@ -19,6 +20,7 @@ func _ready() -> void:
 		var kv := s.trim_prefix("--").split("=", true, 1)
 		args[kv[0]] = kv[1] if kv.size() > 1 else ""
 	GraphicsSettings.save_path = "user://compare.cfg"
+	GraphicsSettings.set_process(false)  # else it trades resolution for speed from one picture to the next
 	GraphicsSettings.set_preset(str(args.get("preset", "MEDIUM")))
 	if args.has("scale"):
 		GraphicsSettings.set_override("render_scale", str(args["scale"]).to_float())
@@ -98,6 +100,10 @@ func _stand(arena: GreyboxArena, cam: Camera3D, cars: Array[Node3D], spot: float
 		for k in cars.size():
 			cars[k].position = cam.position * Vector3(1, 0, 1) + f.normalized() * (4.5 + 3.5 * k) + cam.global_basis.x * [-1.3, 1.5, -0.4][k]
 			cars[k].rotation.y = cam.rotation.y + 0.6 * (k - 1)
+	if args.has("high"):
+		var at := cars[0].position
+		cam.position = at + Vector3(0, str(args["high"]).to_float(), 0.01) + cam.global_basis.z * str(args["high"]).to_float() * 0.6
+		cam.look_at(at)
 
 func _wear(what: String) -> void:
 	GraphicsSettings.overrides.clear()
@@ -112,6 +118,7 @@ func _wear(what: String) -> void:
 			GraphicsSettings.overrides[key] = value
 	arena_._grade_lut = null
 	GraphicsSettings.apply()
+	get_viewport().scaling_3d_scale = GraphicsSettings.current.render_scale
 
 func _light(img: Image) -> String:
 	img.convert(Image.FORMAT_L8)

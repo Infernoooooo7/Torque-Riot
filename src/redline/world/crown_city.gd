@@ -46,7 +46,7 @@ func dress() -> void:
 	awnings = AWNINGS
 	awning_dim = 0.0
 	sunlit = true
-	facade = shader("facade_day", {"noise_tex": RedlineWorld.noise_texture(), "night": float(look.night)})
+	facade = shader("facade_day", {"noise_tex": SurfaceValues.NOISE, "night": float(look.night)})
 	signs = shader("sign", {"atlas": load(ATLAS)})
 	_grandstands()
 	_crown()
@@ -76,7 +76,7 @@ func _open_water() -> void:
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(3400, 560)
 	plane.subdivide_width = 6
-	var water := shader("water", {"noise_tex": RedlineWorld.noise_texture(), "deep": Color(0.0, 0.08, 0.12), "shallow": Color(0.03, 0.22, 0.27),
+	var water := shader("water", {"noise_tex": SurfaceValues.NOISE, "deep": Color(0.0, 0.08, 0.12), "shallow": Color(0.03, 0.22, 0.27),
 		"ripple": 0.35, "scale": 0.03, "city": 0.5 * float(look.night)}.merged(water_light(Color(1.0, 0.9, 0.7), 3.0)))
 	add_mesh(plane, water, "River").position = Vector3(-def.plan_origin.x, WATER_Y, -225.0 - def.plan_origin.y)
 
@@ -228,7 +228,7 @@ func _leafy(p: Vector3, scale: float) -> void:
 func _park() -> void:
 	var o := def.plan_origin
 	var mid := PARK.get_center() - o
-	var green := {"ground_tex": load("res://assets/textures/aerial_grass_rock/aerial_grass_rock_1k_albedo.jpg"), "noise_tex": RedlineWorld.noise_texture(),
+	var green := {"ground_tex": load("res://assets/textures/aerial_grass_rock/aerial_grass_rock_1k_albedo.jpg"), "noise_tex": SurfaceValues.NOISE,
 		"ground_a": Color(0.72, 0.84, 0.5), "ground_b": Color(0.56, 0.7, 0.4), "ground_gain": 1.2}
 	var mown := shader("lawn", green.merged({"plan_origin": o, "path_half": WALK_HALF}))
 	storm_mats.append(mown)
@@ -304,7 +304,7 @@ func _lamps() -> void:
 
 func _flush_trees() -> void:
 	var m := RedlineOpenWorld.card_mesh("cherry", 2)
-	var mat := shader("tree", {"atlas": load("res://assets/textures/redline/cherry.png"), "noise_tex": RedlineWorld.noise_texture(), "gain": 1.0, "glow_through": 0.5})
+	var mat := shader("tree", {"atlas": load("res://assets/textures/redline/cherry.png"), "noise_tex": SurfaceValues.NOISE, "gain": 1.0, "glow_through": 0.5})
 	storm_mats.append(mat)
 	m.surface_set_material(0, mat)
 	scatter("Trees", m, _t_xf, 460.0, _t_col, [], true)

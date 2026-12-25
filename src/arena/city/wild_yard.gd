@@ -34,7 +34,7 @@ func raise(frame: YardFrame, recipe: Dictionary) -> Dictionary:
 	if r.has("land"):
 		_country()
 	if r.has("woods"):
-		tree_mat = shader("tree", {"atlas": load(TREES), "noise_tex": RedlineWorld.noise_texture()})
+		tree_mat = shader("tree", {"atlas": load(TREES), "noise_tex": SurfaceValues.NOISE})
 		_set_all(tree_mat, r.get("trees_set", {}))
 		_woods()
 	return yard.finish()
@@ -50,7 +50,7 @@ func _country() -> void:
 	var land := ThemeKit.TEX % [r["land"], r["land"]]
 	var rock := ThemeKit.TEX % [r["rock"], r["rock"]]
 	ground_mat = shader("terrain", {"ground_tex": load(land + "albedo.jpg"), "rock_tex": load(rock + "albedo.jpg"),
-		"rock_normal": load(rock + "normal.jpg"), "noise_tex": RedlineWorld.noise_texture()})
+		"rock_normal": load(rock + "normal.jpg"), "noise_tex": SurfaceValues.NOISE})
 	_set_all(ground_mat, r.get("land_set", {}))
 	ground = RedlineTerrain.new(Vector2.ONE * -LAND, Vector2.ONE * LAND * 2.0, CELL_M if yard.track == null else TRACK_CELL, _land)
 	ground.build(self, ground_mat, -SINK * 0.5, 0.0)
@@ -102,7 +102,7 @@ func _beside(deep: float) -> Vector3:
 ## Pictured trees at given places under a name of their own (one draw).
 func cards(node_name: String, card: String, xforms: Array, tint: Color, quads: int = 3, more: Dictionary = {}) -> MultiMeshInstance3D:
 	var mesh := card_mesh(card, quads)
-	var m := tree_mat if tree_mat != null else shader("tree", {"atlas": load(TREES), "noise_tex": RedlineWorld.noise_texture()})
+	var m := tree_mat if tree_mat != null else shader("tree", {"atlas": load(TREES), "noise_tex": SurfaceValues.NOISE})
 	m = m.duplicate() as ShaderMaterial
 	_set_all(m, more)
 	mesh.surface_set_material(0, m)

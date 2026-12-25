@@ -729,6 +729,16 @@
       "license": "original",
       "date_fetched": "2026-12-23",
       "modifications": "computed from the circuits by tools/gfx/bake_sun.tscn"
+    },
+    {
+      "path": "assets/textures/noise/noise.png",
+      "name": "Noise for colour, dirt, cracks and puddles",
+      "source": "Torque Riot project",
+      "url": "tools/textures/bake_noise.py",
+      "author": "Torque Riot",
+      "license": "original",
+      "date_fetched": "2026-12-25",
+      "modifications": "computed by tools/textures/bake_noise.py"
     }
   ]
 }

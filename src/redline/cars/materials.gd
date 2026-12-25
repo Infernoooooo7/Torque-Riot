@@ -60,7 +60,7 @@ static func paint(color: Color) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.resource_name = "paint"
 	m.shader = PAINT
-	m.set_shader_parameter(&"wear_noise", RedlineWorld.noise_texture())
+	m.set_shader_parameter(&"wear_noise", SurfaceValues.NOISE)
 	set_paint(m, color)
 	return m
 

@@ -54,7 +54,7 @@ void fragment() {
 	vec3 col = COLOR.rgb;
 	float n = texture(noise_tex, vec2(u + local.x + inst.x * 9.0, y) * 0.09).r;
 	float fine = texture(noise_tex, vec2(u, y) * 0.42 + inst.x).r;
-	float streak = texture(noise_tex, vec2(u * 0.35 + inst.x, y * 0.03)).a;
+	float streak = texture(noise_tex, vec2(u * 0.74 + inst.x, y * 0.063)).g;
 	col *= mix(0.8, 1.06, n) * mix(0.92, 1.06, fine) * mix(1.0, 0.84, smoothstep(0.55, 0.8, streak));
 	float rough = 0.92;
 	vec3 emit = vec3(0.0);

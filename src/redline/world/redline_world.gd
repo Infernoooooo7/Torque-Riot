@@ -39,7 +39,6 @@ var coarse: float = 0.0  ## m: smallest square scenery is grouped into (a RIOT y
 var _grass: Array[Node] = []  ## not on LOW
 var _scaled: Array = []  ## [MultiMesh, count]: scenery thinned by the preset
 var drift: CPUParticles3D  ## petals, dust: always in the air ahead of the camera (null = clear air)
-static var _noise: ImageTexture
 
 static func create(track: RedlineTrack) -> RedlineWorld:
 	var file := "res://src/redline/world/%s.gd" % track.def3.environment
@@ -135,31 +134,6 @@ func on_storm(_on: bool) -> void:
 
 # ------------------------------------------------------------------ materials
 
-## Four independent tiling noises in one small texture (road stains, clouds, water, grime).
-static func noise_texture() -> ImageTexture:
-	if _noise != null:
-		return _noise
-	const N := 256
-	var chans: Array[PackedByteArray] = []
-	for k in 4:
-		var f := FastNoiseLite.new()
-		f.seed = 11 + k * 7
-		f.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-		f.frequency = [0.012, 0.018, 0.009, 0.05][k]
-		f.fractal_octaves = 4
-		chans.append(f.get_seamless_image(N, N, false, false, 0.2).get_data())
-	var b := PackedByteArray()
-	b.resize(N * N * 4)
-	for i in N * N:
-		b[i * 4] = chans[0][i]
-		b[i * 4 + 1] = chans[1][i]
-		b[i * 4 + 2] = chans[2][i]
-		b[i * 4 + 3] = chans[3][i]
-	var img := Image.create_from_data(N, N, false, Image.FORMAT_RGBA8, b)
-	img.generate_mipmaps()
-	_noise = ImageTexture.create_from_image(img)
-	return _noise
-
 func shader(file: String, params: Dictionary = {}) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://src/shaders/redline/%s.gdshader" % file)
@@ -169,18 +143,18 @@ func shader(file: String, params: Dictionary = {}) -> ShaderMaterial:
 
 func _materials() -> void:
 	road_mat = shader("road", {"albedo_tex": load(ASPHALT + "albedo.jpg"), "normal_tex": load(ASPHALT + "normal.jpg"),
-		"orm_tex": load(ASPHALT + "orm.jpg"), "noise_tex": noise_texture(), "lap": path.length,
+		"orm_tex": load(ASPHALT + "orm.jpg"), "noise_tex": SurfaceValues.NOISE, "lap": path.length,
 		"mirror_top": RoadLight.MIRROR_TOP, "wetness": look.base_wetness, "asphalt": look.asphalt, "lamps": look.road_lamps, "bounce": look.road_bounce,
 		"kerb_a": look.kerb_a, "kerb_b": look.kerb_b, "lamp_gain": look.lamp_gain, "snow": look.road_snow, "sky_low": look.sky_low * (1.0 if look.night else 0.3)})
-	strip_mat = shader("strip", {"albedo_tex": load(CONCRETE), "normal_tex": load(CONCRETE.replace("albedo", "normal")), "stone_tex": load(LAID), "tex_gain": CONCRETE_NIGHT if look.night else CONCRETE_DAY, "stone_gain": STONE_NIGHT if look.night else STONE_DAY, "lap": path.length, "lamp_gain": look.lamp_gain,
+	strip_mat = shader("strip", {"noise_tex": SurfaceValues.NOISE, "albedo_tex": load(CONCRETE), "normal_tex": load(CONCRETE.replace("albedo", "normal")), "stone_tex": load(LAID), "tex_gain": CONCRETE_NIGHT if look.night else CONCRETE_DAY, "stone_gain": STONE_NIGHT if look.night else STONE_DAY, "lap": path.length, "lamp_gain": look.lamp_gain,
 		"glow_gain": look.glow_gain, "wetness": look.base_wetness})
-	stone_mat = shader("masonry", {"noise_tex": noise_texture(), "chip_tex": load(CHIPS), "mortar": look.mortar, "wetness": look.base_wetness})
+	stone_mat = shader("masonry", {"noise_tex": SurfaceValues.NOISE, "chip_tex": load(CHIPS), "mortar": look.mortar, "wetness": look.base_wetness})
 	storm_mats = [road_mat, strip_mat, stone_mat]
 
 ## What all worlds share now belongs to this one (it may have been built while another was driven).
 func go_live() -> void:
 	RedlineMaterials.mirror_world(look)
-	RedlineKit.material().set_shader_parameter("noise_tex", noise_texture())
+	RedlineKit.material().set_shader_parameter("noise_tex", SurfaceValues.NOISE)
 	RedlineKit.material().set_shader_parameter("glow_gain", look.glow_gain)
 
 ## Things that move start when they stand in the game: a world may be built before that.

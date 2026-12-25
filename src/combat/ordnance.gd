@@ -73,7 +73,7 @@ static func spill(look: int, radius: float) -> MeshInstance3D:
 	var m := ShaderMaterial.new()
 	m.shader = SPILL
 	m.set_shader_parameter("look", look)
-	m.set_shader_parameter("noise_tex", RedlineFxArt.noise())
+	m.set_shader_parameter("noise_tex", SurfaceValues.NOISE)
 	var mi := MeshInstance3D.new()
 	mi.mesh = q
 	mi.material_override = m
@@ -115,7 +115,7 @@ static func _flame() -> ShaderMaterial:
 	if _flame_mat == null:
 		_flame_mat = ShaderMaterial.new()
 		_flame_mat.shader = FLAME
-		_flame_mat.set_shader_parameter("noise_tex", RedlineFxArt.noise())
+		_flame_mat.set_shader_parameter("noise_tex", SurfaceValues.NOISE)
 	return _flame_mat
 
 static func _body(kind: String) -> Node3D:

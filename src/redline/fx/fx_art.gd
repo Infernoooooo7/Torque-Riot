@@ -2,10 +2,8 @@ class_name RedlineFxArt
 ## The show's small generated textures and meshes, built once and shared (no files).
 
 const PUFF_PX := 64
-const NOISE_PX := 128
 
 static var _puff: ImageTexture
-static var _noise: ImageTexture
 static var _meshes: Dictionary = {}
 
 ## A soft, lumpy puff (alpha only matters).
@@ -25,17 +23,6 @@ static func puff() -> ImageTexture:
 		img.generate_mipmaps()
 		_puff = ImageTexture.create_from_image(img)
 	return _puff
-
-static func noise() -> ImageTexture:
-	if _noise == null:
-		var n := FastNoiseLite.new()
-		n.seed = 9
-		n.frequency = 0.035
-		n.fractal_octaves = 3
-		var img := n.get_seamless_image(NOISE_PX, NOISE_PX)
-		img.generate_mipmaps()
-		_noise = ImageTexture.create_from_image(img)
-	return _noise
 
 ## Three cards crossed along +Z, 1 m long, UV.y from tip (0) to end (1), and the tip's own glow.
 static func flame(width: float) -> ArrayMesh:

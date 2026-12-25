@@ -21,6 +21,9 @@ FULL_SIZE = ["assets/models/service_pistol/*", "assets/models/bolt_action_rifle_
 # Bump maps of things a car drives past in a blink (2.2): half size.
 SMALL_PROPS = ["tool_cart", "plastic_crate_01", "barrel_03", "old_tyre", "rusted_wheel_rim_01", "wooden_crate_02",
                "old_military_crate", "industrial_pastic_container", "painted_wooden_bench", "modular_street_seating"]
+# Whole pictures for parts no bigger than a hand: a bench's armrests and brackets (2.15).
+SMALL_PARTS = ["assets/models/modular_street_seating/textures/*_armrests_*",
+               "assets/models/modular_street_seating/textures/*_connectors_*"]
 
 
 def _limit(rel: str) -> int:
@@ -32,6 +35,8 @@ def _limit(rel: str) -> int:
         return ORM_TEX_LIMIT  # packed at that size (tools/textures/pack_orm.py)
     if any(fnmatch.fnmatch(rel, g) for g in FULL_SIZE):
         return MODEL_TEX_LIMIT if is_model else 0
+    if any(fnmatch.fnmatch(rel, g) for g in SMALL_PARTS):
+        return ORM_TEX_LIMIT
     if is_model and "_nor_gl_" in rel and rel.split("/")[2] in SMALL_PROPS:
         return ORM_TEX_LIMIT
     if is_model:

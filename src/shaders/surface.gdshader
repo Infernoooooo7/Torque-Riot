@@ -15,7 +15,11 @@ uniform float bump : hint_range(0.0, 1.0) = 1.0;  // times data/surfaces.tres
 uniform float uv_scale = 0.5;  // tiles per metre
 uniform bool in_world = true;  // false: the texture moves with the thing
 uniform bool shade = false;  // vertex colours darken it (BakedAO)
+uniform float cracked : hint_range(0.0, 1.0) = 0.0;  // how much of the cracks this stuff shows
+uniform float dirty : hint_range(0.0, 1.0) = 1.0;  // and of the dirt that splashes up its foot
+const vec3 DIRT = vec3(0.6, 0.53, 0.45);  // what it leaves of the colour
 global uniform vec4 surf_detail;  // packed maps on, smudges, smudge scale, roughest clear coat
+#include "res://src/shaders/noise.gdshaderinc"
 
 varying vec3 at;
 varying vec3 side;
@@ -61,8 +65,20 @@ void fragment() {
 	// u and v run along the world's axes on each side; on the ground the picture's up is north (-z)
 	vec3 tilted = normalize(n + (vec3(0.0, a.y, a.x) + vec3(b.x, 0.0, -b.y) + vec3(c.x, c.y, 0.0)) * bump);
 	NORMAL = normalize((VIEW_MATRIX * vec4(in_world ? tilted : mat3(MODEL_MATRIX) * tilted, 0.0)).xyz);
+	float rough = orm.g * roughness;
+	if (surf_noise.y > 0.0) {
+		vec3 m = at / uv_scale;
+		vec2 sheet = noise_sheet(m);
+		vec4 broad = noise_broad(sheet);
+		vec4 close = noise_close(sheet);
+		vec2 swing = noise_swing(broad, close);
+		col *= (1.0 + surf_noise.x * swing.x) * (1.0 - cracked * 0.6 * noise_crack(broad, close));
+		float splashed = in_world ? smoothstep(1.0, 0.0, m.y + (close.b - 0.5) * 1.3) * (1.0 - w.y) * dirty * surf_noise.z : 0.0;
+		col *= mix(vec3(1.0), DIRT, splashed);
+		rough += surf_noise.y * 0.5 * swing.y + splashed * 0.15;
+	}
 	ALBEDO = col * tint * (shade ? COLOR.rgb : vec3(1.0));
-	ROUGHNESS = orm.g * roughness;
+	ROUGHNESS = clamp(rough, 0.05, 1.0);
 	METALLIC = orm.b * metallic;
 	AO = orm.r;
 	SPECULAR = specular;

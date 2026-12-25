@@ -62,7 +62,7 @@ func dress() -> void:
 	_n.fractal_octaves = 4
 	ground_mat = shader("terrain", {"ground_tex": load("res://assets/textures/aerial_grass_rock/aerial_grass_rock_1k_albedo.jpg"),
 		"rock_tex": load("res://assets/textures/dark_rock_02/dark_rock_02_1k_albedo.jpg"), "rock_normal": load("res://assets/textures/dark_rock_02/dark_rock_02_1k_normal.jpg"),
-		"noise_tex": RedlineWorld.noise_texture(), "ground_a": Color(0.6, 0.82, 0.36), "ground_b": Color(0.42, 0.62, 0.28), "ground_gain": 1.5,
+		"noise_tex": SurfaceValues.NOISE, "ground_a": Color(0.6, 0.82, 0.36), "ground_b": Color(0.42, 0.62, 0.28), "ground_gain": 1.5,
 		"rock_tint": Color(1.0, 0.95, 0.88), "rock_gain": 2.5, "bands": 0.2, "moss": 0.9})
 	open_country(HALF, 8.0, shape, rule)
 	ground.build(self, ground_mat, -200.0, 0.0)
@@ -97,7 +97,7 @@ func _lake() -> void:
 	plane.size = Vector2(3400, 1100)
 	plane.subdivide_width = 6
 	plane.subdivide_depth = 4
-	var water := shader("water", {"noise_tex": RedlineWorld.noise_texture(), "deep": Color(0.02, 0.06, 0.09), "shallow": Color(0.1, 0.17, 0.2),
+	var water := shader("water", {"noise_tex": SurfaceValues.NOISE, "deep": Color(0.02, 0.06, 0.09), "shallow": Color(0.1, 0.17, 0.2),
 		"ripple": 0.3, "scale": 0.03}.merged(water_light(Color(1.0, 0.66, 0.5), 4.0)))
 	add_mesh(plane, water, "Lake").position = from_plan(0.0, 940.0, LAKE_Y)
 	# A great gate standing in the water, and boats by it.

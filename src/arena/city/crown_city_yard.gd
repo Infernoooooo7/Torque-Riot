@@ -13,7 +13,7 @@ func raise(frame: YardFrame) -> Dictionary:
 	sunlit = true
 	awnings = CITY.AWNINGS
 	awning_dim = 0.0
-	facade = shader("facade_day", {"noise_tex": RedlineWorld.noise_texture()})
+	facade = shader("facade_day", {"noise_tex": SurfaceValues.NOISE})
 	signs = shader("sign", {"atlas": load(ATLAS)})
 	if yard.track == null:
 		yard.lay_ground("asphalt_02", {"marks": 2, "uv_scale": 0.3, "bump": 0.3, "tint": Color(1.0, 0.95, 0.86), "gain": 3.4})
@@ -38,7 +38,7 @@ func raise(frame: YardFrame) -> Dictionary:
 func _open_water() -> void:
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(1400, 2600)
-	var water := shader("water", {"noise_tex": RedlineWorld.noise_texture(), "deep": Color(0.0, 0.08, 0.12), "shallow": Color(0.03, 0.22, 0.27),
+	var water := shader("water", {"noise_tex": SurfaceValues.NOISE, "deep": Color(0.0, 0.08, 0.12), "shallow": Color(0.03, 0.22, 0.27),
 		"ripple": 0.35, "scale": 0.05, "sun_dir": yard.to_sun, "sun_color": Color(1.0, 0.9, 0.7), "glitter": 3.0})
 	add_mesh(plane, water, "River").position = Vector3(-yard.half - 700.0, WATER_Y, 0)
 
@@ -144,6 +144,6 @@ func _avenue() -> void:
 				walkers.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU), Vector3(f.origin.x, GROUND_Y, f.origin.z) + f.basis.z * rng.randf_range(1.0, 8.0)))
 				shirts.append(Color.from_hsv(rng.randf(), rng.randf_range(0.1, 0.7), rng.randf_range(0.15, 0.8)))
 	var m := RedlineOpenWorld.card_mesh("cherry", 3)
-	m.surface_set_material(0, shader("tree", {"atlas": load("res://assets/textures/redline/cherry.png"), "noise_tex": RedlineWorld.noise_texture(), "gain": 1.0, "glow_through": 0.5}))
+	m.surface_set_material(0, shader("tree", {"atlas": load("res://assets/textures/redline/cherry.png"), "noise_tex": SurfaceValues.NOISE, "gain": 1.0, "glow_through": 0.5}))
 	scatter("Trees", m, trees, 0.0, leaf, [], true, true)
 	scatter("People", CITY.person(), walkers, 170.0, shirts, [], true)

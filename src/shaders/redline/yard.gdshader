@@ -11,7 +11,7 @@ uniform sampler2D orm_tex : hint_default_white, filter_linear_mipmap, repeat_ena
 global uniform vec4 surf_road;  // dry asphalt from .. to, wet film, puddle (data/surfaces.tres)
 global uniform vec4 surf_detail;  // packed maps on, smudges, smudge scale, roughest clear coat
 global uniform vec4 shade_open;  // how much light_tex.a counts, share that sun and lamps lose too (data/shade.tres)
-uniform sampler2D noise_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
+#include "res://src/shaders/noise.gdshaderinc"
 uniform sampler2D light_tex : hint_default_black, filter_linear, repeat_disable;  // a = the sky seen from there
 uniform sampler2D mirror_tex : hint_default_black, filter_linear_mipmap, repeat_disable;
 uniform float half_size = 52.0;  // m, centre to wall
@@ -33,8 +33,10 @@ uniform vec3 paint_b : source_color = vec3(0.95, 0.6, 0.08);
 uniform int marks = 0;  // 0 none, 1 a city crossing, 2 a paved square, 3 a mountain car park, 4 open ground
 
 varying vec3 wpos;
+varying flat float mean;  // how bright the picture is on the whole
 
 void vertex() {
+	mean = mix(0.72, 1.3, clamp(textureLod(albedo_tex, vec2(0.5), 12.0).g * 2.2, 0.0, 1.3));
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
@@ -57,12 +59,15 @@ void fragment() {
 	float close = 1.0 - smoothstep(0.03, 0.16, aa);
 
 	vec2 uv = p * uv_scale;
-	vec3 fine = texture(albedo_tex, uv).rgb;
-	vec3 broad = texture(albedo_tex, p.yx * 0.071 + 0.37).rgb;
-	vec4 stain = texture(noise_tex, p * 0.0135);
-	vec4 mid = texture(noise_tex, p * 0.083 + 0.2);
-	vec3 col = fine * mix(0.72, 1.3, clamp(broad.g * 2.2, 0.0, 1.3)) * mix(0.74, 1.22, stain.r) * tint * gain;
-	vec3 orm = surf_detail.x > 0.5 ? texture(orm_tex, uv).rgb : vec3(1.0, 0.78, 0.0);
+	vec4 stain = noise_broad(p);
+	vec4 mid = noise_close(p);
+	vec2 swing = noise_swing(stain, mid);
+	float over;
+	vec4 shift = noise_shift(stain, mid, over);
+	vec2 here = over < 0.5 ? shift.xy : shift.zw;
+	vec3 fine = mix(texture(albedo_tex, uv + shift.xy).rgb, texture(albedo_tex, uv + shift.zw).rgb, over);
+	vec3 col = fine * mean * (0.98 + surf_noise.x * swing.x) * tint * gain;
+	vec3 orm = surf_detail.x > 0.5 ? texture(orm_tex, uv + here).rgb : vec3(1.0, 0.78, 0.0);
 	float rough = mix(surf_road.x, surf_road.y, smoothstep(0.55, 0.95, orm.g));
 	float dark = 0.0;
 	float flat_ground = 0.0;
@@ -97,12 +102,11 @@ void fragment() {
 		float patch_in = is_patch * (1.0 - smoothstep(-0.03, 0.03 + aa * 0.5, box));
 		float tar = 0.55 * is_patch * (1.0 - smoothstep(0.03, 0.09 + aa * 0.4, abs(box)));
 		col = mix(col, col * mix(0.62, 0.8, hash(cell + 9.0)), patch_in);
-		float crack = smoothstep(0.03, 0.0, abs(mid.g - 0.5)) * smoothstep(0.55, 0.75, stain.g);
 		float seam = band(mod(p.x, 6.5), 3.25, 0.03, aa) * 0.6;
-		dark = max(max(tar, crack * 0.4), seam);
+		dark = max(max(tar, noise_crack(stain, mid)), seam);
 		rough = mix(rough, 0.68, tar * 0.6);
 		// Where cars slide and turn, the tarmac is black and smooth.
-		float worn = smoothstep(0.52, 0.8, mid.r * 0.6 + stain.a * 0.5) * smoothstep(1.0, 7.0, edge);
+		float worn = smoothstep(0.52, 0.8, mid.r * 0.6 + stain.g * 0.5) * smoothstep(1.0, 7.0, edge);
 		col *= 1.0 - worn * 0.34;
 		rough = mix(rough, 0.68, worn * 0.5);
 	}
@@ -144,23 +148,23 @@ void fragment() {
 	col = mix(col, vec3(0.8, 0.86, 0.95) * mix(0.88, 1.0, mid.b), white);
 	rough = mix(rough, 0.75, white);
 
-	vec2 lean = ground_lean(normal_tex, uv, VERTEX);
+	vec2 lean = ground_lean(normal_tex, uv, here, VERTEX);
 	float depth = bump * mix(1.0, 0.35, paint) * (1.0 - white * 0.5);
 
 	// Water: a film everywhere, pools with feathered edges where two scales of noise dip.
-	float field = stain.b * 0.5 + mid.b * 0.3 + mid.a * 0.12 + smoothstep(3.0, 0.0, edge) * 0.1;
+	float field = stain.b * 0.5 + mid.b * 0.3 + mid.g * 0.12 + smoothstep(3.0, 0.0, edge) * 0.1;
 	float depth_w = smoothstep(0.66 - wetness * 0.2, 1.02 - wetness * 0.24, field) * wetness * (1.0 - paint * 0.3) * (1.0 - white);
 	float puddle = depth_w * depth_w * (3.0 - 2.0 * depth_w);
 	float deep = smoothstep(0.55, 0.95, depth_w);
 	float damp = wetness * (1.0 - white * 0.6);
 	col *= mix(1.0, 0.5, max(damp * 0.7, puddle));
-	rough = mix(mix(rough, surf_road.z, damp), surf_road.w, puddle * mix(0.6, 1.0, deep));
+	rough = mix(mix(rough, surf_road.z, damp) + surf_noise.y * 0.5 * swing.y, surf_road.w, puddle * mix(0.6, 1.0, deep));
 	depth *= mix(mix(1.0, 0.55, damp), 0.06, puddle);
 
 	vec3 mirrored = vec3(0.0);
 	if (damp > 0.01) {
 		vec3 view = normalize(wpos - CAMERA_POSITION_WORLD);
-		vec2 rip = vec2(mid.a - 0.5, stain.a - 0.5) + lean * 0.35;
+		vec2 rip = vec2(mid.g - 0.5, mid.r - 0.5) + lean * 0.35;
 		vec2 wob = rip * mix(0.05, 0.015, deep);
 		vec3 r = reflect(view, normalize(vec3(wob.x, 1.0, wob.y)));
 		vec2 d = vec2(abs(r.x) < 0.001 ? 0.001 : r.x, abs(r.z) < 0.001 ? 0.001 : r.z);

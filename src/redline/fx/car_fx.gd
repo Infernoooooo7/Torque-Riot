@@ -137,7 +137,7 @@ static func _material(kind: String) -> ShaderMaterial:
 		var m := ShaderMaterial.new()
 		m.shader = {"flame": FLAME, "glow": GLOW, "trail": TRAIL, "shimmer": SHIMMER}[kind]
 		if kind == "flame" or kind == "shimmer":
-			m.set_shader_parameter("noise_tex", RedlineFxArt.noise())
+			m.set_shader_parameter("noise_tex", SurfaceValues.NOISE)
 		_mats[kind] = m
 	return _mats[kind]
 

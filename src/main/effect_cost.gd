@@ -18,6 +18,7 @@ const EFFECTS := {
 	"ACES film tone (off = old AgX)": ["aces", false, true],
 	"Normal maps": ["normal_detail", 0, 2],
 	"Roughness maps and smudges": ["surface_maps", false, true],
+	"Dirt, cracks and patches": ["weathering", false, true],
 	"Colour grade": ["grading", false, true],
 	"Glow": ["glow", false, true],
 	"Sun shadows": ["moon_shadows", false, true],

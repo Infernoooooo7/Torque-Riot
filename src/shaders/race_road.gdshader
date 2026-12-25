@@ -22,7 +22,7 @@ uniform float start_band = 2.0;  // m of chequers at s = 0
 uniform float rubber = 0.25;  // how much darker the racing line is
 // 2.1: REDLINE's wet road without its baked maps: pools, and a mirror of the sky, of what stands beside
 // the road (lit windows by night) and of the street lamps, all worked out from where they are known to be.
-uniform sampler2D noise_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
+#include "res://src/shaders/noise.gdshaderinc"
 uniform vec3 tint : source_color = vec3(1.0);
 uniform float gain = 1.0;
 uniform vec3 sky_low : source_color = vec3(0.0);
@@ -56,10 +56,20 @@ float to_lamp(float s, float side) {
 
 void fragment() {
 	vec2 uv = world_pos.xz * uv_scale;
-	vec4 stain = texture(noise_tex, world_pos.xz * 0.0135);
-	vec4 mid = texture(noise_tex, world_pos.xz * 0.083 + 0.2);
-	vec3 base = texture(albedo_tex, uv).rgb;
-	vec3 orm = surf_detail.x > 0.5 ? texture(orm_tex, uv).rgb : vec3(1.0, 0.78, 0.0);
+	vec4 stain = noise_broad(world_pos.xz);
+	vec4 mid = noise_close(world_pos.xz);
+	vec2 swing = noise_swing(stain, mid);
+	float over = 0.0;
+	vec4 shift = vec4(0.0);  // LOW saves the second look
+	vec3 base;
+	if (surf_noise.y > 0.0) {
+		shift = noise_shift(stain, mid, over);
+		base = mix(texture(albedo_tex, uv + shift.xy).rgb, texture(albedo_tex, uv + shift.zw).rgb, over);
+	} else {
+		base = texture(albedo_tex, uv).rgb;
+	}
+	vec2 here = over < 0.5 ? shift.xy : shift.zw;
+	vec3 orm = surf_detail.x > 0.5 ? texture(orm_tex, uv + here).rgb : vec3(1.0, 0.78, 0.0);
 	float rough = mix(surf_road.x, surf_road.y, smoothstep(0.6, 0.9, orm.g));
 	float across = UV.x * road_width;  // m from the left edge
 	float s = UV.y;
@@ -68,7 +78,7 @@ void fragment() {
 	float centre = step(abs(across - road_width * 0.5), edge_line * 0.5) * step(0.5, fract(s / (dash * 2.0)));
 	paint = max(paint, centre * 0.85);
 	float rubbered = 1.0 - rubber * smoothstep(road_width * 0.32, 0.0, abs(across - road_width * 0.5));
-	vec3 col = base * rubbered * tint * gain * mix(0.78, 1.2, stain.r);
+	vec3 col = base * rubbered * tint * gain * (0.99 + surf_noise.x * swing.x) * (1.0 - 0.7 * noise_crack(stain, mid));
 	col = mix(col, vec3(0.92), paint);
 	// Chequered start/finish band (both ends of the ribbon meet at s = 0 / lap_length).
 	float sb = min(s, lap_length - s);
@@ -78,8 +88,8 @@ void fragment() {
 		paint = 1.0;
 	}
 	float damp = clamp(wetness, 0.0, 1.0);
-	vec2 lean = ground_lean(normal_tex, uv, VERTEX);
-	float field = stain.b * 0.5 + mid.b * 0.3 + mid.a * 0.12 + smoothstep(2.0, 0.0, from_edge) * 0.08;
+	vec2 lean = ground_lean(normal_tex, uv, here, VERTEX);
+	float field = stain.b * 0.5 + mid.b * 0.3 + mid.g * 0.12 + smoothstep(2.0, 0.0, from_edge) * 0.08;
 	float depth_w = smoothstep(0.62 - damp * 0.14, 0.86 - damp * 0.1, field) * damp * (1.0 - paint * 0.3);
 	float puddle = depth_w * depth_w * (3.0 - 2.0 * depth_w);
 	float deep = smoothstep(0.55, 0.95, depth_w);
@@ -102,7 +112,7 @@ void fragment() {
 		vec3 wfwd = vec3(wright.z, 0.0, -wright.x);
 		wfwd *= sign(dot(px, wfwd) * dFdx(UV.y) + dot(py, wfwd) * dFdy(UV.y));
 		vec3 view = normalize(world_pos - CAMERA_POSITION_WORLD);
-		vec2 rip = vec2(mid.a - 0.5, stain.a - 0.5) + lean * 0.35;
+		vec2 rip = vec2(mid.g - 0.5, mid.r - 0.5) + lean * 0.35;
 		vec2 wob = rip * mix(0.2, 0.02, deep);
 		vec3 ray = reflect(view, normalize(vec3(0.0, 1.0, 0.0) + wright * wob.x + wfwd * wob.y));
 		float rx = dot(ray, wright);
@@ -126,7 +136,7 @@ void fragment() {
 	}
 	ALBEDO = col * mix(1.0, 0.5, max(damp * 0.7, puddle) * (1.0 - paint * 0.5));
 	EMISSION = col * (lamps * 6.0 + (sky_low + side_light * 0.35) * city_glow) * lamp_gain + mirrored;
-	ROUGHNESS = mix(mix(mix(rough, 0.62, paint), surf_road.z, damp), surf_road.w, puddle * mix(0.6, 1.0, deep));
+	ROUGHNESS = mix(mix(mix(rough, 0.62, paint), surf_road.z, damp) + surf_noise.y * 0.5 * swing.y, surf_road.w, puddle * mix(0.6, 1.0, deep));
 	SPECULAR = mix(0.2, 0.5, damp);
 	AO = mix(orm.r, 1.0, puddle);
 	NORMAL = ground_normal(NORMAL, lean * mix(mix(1.0, 0.4, max(damp, paint)), 0.06, puddle), VIEW_MATRIX);

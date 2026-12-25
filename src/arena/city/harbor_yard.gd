@@ -49,7 +49,7 @@ func _land_and_water() -> void:
 	add_mesh(_plain(v, c), RedlineKit.material(), "Docks")
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(2600, 1500)
-	add_mesh(plane, shader("water", {"noise_tex": RedlineWorld.noise_texture(), "city": 1.0, "ripple": 0.3}), "Water").position = Vector3(0, -1.6, -h - 757.0)
+	add_mesh(plane, shader("water", {"noise_tex": SurfaceValues.NOISE, "city": 1.0, "ripple": 0.3}), "Water").position = Vector3(0, -1.6, -h - 757.0)
 
 func _city() -> void:
 	var z0 := -yard.half - FAR_SHORE

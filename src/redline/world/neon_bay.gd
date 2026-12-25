@@ -60,7 +60,7 @@ func dress() -> void:
 		paint.merge(BY_DAY, true)
 		sunlit = true
 		awning_dim = 0.15
-		facade = shader("facade_day", {"noise_tex": RedlineWorld.noise_texture()})
+		facade = shader("facade_day", {"noise_tex": SurfaceValues.NOISE})
 	signs = shader("sign", {"atlas": load(ATLAS)})
 	_grandstands()
 	_ground()
@@ -127,7 +127,7 @@ func _ground() -> void:
 func _open_water() -> void:
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(3200, 3200)
-	var water := shader("water", {"noise_tex": RedlineWorld.noise_texture(), "city": 1.0, "ripple": 0.3})
+	var water := shader("water", {"noise_tex": SurfaceValues.NOISE, "city": 1.0, "ripple": 0.3})
 	add_mesh(plane, water, "Water").position = Vector3(-900, WATER_Y, 0)
 
 static func _plain(v: PackedVector3Array, c: PackedColorArray) -> ArrayMesh:

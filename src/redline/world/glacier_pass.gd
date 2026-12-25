@@ -64,7 +64,7 @@ func dress() -> void:
 	_noise2.fractal_octaves = 5
 	ground_mat = shader("terrain", {"ground_tex": load("res://assets/textures/aerial_grass_rock/aerial_grass_rock_1k_albedo.jpg"),
 		"rock_tex": load("res://assets/textures/dark_rock_02/dark_rock_02_1k_albedo.jpg"), "rock_normal": load("res://assets/textures/dark_rock_02/dark_rock_02_1k_normal.jpg"),
-		"noise_tex": RedlineWorld.noise_texture(), "ground_a": Color(0.66, 0.8, 0.45), "ground_b": Color(0.42, 0.58, 0.34), "ground_gain": 1.5,
+		"noise_tex": SurfaceValues.NOISE, "ground_a": Color(0.66, 0.8, 0.45), "ground_b": Color(0.42, 0.58, 0.34), "ground_gain": 1.5,
 		"rock_tint": Color(0.86, 0.92, 1.0), "rock_gain": 1.9, "snow_line": SNOW_LINE, "snow_soft": 22.0, "bands": 0.4})
 	open_country(HALF, 7.8, shape, rule)
 	ground.build(self, ground_mat, -200.0, 0.0)
@@ -99,7 +99,7 @@ func _water() -> void:
 				st.set_normal(Vector3.UP)
 				st.add_vertex(q)
 		last = p
-	var water := shader("water", {"noise_tex": RedlineWorld.noise_texture(), "deep": Color(0.0, 0.1, 0.13), "shallow": Color(0.02, 0.32, 0.34),
+	var water := shader("water", {"noise_tex": SurfaceValues.NOISE, "deep": Color(0.0, 0.1, 0.13), "shallow": Color(0.02, 0.32, 0.34),
 		"ripple": 0.22, "scale": 0.03}.merged(water_light(Color(1.0, 0.95, 0.85), 2.5)))
 	add_mesh(st.commit(), water, "Lake")
 	var river := PlaneMesh.new()
@@ -265,7 +265,7 @@ func _cableway(a: Vector3, b2: Vector3) -> void:
 			func(u: float) -> void: node.position = from.lerp(to, fposmod(u + u0, 1.0)) + off, 0.0, 1.0, 95.0))
 
 func _flush_chalets(xf: Array[Transform3D], col: PackedColorArray, dat: PackedColorArray, roofs: Array[Transform3D]) -> void:
-	var house := RedlineKit.build([[RedlineKit.box(Vector3.ONE), RedlineKit.at(0, 0.5, 0), Color.WHITE]], shader("house", {"noise_tex": RedlineWorld.noise_texture(), "lamp_gain": 2.4, "night": float(look.night)}))
+	var house := RedlineKit.build([[RedlineKit.box(Vector3.ONE), RedlineKit.at(0, 0.5, 0), Color.WHITE]], shader("house", {"noise_tex": SurfaceValues.NOISE, "lamp_gain": 2.4, "night": float(look.night)}))
 	scatter("Chalets", house, xf, 700.0, col, dat, false, true, 300.0)
 	var roof := PrismMesh.new()
 	roof.size = Vector3(1, 1, 1)

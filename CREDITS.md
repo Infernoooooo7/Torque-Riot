@@ -75,3 +75,4 @@ Torque Riot uses the following assets. Generated from assets/licenses.json — d
 - **RIOT cars seen from far away** by Torque Riot (generated) — original — Torque Riot project (tools/models/bake_far.gd)
 - **Roof guns seen from far away** by Poly Haven scans (Service Pistol by Mateusz Sadek, Bolt Action Rifle, Ammo Box by DanKit) and Torque Riot — CC0-1.0 — Poly Haven (https://polyhaven.com/a/service_pistol)
 - **Baked sun shade of the circuits** by Torque Riot — original — Torque Riot project (tools/gfx/bake_sun.gd)
+- **Noise for colour, dirt, cracks and puddles** by Torque Riot — original — Torque Riot project (tools/textures/bake_noise.py)

@@ -28,6 +28,7 @@ extends Resource
 @export var reflection_probes: bool = true
 @export_range(0, 2) var normal_detail: int = 2  ## 0 none, 1 normal maps, 2 + fine asphalt and lacquer near the eye (2.14)
 @export var surface_maps: bool = true  ## packed AO / roughness / metal maps, smudged lacquer (2.14)
+@export var weathering: bool = true  ## patches of roughness, dirt and cracks from the baked noise (2.15)
 @export var camera_rain: bool = false
 @export var speed_lines: bool = false
 @export var adaptive_resolution: bool = false  ## trade render scale for frame rate when the GPU nears budget

@@ -4,13 +4,14 @@ global uniform vec4 surf_relief;  // strength (0: none), of the fine layer, m wh
 
 const float FINE_TILE = 4.37;  // the fine layer is the same picture, this much smaller
 
-// Ground laid by world x and z. `there` = VERTEX (view space). Returns the lean along +u and up the picture.
-vec2 ground_lean(sampler2D map, vec2 uv, vec3 there) {
+// Ground laid by world x and z. `shift`: which part of the picture lies here (noise_shift), `there` = VERTEX (view
+// space). Returns the lean along +u and up the picture.
+vec2 ground_lean(sampler2D map, vec2 uv, vec2 shift, vec3 there) {
 	vec2 lean = vec2(0.0);
 	vec2 dx = dFdx(uv);
 	vec2 dy = dFdy(uv);
 	if (surf_relief.x > 0.0) {
-		lean = (textureGrad(map, uv, dx, dy).rg * 2.0 - 1.0) * surf_relief.x;
+		lean = (textureGrad(map, uv + shift, dx, dy).rg * 2.0 - 1.0) * surf_relief.x;
 		float near = surf_relief.y * (1.0 - smoothstep(surf_relief.z * 0.4, surf_relief.z, length(there)));
 		if (near > 0.0) {
 			lean += (textureGrad(map, uv * FINE_TILE + 0.37, dx * FINE_TILE, dy * FINE_TILE).rg * 2.0 - 1.0) * near;

@@ -44,7 +44,7 @@ func _init(p_rng: RandomNumberGenerator, slug: String, values: Dictionary = {}) 
 	var p := ThemeKit.TEX % [slug, slug]
 	mat.set_shader_parameter("albedo_tex", load(p + "albedo.jpg"))
 	mat.set_shader_parameter("normal_tex", load(p + "normal.jpg"))
-	mat.set_shader_parameter("noise_tex", RedlineWorld.noise_texture())
+	mat.set_shader_parameter("noise_tex", SurfaceValues.NOISE)
 	for k: String in values:
 		mat.set_shader_parameter(k, values[k])
 

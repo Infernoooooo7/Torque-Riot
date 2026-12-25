@@ -2764,6 +2764,16 @@
   "evidence": "scripts/run_tests_parallel.sh on 2026-12-25: 1173 passed, 3 failed; those three (test_render_budget, test_track_rubber, test_shader_prep) fixed and passed on their own since, with every test that touches the shading: tests/integration/test_occlusion.gd 10/10; off/on pictures on HIGH and LOW, in fog too, with tools/gfx/compare.tscn"
  },
  {
+  "id": "GFX-06",
+  "milestone": "2.15.0",
+  "description": "Graphics brief, effect 6: one baked, tileable 512 RGBA noise picture (Perlin FBM and Voronoi) read in world space at two scales; it varies colour and roughness, and masks dirt, cracks and puddles in both games.",
+  "acceptance": "One 512x512 RGBA picture repeats without a seam and is the only noise in the game; colour swings 10-15 percent and roughness 0.1-0.2; cracks are thin; the ground's pictures shift from patch to patch so no tiling shows; the setting is off on LOW, on from MEDIUM; light changes by under 2 percent.",
+  "test": "tests/integration/test_noise.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-25: scripts/run_tests.sh test_noise: 7 passed, 0 failed; off/on pictures with tools/gfx/compare.tscn on HIGH: mean light within 1 percent on 4 places dry and 4 in rain (GRAPHICS_PROGRESS.md, 6); 13 related suites passed; import without shader errors."
+ },
+ {
   "id": "GFX-COST",
   "milestone": "2.14.0",
   "description": "The price of each effect on this phone",

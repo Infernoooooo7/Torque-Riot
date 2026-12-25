@@ -1235,3 +1235,5 @@ Next: phone report on 2.1.0, then speed or more RIOT content depending on it.
 - The owner said to keep working past the stop (2026-12-24, 21:02 UTC: "Keep working even after this finishes alr, I'm going to bed").
   The phone check (PHONE-2140) and RIOT's crash (2.13.1) still wait for the owner's word or a phone report.
 - Seen on the way, for later: the first battle runs on behind the "How to play" card, so a new player can be smashed while reading.
+- Effect 6 done (2026-12-25): one baked noise picture for both games; it also ended the tiling of the grounds. The 165 MB asset budget held by
+  halving two pictures of a bench's small parts, not by raising it.

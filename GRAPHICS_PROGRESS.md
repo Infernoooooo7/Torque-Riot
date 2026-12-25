@@ -17,7 +17,7 @@ Engine: Godot 4.7.2, **Mobile renderer** (Vulkan), Android only. Applies to both
 | 3 | Normal maps | supported | two-channel normal maps, detail normal fading out by 15 m | **done** |
 | 4 | Sun shadows | supported (PCF; no contact-hardening PCSS) | 2 cascades HIGH, 1 LOW; far shade on the road baked | **done** |
 | 5 | Ambient occlusion | **SSAO not supported on Mobile** | baked into ground, walls, cars and props + a soft shadow under each car; no SSAO at any level | **done** |
-| 6 | Procedural noise | supported | one baked 512 RGBA texture | |
+| 6 | Procedural noise | supported | one baked 512 RGBA texture, read at two scales; it also hides the tiling of every ground | **done** |
 | 7 | Bloom | supported, but the picture buffer stops at brightness 2.0 | to decide: lower threshold, or a 16-bit buffer on HIGH | |
 | 8 | Fresnel rim | supported | in the shared paint/pickup shaders | |
 | 9 | Fog look | volumetric fog not supported (and not wanted) | distance/height fog, cards, light shafts | |
@@ -162,3 +162,19 @@ A pipeline is a shader made ready for one kind of mesh and picture. Building one
 - Settings: "Shade in corners" (`occlusion`, on at every level) and "Soft shadow under cars" (`blob_shadows`), both in *Effect costs*.
 - Compared off and on, HIGH: mean light -1 to -5 %, most between Crown City's towers. Crushed to black within +0.8 % everywhere.
 - The two circuits with the most triangles went over their budget at first; the strips' falloff moved from triangles into a gradient.
+
+### 6. Procedural noise (2026-12-25)
+- One picture for both games: `assets/textures/noise/noise.png`, 512 x 512, baked by `tools/textures/bake_noise.py`. Red, green, blue: Perlin
+  noise with 4, 6 and 3 lumps across; alpha: Voronoi, how far the nearest border between two cells is. It repeats without a seam. Before,
+  the phone worked out two smaller pictures at every start; that is gone.
+- `src/shaders/noise.gdshaderinc` reads it in world space at two scales: 74 m, and 12 m turned by 32 degrees, so the two grids never line up.
+- Values: `data/surfaces.tres` > Weathering: colour swing 13 %, roughness swing 0.2, dirt, cracks.
+- **Colour and roughness:** roads, yards, walls, ramps, cover and barriers of both games, so the sun's shine changes from patch to patch.
+- **Cracks:** a thin net where the ground is worn (they used to be black snakes along one contour line of the noise). None on snow, sand or metal.
+- **Dirt:** in the colour of the place, towards the edges of the road and up the foot of walls and barriers. **Puddles** use the same noise.
+- **No visible tiling:** seen from above, RIOT's desert, volcano and jungle floors lay there like tiles, a picture every 4.5 m. `noise_shift()` moves
+  the picture from patch to patch (1-2 m each), relief and roughness with it. It replaced the second read that used to hide the tiles on
+  REDLINE's roads and RIOT's yards, so it costs nothing there; RIOT's circuits pay one more read from MEDIUM up.
+- Setting: "Dirt and cracks" (`weathering`): off on LOW (the colour swing stays, it is free), on from MEDIUM; in *Effect costs*.
+- Compared off and on, HIGH: mean light within 1 %, crushed to black within +0.2 %, dry and in rain. The comparing tool itself had let the
+  resolution drift between two pictures; it is locked now, and `--high=55` looks down from above to show repeats.

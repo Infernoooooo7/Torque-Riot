@@ -44,14 +44,21 @@ static func dress(arena: GreyboxArena, theme: MapTheme) -> Dictionary:
 	return out
 
 ## PBR material from a Poly Haven texture set (world-space triplanar, no UV seams on the boxes).
+## What wear does to a scanned surface: [cracks, dirt at the foot]; the others show no cracks and get dirty.
+const WEAR := {"concrete_block_wall": [1.0, 1.0], "castle_wall_slates": [0.7, 1.0], "asphalt_02": [1.0, 1.0], "dark_rock_02": [0.6, 0.6],
+	"snow_02": [0.0, 0.0], "aerial_sand": [0.0, 0.0], "moon_dusted_01": [0.0, 0.5]}
+
 static func pbr(slug: String, uv_scale: float, tint: Color = Color.WHITE, roughness: float = 1.0) -> ShaderMaterial:
 	var p := TEX % [slug, slug]
 	var m := ShaderMaterial.new()
 	m.shader = SURFACE
 	var set_to := {&"albedo_tex": load(p + "albedo.jpg"), &"normal_tex": load(p + "normal.jpg"), &"orm_tex": load(p + "orm.jpg"),
-		&"tint": tint, &"roughness": roughness, &"specular": SILK_SPECULAR, &"uv_scale": uv_scale}
+		&"noise_tex": SurfaceValues.NOISE, &"tint": tint, &"roughness": roughness, &"specular": SILK_SPECULAR, &"uv_scale": uv_scale}
 	for k: StringName in set_to:
 		m.set_shader_parameter(k, set_to[k])
+	if WEAR.has(slug):
+		m.set_shader_parameter(&"cracked", WEAR[slug][0])
+		m.set_shader_parameter(&"dirty", WEAR[slug][1])
 	return m
 
 static func flat(color: Color, roughness: float = 0.8, metallic: float = 0.0, emission: float = 0.0) -> StandardMaterial3D:

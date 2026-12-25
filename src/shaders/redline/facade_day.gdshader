@@ -121,7 +121,7 @@ void fragment() {
 		stone = mix(stone, vec3(0.42, 0.21, 0.13), step(0.78, fract(inst.x * 9.1)) * float(masonry));
 		stone = curtain ? vec3(0.2, 0.22, 0.24) : stone;
 		vec4 broad = texture(noise_tex, vec2(across, y) * 0.021 + inst.x);
-		float streak = texture(noise_tex, vec2(across * 0.42, y * 0.018) + inst.x * 3.0).a;
+		float streak = texture(noise_tex, vec2(across * 0.88, y * 0.038) + inst.x * 3.0).g;
 		vec2 slab = vec2(across / (cell.x * 0.5), y / (cell.y * 0.25));
 		vec2 slab_aa = clamp(fwidth(vec2(across, y)) / vec2(cell.x * 0.5, cell.y * 0.25), 0.001, 1.0);
 		vec2 joint = smoothstep(vec2(0.008, 0.016), vec2(0.008, 0.016) + slab_aa, 0.5 - abs(fract(slab) - 0.5));

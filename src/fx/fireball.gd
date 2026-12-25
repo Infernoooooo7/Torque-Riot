@@ -71,7 +71,7 @@ static func mesh() -> ArrayMesh:
 		return _mesh
 	_mat = ShaderMaterial.new()
 	_mat.shader = load("res://src/shaders/fireball.gdshader")
-	_mat.set_shader_parameter("noise_tex", RedlineFxArt.noise())
+	_mat.set_shader_parameter("noise_tex", SurfaceValues.NOISE)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 8
 	var v := PackedVector3Array()

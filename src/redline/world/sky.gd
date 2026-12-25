@@ -21,7 +21,7 @@ static func material(theme: MapTheme) -> Material:
 		return ThemeKit.procedural_sky(theme)
 	var n := ShaderMaterial.new()
 	n.shader = load("res://src/shaders/redline/sky_%s.gdshader" % theme.sky_mode)
-	n.set_shader_parameter("noise_tex", RedlineWorld.noise_texture())
+	n.set_shader_parameter("noise_tex", SurfaceValues.NOISE)
 	var night := theme as RedlineWorldLook
 	if night != null and night.sky_colors.size() == 4:
 		for k in 4:

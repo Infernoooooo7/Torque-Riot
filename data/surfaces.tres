@@ -14,3 +14,7 @@ relief = 1.0
 fine_relief = 0.6
 fine_until = 15.0
 panel_relief = 0.03
+color_swing = 0.13
+rough_swing = 0.2
+dirt = 0.6
+cracks = 0.75

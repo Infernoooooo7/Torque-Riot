@@ -86,7 +86,7 @@ func dress() -> void:
 	_hill.fractal_octaves = 4
 	ground_mat = shader("terrain", {"ground_tex": load("res://assets/textures/aerial_grass_rock/aerial_grass_rock_1k_albedo.jpg"),
 		"rock_tex": load("res://assets/textures/sandstone_cracks/sandstone_cracks_1k_albedo.jpg"), "rock_normal": load("res://assets/textures/sandstone_cracks/sandstone_cracks_1k_normal.jpg"),
-		"noise_tex": RedlineWorld.noise_texture(), "ground_a": Color(0.95, 0.86, 0.55), "ground_b": Color(0.62, 0.72, 0.42), "ground_gain": 1.9,
+		"noise_tex": SurfaceValues.NOISE, "ground_a": Color(0.95, 0.86, 0.55), "ground_b": Color(0.62, 0.72, 0.42), "ground_gain": 1.9,
 		"rock_tint": Color(1.0, 0.84, 0.7), "rock_gain": 0.95, "beach": SEA_Y + 1.5})
 	open_country(HALF, 7.5, shape, rule)
 	ground.build(self, ground_mat, SEA_Y - 6.0, 0.0)
@@ -120,7 +120,7 @@ func _sea() -> void:
 func _surf(foam: Array[Transform3D]) -> void:
 	var pm := PlaneMesh.new()
 	pm.size = Vector2.ONE
-	pm.material = shader("foam", {"noise_tex": RedlineWorld.noise_texture()})
+	pm.material = shader("foam", {"noise_tex": SurfaceValues.NOISE})
 	scatter("Surf", pm, foam, 620.0, [], [], false, false, 300.0)
 
 func _water_at(level: float) -> void:
@@ -128,7 +128,7 @@ func _water_at(level: float) -> void:
 	plane.size = Vector2(6000, 6000)
 	plane.subdivide_width = 6
 	plane.subdivide_depth = 6
-	var water := shader("water", {"noise_tex": RedlineWorld.noise_texture(), "deep": Color(0.0, 0.055, 0.1), "shallow": Color(0.0, 0.16, 0.2),
+	var water := shader("water", {"noise_tex": SurfaceValues.NOISE, "deep": Color(0.0, 0.055, 0.1), "shallow": Color(0.0, 0.16, 0.2),
 		"ripple": 0.5, "scale": 0.028}.merged(water_light(Color(1.0, 0.62, 0.3), 5.0)))
 	add_mesh(plane, water, "Sea").position.y = level
 
@@ -242,7 +242,7 @@ func _church(xf: Transform3D) -> void:
 	mi.transform = xf
 
 func _flush_village() -> void:
-	var house := RedlineKit.build([[RedlineKit.box(Vector3.ONE), RedlineKit.at(0, 0.5, 0), Color.WHITE]], shader("house", {"noise_tex": RedlineWorld.noise_texture(), "lamp_gain": 1.6, "night": float(look.night)}))
+	var house := RedlineKit.build([[RedlineKit.box(Vector3.ONE), RedlineKit.at(0, 0.5, 0), Color.WHITE]], shader("house", {"noise_tex": SurfaceValues.NOISE, "lamp_gain": 1.6, "night": float(look.night)}))
 	scatter("Houses", house, _h_xf, 900.0, _h_col, _h_dat, false, true, 200.0)
 	scatter("Roofs", _roof_mesh(), _r_xf, 900.0, _r_col, [], false, false, 200.0)
 
@@ -274,7 +274,7 @@ func _roof_mesh() -> ArrayMesh:
 		k += 1
 	st.generate_normals()
 	var m := st.commit()
-	m.surface_set_material(0, shader("roof", {"noise_tex": RedlineWorld.noise_texture()}))
+	m.surface_set_material(0, shader("roof", {"noise_tex": SurfaceValues.NOISE}))
 	return m
 
 # ------------------------------------------------------------------ trees and people

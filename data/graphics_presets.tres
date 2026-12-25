@@ -28,6 +28,7 @@ lens_dirt = false
 soft_shadows = 1
 reflection_probes = false
 surface_maps = false
+weathering = false
 normal_detail = 1
 camera_rain = false
 speed_lines = false

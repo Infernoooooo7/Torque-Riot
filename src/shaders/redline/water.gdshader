@@ -38,8 +38,8 @@ void fragment() {
 	vec3 emit = sun_color * spark * glitter;
 	if (city > 0.0) {  // lights of the far shore, smeared towards the viewer
 		float az = atan(view.x, view.z);
-		float col = texture(noise_tex, vec2(az * 3.1, 0.13)).a;
-		float col2 = texture(noise_tex, vec2(az * 7.7, 0.61)).a;
+		float col = texture(noise_tex, vec2(az * 6.5, 0.13)).g;
+		float col2 = texture(noise_tex, vec2(az * 16.2, 0.61)).g;
 		vec3 c = mix(vec3(1.0, 0.35, 0.6), vec3(0.2, 0.75, 1.0), smoothstep(0.35, 0.65, col2));
 		float reach = smoothstep(0.32, 0.03, -view.y) * smoothstep(0.42, 0.8, col);
 		emit += c * reach * (0.35 + 1.3 * smoothstep(0.6, 1.0, a)) * city * fres * 2.2;
