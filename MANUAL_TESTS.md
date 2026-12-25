@@ -350,3 +350,10 @@ B. Settings > Copy phone report, and send it: the line "Android says" has the re
 5. Neon Bay in the rain: does the road look wet, not like plastic?
 6. RIOT, one day map and one night map: is anything too dark or too bright to play?
 7. Settings > Copy phone report, and send it.
+
+## 2.17.0 on the phone (PHONE-2170): bigger pictures
+0. The download is several times larger: note roughly how long it takes on Wi-Fi, and that the install goes through.
+1. REDLINE, Red Mesa, on HIGH: are the towers, the sand and the sky sharper? Does the race still load quickly?
+2. RIOT, Desert and Harbor: same question for the ground close to the car.
+3. Play three matches on three maps in a row: does the game stay open? Then Settings > Copy phone report, and send it (memory is in it).
+4. Settings > Graphics > Speed test on MEDIUM and HIGH: still 60 fps?

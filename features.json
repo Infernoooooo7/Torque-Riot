@@ -2902,5 +2902,35 @@
   "verify": "manual",
   "passes": "needs_manual_check",
   "evidence": ""
+ },
+ {
+  "id": "MAX-217",
+  "milestone": "2.17.0",
+  "description": "Sharper surfaces and 8K skies, with the small sky as fallback",
+  "acceptance": "Every ground colour map is at least 2K; the 8K sky is only used where the GPU and the preset allow it",
+  "test": "tests/unit/test_sharp_surfaces.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-25 test_sharp_surfaces: 6 passed"
+ },
+ {
+  "id": "UPD-RESUME",
+  "milestone": "2.17.0",
+  "description": "A broken update download carries on where it stopped",
+  "acceptance": "With a server that drops the line after each piece the APK arrives whole, the first request starting behind an earlier piece",
+  "test": "tests/integration/test_updater.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-25 test_updater: 14 passed"
+ },
+ {
+  "id": "PHONE-2170",
+  "milestone": "2.17.0",
+  "description": "2.17.0 on the owner's phone: larger download, sharper graphics",
+  "acceptance": "Installs, stays open for three matches on three maps, 60 fps on MEDIUM",
+  "test": "MANUAL_TESTS.md",
+  "verify": "manual",
+  "passes": "needs_manual_check",
+  "evidence": ""
  }
 ]

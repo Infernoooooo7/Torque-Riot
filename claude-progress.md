@@ -1263,3 +1263,12 @@ Next: phone report on 2.1.0, then speed or more RIOT content depending on it.
 - `DisplayRate.vote_mode`: the window names preferredDisplayModeId (the surface votes were ignored: "phone kept 60 Hz").
 - In phone reports before 2.16 "logic" and "physics" are the slowest frame and tick of each second, not the usual cost.
 - Next (owner, 2026-12-25): 2.17 maximises the graphics; the 200 MB limit is lifted ("I don't mind if the file size increases and goes upto gigabytes").
+
+## 2026-12-25: 2.17.0, larger files for sharper graphics
+- Owner: "Then next update is the maximizing graphics by increasing file size and utilising the more given space".
+- Texture files are named without a resolution (`<slug>_<map>.jpg`); `assets/manifest.json` says how sharp each is (2K, four maps 4K).
+- 8K skies are NOT in git: `scripts/init.sh --skies` fetches and imports them (about 20 minutes once); export.sh refuses without them.
+  Without them the game shows the 2K skies, which still light every scene (reflections come from the small one).
+- `Updater`: a download goes on from `<file>.part`. HTTPRequest deletes its file when the line breaks, so the file is renamed while it is written.
+- `butte()` (red_mesa.gd, also RIOT's Desert) carves its towers; terrain.gdshader multiplies by COLOR.r (white where a mesh has none).
+- Next ideas, all within the 60 fps budgets: the grandstand crowd (looks like toys), cacti, Neon Bay's shop fronts.

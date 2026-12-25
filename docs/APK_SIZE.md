@@ -1,11 +1,22 @@
 # APK size
 
 Budget (data/apk_budget.tres, checked by tests/unit/test_apk_budget.gd without exporting):
-release APK <= 165 MB, imported assets shipped in the Android build <= 135 MB.
+the limits are in that file. The owner lifted the old 200 MB ceiling on 2026-12-25 ("goes upto gigabytes"); see 2.17.0 below.
 Measure: `scripts/export.sh android-release`, then `unzip -lv builds/android/torque_riot-release.apk | sort -k3 -n -r | head -40`.
 Imported files live under `assets/.godot/imported/<source name>-<hash>.<format>.ctex` in the APK; the
 matching `.import` file next to the source names it. Godot 4.7 stores the assets uncompressed in the APK
 (so they can be memory-mapped): the APK grows by exactly the imported size.
+
+## 2026-12-25 (2.17.0): larger on purpose
+
+| What | Before | Now |
+|---|---|---|
+| Ground, rock and wall pictures | 1K | 2K; 4K for the large rocks' and grounds' colour |
+| Scanned props | 1K, some 512 | 2K |
+| Packed AO/roughness maps | 512 | 1K |
+| Skies you look at | 2K | 8K beside the 2K one, which still makes the reflections (33.5 MB each) |
+
+What it costs a phone: video memory, not frame time (compressed pictures with mipmaps; a sky is read once a pixel).
 
 ## 2026-12-16: 220.3 MB -> 155.8 MB (-64.5 MB, -29 %)
 
