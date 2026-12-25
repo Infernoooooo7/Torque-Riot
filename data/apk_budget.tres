@@ -4,8 +4,8 @@
 
 [resource]
 script = ExtResource("1")
-max_apk_mb = 1000.0
-max_imported_mb = 900.0
+max_apk_mb = 800.0
+max_imported_mb = 770.0
 android_presets = Array[String](["Android", "Android Cinematic"])
 excluded_globs = Array[String](["tests/*", "tools/*", "docs/*", "screenshots/*", "benchmarks/*", "assets/models/*/*_2k.gltf", "assets/models/*/*.bin"])
 limit_globs = Array[String](["res://assets/models/modular_street_seating/textures/*_armrests_*", "res://assets/models/modular_street_seating/textures/*_connectors_*", "res://assets/models/*/textures/*_arm_*", "res://assets/models/*/textures/*_rough_*", "res://assets/models/*/textures/*", "res://assets/textures/*/*_orm.jpg", "res://assets/textures/*/*_ao.jpg", "res://assets/textures/*/*_roughness.jpg", "res://assets/textures/*/*"])

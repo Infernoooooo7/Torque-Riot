@@ -16,6 +16,7 @@ matching `.import` file next to the source names it. Godot 4.7 stores the assets
 | Packed AO/roughness maps | 512 | 1K |
 | Skies you look at | 2K | 8K beside the 2K one, which still makes the reflections (33.5 MB each) |
 
+Release APK: 198.1 MB -> 746.6 MB; imported assets 712.7 MB.
 What it costs a phone: video memory, not frame time (compressed pictures with mipmaps; a sky is read once a pixel).
 
 ## 2026-12-16: 220.3 MB -> 155.8 MB (-64.5 MB, -29 %)

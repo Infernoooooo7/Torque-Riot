@@ -11,7 +11,7 @@ GODOT="${GODOT:-$ROOT/tools/godot/Godot_v4.7.2-stable_linux.x86_64}"
 WORK="$(mktemp -d)"
 HOME_DIR="$WORK/godot/app_userdata/Torque Riot"
 START_LIMIT=300; ROBOT_LIMIT=2400
-[ $# -gt 0 ] || set -- pages riot:0-4 riot:4-7 riot:7-10 riot:10-14 redline
+[ $# -gt 0 ] || set -- pages riot:0-4 riot:4-7 riot:7-10 riot:10-12 riot:12-14 redline
 if [ -n "${WORKERS:-}" ]; then
   [ ! -e "$ROOT/override.cfg" ] || { echo "override.cfg exists: move it away first"; exit 1; }
   trap 'rm -f "$ROOT/override.cfg"' EXIT
