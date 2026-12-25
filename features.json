@@ -2721,7 +2721,7 @@
   "test": "tests/integration/test_film_tone.gd",
   "verify": "auto",
   "passes": true,
-  "evidence": "scripts/run_tests_parallel.sh: 1167 passed, 0 failed (2026-12-25), tests/integration/test_film_tone.gd among them; same views before and after with tools/gfx/compare.tscn: dark twentieth and bright twentieth both higher, no more white or black clipped than before"
+  "evidence": "scripts/run_tests_parallel.sh: 1167 passed, 0 failed (2026-12-25), tests/integration/test_film_tone.gd among them; nine views on HIGH against 2.13.1 with tools/gfx/compare.tscn: the darkest twentieth is lighter in eight, the share crushed to black the same or lower in all, the share blown to white lower or within 0.1 points"
  },
  {
   "id": "GFX-02",
