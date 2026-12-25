@@ -6,7 +6,7 @@ extends RefCounted
 ## map costs a handful of draw calls on a phone.
 
 const SURFACE := preload("res://src/shaders/surface.gdshader")
-const TEX := "res://assets/textures/%s/%s_1k_"
+const TEX := "res://assets/textures/%s/%s_"
 
 const PROBE_HEIGHT := 24.0  ## m: reflection probe box height
 const MIN_PARTICLES := 8

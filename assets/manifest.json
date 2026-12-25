@@ -4,13 +4,21 @@
       "source": "polyhaven",
       "slug": "asphalt_track",
       "kind": "material",
-      "res": "1k"
+      "res": "2k",
+      "maps": {
+        "ao": "1k",
+        "roughness": "1k"
+      }
     },
     {
       "source": "polyhaven",
       "slug": "rusty_metal_02",
       "kind": "material",
-      "res": "1k"
+      "res": "2k",
+      "maps": {
+        "ao": "1k",
+        "roughness": "1k"
+      }
     },
     {
       "source": "googlefonts",
@@ -39,81 +47,144 @@
     },
     {
       "source": "polyhaven",
+      "slug": "goegap",
+      "kind": "hdri",
+      "res": "8k"
+    },
+    {
+      "source": "polyhaven",
       "slug": "forest_leaves_02",
       "kind": "material",
-      "res": "1k"
+      "res": "2k",
+      "maps": {
+        "ao": "1k",
+        "roughness": "1k"
+      }
     },
     {
       "source": "polyhaven",
       "slug": "mossy_rock",
       "kind": "material",
-      "res": "1k"
+      "res": "2k",
+      "maps": {
+        "ao": "1k",
+        "roughness": "1k"
+      }
     },
     {
       "source": "polyhaven",
       "slug": "snow_02",
       "kind": "material",
-      "res": "1k"
+      "res": "2k",
+      "maps": {
+        "ao": "1k",
+        "roughness": "1k"
+      }
     },
     {
       "source": "polyhaven",
       "slug": "aerial_sand",
       "kind": "material",
-      "res": "1k"
+      "res": "2k",
+      "maps": {
+        "ao": "1k",
+        "roughness": "1k",
+        "albedo": "4k"
+      }
     },
     {
       "source": "polyhaven",
       "slug": "sandstone_cracks",
       "kind": "material",
-      "res": "1k"
+      "res": "2k",
+      "maps": {
+        "ao": "1k",
+        "roughness": "1k",
+        "albedo": "4k",
+        "normal": "4k"
+      }
     },
     {
       "source": "polyhaven",
       "slug": "coral_gravel",
       "kind": "material",
-      "res": "1k"
+      "res": "2k",
+      "maps": {
+        "ao": "1k",
+        "roughness": "1k"
+      }
     },
     {
       "source": "polyhaven",
       "slug": "moon_dusted_01",
       "kind": "material",
-      "res": "1k"
+      "res": "2k",
+      "maps": {
+        "ao": "1k",
+        "roughness": "1k"
+      }
     },
     {
       "source": "polyhaven",
       "slug": "burned_ground_01",
       "kind": "material",
-      "res": "1k"
+      "res": "2k",
+      "maps": {
+        "ao": "1k",
+        "roughness": "1k"
+      }
     },
     {
       "source": "polyhaven",
       "slug": "dark_rock_02",
       "kind": "material",
-      "res": "1k"
+      "res": "2k",
+      "maps": {
+        "ao": "1k",
+        "roughness": "1k",
+        "albedo": "4k",
+        "normal": "4k"
+      }
     },
     {
       "source": "polyhaven",
       "slug": "asphalt_02",
       "kind": "material",
-      "res": "1k"
+      "res": "2k",
+      "maps": {
+        "ao": "1k",
+        "roughness": "1k"
+      }
     },
     {
       "source": "polyhaven",
       "slug": "concrete_block_wall",
       "kind": "material",
-      "res": "1k"
+      "res": "2k",
+      "maps": {
+        "ao": "1k",
+        "roughness": "1k"
+      }
     },
     {
       "source": "polyhaven",
       "slug": "bicolour_gravel",
       "kind": "material",
-      "res": "1k"
+      "res": "2k",
+      "maps": {
+        "ao": "1k",
+        "roughness": "1k"
+      }
     },
     {
       "source": "polyhaven",
       "slug": "castle_wall_slates",
       "kind": "material",
-      "res": "1k"
+      "res": "2k",
+      "maps": {
+        "ao": "1k",
+        "roughness": "1k"
+      }
     },
     {
       "source": "polyhaven",
@@ -123,9 +194,19 @@
     },
     {
       "source": "polyhaven",
+      "slug": "industrial_sunset_puresky",
+      "kind": "hdri",
+      "res": "8k"
+    },
+    {
+      "source": "polyhaven",
       "slug": "brown_mud_rocks_01",
       "kind": "material",
-      "res": "1k"
+      "res": "2k",
+      "maps": {
+        "ao": "1k",
+        "roughness": "1k"
+      }
     },
     {
       "source": "polyhaven",
@@ -275,7 +356,12 @@
       "source": "polyhaven",
       "slug": "aerial_grass_rock",
       "kind": "material",
-      "res": "1k"
+      "res": "2k",
+      "maps": {
+        "ao": "1k",
+        "roughness": "1k",
+        "albedo": "4k"
+      }
     },
     {
       "source": "polyhaven",
@@ -285,7 +371,25 @@
     },
     {
       "source": "polyhaven",
+      "slug": "kloofendal_48d_partly_cloudy_puresky",
+      "kind": "hdri",
+      "res": "8k"
+    },
+    {
+      "source": "polyhaven",
       "slug": "table_mountain_1_puresky",
+      "kind": "hdri",
+      "res": "2k"
+    },
+    {
+      "source": "polyhaven",
+      "slug": "table_mountain_1_puresky",
+      "kind": "hdri",
+      "res": "8k"
+    },
+    {
+      "source": "polyhaven",
+      "slug": "belfast_sunset_puresky",
       "kind": "hdri",
       "res": "2k"
     },
@@ -293,7 +397,7 @@
       "source": "polyhaven",
       "slug": "belfast_sunset_puresky",
       "kind": "hdri",
-      "res": "2k"
+      "res": "8k"
     }
   ]
 }

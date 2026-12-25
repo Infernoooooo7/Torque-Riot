@@ -158,3 +158,79 @@ func test_a_cut_off_download_is_not_installed() -> void:
 func test_notes_read_as_plain_text() -> void:
 	var t := Updater.plain_notes("# Torque Riot 9: big\n\n- **New map.** Two\n  lines and `code`.\n- Second *one*\n\nSee you.")
 	assert_eq(t, "Torque Riot 9: big\n\n•  New map. Two lines and code.\n•  Second one\n\nSee you.")
+
+## 2.17: a build of hundreds of MB. A server that drops the line after a piece: the download goes on from there by itself, and what
+## an earlier evening fetched counts too.
+const CUT_PORT := 47877
+const CUT_SERVER := """
+import http.server, sys, os
+data = open(sys.argv[1], 'rb').read(); log = open(sys.argv[2], 'a')
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        r = self.headers.get('Range'); at = int(r[6:-1]) if r else 0
+        log.write('%d\\n' % at); log.flush()
+        self.send_response(206 if r else 200); self.send_header('Content-Length', str(len(data) - at)); self.end_headers()
+        self.wfile.write(data[at:at + 300000]); self.wfile.flush(); self.close_connection = True
+http.server.HTTPServer(('127.0.0.1', int(sys.argv[3])), H).serve_forever()
+"""
+
+func test_a_broken_download_goes_on_where_it_stopped() -> void:
+	timeout_s = 60.0
+	var dir := ProjectSettings.globalize_path("user://test_cut_server")
+	DirAccess.make_dir_recursive_absolute(dir)
+	var apk := PackedByteArray()
+	apk.resize(1000000)
+	for i in 1000:
+		apk.encode_u32(i * 1000, i * 7919)
+	for pair: Array in [["a.apk", apk], ["s.py", CUT_SERVER.to_utf8_buffer()], ["log", PackedByteArray()]]:
+		var f := FileAccess.open(dir.path_join(pair[0]), FileAccess.WRITE)
+		f.store_buffer(pair[1])
+		f.close()
+	DirAccess.make_dir_recursive_absolute(Updater.DOWNLOAD_DIR)
+	for old: Array in [["torque_riot-99.1.0.apk.part", apk.slice(0, 150000)], ["torque_riot-98.0.0.apk", apk]]:
+		var f := FileAccess.open(Updater.DOWNLOAD_DIR.path_join(old[0]), FileAccess.WRITE)
+		f.store_buffer(old[1])
+		f.close()
+	var pid := OS.create_process("python3", [dir.path_join("s.py"), dir.path_join("a.apk"), dir.path_join("log"), str(CUT_PORT)])
+	var t0 := Time.get_ticks_msec()
+	var knock := StreamPeerTCP.new()
+	while Time.get_ticks_msec() - t0 < 15000 and knock.get_status() != StreamPeerTCP.STATUS_CONNECTED:  # python needs a moment
+		if knock.get_status() != StreamPeerTCP.STATUS_CONNECTING:
+			knock.disconnect_from_host()
+			knock.connect_to_host("127.0.0.1", CUT_PORT)
+		knock.poll()
+		await get_tree().process_frame
+	knock.disconnect_from_host()
+	var up := Updater.new()
+	add_child(up)
+	var path := [""]
+	var bad := [""]
+	var least := [1.0]
+	up.downloaded.connect(func(p: String) -> void: path[0] = p)
+	up.failed.connect(func(why: String) -> void: bad[0] = why)
+	up.progress.connect(func(fr: float, got: int, _t: int) -> void:
+		if got > 0:
+			least[0] = minf(least[0], fr))
+	up.download({"version": "99.1.0", "size": apk.size(), "url": "http://127.0.0.1:%d/a.apk" % CUT_PORT})
+	t0 = Time.get_ticks_msec()
+	while path[0] == "" and bad[0] == "" and Time.get_ticks_msec() - t0 < 30000:
+		await get_tree().process_frame
+	OS.kill(pid)
+	assert_eq(bad[0], "")
+	assert_true(path[0] != "" and FileAccess.get_file_as_bytes(path[0]) == apk, "whole and in order")
+	var asked := FileAccess.get_file_as_string(dir.path_join("log")).split("\n", false)
+	assert_eq(asked[0], "150000", "yesterday's piece counts")
+	assert_gt(float(asked.size()), 2.0, "it went on by itself (%s)" % ",".join(asked))
+	assert_gt(least[0], 0.14, "the bar never falls back")
+	assert_eq(Array(DirAccess.get_files_at(Updater.DOWNLOAD_DIR)).filter(func(f: String) -> bool: return not f.ends_with("99.1.0.apk")), [],
+		"no pieces and no older build left")
+	up.queue_free()
+
+func test_an_installed_build_is_cleared_away() -> void:
+	DirAccess.make_dir_recursive_absolute(Updater.DOWNLOAD_DIR)
+	Updater.clear_old("")
+	for v: String in ["2.16.0.apk", "2.17.0.apk", "2.18.0.apk.part"]:
+		FileAccess.open(Updater.DOWNLOAD_DIR.path_join("torque_riot-" + v), FileAccess.WRITE).store_8(1)
+	Updater.clear_installed("2.17.0")
+	assert_eq(Array(DirAccess.get_files_at(Updater.DOWNLOAD_DIR)), ["torque_riot-2.18.0.apk.part"], "what is still being fetched stays")
+	Updater.clear_old("")

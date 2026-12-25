@@ -21,3 +21,7 @@ Thumbs.db
 # Paid agent skills (Agensi): kept out of the public repo
 skills/
 override.cfg
+
+# 8K skies (60-90 MB each): scripts/init.sh fetches them; without them the game shows the 2K ones
+assets/hdri/*_8k.hdr
+assets/hdri/*_8k.hdr.import

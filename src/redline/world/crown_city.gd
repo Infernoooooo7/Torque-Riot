@@ -230,7 +230,7 @@ func _leafy(p: Vector3, scale: float) -> void:
 func _park() -> void:
 	var o := def.plan_origin
 	var mid := PARK.get_center() - o
-	var green := {"ground_tex": load("res://assets/textures/aerial_grass_rock/aerial_grass_rock_1k_albedo.jpg"), "noise_tex": SurfaceValues.NOISE,
+	var green := {"ground_tex": load("res://assets/textures/aerial_grass_rock/aerial_grass_rock_albedo.jpg"), "noise_tex": SurfaceValues.NOISE,
 		"ground_a": Color(0.72, 0.84, 0.5), "ground_b": Color(0.56, 0.7, 0.4), "ground_gain": 1.2}
 	var mown := shader("lawn", green.merged({"plan_origin": o, "path_half": WALK_HALF}))
 	storm_mats.append(mown)

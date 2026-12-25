@@ -60,8 +60,8 @@ func dress() -> void:
 	_n.seed = 21
 	_n.frequency = 0.0048
 	_n.fractal_octaves = 4
-	ground_mat = shader("terrain", {"ground_tex": load("res://assets/textures/aerial_grass_rock/aerial_grass_rock_1k_albedo.jpg"),
-		"rock_tex": load("res://assets/textures/dark_rock_02/dark_rock_02_1k_albedo.jpg"), "rock_normal": load("res://assets/textures/dark_rock_02/dark_rock_02_1k_normal.jpg"),
+	ground_mat = shader("terrain", {"ground_tex": load("res://assets/textures/aerial_grass_rock/aerial_grass_rock_albedo.jpg"),
+		"rock_tex": load("res://assets/textures/dark_rock_02/dark_rock_02_albedo.jpg"), "rock_normal": load("res://assets/textures/dark_rock_02/dark_rock_02_normal.jpg"),
 		"noise_tex": SurfaceValues.NOISE, "ground_a": Color(0.6, 0.82, 0.36), "ground_b": Color(0.42, 0.62, 0.28), "ground_gain": 1.5,
 		"rock_tint": Color(1.0, 0.95, 0.88), "rock_gain": 2.5, "bands": 0.2, "moss": 0.9})
 	open_country(HALF, 8.0, shape, rule)

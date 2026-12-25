@@ -1,7 +1,8 @@
 // A panorama turned to meet the sun light, with coloured haze at the horizon and a warm bloom round
 // the sun.
 shader_type sky;
-uniform sampler2D pano : source_color, filter_linear, repeat_enable;
+uniform sampler2D pano : source_color, filter_linear, repeat_enable;  // light and reflections are worked out from this one
+uniform sampler2D pano_fine : source_color, filter_linear, repeat_enable;  // what the eye sees: the same sky, up to 8K
 uniform float energy = 1.0;
 uniform float turn = 0.0;  // rotation about Y, 0..1
 uniform vec3 haze : source_color = vec3(0.7);
@@ -15,7 +16,8 @@ const float ROOM = 1.3;
 
 void sky() {
 	vec2 uv = vec2(atan(EYEDIR.x, -EYEDIR.z) / TAU + 0.5 + turn, acos(clamp(EYEDIR.y, -1.0, 1.0)) / PI);
-	vec3 c = min(texture(pano, vec2(uv.x, min(uv.y, 0.497))).rgb, vec3(30.0)) * tint * energy;
+	vec2 at = vec2(uv.x, min(uv.y, 0.497));
+	vec3 c = min((AT_CUBEMAP_PASS ? texture(pano, at) : texture(pano_fine, at)).rgb, vec3(30.0)) * tint * energy;
 	float low = exp(-max(EYEDIR.y, 0.0) * 9.0);
 	c = mix(c, haze, low * haze_amount);
 	float near = max(dot(EYEDIR, LIGHT0_DIRECTION), 0.0);

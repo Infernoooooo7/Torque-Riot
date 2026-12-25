@@ -18,9 +18,9 @@ extends Node3D
 	Vector3(0, 0, 18), Vector3(-6, 0, 18), Vector3(6, 0, 18), Vector3(-12, 0, 18),
 	Vector3(12, 0, 18), Vector3(0, 0, 24), Vector3(-6, 0, 24), Vector3(6, 0, 24)])
 
-const ASPHALT := "res://assets/textures/asphalt_track/asphalt_track_1k_"
+const ASPHALT := "res://assets/textures/asphalt_track/asphalt_track_"
 const HARBOR_WISPS := 9  ## banks of thin mist on the quay's own floor
-const METAL := "res://assets/textures/rusty_metal_02/rusty_metal_02_1k_"
+const METAL := "res://assets/textures/rusty_metal_02/rusty_metal_02_"
 
 const BLACKOUT_DIM := 0.15
 ## Headless runs (dedicated host, LAN harness, tests) skip the purely visual harbor dressing; tests

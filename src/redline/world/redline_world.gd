@@ -8,16 +8,16 @@ const CONCRETE_DAY := 9.0  ## the picture is of dark, wet blocks: this makes it 
 const CONCRETE_NIGHT := 3.6
 const STONE_DAY := 2.4
 const STONE_NIGHT := 1.4
-const LAID := "res://assets/textures/castle_wall_slates/castle_wall_slates_1k_albedo.jpg"
+const LAID := "res://assets/textures/castle_wall_slates/castle_wall_slates_albedo.jpg"
 const LAID_STONE := -1.0  ## a glow below 0 tells strip.gdshader to lay courses of stone
 const CHUNK := 96  ## path samples per road / barrier mesh
 const ROAD_FAR := 900.0  ## m a road chunk stays drawn
 const BARRIER_FAR := 560.0
 const CELL := 220.0  ## m: scenery is grouped into squares this big
 const ACROSS: Array[float] = [-1.0, -0.5, 0.0, 0.5, 1.0]
-const ASPHALT := "res://assets/textures/asphalt_track/asphalt_track_1k_"
-const CONCRETE := "res://assets/textures/concrete_block_wall/concrete_block_wall_1k_albedo.jpg"
-const CHIPS := "res://assets/textures/sandstone_cracks/sandstone_cracks_1k_normal.jpg"
+const ASPHALT := "res://assets/textures/asphalt_track/asphalt_track_"
+const CONCRETE := "res://assets/textures/concrete_block_wall/concrete_block_wall_albedo.jpg"
+const CHIPS := "res://assets/textures/sandstone_cracks/sandstone_cracks_normal.jpg"
 
 var t: RedlineTrack
 var path: TrackPath

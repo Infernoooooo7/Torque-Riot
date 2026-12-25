@@ -3,7 +3,8 @@
 
 Usage: python3 tools/fetch_assets.py --manifest assets/manifest.json [--res 1k] [--dry-run]
 
-Manifest: {"items": [{"source": "polyhaven"|"ambientcg", "slug": str, "kind": "hdri"|"material", "res": "1k"}
+Manifest: {"items": [{"source": "polyhaven"|"ambientcg", "slug": str, "kind": "hdri"|"material", "res": "1k",
+                                                         "maps": {"albedo": "4k"}}
                      | {"source": "googlefonts", "kind": "font", "slug": dir, "name": str, "files": [ttf]}]}
 Downloads go to *.part first and are renamed only after size/md5 checks pass, so an interrupted
 run never leaves a file that counts as present. Existing files are skipped.
@@ -134,7 +135,7 @@ class Fetcher:
         if source == "polyhaven" and kind == "hdri":
             self.fetch_polyhaven_hdri(item["slug"], res)
         elif source == "polyhaven" and kind == "material":
-            self.fetch_polyhaven_texture(item["slug"], res)
+            self.fetch_polyhaven_texture(item["slug"], res, item.get("maps", {}))
         elif source == "polyhaven" and kind == "model":
             self.fetch_polyhaven_model(item["slug"], res)
         elif source == "ambientcg" and kind == "material":
@@ -189,17 +190,18 @@ class Fetcher:
             "modifications": "none",
         })
 
-    def fetch_polyhaven_texture(self, slug: str, res: str) -> None:
+    def fetch_polyhaven_texture(self, slug: str, res: str, maps: dict) -> None:
+        """`maps`: a resolution of its own for a map, {"albedo": "4k"}; the others take `res`."""
         q = urllib.parse.quote(slug)
         files = self.get_json(f"{POLYHAVEN_API}/files/{q}")
         info = self.get_json(f"{POLYHAVEN_API}/info/{q}")
         out_dir = self.root / "assets" / "textures" / slug
         for key, name in POLYHAVEN_MAPS.items():
             try:
-                f = files[key][res]["jpg"]
+                f = files[key][maps.get(name, res)]["jpg"]
             except KeyError as exc:
-                raise FetchError(f"polyhaven {slug}: no {res} jpg for {key}") from exc
-            self.download(f["url"], out_dir / f"{slug}_{res}_{name}.jpg", f.get("size"), f.get("md5"))
+                raise FetchError(f"polyhaven {slug}: no {maps.get(name, res)} jpg for {key}") from exc
+            self.download(f["url"], out_dir / f"{slug}_{name}.jpg", f.get("size"), f.get("md5"))
         self.upsert_entry({
             "path": f"assets/textures/{slug}/",
             "name": info.get("name", slug),
@@ -248,7 +250,7 @@ class Fetcher:
         if dl is None:
             raise FetchError(f"ambientcg {slug}: no {want} download")
         out_dir = self.root / "assets" / "textures" / slug
-        targets = {name: out_dir / f"{slug}_{res}_{name}.jpg" for name in AMBIENTCG_MAPS.values()}
+        targets = {name: out_dir / f"{slug}_{name}.jpg" for name in AMBIENTCG_MAPS.values()}
         required = [t for n, t in targets.items() if n not in AMBIENTCG_OPTIONAL]
         if not all(t.exists() for t in required):
             zip_path = self.root / "assets" / "raw" / f"{slug}_{want}.zip"

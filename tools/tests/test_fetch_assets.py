@@ -137,13 +137,32 @@ class FetchTests(unittest.TestCase):
         f.fetch({"source": "ambientcg", "slug": slug, "kind": "material", "res": "1k"})
         out = self.root / "assets" / "textures" / slug
         names = sorted(p.name for p in out.iterdir())
-        self.assertEqual(names, [f"{slug}_1k_albedo.jpg", f"{slug}_1k_ao.jpg", f"{slug}_1k_normal.jpg",
-                                 f"{slug}_1k_roughness.jpg"])
-        self.assertEqual((out / f"{slug}_1k_normal.jpg").read_bytes(), b"jpg-NormalGL")
+        self.assertEqual(names, [f"{slug}_albedo.jpg", f"{slug}_ao.jpg", f"{slug}_normal.jpg",
+                                 f"{slug}_roughness.jpg"])
+        self.assertEqual((out / f"{slug}_normal.jpg").read_bytes(), b"jpg-NormalGL")
         e = self.ledger()[0]
         self.assertEqual(e["path"], f"assets/textures/{slug}/")
         self.assertEqual(e["license"], "CC0-1.0")
         self.assertIn("renamed", e["modifications"])
+
+    def test_each_map_can_have_its_own_resolution(self):
+        slug = "rock_test"
+        files, routes = {}, {}
+        for k in ("Diffuse", "nor_gl", "Rough", "AO"):
+            for res in ("1k", "2k", "4k"):
+                v = f"{k}{res}".encode()
+                url = f"https://dl.polyhaven.org/{slug}_{k}_{res}.jpg"
+                files.setdefault(k, {})[res] = {"jpg": {"url": url, "size": len(v), "md5": hashlib.md5(v).hexdigest()}}
+                routes[url] = v
+        routes[f"https://api.polyhaven.com/files/{slug}"] = json.dumps(files).encode()
+        routes[f"https://api.polyhaven.com/info/{slug}"] = json.dumps({"name": "Rock", "authors": {"A": "All"}}).encode()
+        f = fetch_assets.Fetcher(self.root, opener=FakeOpener(routes), today="2026-12-25")
+        f.fetch({"source": "polyhaven", "slug": slug, "kind": "material", "res": "2k",
+                 "maps": {"albedo": "4k", "ao": "1k", "roughness": "1k"}})
+        out = self.root / "assets" / "textures" / slug
+        self.assertEqual((out / f"{slug}_albedo.jpg").read_bytes(), b"Diffuse4k")
+        self.assertEqual((out / f"{slug}_normal.jpg").read_bytes(), b"nor_gl2k")
+        self.assertEqual((out / f"{slug}_ao.jpg").read_bytes(), b"AO1k")
 
     def test_polyhaven_texture_maps_downloaded_and_ledgered(self):
         slug = "rusty_test"
@@ -158,8 +177,8 @@ class FetchTests(unittest.TestCase):
         f.fetch({"source": "polyhaven", "slug": slug, "kind": "material", "res": "1k"})
         out = self.root / "assets" / "textures" / slug
         self.assertEqual(sorted(p.name for p in out.iterdir()),
-                         [f"{slug}_1k_albedo.jpg", f"{slug}_1k_ao.jpg", f"{slug}_1k_normal.jpg", f"{slug}_1k_roughness.jpg"])
-        self.assertEqual((out / f"{slug}_1k_normal.jpg").read_bytes(), b"n")
+                         [f"{slug}_albedo.jpg", f"{slug}_ao.jpg", f"{slug}_normal.jpg", f"{slug}_roughness.jpg"])
+        self.assertEqual((out / f"{slug}_normal.jpg").read_bytes(), b"n")
         e = self.ledger()[0]
         self.assertEqual(e["path"], f"assets/textures/{slug}/")
         self.assertEqual(e["author"], "A B")

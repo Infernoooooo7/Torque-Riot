@@ -221,7 +221,7 @@ static func sky_counts() -> Vector2i:
 	var total := 0
 	var loaded := 0
 	for f in ResourceLoader.list_directory(SKY_DIR):
-		if not f.ends_with(SKY_EXT):
+		if not f.ends_with(SKY_EXT) or f.contains(RedlineSky.FINE):  # loading all the 8K ones takes too long
 			continue
 		total += 1
 		var tex := ResourceLoader.load(SKY_DIR.path_join(f)) as Texture2D

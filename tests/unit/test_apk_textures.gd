@@ -4,7 +4,7 @@ extends TestCase
 
 func test_themed_materials_read_one_packed_map() -> void:
 	var m := ThemeKit.pbr("snow_02", 0.3)
-	assert_true((m.get_shader_parameter(&"orm_tex") as Texture2D).resource_path.ends_with("snow_02_1k_orm.jpg"))
+	assert_true((m.get_shader_parameter(&"orm_tex") as Texture2D).resource_path.ends_with("snow_02_orm.jpg"))
 	assert_eq(m.shader.get_shader_uniform_list().filter(func(u: Dictionary) -> bool:
 		return u.hint_string == "Texture2D" and u.name != "noise_tex").size(), 3, "colour, relief, packed map: no fourth read of its own")
 	assert_true(m.get_shader_parameter(&"noise_tex") == SurfaceValues.NOISE, "and the one noise picture all grounds share (graphics brief, effect 6)")
@@ -18,9 +18,9 @@ func test_android_export_leaves_the_separate_maps_out() -> void:
 		var out := str(cfg.get_value(preset, "exclude_filter", "")).split(", ")
 		for slug in DirAccess.get_directories_at("res://assets/textures"):
 			for map: String in ["ao", "roughness"]:
-				var file := "assets/textures/%s/%s_1k_%s.jpg" % [slug, slug, map]
+				var file := "assets/textures/%s/%s_%s.jpg" % [slug, slug, map]
 				assert_true(Array(out).any(func(p: String) -> bool: return file.match(p)), "%s: %s left out of the APK" % [preset, file])
-			var packed := "assets/textures/%s/%s_1k_orm.jpg" % [slug, slug]
+			var packed := "assets/textures/%s/%s_orm.jpg" % [slug, slug]
 			if FileAccess.file_exists("res://" + packed):
 				assert_false(Array(out).any(func(p: String) -> bool: return packed.match(p)), packed + " ships")
 				var relief := packed.replace("_orm", "_normal")  # 2.14: the circuits' grass asked for one that wasn't there

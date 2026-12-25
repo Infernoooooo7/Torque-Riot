@@ -7,4 +7,5 @@ extends Resource
 @export var asset_name: String = "torque_riot.apk"
 @export var timeout_s: float = 15.0  ## the release check (the download has no time limit, see stall_s)
 @export var stall_s: float = 45.0  ## a download without a new byte for this long has died
+@export var retries: int = 20  ## times a broken download goes on by itself, as long as each try brings something
 @export var user_agent: String = "TorqueRiot-Updater"  ## GitHub's API wants one

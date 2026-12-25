@@ -17,8 +17,8 @@ func raise(frame: YardFrame) -> Dictionary:
 	_hill.seed = 21
 	_hill.frequency = 0.006
 	_hill.fractal_octaves = 4
-	ground_mat = shader("terrain", {"ground_tex": load("res://assets/textures/aerial_grass_rock/aerial_grass_rock_1k_albedo.jpg"),
-		"rock_tex": load("res://assets/textures/sandstone_cracks/sandstone_cracks_1k_albedo.jpg"), "rock_normal": load("res://assets/textures/sandstone_cracks/sandstone_cracks_1k_normal.jpg"),
+	ground_mat = shader("terrain", {"ground_tex": load("res://assets/textures/aerial_grass_rock/aerial_grass_rock_albedo.jpg"),
+		"rock_tex": load("res://assets/textures/sandstone_cracks/sandstone_cracks_albedo.jpg"), "rock_normal": load("res://assets/textures/sandstone_cracks/sandstone_cracks_normal.jpg"),
 		"noise_tex": SurfaceValues.NOISE, "ground_a": Color(0.95, 0.86, 0.55), "ground_b": Color(0.62, 0.72, 0.42), "ground_gain": 1.9,
 		"rock_tint": Color(1.0, 0.84, 0.7), "rock_gain": 0.95, "beach": SEA + 1.5})
 	tree_mat = shader("tree", {"atlas": load(TREES), "noise_tex": SurfaceValues.NOISE, "gain": 1.5})

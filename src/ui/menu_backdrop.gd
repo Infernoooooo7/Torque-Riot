@@ -5,7 +5,7 @@ extends SubViewportContainer
 ## circling gently. Cheap: one small scene, a few lights, one particle system scaled by the preset.
 
 const SKY := preload("res://src/ui/studio_sky.gdshader")
-const FLOOR := preload("res://assets/textures/asphalt_track/asphalt_track_1k_albedo.jpg")
+const FLOOR := preload("res://assets/textures/asphalt_track/asphalt_track_albedo.jpg")
 const FLOOR_TINT := Color(0.3, 0.26, 0.26)
 const START_DEG := 150.0  ## the car's face first
 const TURN_DEG_PER_S := 14.0

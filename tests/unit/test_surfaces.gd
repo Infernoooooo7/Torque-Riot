@@ -2,7 +2,7 @@ extends TestCase
 ## Graphics brief, effect 2: roughness the brief's way, one packed AO / roughness / metal texture per surface,
 ## all of it adjustable in data/surfaces.tres.
 
-const TEX := "res://assets/textures/%s/%s_1k_%s.jpg"
+const TEX := "res://assets/textures/%s/%s_%s.jpg"
 const EPS := 0.0005  ## Vector2 holds single precision
 const GROUND := ["res://src/shaders/redline/road.gdshader", "res://src/shaders/redline/yard.gdshader", "res://src/shaders/race_road.gdshader"]
 

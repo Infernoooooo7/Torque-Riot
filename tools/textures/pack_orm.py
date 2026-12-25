@@ -7,7 +7,7 @@ import numpy as np
 from PIL import Image
 
 ROOT = pathlib.Path(__file__).resolve().parents[2] / "assets" / "textures"
-SIZE = 512
+SIZE = 1024
 METAL = {"rusty_metal_02"}  # bare where it isn't rusty; everything else is stone, earth or snow
 
 
@@ -21,8 +21,8 @@ def metal_mask(albedo: pathlib.Path) -> Image.Image:
     return Image.fromarray((np.clip((0.55 - sat) / 0.35, 0, 1) * 255).astype("uint8"))
 
 
-for d in sorted(p for p in ROOT.iterdir() if (p / f"{p.name}_1k_roughness.jpg").exists()):
-    base = d / f"{d.name}_1k_"
+for d in sorted(p for p in ROOT.iterdir() if (p / f"{p.name}_roughness.jpg").exists()):
+    base = d / f"{d.name}_"
     blue = metal_mask(pathlib.Path(f"{base}albedo.jpg")) if d.name in METAL else Image.new("L", (SIZE, SIZE))
     Image.merge("RGB", (grey(pathlib.Path(f"{base}ao.jpg")), grey(pathlib.Path(f"{base}roughness.jpg")), blue)).save(
         f"{base}orm.jpg", quality=93, subsampling=0)  # full colour resolution: the channels are not a colour

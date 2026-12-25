@@ -18,6 +18,7 @@ const ADVANCED := {
 	"rival_headlights": "Rival headlights", "floodlight_shadows": "Floodlight shadows",
 	"glow": "Glow", "lamp_halos": "Light round lamps", "edge_light": "Rim light", "light_cones": "Light shafts", "fog_cards": "Mist",
 	"leaf_glow": "Sun through leaves", "caustics": "Light under water", "sky_haze": "Haze in the sky's colour",
+	"fine_sky": "Sharp sky (from the next match)",
 	"reflection_probes": "Reflections", "flat_mirror": "Mirrors in water and wet ground", "blob_shadows": "Soft shadow under cars", "occlusion": "Shade in corners",
 	"weathering": "Dirt and cracks",
 	"camera_rain": "Rain on the lens", "speed_lines": "Speed lines"}

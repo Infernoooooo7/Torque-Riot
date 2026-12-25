@@ -19,6 +19,9 @@ case "$TARGET" in
   android-release|android-cinematic)
     OUT="$ROOT/builds/android/torque_riot-release.apk"
     PRESET="Android"
+    for sky in "$ROOT"/assets/hdri/*_2k.hdr; do  # not in git: scripts/init.sh --skies
+      [ -f "${sky/_2k/_8k}" ] || { echo "the 8K skies are missing: scripts/init.sh --skies"; exit 1; }
+    done
     if [ "$TARGET" = android-cinematic ]; then OUT="$ROOT/builds/android/torque_riot-cinematic.apk"; PRESET="Android Cinematic"; fi
     rm -f "$OUT"
     if [ -z "${GODOT_ANDROID_KEYSTORE_RELEASE_PATH:-}" ] && [ -f "$HOME/.android/torque_release.keystore" ]; then

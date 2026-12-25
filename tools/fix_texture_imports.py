@@ -11,16 +11,9 @@ import pathlib
 import re
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-MODEL_TEX_LIMIT = 1024  # px, longest side of scanned-model textures on the phone
-ORM_TEX_LIMIT = 512  # px: AO/roughness/metal maps of props and terrain roughness (low-frequency data)
-# Hero maps kept at their full limit: guns and the ammo box sit on the car next to the camera; the
-# harbor's wet asphalt and the car paint detail (rusty_metal_02) read roughness up close.
-FULL_SIZE = ["assets/models/service_pistol/*", "assets/models/bolt_action_rifle_7_62/*",
-             "assets/models/ammo_box/*", "assets/textures/asphalt_track/*", "assets/textures/rusty_metal_02/*"]
-
-# Bump maps of things a car drives past in a blink (2.2): half size.
-SMALL_PROPS = ["tool_cart", "plastic_crate_01", "barrel_03", "old_tyre", "rusted_wheel_rim_01", "wooden_crate_02",
-               "old_military_crate", "industrial_pastic_container", "painted_wooden_bench", "modular_street_seating"]
+MODEL_TEX_LIMIT = 2048  # px, longest side of scanned-model textures on the phone (2.17: the owner lifted the size limit)
+ORM_TEX_LIMIT = 1024  # px: AO/roughness/metal maps (low-frequency data)
+LEFT_OUT_LIMIT = 512  # px: the separate AO and roughness pictures, not in the APK
 # Whole pictures for parts no bigger than a hand: a bench's armrests and brackets (2.15).
 SMALL_PARTS = ["assets/models/modular_street_seating/textures/*_armrests_*",
                "assets/models/modular_street_seating/textures/*_connectors_*"]
@@ -30,20 +23,13 @@ DATA = ["assets/textures/noise/*"]
 
 def _limit(rel: str) -> int:
     """Longest-side limit for a texture (path relative to the project), 0 = none."""
-    is_model = rel.startswith("assets/models/")
-    if rel.startswith("assets/textures/") and rel.endswith("_ao.jpg"):
-        return ORM_TEX_LIMIT  # soft shade, whoever wears it (2.10)
-    if rel.endswith("_orm.jpg"):
-        return ORM_TEX_LIMIT  # packed at that size (tools/textures/pack_orm.py)
-    if any(fnmatch.fnmatch(rel, g) for g in FULL_SIZE):
-        return MODEL_TEX_LIMIT if is_model else 0
-    if any(fnmatch.fnmatch(rel, g) for g in SMALL_PARTS):
+    if rel.startswith("assets/textures/"):
+        if rel.endswith("_ao.jpg") or rel.endswith("_roughness.jpg"):
+            return LEFT_OUT_LIMIT
+        return ORM_TEX_LIMIT if rel.endswith("_orm.jpg") else 0  # packed at that size (tools/textures/pack_orm.py)
+    if any(fnmatch.fnmatch(rel, g) for g in SMALL_PARTS) or "_arm_" in rel or "_rough_" in rel:
         return ORM_TEX_LIMIT
-    if is_model and "_nor_gl_" in rel and rel.split("/")[2] in SMALL_PROPS:
-        return ORM_TEX_LIMIT
-    if is_model:
-        return ORM_TEX_LIMIT if ("_arm_" in rel or "_rough_" in rel) else MODEL_TEX_LIMIT
-    return ORM_TEX_LIMIT if rel.endswith("_roughness.jpg") else 0
+    return MODEL_TEX_LIMIT
 
 
 def _set(s: str, key: str, value: str) -> str:
@@ -74,6 +60,14 @@ for imp in sorted((ROOT / "assets" / "ui" / "art").glob("*.webp.import")):
     new = _set(_set(s, "compress/mode", "1"), "compress/lossy_quality", "0.9")
     if new != s:
         imp.write_text(new)
+        changed += 1
+# An 8K sky is fetched without its import settings (neither is in git): those of its 2K picture.
+for big in sorted((ROOT / "assets" / "hdri").glob("*_8k.hdr")):
+    imp = big.with_name(big.name + ".import")
+    if not imp.exists():
+        params = big.with_name(big.name.replace("_8k", "_2k") + ".import").read_text().split("[params]")[1]
+        imp.write_text('[remap]\n\nimporter="texture"\ntype="CompressedTexture2D"\n\n[deps]\n\nsource_file="res://%s"\n\n[params]%s'
+                       % (big.relative_to(ROOT).as_posix(), params))
         changed += 1
 # Sky panoramas (2K equirect HDR): VRAM-compressed with HDR compression = ASTC 4x4 HDR on the phone
 # (BC6H on desktop), 1 byte/px instead of 4 (RGBE9995). Full size and no mipmaps, as before.

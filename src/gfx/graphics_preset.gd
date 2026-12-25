@@ -27,6 +27,7 @@ extends Resource
 @export var caustic_colours: bool = false  ## split into red, green and blue at its lines
 @export var flat_mirror: bool = false  ## wet ground and lakes mirror cars and large scenery (2.16, FlatMirror)
 @export var sky_haze: bool = true  ## distance takes the colour of the sky behind it (2.16, Mist)
+@export var fine_sky: bool = true  ## the 8K picture of the sky (2.17, RedlineSky; applies from the next match)
 @export var rain_amount: int = 600
 @export var particle_scale: float = 1.0  ## multiplies VFX particle counts
 @export var grading: bool = true  ## per-map colour grade (3D LUT, 0.14.1)

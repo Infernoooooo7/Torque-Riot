@@ -5,7 +5,7 @@ extends ShaderMaterial
 
 const SHADER: Shader = preload("res://src/kart/car_paint.gdshader")
 const FLAKES := "res://assets/textures/cars/flake_normal.png"
-const PANELS := "res://assets/textures/rusty_metal_02/rusty_metal_02_1k_"  ## the scrap kart is painted over these
+const PANELS := "res://assets/textures/rusty_metal_02/rusty_metal_02_"  ## the scrap kart is painted over these
 
 var color: Color:
 	set(v):
