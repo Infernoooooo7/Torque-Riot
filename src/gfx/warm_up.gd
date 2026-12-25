@@ -19,6 +19,7 @@ static func run(root: Node, camera: Camera3D, extra: Array[GeometryInstance3D] =
 		return null
 	var w := WarmUp.new()
 	w.name = "WarmUp"
+	w.process_mode = Node.PROCESS_MODE_ALWAYS  # the first-run help may hold the match meanwhile
 	var seen := {}
 	for n in root.find_children("*", "GeometryInstance3D", true, false):
 		var g := n as GeometryInstance3D

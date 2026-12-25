@@ -1244,3 +1244,6 @@ Next: phone report on 2.1.0, then speed or more RIOT content depending on it.
   (`CarPaint`). The first battle waits for "Let's go" (`Hud.holds_match`).
 - tools/fix_texture_imports.py had squeezed the noise picture after its tests had passed: run the suite after that tool, not before.
 - Seen for effect 9: the harbor's fog cards end in a hard line where they meet the ground; no other map has any.
+- 2.15.0 (code 130, effects 5-8): whole suite, scripts/check_shaders.sh, LAN basic/redline/arcade/smash and 28 soak plays pass; both games opened from
+  the APK's own files. That run showed the warm-up fireball frozen behind the "How to play" card (its shader ignores scale): now tiny, and the
+  warm-up runs on while a match is held. APK 198.1 of 200 MB: effects 9-12 must not add files.

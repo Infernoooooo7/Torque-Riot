@@ -56,3 +56,20 @@ func test_effects_share_their_materials() -> void:
 	assert_eq(all.size(), FxLooks.KINDS.size() + 3, "every kind, the shield bubble, a pickup and the fireball")
 	for g in all:
 		g.free()
+
+## 2.15: the "How to play" card holds the very first match while its effects are being drawn once.
+func test_a_held_match_does_not_keep_them_on_screen() -> void:
+	for g in FxLooks.samples():
+		if (g as MeshInstance3D).mesh == Fireball.mesh():
+			var reach: Variant = g.get_instance_shader_parameter(&"reach")
+			assert_true(reach != null and float(reach) < 0.01, "a blast has its size from its reach, not from its scale")
+		g.free()
+	var cam := Camera3D.new()
+	add_child(cam)
+	var w := WarmUp.run(self, cam, FxLooks.samples())
+	get_tree().paused = true
+	for i in WarmUp.FRAMES + 3:
+		await get_tree().process_frame
+	get_tree().paused = false
+	assert_false(is_instance_valid(w), "gone although the match stands still")
+	cam.free()

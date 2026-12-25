@@ -58,6 +58,7 @@ static func samples() -> Array[GeometryInstance3D]:
 	out.append(tok)
 	var ball_of_fire := MeshInstance3D.new()
 	ball_of_fire.mesh = Fireball.mesh()
+	ball_of_fire.set_instance_shader_parameter(&"reach", WarmUp.SIZE)  # its shader never looks at the scale
 	ball_of_fire.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	out.append(ball_of_fire)
 	return out
