@@ -9,6 +9,8 @@ extends SceneTree
 const OUT := "res://assets/models/cars/"
 const BM := preload("res://tools/models/build_models.gd")
 const Lathe := preload("res://tools/models/lathe.gd")
+const Shade := preload("res://tools/models/bake_shade.gd")
+const BUDGET := 11960  ## triangles a car, what test_cars allows less a few
 
 const WHEEL_R := 0.25  ## a bit smaller than the kart's 0.28: tucked into the arches
 const WHEELS := [["WheelFL", -0.6, -0.72], ["WheelFR", 0.6, -0.72], ["WheelRL", -0.62, 0.74], ["WheelRR", 0.62, 0.74]]
@@ -28,7 +30,12 @@ const SPOKE_LIP_X := 0.45
 func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 	var cars := [_nordvind(), _monarque(), _fulmine(), _apex(), _vento(), _albion(), _letsgo(), _bulldog()]
+	var only := OS.get_cmdline_user_args()  # e.g. -- Bulldog ApexF
 	for root: Node3D in cars:
+		if not only.is_empty() and not only.has(String(root.name)):
+			root.free()
+			continue
+		Shade.work_in(root, BUDGET)
 		var path := OUT + root.name.to_snake_case() + ".glb"
 		var doc := GLTFDocument.new()
 		var state := GLTFState.new()

@@ -1,7 +1,8 @@
 extends TestCase
-## 1.0.11: circuits look raced on: black brake streaks laid before every tight bend, ONE multiplied
-## ribbon mesh per circuit (unshaded, no lights, no shadows). The darker rubbered-in racing line down
-## the middle was already in the road shader (race_road.gdshader "rubber").
+## 1.0.11: circuits look raced on: black brake streaks laid before every tight bend, ONE ribbon mesh per
+## circuit (unshaded, no lights, no shadows). The darker rubbered-in racing line down the middle was
+## already in the road shader (race_road.gdshader "rubber"). 2.15: black laid over the road by the vertex
+## colour's alpha instead of a multiply (graphics brief, effect 5): the same darkening, and it fades in fog.
 
 const TIGHT := 20.0  ## m: bends tighter than this get brake marks (as the tyre walls)
 
@@ -17,7 +18,14 @@ func test_every_circuit_has_brake_marks_before_its_tight_bends() -> void:
 			var mi := t.find_child(n, true, false) as MeshInstance3D
 			assert_true(mi != null, "%s: %s" % [f, n])
 			var mat := mi.material_override as StandardMaterial3D
-			assert_true(mat != null and mat.blend_mode == BaseMaterial3D.BLEND_MODE_MUL, "%s: %s darkens the road" % [f, n])
+			assert_true(mat != null and mat.blend_mode == BaseMaterial3D.BLEND_MODE_MIX and mat.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA \
+				and mat.vertex_color_use_as_albedo and mat.albedo_color.get_luminance() < 0.001, "%s: %s lays black over the road" % [f, n])
+			var darkest := 0.0
+			for c: Color in mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]:
+				assert_lt(c.get_luminance(), 0.001, "%s: %s: black" % [f, n])
+				darkest = maxf(darkest, c.a)
+			assert_gt(darkest, 0.15, "%s: %s darkens the road" % [f, n])
+			assert_lt(darkest, 0.6, "%s: %s doesn't paint it black" % [f, n])
 			assert_eq(mi.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 			assert_eq(mi.mesh.get_surface_count(), 1, "one draw")
 			var half := t.track_def.road_width * 0.5

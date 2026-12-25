@@ -102,6 +102,10 @@ func apply_event(kind: String, a: Array) -> void:
 					var box := n.get_node("Container") as Node3D
 					var tw := box.create_tween()
 					tw.tween_property(box, "position:y", 1.3, 0.25).set_ease(Tween.EASE_IN)
+					var foot := BakedAO.feet("CoverAO", [[Transform3D(), GreyboxArena.COVER]])
+					n.add_child(foot)
+					foot.transparency = 1.0  # it comes with the container
+					tw.parallel().tween_property(foot, "transparency", 0.0, 0.25).set_ease(Tween.EASE_IN)
 		"shift_end":
 			_apply(str(a[0]), false, [])
 			ended.emit(str(a[0]))
@@ -168,7 +172,7 @@ func _crane_visual(p: Vector3) -> Node3D:
 	root.add_child(ring)
 	var box := MeshInstance3D.new()
 	var bm := BoxMesh.new()
-	bm.size = Vector3(6.1, 2.6, 2.44)
+	bm.size = GreyboxArena.COVER
 	box.mesh = bm
 	box.position.y = 18.0
 	box.name = "Container"

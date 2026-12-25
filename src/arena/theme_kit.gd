@@ -87,13 +87,17 @@ static func reskin(arena: GreyboxArena, prefix: String, mat: Material) -> void:
 
 ## Hide a body's greybox mesh (its collision stays) and return the box size for a replacement look.
 static func hide_box(body: StaticBody3D) -> Vector3:
-	var size := Vector3.ONE
 	for c in body.get_children():
 		if c is MeshInstance3D:
 			(c as MeshInstance3D).visible = false
-		elif c is CollisionShape3D and (c as CollisionShape3D).shape is BoxShape3D:
-			size = ((c as CollisionShape3D).shape as BoxShape3D).size
-	return size
+	return box_size(body)
+
+## The size of a body's collision box.
+static func box_size(body: StaticBody3D) -> Vector3:
+	for c in body.get_children():
+		if c is CollisionShape3D and (c as CollisionShape3D).shape is BoxShape3D:
+			return ((c as CollisionShape3D).shape as BoxShape3D).size
+	return Vector3.ONE
 
 ## One MultiMesh of `mesh` at the given transforms (one draw call for a whole forest).
 static func scatter(parent: Node3D, node_name: String, mesh: Mesh, xforms: Array) -> MultiMeshInstance3D:

@@ -58,12 +58,12 @@ static func place(arena: GreyboxArena) -> Node3D:
 			if bool(e.get("shadow", false)):
 				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	if not shadow_xf.is_empty():
-		ThemeKit.scatter(root, "ContactShadows", _contact_quad(), shadow_xf)
+		BakedAO.switched(ThemeKit.scatter(root, "ContactShadows", _contact_quad(), shadow_xf))
 	return root
 
 const CONTACT_SPREAD := 1.35  ## patch size vs the prop's footprint
 const CONTACT_Y := 0.035  ## just above the floor and the road
-const CONTACT_DARK := 0.35  ## how dark the middle gets (multiplied)
+const CONTACT_DARK := 0.35  ## the light left in the middle
 
 static var _quad: PlaneMesh
 static func _contact_quad() -> PlaneMesh:
@@ -74,14 +74,14 @@ static func _contact_quad() -> PlaneMesh:
 	g.fill_from = Vector2(0.5, 0.5)
 	g.fill_to = Vector2(1.0, 0.5)
 	var grad := Gradient.new()
-	grad.set_color(0, Color(CONTACT_DARK, CONTACT_DARK, CONTACT_DARK).linear_to_srgb())  # read as sRGB
-	grad.set_color(1, Color.WHITE)
+	grad.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CUBIC
+	grad.set_color(0, Color(0, 0, 0, 1.0 - CONTACT_DARK))
+	grad.set_color(1, Color(0, 0, 0, 0))
 	g.gradient = grad
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.blend_mode = BaseMaterial3D.BLEND_MODE_MUL
-	m.albedo_color = BakedAO.mul_albedo()  # 1.0.11: Mobile renderer multiply fix (see BakedAO)
-	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	var m := BakedAO.material().duplicate() as StandardMaterial3D  # laid over the ground, so that it fogs
+	m.vertex_color_use_as_albedo = false
+	m.cull_mode = BaseMaterial3D.CULL_BACK
+	m.texture_repeat = false
 	m.albedo_texture = g
 	_quad = PlaneMesh.new()
 	_quad.size = Vector2.ONE

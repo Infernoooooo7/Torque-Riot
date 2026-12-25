@@ -88,6 +88,7 @@ func rim_material(i: int) -> StandardMaterial3D:
 		m.albedo_color = rim_colors[r]
 		m.metallic = rim_metallic[r]
 		m.roughness = rim_roughness[r]
+		m.vertex_color_use_as_albedo = true  # the model's own shade
 		_rim_mats[r] = m
 	return _rim_mats[r]
 
@@ -102,6 +103,7 @@ func caliper_material(i: int) -> StandardMaterial3D:
 		m.albedo_color = caliper_colors[c]
 		m.metallic = CALIPER_METALLIC
 		m.roughness = CALIPER_ROUGHNESS
+		m.vertex_color_use_as_albedo = true
 		_caliper_mats[c] = m
 	return _caliper_mats[c]
 

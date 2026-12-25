@@ -3,6 +3,8 @@
 The owner's brief (2026-12-24): realistic, cinematic, 60 fps on a mid-range phone, one effect at a time in this order,
 every effect behind LOW / MEDIUM / HIGH, no change to gameplay, physics or networking.
 **Stop after 4, 8 and 12: say what to check on the phone and wait for the go-ahead.**
+After effect 4 the owner wrote (2026-12-24, 21:02 UTC): "Keep working even after this finishes alr, I'm going to bed". So the work goes
+on past the stops; what to check on the phone is still written down each time (MANUAL_TESTS.md, PHONE-2140 for effects 1 to 4).
 
 Engine: Godot 4.7.2, **Mobile renderer** (Vulkan), Android only. Applies to both games: RIOT and REDLINE.
 
@@ -14,7 +16,7 @@ Engine: Godot 4.7.2, **Mobile renderer** (Vulkan), Android only. Applies to both
 | 2 | Roughness | supported | packed AO/roughness/metal textures, clearcoat, probes | **done** |
 | 3 | Normal maps | supported | two-channel normal maps, detail normal fading out by 15 m | **done** |
 | 4 | Sun shadows | supported (PCF; no contact-hardening PCSS) | 2 cascades HIGH, 1 LOW; far shade on the road baked | **done** |
-| 5 | Ambient occlusion | **SSAO not supported on Mobile** | baked AO + blob shadow; no SSAO at any level | |
+| 5 | Ambient occlusion | **SSAO not supported on Mobile** | baked into ground, walls, cars and props + a soft shadow under each car; no SSAO at any level | **done** |
 | 6 | Procedural noise | supported | one baked 512 RGBA texture | |
 | 7 | Bloom | supported, but the picture buffer stops at brightness 2.0 | to decide: lower threshold, or a 16-bit buffer on HIGH | |
 | 8 | Fresnel rim | supported | in the shared paint/pickup shaders | |
@@ -142,3 +144,21 @@ A pipeline is a shader made ready for one kind of mesh and picture. Building one
 - Found while looking at the result: in rain or fog the sun's disc still mirrored in the wet road as if the sky were clear; clouds
   now hide it (`cloud_glint` in `data/weather.tres`). Tyres and black trim reflected 0.2 to 1 % of the light, too black to show
   effect 3's grooves; they now have real values (rubber 3-4 %, plastic 2 %), in RIOT's far-away cars too.
+
+### 5. Ambient occlusion (2026-12-25)
+- Mobile has no SSAO (it needs a buffer of normals that this renderer doesn't draw), so nothing is measured on the screen: every bit
+  is baked and costs a texture read or nothing. No black outlines can appear, and the shade doesn't crawl.
+- Values: `data/shade.tres` (inspector): how dark and wide a wall's foot is, the size and fade of the shadow under a car, how much
+  the hidden sky counts (0.75), how much of the sun's light the shade may take (0.3).
+- **REDLINE's roads:** `tools/gfx/bake_sun.tscn` now also works out how much sky each spot of a lap sees past barriers, houses, trees and
+  bridges, into the alpha of the sun pictures (+41 KB in all). `road.gdshader` darkens with it; barriers darken towards the ground.
+- **RIOT's yards:** `YardFrame` writes the same into the alpha of the floor's light picture when the map is built.
+- **Walls and cover:** `BakedAO` lays a soft strip round everything that stands on the ground. It used to multiply, and Mobile can't fade that
+  into fog: far walls stood on hard black lines in every fog. It is black with an alpha now: the same darkening, and it clears.
+- **Cars:** `tools/models/bake_shade.gd` casts rays from every corner of the nine RIOT cars and keeps the result in their vertex colours,
+  far-away versions too (REDLINE's cars had theirs). Long faces are cut where the shade changes. The shape is the same.
+- **Props:** the 23 scanned props read the occlusion from the packed picture they already carry.
+- **Under each car:** a soft shadow of its own outline, on every level. It fades as the car leaves the ground and is back when it lands.
+- Settings: "Shade in corners" (`occlusion`, on at every level) and "Soft shadow under cars" (`blob_shadows`), both in *Effect costs*.
+- Compared off and on, HIGH: mean light -1 to -5 %, most between Crown City's towers. Crushed to black within +0.8 % everywhere.
+- The two circuits with the most triangles went over their budget at first; the strips' falloff moved from triangles into a gradient.

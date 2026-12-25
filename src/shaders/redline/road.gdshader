@@ -13,8 +13,9 @@ global uniform vec4 surf_road;  // dry asphalt from .. to, wet film, puddle (dat
 global uniform vec4 surf_detail;  // packed maps on, smudges, smudge scale, roughest clear coat
 uniform sampler2D noise_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform sampler2D mirror_tex : hint_default_black, filter_linear_mipmap, repeat_enable;
+global uniform vec4 shade_open;  // x: how much the sky hidden by what stands around counts (data/shade.tres)
 global uniform vec2 sun_far;  // m from the eye where real shadows start to fade, and end (SunShadow)
-uniform sampler2D sun_tex : hint_default_white, filter_linear, repeat_enable;  // the lap's baked shade
+uniform sampler2D sun_tex : hint_default_white, filter_linear, repeat_enable;  // the lap: r = sun, a = open sky
 uniform vec3 sky_low : source_color = vec3(0.0);  // what a wet road mirrors where nothing stands
 uniform float wetness : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 asphalt : source_color = vec3(0.37);  // the road's own colour, on average
@@ -199,18 +200,16 @@ void fragment() {
 		float broken_up = mix(0.55 + 0.9 * fine.g * mid.r * 2.0, 1.0, puddle);
 		mirrored = m * mix(mix(0.03, 0.75, fres) * damp * broken_up, mix(0.1, 1.0, fres), puddle) * (1.0 - paint * 0.4) * mirror_gain;
 	}
-	// Beyond the real shadows, the baked shade of what stands still.
-	float shade = 0.0;
-	float far = smoothstep(sun_far.x, sun_far.y, -VERTEX.z);
-	if (far > 0.0) {
-		shade = far * (1.0 - textureLod(sun_tex, vec2(s / lap, clamp(0.5 + 0.5 * x / (hw + 1.0), 0.04, 0.96)), 0.0).r);
-	}
+	// Beyond the real shadows, the baked shade of what stands still; everywhere, how much of the sky it hides.
+	vec4 baked = textureLod(sun_tex, vec2(s / lap, clamp(0.5 + 0.5 * x / (hw + 1.0), 0.04, 0.96)), 0.0);
+	float shade = smoothstep(sun_far.x, sun_far.y, -VERTEX.z) * (1.0 - baked.r);
+	float open = min(smoothstep(0.0, 0.5, l.a), mix(1.0, baked.a, shade_open.x));
 	ALBEDO = col * mix(0.1, 1.0, l.a);
 	EMISSION = col * (l.rgb * lamp_gain * lamps * 2.2 + bounce * l.a) + mirrored;
 	ROUGHNESS = rough;
 	SPECULAR = mix(0.4, 0.6, damp) * mix(0.15, 1.0, l.a);
 	sunned = vec2(1.0 - shade, SPECULAR);
-	AO = mix(0.2, 1.0, smoothstep(0.0, 0.5, l.a)) * mix(1.0, orm.r, 1.0 - puddle);
+	AO = mix(0.2, 1.0, open) * mix(1.0, orm.r, 1.0 - puddle);
 	NORMAL = ground_normal(NORMAL, lean * depth, VIEW_MATRIX);
 }
 

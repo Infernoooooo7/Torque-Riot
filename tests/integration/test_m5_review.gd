@@ -45,13 +45,14 @@ func test_own_kart_headlight_shadow_follows_preset() -> void:
 	assert_false(rival_light.visible, "MEDIUM: rival headlights off (8 spot lights per mesh on Mobile)")
 	s.queue_free()
 
-func test_blob_shadow_only_without_moon_shadows() -> void:
+## 2.15 (graphics brief): on every level, not only where the moon casts no shadow (more: test_occlusion).
+func test_blob_shadow_on_every_preset() -> void:
 	var s := _practice()
 	var k: Kart = s.karts[s.local_kart_id]
 	GraphicsSettings.set_preset("LOW")
-	assert_true(k.visual.blob.visible, "LOW: blob shadow decal")
+	assert_true(k.visual.ground_shadow().visible, "LOW: soft shadow under the car")
 	GraphicsSettings.set_preset("MEDIUM")
-	assert_false(k.visual.blob.visible)
+	assert_true(k.visual.ground_shadow().visible, "MEDIUM: as well")
 	s.queue_free()
 
 func test_reflection_probe_follows_preset() -> void:

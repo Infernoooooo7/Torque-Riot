@@ -1232,6 +1232,6 @@ Next: phone report on 2.1.0, then speed or more RIOT content depending on it.
   waited for good on the phone. The suite caught it; the page now also goes on by itself after 10 s without progress.
 - **Published 2.14.0 on 2026-12-25 (code 129, APK 197.7 MB of 200).** Suite 1167 passed, 0 failed; LAN basic, redline, arcade pass; 48 long
   matches without an error; the APK's own files start both games and a match.
-- **Waiting for the owner:** the phone check (PHONE-2140) and a go-ahead. No work on effect 5 before that. RIOT's crash (2.13.1) also still
-  waits for the owner's word or a phone report.
+- The owner said to keep working past the stop (2026-12-24, 21:02 UTC: "Keep working even after this finishes alr, I'm going to bed").
+  The phone check (PHONE-2140) and RIOT's crash (2.13.1) still wait for the owner's word or a phone report.
 - Seen on the way, for later: the first battle runs on behind the "How to play" card, so a new player can be smashed while reading.

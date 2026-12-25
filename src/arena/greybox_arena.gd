@@ -232,6 +232,7 @@ func _ready() -> void:
 	concrete.roughness = 0.85
 	var size := tiles * tile_size
 	_build_layout(asphalt, metal, concrete)
+	_add_feet()
 	_add_map_lighting()
 	_rain = CPUParticles3D.new()
 	_rain.name = "Rain"
@@ -325,6 +326,19 @@ func _build_layout(asphalt: Material, metal: Material, concrete: Material) -> vo
 	pad.position = _s(Vector3(0, 0, -20))
 	pad.rotation.y = PI * 0.5
 	add_child(pad)
+
+## Soft shade round everything that stands on the ground (graphics brief, effect 5).
+func _add_feet() -> void:
+	var boxes: Array = []
+	for kind: String in ["Container", "FloodPole"]:
+		for b in ThemeKit.bodies(self, kind):
+			var size := ThemeKit.box_size(b)
+			if b.position.y - size.y * 0.5 < FOOT_GAP:
+				boxes.append([b.transform, size])
+	if not boxes.is_empty():
+		add_child(BakedAO.feet("CoverAO", boxes))
+
+const FOOT_GAP := 0.1  ## m: a box this near the ground stands on it
 
 func layout_scale() -> float:
 	return tiles * tile_size / layout_base

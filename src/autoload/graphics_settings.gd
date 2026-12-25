@@ -202,6 +202,8 @@ func apply(racing: bool = false) -> void:
 	if not racing:
 		_apply_slow_ones()
 	SurfaceValues.apply(current)
+	ShadeValues.apply(current)
+	get_tree().set_group(BakedAO.GROUP, &"visible", current.occlusion)
 	_applied_cap = -1
 	refresh_frame_cap()
 	changed.emit(current)

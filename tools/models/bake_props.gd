@@ -53,7 +53,7 @@ static func bake(slug: String, target: int) -> int:
 	for mat: Material in by_mat:
 		var st: SurfaceTool = by_mat[mat]
 		st.index()
-		var copy := mat.duplicate() if mat != null else null  # own copy: no link back to the glTF scene
+		var copy := packed(mat) if mat != null else null  # own copy: no link back to the glTF scene
 		imp.add_surface(Mesh.PRIMITIVE_TRIANGLES, st.commit_to_arrays(), [], {}, copy)
 	imp.generate_lods(25.0, 60.0, [])
 	var out := ArrayMesh.new()
@@ -75,6 +75,23 @@ static func bake(slug: String, target: int) -> int:
 	ResourceSaver.save(out, "res://assets/models/%s/%s_prop.res" % [slug, slug], ResourceSaver.FLAG_COMPRESS)
 	scene.free()
 	return total
+
+## A copy of a scan's material that reads occlusion, roughness and metal from its one picture ("arm") in one go;
+## the glTF used that picture for the last two only, and read it twice (graphics brief, effect 5).
+static func packed(mat: Material) -> Material:
+	var from := mat as StandardMaterial3D
+	if from == null or from.roughness_texture == null or not from.roughness_texture.resource_path.contains("_arm_"):
+		return mat.duplicate()
+	var m := ORMMaterial3D.new()
+	var fresh := StandardMaterial3D.new()
+	for p in from.get_property_list():
+		var is_own: bool = p["usage"] & PROPERTY_USAGE_STORAGE and not p["name"] in ["script", "metallic_texture", "roughness_texture"]
+		if is_own and not String(p["name"]).begins_with("resource_") and from.get(p["name"]) != fresh.get(p["name"]):
+			m.set(p["name"], from.get(p["name"]))
+	m.resource_name = from.resource_name
+	m.orm_texture = from.roughness_texture
+	m.ao_enabled = true
+	return m
 
 ## Surface arrays holding only the vertices `indices` reference, re-indexed.
 static func _compact(arrays: Array, indices: PackedInt32Array) -> Array:

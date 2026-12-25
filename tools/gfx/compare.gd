@@ -1,9 +1,9 @@
 extends Node3D
 ## The same still views of a circuit or arena with graphics effects on and off, side by side, and what each does
 ## to the picture's light (docs: GRAPHICS_PROGRESS.md). Args after --:
-##   --scene=redline/crown_city/day | riot/harbor   --at=0.02,0.4   shares of the lap (RIOT: a view of arena_view.gd)
+##   --scene=redline/crown_city/day | race/riot_ring | riot/harbor   --at=0.02,0.4   shares of the lap (RIOT's yards: a view of YARD)
 ##   --variants="off:aces=false|on:aces=true"  GraphicsPreset fields; "tone.gain=1.2" sets data/film_tone.tres
-##   --preset=MEDIUM  --out=builds/shots/gfx  --rain  --near  cars close to the camera  --scale=1
+##   --preset=MEDIUM  --out=builds/shots/gfx  --rain  --fog  --near  cars close to the camera  --scale=1
 ## Prints per picture: mean light, the darkest and brightest twentieth, and the share crushed to black or blown to white.
 
 const YARD := [[Vector3(0, 3.0, 30), Vector3(-14, 2.0, -20)], [Vector3(-30, 3.0, 10), Vector3(40, 4.0, -20)], [Vector3(26, 3.0, -26), Vector3(-40, 2.5, 34)]]
@@ -35,6 +35,10 @@ func _ready() -> void:
 		if where.size() > 2:
 			t.time = where[2]
 		arena = t
+	elif where[0] == "race":
+		var c := RaceTrack.new()
+		c.track_def = load("res://data/tracks/%s.tres" % where[1])
+		arena = c
 	else:
 		arena = load("res://src/arena/greybox_arena.tscn").instantiate()
 		arena.theme_id = where[1]
@@ -42,9 +46,11 @@ func _ready() -> void:
 	arena_ = arena
 	if args.has("rain"):
 		arena.set_rain(true, 0.95)
+	if args.has("fog"):
+		arena.set_fog_bank(GreyboxArena.WEATHER.road_fog_sight if arena is RaceTrack else GreyboxArena.WEATHER.yard_fog_sight)
 	var cars: Array[Node3D] = []
 	for k in CARS.size():
-		var v := KartVisual.new() if where[0] == "riot" else RedlineCarVisual.new()
+		var v := RedlineCarVisual.new() if where[0] == "redline" else KartVisual.new()
 		add_child(v)
 		v.setup_preview()
 		if v is RedlineCarVisual:
@@ -71,7 +77,7 @@ func _ready() -> void:
 	get_tree().quit()
 
 func _stand(arena: GreyboxArena, cam: Camera3D, cars: Array[Node3D], spot: float) -> void:
-	if arena is RedlineTrack:
+	if arena is RaceTrack:
 		var path := (arena as RaceTrack).path
 		var s := path.length * spot
 		var i := path.index_at(s)
@@ -81,7 +87,7 @@ func _stand(arena: GreyboxArena, cam: Camera3D, cars: Array[Node3D], spot: float
 		for k in cars.size():
 			var ahead := s + (6.0 if args.has("near") else 9.0) + 5.5 * k
 			var j := path.index_at(ahead)
-			cars[k].position = path.positions[j] + path.across_at(j) * [-2.2, 2.3, -1.0][k]
+			cars[k].position = path.positions[j] + path.right_at(j) * [-2.2, 2.3, -1.0][k]
 			cars[k].rotation.y = path.heading_at(ahead) + 0.25 * (k - 1)
 	else:
 		var v: Array = YARD[int(spot)]

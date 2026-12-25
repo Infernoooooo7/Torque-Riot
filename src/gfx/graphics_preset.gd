@@ -12,7 +12,8 @@ extends Resource
 @export var moon_shadows: bool = true  ## the sun's too: whichever stands in the sky casts them (SunShadow)
 @export var headlight_shadows: bool = false  ## own kart only
 @export var rival_headlights: bool = true  ## other karts cast real spot light (Mobile: 8 spots/mesh)
-@export var blob_shadows: bool = false  ## decal under each kart
+@export var blob_shadows: bool = true  ## soft shadow under each car, on every level (2.15)
+@export var occlusion: bool = true  ## baked shade where light hardly gets (2.15, ShadeValues)
 @export var floodlight_shadows: bool = false
 @export var aces: bool = true  ## ACES film curve; off = AgX, as before 2.14 (dearer)
 @export var glow: bool = true

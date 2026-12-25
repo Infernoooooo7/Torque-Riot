@@ -1,17 +1,12 @@
 extends TestCase
-## 1.0.11: the Mobile renderer keeps colour at half scale in its 10-bit buffer and a multiply blend
-## doesn't undo it, so multiplying by k gave k / 2: the corner shading (1.0.1), the contact shadows
-## under props (0.14.0) and the brake marks came out twice too dark on phones. Every multiply material
-## feeds 2x on Mobile, so a white texel leaves the floor as it was.
+## 1.0.11: the Mobile renderer keeps colour at half scale in its 10-bit buffer and a multiply blend doesn't undo
+## it, so multiplying by k gave k / 2: the corner shading (1.0.1), the contact shadows under props (0.14.0) and
+## the brake marks came out twice too dark on phones. 2.15: nor does a multiplied layer fade into fog, so all of
+## them are black laid over the ground, which needs no gain. The promise stays: where a shade ends, the floor
+## is left as it was, and nowhere does it lose more than it was meant to.
 
-const EPS := 0.01
-
-func test_multiply_gain_matches_the_renderer() -> void:
+func test_every_shade_on_a_dressed_circuit_leaves_the_floor_as_it_was_where_it_ends() -> void:
 	assert_eq(RenderingServer.get_current_rendering_method(), "mobile", "tests run the shipping renderer")
-	assert_near(BakedAO.mul_gain(), 2.0, EPS, "Mobile: feed 2x")
-	assert_near(BakedAO.mul_albedo().srgb_to_linear().r, BakedAO.mul_gain(), EPS, "albedo_color is sRGB")
-
-func test_every_multiply_material_in_a_dressed_circuit_uses_the_gain() -> void:
 	GreyboxArena.force_dressing = true
 	var t := RaceTrack.new()
 	t.track_def = load("res://data/tracks/scrap_alley.tres")
@@ -22,15 +17,31 @@ func test_every_multiply_material_in_a_dressed_circuit_uses_the_gain() -> void:
 	for n: Node in t.find_children("*", "GeometryInstance3D", true, false):
 		for m: Material in _materials(n as GeometryInstance3D):
 			var sm := m as StandardMaterial3D
-			if sm == null or sm.blend_mode != BaseMaterial3D.BLEND_MODE_MUL:
+			if sm == null:
 				continue
-			found[n.name] = true
-			assert_near(sm.albedo_color.srgb_to_linear().r, BakedAO.mul_gain(), EPS, "%s feeds the gain" % n.name)
-	for want in ["BrakeMarks", "ContactShadows"]:
-		assert_true(found.has(want), "%s is multiplied (found %s)" % [want, found.keys()])
+			assert_ne(sm.blend_mode, BaseMaterial3D.BLEND_MODE_MUL, "%s: no multiply blending" % n.name)
+			if sm.resource_name == BakedAO.NAME:
+				var a := _alphas(n as GeometryInstance3D, sm)
+				found[n.name] = true
+				assert_near(a.x, 0.0, 0.01, "%s ends in nothing" % n.name)
+				assert_gt(a.y, 0.2, "%s is seen" % n.name)
+				assert_lt(a.y, 0.75, "%s never blacks the ground out" % n.name)
+	for want in ["BrakeMarks", "ContactShadows", "TyreWallsAO", "WallAOL", "WallAOR", "CoverAO"]:
+		assert_true(found.has(want), "%s shades the ground (found %s)" % [want, found.keys()])
 	t.queue_free()
 	GreyboxArena.force_dressing = false
 	await get_tree().process_frame
+
+## Weakest and strongest alpha of a shade: in its texture or its vertex colours.
+func _alphas(g: GeometryInstance3D, m: StandardMaterial3D) -> Vector2:
+	var out := Vector2(1.0, 0.0)
+	if m.albedo_texture is GradientTexture2D:
+		for c in (m.albedo_texture as GradientTexture2D).gradient.colors:
+			out = Vector2(minf(out.x, c.a), maxf(out.y, c.a))
+		return out
+	for a in strip_darkness(g as MeshInstance3D):
+		out = Vector2(minf(out.x, a), maxf(out.y, a))
+	return out
 
 func _materials(g: GeometryInstance3D) -> Array[Material]:
 	var out: Array[Material] = []

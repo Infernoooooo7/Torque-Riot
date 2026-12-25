@@ -77,6 +77,7 @@ static func _ice_sheets(arena: GreyboxArena, half: float, rng: RandomNumberGener
 	m.roughness = 0.03
 	m.metallic_specular = 1.0
 	m.resource_name = "LakeIce"
+	m.render_priority = -2  # under the shade of what stands on it
 	var disc := CylinderMesh.new()
 	disc.top_radius = 1.0
 	disc.bottom_radius = 1.0

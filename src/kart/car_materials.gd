@@ -39,6 +39,7 @@ static func rubber() -> StandardMaterial3D:
 		_rubber.normal_scale = TREAD_DEPTH
 		_rubber.roughness = RUBBER_ROUGHNESS
 		_rubber.metallic_specular = RUBBER_SPECULAR
+		_rubber.vertex_color_use_as_albedo = true  # the model's own shade (tools/models/bake_shade.gd)
 	return _rubber
 
 static func disc() -> StandardMaterial3D:
@@ -50,6 +51,7 @@ static func disc() -> StandardMaterial3D:
 		_disc.normal_texture = load(TEX + "disc_normal.png")
 		_disc.metallic = DISC_METALLIC
 		_disc.roughness = DISC_ROUGHNESS
+		_disc.vertex_color_use_as_albedo = true
 	return _disc
 
 static func glass() -> StandardMaterial3D:

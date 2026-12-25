@@ -160,9 +160,13 @@ static func flat_surface(look: Material, unit_glow: bool = false) -> Array:
 	if m.albedo_texture != null:
 		albedo *= texture_mean(m.albedo_texture)
 	var roughness := m.roughness
+	var metallic := m.metallic
+	if m is ORMMaterial3D and m.orm_texture != null:
+		var orm := texture_mean(m.orm_texture)
+		roughness = orm.g
+		metallic = orm.b
 	if m.roughness_texture != null:
 		roughness *= _channel(texture_mean(m.roughness_texture), m.roughness_texture_channel)
-	var metallic := m.metallic
 	if m.metallic_texture != null:
 		metallic *= _channel(texture_mean(m.metallic_texture), m.metallic_texture_channel)
 	var glow := 0.0
@@ -221,7 +225,8 @@ static func _offset(idx: PackedInt32Array, base: int, flip: bool) -> PackedInt32
 class Builder:
 	var _verts: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
 	var _normals: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
-	var _colors := PackedColorArray()  ## trim: albedo (sRGB) + roughness
+	var _colors := PackedColorArray()  ## trim: albedo (sRGB, in the model's own shade) + roughness
+	var _shades := PackedColorArray()  ## paint: the model's own shade (tools/models/bake_shade.gd)
 	var _uvs := PackedVector2Array()  ## trim: metallic, glow
 	var _flags := PackedVector2Array()  ## trim: flags, 0
 	var _sources: Array[Array] = [[], []]  ## per surface: [LOD0 indices, [[edge, indices]...]] per source
@@ -272,13 +277,22 @@ class Builder:
 		for l: Array in lods:
 			levels.append([float(l[0]), CarLod._offset(l[1], base, flip)])
 		_sources[target].append([CarLod._offset(lod0, base, flip), levels])
+		var shade := PackedColorArray()
+		if arr[Mesh.ARRAY_COLOR] != null:
+			shade = arr[Mesh.ARRAY_COLOR]
+		else:
+			shade.resize(count)
+			shade.fill(Color.WHITE)
 		if target != TRIM_SURFACE:
+			_shades.append_array(shade)
 			return
 		var f := CarLod.flat_surface(look, (flags & TAIL) != 0)
 		var albedo: Color = f[0] * tint
 		var c := PackedColorArray()
 		c.resize(count)
-		c.fill(Color(albedo.r, albedo.g, albedo.b, float(f[1])))
+		for i in count:
+			var one := (albedo.srgb_to_linear() * shade[i]).linear_to_srgb()
+			c[i] = Color(one.r, one.g, one.b, float(f[1]))
 		_colors.append_array(c)
 		var u := PackedVector2Array()
 		u.resize(count)
@@ -303,6 +317,8 @@ class Builder:
 				arr[Mesh.ARRAY_COLOR] = _colors
 				arr[Mesh.ARRAY_TEX_UV] = _uvs
 				arr[Mesh.ARRAY_TEX_UV2] = _flags
+			else:
+				arr[Mesh.ARRAY_COLOR] = _shades
 			var lod0 := PackedInt32Array()
 			for src: Array in _sources[t]:
 				lod0.append_array(src[0])
@@ -336,4 +352,5 @@ static func paint_placeholder() -> StandardMaterial3D:
 		_paint_placeholder = StandardMaterial3D.new()
 		_paint_placeholder.resource_name = "far_paint"
 		_paint_placeholder.albedo_color = KartVisual.BODY_COLOR
+		_paint_placeholder.vertex_color_use_as_albedo = true
 	return _paint_placeholder

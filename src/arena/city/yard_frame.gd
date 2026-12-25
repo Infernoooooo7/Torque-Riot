@@ -16,6 +16,8 @@ const FRONTS := 6.0  ## m beyond the wall: where the mirrored fronts are taken t
 const RAMP_GLOW := 1.8
 const CUT := 0.06  ## share of light left in a power cut
 const NEAR := 24.0  ## m: cells the circuit's centre line is indexed in
+const LOOKS := 16  ## directions each spot looks for cover in
+const SKY_REACH := 2.2  ## a wall hides next to nothing of the sky this many times its height away
 const POWERED: Array[StringName] = [&"window_gain", &"accent_gain", &"gain", &"lamp_gain", &"glow_gain"]
 
 var arena: GreyboxArena
@@ -55,6 +57,8 @@ func _init(p_arena: GreyboxArena, p_look: RedlineWorldLook, w: RedlineWorld) -> 
 		RedlineMaterials.mirror_world(null)
 		props.set_shader_parameter("glow_gain", 1.0))
 	_lit.resize(LIGHT_PX * LIGHT_PX * 4)
+	for i in LIGHT_PX * LIGHT_PX:
+		_lit[i * 4 + 3] = 1.0  # the whole sky
 	_mir.resize(MIRROR_PX * 4 * MIRROR_ROWS * 4)
 	if track != null:
 		_index_track()
@@ -166,6 +170,73 @@ func fill(c: Color) -> void:
 		_lit[i * 4 + 1] += c.g
 		_lit[i * 4 + 2] += c.b
 
+static var _skies: Dictionary = {}  ## the layout -> _open_sky()'s answer: every yard is laid out alike
+
+## The share of the sky each spot of the yard's floor sees past the walls and the cover (2.15), kept beside the
+## light: yard.gdshader takes only light from all round away by it, so sunlit ground gets no dark edge.
+func _open_sky() -> void:
+	var boxes: Array = []  # [to the box's own axes, half its size on the ground, height]
+	for kind: String in ["Container", "Ramp"]:
+		for b in ThemeKit.bodies(arena, kind):
+			var size := ThemeKit.box_size(b)
+			var own := Transform3D(Basis(Vector3.UP, b.basis.x.signed_angle_to(Vector3.RIGHT, Vector3.DOWN)), b.position * Vector3(1, 0, 1))
+			if b.position.y > size.y * 0.5 + GreyboxArena.FOOT_GAP and kind == "Container":
+				for under: Array in boxes:  # it makes the one below it taller
+					if ((under[0] as Transform3D) * own.origin).length() < 1.0:
+						under[2] = maxf(under[2], b.position.y + size.y * 0.5)
+				continue
+			boxes.append([own.affine_inverse(), Vector2(size.x, size.z) * 0.5, b.position.y * 2.0])
+	var key := hash([half, arena.wall_height, boxes])
+	if not _skies.has(key):
+		_skies[key] = _look_up(boxes)
+	var sky: PackedFloat32Array = _skies[key]
+	for i in sky.size():
+		_lit[i * 4 + 3] = sky[i]
+
+func _look_up(boxes: Array) -> PackedFloat32Array:
+	var px := half * 2.0 / LIGHT_PX
+	var line := PackedFloat32Array()  # what the two walls across one axis leave
+	for i in LIGHT_PX:
+		var x := (i + 0.5) * px
+		line.append((1.0 - hidden(x, arena.wall_height)) * (1.0 - hidden(half * 2.0 - x, arena.wall_height)))
+	var sky := PackedFloat32Array()
+	sky.resize(LIGHT_PX * LIGHT_PX)
+	for y in LIGHT_PX:
+		for x in LIGHT_PX:
+			sky[y * LIGHT_PX + x] = line[x] * line[y]
+	for box: Array in boxes:
+		var to_box: Transform3D = box[0]
+		var h: Vector2 = box[1]
+		var tall: float = box[2]
+		var at := -(to_box.basis.inverse() * to_box.origin)
+		var reach := tall * SKY_REACH + h.length()
+		var from := Vector2i(((Vector2(at.x, at.z) + Vector2.ONE * (half - reach)) / px).floor()).clamp(Vector2i.ZERO, Vector2i.ONE * (LIGHT_PX - 1))
+		var to := Vector2i(((Vector2(at.x, at.z) + Vector2.ONE * (half + reach)) / px).ceil()).clamp(Vector2i.ZERO, Vector2i.ONE * (LIGHT_PX - 1))
+		for y in range(from.y, to.y + 1):
+			for x in range(from.x, to.x + 1):
+				var p := to_box * Vector3((x + 0.5) * px - half, 0, (y + 0.5) * px - half)
+				sky[y * LIGHT_PX + x] *= 1.0 - _hidden_by(Vector2(p.x, p.z), h, tall)
+	return sky
+
+## Share of the sky an endless wall `tall` m high hides from the ground `d` m away from it.
+static func hidden(d: float, tall: float) -> float:
+	return 0.5 * (1.0 - d / sqrt(d * d + tall * tall))
+
+## The same for a box round the origin, `h` = half its size, from `p` in its own axes.
+static func _hidden_by(p: Vector2, h: Vector2, tall: float) -> float:
+	if absf(p.x) < h.x and absf(p.y) < h.y:
+		return 0.5  # under it: as at its foot
+	var sum := 0.0
+	for k in LOOKS:
+		var a := TAU * (k + 0.5) / LOOKS
+		var d := Vector2(cos(a), sin(a))
+		var t1 := (-h - p) / d
+		var t2 := (h - p) / d
+		var enter := maxf(minf(t1.x, t2.x), minf(t1.y, t2.y))
+		if enter >= 0.0 and enter <= minf(maxf(t1.x, t2.x), maxf(t1.y, t2.y)):
+			sum += tall * tall / (tall * tall + enter * enter)
+	return sum / LOOKS
+
 ## Something `wide` m across standing outside the wall at `p`, from height h0 to h1: the wet ground shows it.
 func mirror(p: Vector3, wide: float, h0: float, h1: float, c: Color) -> void:
 	if track != null or h0 > MIRROR_TOP:
@@ -253,6 +324,8 @@ func finish() -> Dictionary:
 	_ramps()
 	world.flush_halos()
 	if ground != null:
+		if track == null:
+			_open_sky()
 		ground.set_shader_parameter("light_tex", _texture(_lit, LIGHT_PX, LIGHT_PX, false))
 		ground.set_shader_parameter("mirror_tex", _texture(_mir, MIRROR_PX * 4, MIRROR_ROWS, true))
 		if look.night:

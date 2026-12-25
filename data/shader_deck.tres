@@ -6,6 +6,17 @@
 script = ExtResource("1_yt2h7")
 looks = Array[Dictionary]([{
 "ao_enabled": true,
+"cull_mode": 2,
+"kind": "ORMMaterial3D",
+"normal_enabled": true,
+"transparency": 4
+}, {
+"ao_enabled": true,
+"cull_mode": 2,
+"kind": "ORMMaterial3D",
+"normal_enabled": true
+}, {
+"ao_enabled": true,
 "kind": "StandardMaterial3D",
 "normal_enabled": true,
 "roughness_texture_channel": 1,
@@ -144,39 +155,23 @@ looks = Array[Dictionary]([{
 "shading_mode": 0,
 "transparency": 1
 }, {
-"blend_mode": 3,
-"cull_mode": 2,
-"depth_draw_mode": 2,
+"clearcoat_enabled": true,
 "kind": "StandardMaterial3D",
-"shading_mode": 0,
+"normal_enabled": true,
+"roughness_texture_channel": 1,
+"uv1_triplanar": true,
 "vertex_color_use_as_albedo": true
 }, {
-"blend_mode": 3,
-"depth_draw_mode": 2,
-"kind": "StandardMaterial3D",
-"shading_mode": 0
-}, {
 "clearcoat_enabled": true,
 "kind": "StandardMaterial3D",
 "normal_enabled": true,
-"roughness_texture_channel": 1,
-"uv1_triplanar": true
+"uv1_triplanar": true,
+"vertex_color_use_as_albedo": true
 }, {
 "clearcoat_enabled": true,
 "kind": "StandardMaterial3D",
-"normal_enabled": true,
-"uv1_triplanar": true
-}, {
-"clearcoat_enabled": true,
-"kind": "StandardMaterial3D",
-"uv1_triplanar": true
-}, {
-"cull_mode": 2,
-"kind": "StandardMaterial3D",
-"metallic_texture_channel": 2,
-"normal_enabled": true,
-"roughness_texture_channel": 1,
-"transparency": 4
+"uv1_triplanar": true,
+"vertex_color_use_as_albedo": true
 }, {
 "cull_mode": 2,
 "kind": "StandardMaterial3D",
@@ -190,6 +185,13 @@ looks = Array[Dictionary]([{
 "texture_repeat": false,
 "transparency": 1,
 "vertex_color_is_srgb": true,
+"vertex_color_use_as_albedo": true
+}, {
+"cull_mode": 2,
+"kind": "StandardMaterial3D",
+"shading_mode": 0,
+"texture_repeat": false,
+"transparency": 1,
 "vertex_color_use_as_albedo": true
 }, {
 "cull_mode": 2,
@@ -209,6 +211,10 @@ looks = Array[Dictionary]([{
 "emission_enabled": true,
 "kind": "StandardMaterial3D",
 "transparency": 1
+}, {
+"emission_enabled": true,
+"kind": "StandardMaterial3D",
+"vertex_color_use_as_albedo": true
 }, {
 "emission_enabled": true,
 "kind": "StandardMaterial3D"
@@ -360,10 +366,17 @@ looks = Array[Dictionary]([{
 "kind": "StandardMaterial3D",
 "normal_enabled": true,
 "roughness_texture_channel": 1,
-"uv1_triplanar": true
+"uv1_triplanar": true,
+"vertex_color_use_as_albedo": true
 }, {
 "kind": "StandardMaterial3D",
-"normal_enabled": true
+"normal_enabled": true,
+"vertex_color_use_as_albedo": true
+}, {
+"kind": "StandardMaterial3D",
+"shading_mode": 0,
+"texture_repeat": false,
+"transparency": 1
 }, {
 "kind": "StandardMaterial3D",
 "shading_mode": 0,
@@ -399,21 +412,13 @@ looks = Array[Dictionary]([{
 }, {
 "kind": "StandardMaterial3D"
 }])
-shape_of = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 2, 0, 0, 0, 0, 0, 3, 4, 0, 0, 0, 5, 6, 0, 7, 7, 7, 8, 0, 7, 9, 8, 0, 0, 0, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 10, 0, 0, 0, 0, 11, 0, 0, 7, 12, 12, 12, 0, 0, 7, 7, 13, 0, 0, 12, 0, 12, 0, 12, 9, 5, 14, 15, 15, 0, 0, 5, 16, 8, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 7, 0, 7, 0)
+shape_of = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 2, 3, 4, 0, 0, 1, 0, 5, 6, 0, 7, 7, 7, 8, 0, 7, 9, 8, 0, 0, 0, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 10, 0, 0, 0, 0, 11, 0, 0, 7, 12, 12, 12, 0, 0, 7, 7, 13, 0, 0, 12, 0, 12, 0, 12, 9, 5, 14, 15, 15, 0, 0, 5, 16, 8, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 17, 0, 0, 0, 0, 0, 0, 0, 7, 0, 7, 7)
 shapes = Array[Dictionary]([{
 "aabb": AABB(0, 0, 0, 1, 1, 1e-05),
 "attribute_data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63),
 "format": 34359742487,
 "index_count": 3,
 "index_data": PackedByteArray(0, 0, 1, 0, 2, 0),
-"primitive": 3,
-"uv_scale": Vector4(0, 0, 0, 0),
-"vertex_count": 3,
-"vertex_data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 255, 127, 255, 127, 255, 255, 255, 191, 255, 127, 255, 127, 255, 255, 255, 191, 255, 127, 255, 127, 255, 255, 255, 191)
-}, {
-"aabb": AABB(0, 0, 0, 1, 1, 1e-05),
-"attribute_data": PackedByteArray(255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255),
-"format": 34359738383,
 "primitive": 3,
 "uv_scale": Vector4(0, 0, 0, 0),
 "vertex_count": 3,
@@ -428,6 +433,14 @@ shapes = Array[Dictionary]([{
 "uv_scale": Vector4(0, 0, 0, 0),
 "vertex_count": 3,
 "vertex_data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 128, 255, 255, 0, 0, 0, 0, 0, 128, 0, 0, 255, 255, 0, 0, 0, 128, 255, 127, 255, 255, 255, 127, 255, 255, 255, 127, 255, 255)
+}, {
+"aabb": AABB(0, 0, 0, 1, 1, 1e-05),
+"attribute_data": PackedByteArray(255, 255, 255, 255, 0, 0, 0, 0, 0, 0, 0, 0, 255, 255, 255, 255, 0, 0, 128, 63, 0, 0, 0, 0, 255, 255, 255, 255, 0, 0, 0, 0, 0, 0, 128, 63),
+"format": 34359738393,
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 3,
+"vertex_data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0)
 }, {
 "aabb": AABB(0, 0, 0, 1, 1, 1e-05),
 "format": 34359738375,
@@ -546,6 +559,16 @@ shapes = Array[Dictionary]([{
 }, {
 "aabb": AABB(0, 0, 0, 1, 1, 1e-05),
 "format": 34359742471,
+"index_count": 3,
+"index_data": PackedByteArray(0, 0, 1, 0, 2, 0),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 3,
+"vertex_data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 255, 127, 255, 127, 255, 255, 255, 191, 255, 127, 255, 127, 255, 255, 255, 191, 255, 127, 255, 127, 255, 255, 255, 191)
+}, {
+"aabb": AABB(0, 0, 0, 1, 1, 1e-05),
+"attribute_data": PackedByteArray(255, 255, 255, 255, 0, 0, 0, 0, 0, 0, 0, 0, 255, 255, 255, 255, 0, 0, 128, 63, 0, 0, 0, 0, 255, 255, 255, 255, 0, 0, 0, 0, 0, 0, 128, 63),
+"format": 34359742495,
 "index_count": 3,
 "index_data": PackedByteArray(0, 0, 1, 0, 2, 0),
 "primitive": 3,

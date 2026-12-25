@@ -6,6 +6,8 @@ extends SceneTree
 
 const OUT := "res://assets/models/"
 const Lathe := preload("res://tools/models/lathe.gd")
+const Shade := preload("res://tools/models/bake_shade.gd")
+const KART_BUDGET := 9000  ## triangles
 const KART_WHEEL := Vector2(0.28, 0.24)  ## radius, width
 const KART_WHEEL_SEGS := 28
 ## Steel wheel (radius / R, x / width; outer face at +x): lip, barrel, dished centre, hub.
@@ -76,6 +78,8 @@ func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 	var built := [_kart(), _container(), _crane(), _tower()]
 	for root: Node3D in built:
+		if root == built[0]:
+			Shade.work_in(root, KART_BUDGET)
 		var path := OUT + root.name.to_snake_case() + ".glb"
 		var doc := GLTFDocument.new()
 		var state := GLTFState.new()

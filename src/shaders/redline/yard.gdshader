@@ -10,8 +10,9 @@ uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, re
 uniform sampler2D orm_tex : hint_default_white, filter_linear_mipmap, repeat_enable;  // AO, roughness, metal
 global uniform vec4 surf_road;  // dry asphalt from .. to, wet film, puddle (data/surfaces.tres)
 global uniform vec4 surf_detail;  // packed maps on, smudges, smudge scale, roughest clear coat
+global uniform vec4 shade_open;  // how much light_tex.a counts, share that sun and lamps lose too (data/shade.tres)
 uniform sampler2D noise_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
-uniform sampler2D light_tex : hint_default_black, filter_linear, repeat_disable;
+uniform sampler2D light_tex : hint_default_black, filter_linear, repeat_disable;  // a = the sky seen from there
 uniform sampler2D mirror_tex : hint_default_black, filter_linear_mipmap, repeat_disable;
 uniform float half_size = 52.0;  // m, centre to wall
 uniform float reach = 58.0;  // m, centre to the fronts the ground mirrors
@@ -184,11 +185,13 @@ void fragment() {
 		float broken_up = mix(0.55 + 0.9 * fine.g * mid.r * 2.0, 1.0, puddle);
 		mirrored = m * mix(mix(0.03, 0.75, fres) * damp * broken_up, mix(0.1, 1.0, fres), puddle) * (1.0 - paint * 0.4) * mix(sheen, 1.0, deep * 0.5);
 	}
-	vec3 lamps = texture(light_tex, p / half_size * 0.5 + 0.5).rgb * lamp_gain;
+	vec4 lit = texture(light_tex, p / half_size * 0.5 + 0.5);
+	float open = mix(1.0, lit.a, shade_open.x);
 	ALBEDO = col;
-	EMISSION = col * lamps * 3.2 + mirrored;
+	EMISSION = col * lit.rgb * lamp_gain * 3.2 * mix(1.0, open, shade_open.y) + mirrored;
 	ROUGHNESS = rough;
-	AO = mix(orm.r, 1.0, puddle);
+	AO = mix(orm.r, 1.0, puddle) * open;
+	AO_LIGHT_AFFECT = shade_open.y;
 	SPECULAR = mix(0.18, 0.45, damp);
 	NORMAL = ground_normal(NORMAL, lean * depth, VIEW_MATRIX);
 }

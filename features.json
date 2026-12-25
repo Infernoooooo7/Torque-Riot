@@ -1331,7 +1331,7 @@
   "test": "tests/integration/test_baked_ao.gd",
   "verify": "auto",
   "passes": true,
-  "evidence": "2026-12-15: test_baked_ao 2/2 PASS; frost_run render shows darkened barrier feet and road edge, no banding; released in 1.0.1."
+  "evidence": "2.15: the strips lay black over the ground by their alpha instead of multiplying (that can't fade in fog on the Mobile renderer); same promise, test_baked_ao 2/2 PASS on 2026-12-25. Before: 2026-12-15: test_baked_ao 2/2 PASS; frost_run render shows darkened barrier feet and road edge, no banding; released in 1.0.1."
  },
  {
   "id": "BOT-RACE-01",
@@ -1441,7 +1441,7 @@
   "test": "tests/integration/test_track_rubber.gd + tests/integration/test_mul_blend.gd",
   "verify": "auto",
   "passes": true,
-  "evidence": "2026-12-15: scripts/run_tests.sh test_track_rubber PASS (BrakeMarks on all 12 circuits, streaks before each bend <20 m); test_mul_blend PASS (FAILS with the gain set to 1); screenshots/brake_marks.png, props_contact_0.png; full suite 484/484; LAN race PASS."
+  "evidence": "2.15: brake marks and every other ground shade are black with an alpha instead of a multiply, so they need no gain and fade in fog; where they end the floor is unchanged: test_track_rubber 1/1, test_mul_blend 1/1 PASS on 2026-12-25. Before: 2026-12-15: scripts/run_tests.sh test_track_rubber PASS (BrakeMarks on all 12 circuits, streaks before each bend <20 m); test_mul_blend PASS (FAILS with the gain set to 1); screenshots/brake_marks.png, props_contact_0.png; full suite 484/484; LAN race PASS."
  },
  {
   "id": "ENGINES",
@@ -2752,6 +2752,16 @@
   "verify": "auto",
   "passes": true,
   "evidence": "scripts/run_tests_parallel.sh: 1167 passed, 0 failed (2026-12-25), tests/integration/test_sun_shadow.gd among them"
+ },
+ {
+  "id": "GFX-05",
+  "milestone": "2.15.0",
+  "description": "Baked ambient occlusion and a soft shadow under every car",
+  "acceptance": "REDLINE's laps and RIOT's yards know how much sky each spot sees; cover, walls, barriers, cars and scanned props carry their own shade; a soft shadow under each car fades in the air; nothing stays black in fog; one switch for each in Settings",
+  "test": "tests/integration/test_occlusion.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "scripts/run_tests_parallel.sh on 2026-12-25: 1173 passed, 3 failed; those three (test_render_budget, test_track_rubber, test_shader_prep) fixed and passed on their own since, with every test that touches the shading: tests/integration/test_occlusion.gd 10/10; off/on pictures on HIGH and LOW, in fog too, with tools/gfx/compare.tscn"
  },
  {
   "id": "GFX-COST",

@@ -93,10 +93,10 @@ func _build_layout(asphalt: Material, metal: Material, concrete: Material) -> vo
 		add_child(pad)
 
 ## 1.0.11: a circuit that has been raced on: black brake streaks before every tight bend, one
-## multiplied ribbon mesh (BakedAO's material). (The rubbered-in racing line is the road shader's.)
+## ribbon mesh laid over it (BakedAO's material). (The rubbered-in racing line is the road shader's.)
 const MARKS_Y := 0.028
 const MARK_W := 0.2  ## m: one tyre's streak
-const MARK_DARK := 0.72  ## multiply at a streak's darkest: dark grey rubber, not paint
+const MARK_DARK := 0.72  ## the light left at a streak's darkest: dark grey rubber, not paint
 const MARK_TRACK := 0.62  ## m either side of the line: a car's wheel track
 const MARK_SETS := 3  ## overlapping pairs per bend
 const MARK_FROM := 34.0  ## m before the bend the streaks can start
@@ -163,8 +163,8 @@ func _streak(st: SurfaceTool, from: float, to: float, x: float) -> void:
 		var b := lerpf(from, to, float(k + 1) / steps)
 		var ka := sin(PI * float(k) / steps)
 		var kb := sin(PI * float(k + 1) / steps)
-		var ca := Color.WHITE.lerp(Color(MARK_DARK, MARK_DARK, MARK_DARK), ka)
-		var cb := Color.WHITE.lerp(Color(MARK_DARK, MARK_DARK, MARK_DARK), kb)
+		var ca := Color(0, 0, 0, (1.0 - MARK_DARK) * ka)
+		var cb := Color(0, 0, 0, (1.0 - MARK_DARK) * kb)
 		var ia := path.index_at(a)
 		var ib := path.index_at(b)
 		var pa := path.pos_at(a)
@@ -696,7 +696,7 @@ func _build_tyre_walls() -> void:
 	tyre.rings = 0
 	tyre.material = ThemeKit.flat(Color(0.08, 0.08, 0.09), 0.92)
 	ThemeKit.scatter(self, "TyreWalls", tyre, xforms)
-	ThemeKit.scatter(self, "TyreWallsAO", ScannedProps._contact_quad(), patches)
+	BakedAO.switched(ThemeKit.scatter(self, "TyreWallsAO", ScannedProps._contact_quad(), patches))
 
 ## 3-2-1 braking boards on the outside before each tight bend (one MultiMesh per number).
 func _build_brake_boards() -> void:

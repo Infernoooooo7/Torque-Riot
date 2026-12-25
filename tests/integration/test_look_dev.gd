@@ -62,6 +62,5 @@ func test_circuits_get_probes_along_the_road_and_props_contact_shadows() -> void
 	var shadows := props.find_child("ContactShadows", false, false) as MultiMeshInstance3D
 	assert_true(shadows != null, "contact shadows under the props")
 	assert_gt(shadows.multimesh.instance_count, 20)
-	assert_eq((shadows.multimesh.mesh.surface_get_material(0) as StandardMaterial3D).blend_mode,
-		BaseMaterial3D.BLEND_MODE_MUL, "they darken the ground")
+	assert_eq((shadows.multimesh.mesh.surface_get_material(0) as StandardMaterial3D).albedo_color, Color.BLACK, "they darken the ground")
 	t.queue_free()

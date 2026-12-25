@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ShadeValues" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/gfx/shade_values.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+foot_dark = 0.5
+foot_width = 1.4
+car_grow = 0.17
+car_fade = 0.5
+sky = 0.75
+in_sun = 0.3

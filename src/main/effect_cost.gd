@@ -21,6 +21,8 @@ const EFFECTS := {
 	"Colour grade": ["grading", false, true],
 	"Glow": ["glow", false, true],
 	"Sun shadows": ["moon_shadows", false, true],
+	"Shade in corners": ["occlusion", false, true],
+	"Soft shadow under cars": ["blob_shadows", false, true],
 	"Reflection probes": ["reflection_probes", false, true],
 	"Fog cards": ["fog_cards", false, true],
 	"2x edge smoothing": ["msaa", 0, 2],

@@ -59,3 +59,13 @@ func physics_frames(n: int) -> void:
 
 func _suffix(msg: String) -> String:
 	return "" if msg.is_empty() else " (" + msg + ")"
+
+## How dark one of BakedAO's strips lies at each of its corners: the vertex alpha times the falloff across UV.x.
+static func strip_darkness(mi: MeshInstance3D) -> PackedFloat32Array:
+	var arr := mi.mesh.surface_get_arrays(0)
+	var cols: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+	var fall := ((mi.material_override as StandardMaterial3D).albedo_texture as GradientTexture1D).gradient
+	var out := PackedFloat32Array()
+	for i in cols.size():
+		out.append(cols[i].a * fall.sample((arr[Mesh.ARRAY_TEX_UV] as PackedVector2Array)[i].x if arr[Mesh.ARRAY_TEX_UV] != null else 0.0).a)
+	return out

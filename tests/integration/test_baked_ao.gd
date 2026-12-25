@@ -2,19 +2,20 @@ extends TestCase
 ## 1.0.1: baked ambient occlusion, worked out in code when a venue is built (LightmapGI baking is
 ## editor-only in Godot 4.7 and the venues are generated, so stage 6's lightmaps wait for the laptop).
 ## Soft dark strips where walls and barriers meet the ground, barrier faces darker towards their foot,
-## contact patches under tyre-wall stacks. All on the Mobile renderer: multiplied, unshaded, no lights.
+## contact patches under tyre-wall stacks. All on the Mobile renderer: unshaded, no lights. (2.15: black laid over
+## the ground, as strong as the vertex alpha, instead of a multiply, which stayed black in fog.)
 
 func _strip_ok(mi: MeshInstance3D, what: String) -> void:
 	assert_true(mi != null, what + " AO strip")
 	var mat := mi.material_override as StandardMaterial3D
-	assert_true(mat != null and mat.blend_mode == BaseMaterial3D.BLEND_MODE_MUL, what + ": multiplied over the ground")
+	assert_true(mat != null and mat.albedo_color == Color.BLACK and mat.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA,
+		what + ": takes light from the ground")
 	assert_true(mat.vertex_color_use_as_albedo, what + ": darkness in the vertex colours")
-	var cols: PackedColorArray = mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
 	var lo := 1.0
 	var hi := 0.0
-	for c in cols:
-		lo = minf(lo, c.r)
-		hi = maxf(hi, c.r)
+	for a in strip_darkness(mi):
+		lo = minf(lo, 1.0 - a)  # the light that is left
+		hi = maxf(hi, 1.0 - a)
 	assert_lt(lo, 0.75, what + ": dark at the wall (%.2f)" % lo)
 	assert_gt(hi, 0.99, what + ": fades to nothing")
 	assert_eq(mi.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)

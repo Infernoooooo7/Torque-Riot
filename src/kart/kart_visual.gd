@@ -33,7 +33,7 @@ func setup_preview() -> void:
 ## Wreck Echo look: translucent cyan-tinted ghost.
 func set_ghost_look(on: bool) -> void:
 	for mi in find_children("*", "MeshInstance3D", true, false):
-		(mi as MeshInstance3D).transparency = 0.65 if on else 0.0
+		(mi as MeshInstance3D).transparency = GHOST_FADE if on else 0.0
 	_ghost = on
 	_on_graphics(GraphicsSettings.current)
 
@@ -44,7 +44,7 @@ var is_local: bool = false:  ## the player's own kart (headlight shadows, always
 	set(v):
 		is_local = v
 		_on_graphics(GraphicsSettings.current)
-var blob: Decal
+var blob: MeshInstance3D  ## the soft shadow under a body built for RIOT (a REDLINE shell brings its own)
 var _ghost: bool = false
 var preview_only: bool = false  ## garage turntable: no particles
 
@@ -97,21 +97,6 @@ func apply_look(p_look: Dictionary, number: int) -> void:
 	m.roughness = 0.6
 	mi.material_override = m
 	decal.add_child(mi)
-
-static var _blob_tex: GradientTexture2D
-static func _blob_texture() -> GradientTexture2D:
-	if _blob_tex == null:
-		var g := Gradient.new()
-		g.set_color(0, Color(1, 1, 1, 1))
-		g.set_color(1, Color(1, 1, 1, 0))
-		_blob_tex = GradientTexture2D.new()
-		_blob_tex.gradient = g
-		_blob_tex.fill = GradientTexture2D.FILL_RADIAL
-		_blob_tex.fill_from = Vector2(0.5, 0.5)
-		_blob_tex.fill_to = Vector2(1.0, 0.5)
-		_blob_tex.width = 64
-		_blob_tex.height = 64
-	return _blob_tex
 
 ## Red, not blown-out white under glow + grading (the model's own lamp emission is too hot).
 static var _brake_mat: StandardMaterial3D
@@ -223,6 +208,7 @@ func _physics_process(delta: float) -> void:
 	var b := global_transform.basis.orthonormalized().slerp(target_basis(), weight)
 	global_transform = Transform3D(b, _kart.get_kart_position())
 	_animate_wheels(delta)
+	_fade_shadow(delta)
 	if _boost_flame != null:
 		_update_vfx()
 	_update_lights(delta)
@@ -304,6 +290,52 @@ func _place_exhaust_fx() -> void:
 		else:
 			p.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINT
 
+# ---------------------------------------------------------------- 2.15: the soft shadow under the car
+
+const BLOB_Y := 0.02  ## m above the ground
+const GHOST_FADE := 0.65  ## how see-through a ghost is
+const LEVEL_FALL := 3.0  ## m/s: a car this screen only sees in snapshots stands on the ground below this
+static var _feet: Dictionary = {}  ## roster car -> its soft shadow, shared by all cars of that model
+var _air: float = 0.0  ## s since the wheels left the ground
+
+## The soft shadow under this car, whoever built its body.
+func ground_shadow() -> MeshInstance3D:
+	return _shell.ground_shadow() if _shell != null else blob
+
+func _fit_blob() -> void:
+	if blob == null or _shell != null or _body == null:
+		return
+	if not _feet.has(car_index):
+		var box := AABB()
+		for mi: MeshInstance3D in _body.find_children("*", "MeshInstance3D", true, false):
+			var xf := mi.transform
+			var up := mi.get_parent() as Node3D
+			while up != null and up != _body:
+				xf = up.transform * xf
+				up = up.get_parent() as Node3D
+			box = xf * mi.get_aabb() if box.size == Vector3.ZERO else box.merge(xf * mi.get_aabb())
+		var flat := PlaneMesh.new()
+		flat.size = Vector2(box.size.x, box.size.z) + Vector2.ONE * ShadeValues.values().car_grow * 2.0
+		flat.center_offset = Vector3(box.get_center().x, 0.0, box.get_center().z)
+		var quad := ArrayMesh.new()
+		quad.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, flat.get_mesh_arrays())
+		quad.surface_set_name(0, "soft_shadow")
+		_feet[car_index] = quad
+	blob.mesh = _feet[car_index]
+	blob.position = Vector3.UP * BLOB_Y
+
+## Gone while the car flies, back as it lands.
+func _fade_shadow(delta: float) -> void:
+	var flying := not _kart.is_grounded() and not (_kart.remote and absf(_kart.get_velocity().y) < LEVEL_FALL)
+	_air = _air + delta if flying else 0.0
+	_shadow_gone(_air / ShadeValues.values().car_fade)
+
+func _shadow_gone(share: float) -> void:
+	var under := ground_shadow()
+	var gone := clampf(share, GHOST_FADE if _ghost else 0.0, 1.0)
+	if under != null and under.transparency != gone:
+		under.transparency = gone
+
 ## Body roll in corners, squat under power, dive under braking (presentation only; the hitbox
 ## doesn't move): weight transfer makes the cars feel heavier and more real.
 const LEAN_ROLL_DEG := 4.5  ## at full steer and top speed
@@ -346,14 +378,13 @@ var _headlight: SpotLight3D
 
 func _build_placeholder() -> void:
 	_load_body(int(look.get("car", 0)))
-	blob = Decal.new()  # soft contact shadow for presets without moon shadows
+	blob = MeshInstance3D.new()
 	blob.name = "BlobShadow"
-	blob.size = Vector3(1.6, 0.5, 2.4)  # thin box at ground level: stays off the chassis
-	blob.position = Vector3.ZERO
-	blob.texture_albedo = _blob_texture()
-	blob.modulate = Color(0, 0, 0, 0.75)
-	blob.cull_mask = 1
+	blob.material_override = RedlineCarVisual.shadow_material()
+	blob.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(blob)
+	_fit_blob()
+	_link_far()
 	if not GreyboxArena.wants_dressing() or preview_only:
 		GraphicsSettings.changed.connect(_on_graphics)
 		return  # headless / garage preview: no particles to simulate
@@ -402,8 +433,9 @@ func _load_body(car: int) -> void:
 		return
 	var color := body_color()
 	_shell = null
-	if _exhaust != null:
-		_exhaust.visibility_parent = NodePath()  # it outlives the body: let go of the old far mesh first
+	for g: GeometryInstance3D in [_exhaust, blob]:
+		if g != null:
+			g.visibility_parent = NodePath()  # they outlive the body: let go of the old far mesh first
 	if _body != null:
 		remove_child(_body)
 		_body.queue_free()
@@ -452,6 +484,7 @@ func _load_body(car: int) -> void:
 		_wheels.append(spinner)
 		if wn.contains("F"):
 			_front_pivots.append(pivot)
+	_fit_blob()
 	_mount_turret()
 	_add_headlight()
 	_build_far()
@@ -593,8 +626,9 @@ func _link_far() -> void:
 		if g == _far or (turret != null and turret.is_ancestor_of(g)):
 			continue
 		g.visibility_parent = g.get_path_to(_far)
-	if _exhaust != null:
-		_exhaust.visibility_parent = _exhaust.get_path_to(_far)
+	for g: GeometryInstance3D in [_exhaust, blob]:  # a far car's soft shadow is a pixel or two: not worth a draw
+		if g != null:
+			g.visibility_parent = g.get_path_to(_far)
 
 ## Per-car looks of the shared far material (instance uniforms): plate paint, Garage rims and calipers,
 ## tail-lamp glow, which hull plates are on.
@@ -641,6 +675,7 @@ func _kart_paint() -> StandardMaterial3D:
 	m.metallic = 0.45
 	m.uv1_triplanar = true
 	m.uv1_scale = Vector3.ONE * 1.5
+	m.vertex_color_use_as_albedo = true  # the model's own shade (tools/models/bake_shade.gd)
 	return m
 
 func _finish_paint() -> void:
@@ -659,6 +694,7 @@ func _car_paint() -> StandardMaterial3D:
 	m.clearcoat_enabled = true
 	m.clearcoat = 0.8
 	m.clearcoat_roughness = 0.15
+	m.vertex_color_use_as_albedo = true  # the model's own shade (tools/models/bake_shade.gd)
 	return m
 
 func _particles(amount: int, life: float, color: Color, size: float) -> CPUParticles3D:
@@ -702,11 +738,13 @@ func _on_graphics(p: GraphicsPreset) -> void:
 	if p != null and _headlight != null:
 		_headlight.shadow_enabled = p.headlight_shadows and is_local
 		_headlight.visible = (is_local or p.rival_headlights or _blackout()) and not _ghost
-	if p != null and blob != null:
-		blob.visible = p.blob_shadows and _shell == null  # those bring their own shadow
+	if blob != null:
+		blob.visible = _shell == null
 	if _shell != null:
 		_shell.preview_only = preview_only or is_local
 		_shell._on_graphics(p)
+	if p != null and ground_shadow() != null:
+		ground_shadow().visible = p.blob_shadows
 	_apply_far_distance(p)
 
 ## Show `count` armour plates; plates that come off fly away as cosmetic debris (client-side only).

@@ -127,6 +127,17 @@ func set_trim(rim: Color, caliper: Color) -> void:
 		mi.set_instance_shader_parameter(&"caliper_color", _caliper)
 
 ## The shadow under the car stays flat on the road whatever its parent does (RIOT leans the whole car).
+func ground_shadow() -> MeshInstance3D:
+	return _shadow
+
+func _fade_shadow(delta: float) -> void:
+	if _shadow == null:
+		return
+	if _kart is RedlineCar:
+		_shadow_gone((_kart as RedlineCar).air_time / RULES.shadow_fade_air)
+	else:
+		super._fade_shadow(delta)
+
 func lay_shadow(parent_tilt: Basis) -> void:
 	_shadow.basis = parent_tilt.inverse()
 
@@ -421,7 +432,6 @@ func _lean(delta: float) -> void:
 	_chassis.rotation.z = lerpf(_chassis.rotation.z, roll, w)
 	_chassis.rotation.x = lerpf(_chassis.rotation.x, pitch, w)
 	_chassis.position.y = lerpf(_chassis.position.y, -minf(absf(side_g), 1.5) * RULES.heave_per_g, w)
-	_shadow.transparency = clampf(car.air_time / RULES.shadow_fade_air, 0.0, 1.0)
 
 ## A trick turns everything you see of the car about its middle.
 func _tumble(delta: float) -> void:
@@ -528,6 +538,8 @@ func _on_graphics(p: GraphicsPreset) -> void:
 	if _headlight != null:
 		_headlight.shadow_enabled = false
 		_headlight.visible = is_local and not _ghost and not preview_only
+	if _shadow != null:
+		_shadow.visible = p.blob_shadows
 	_apply_far_distance(p)
 
 ## Your own car and the showroom's are always in full detail; rivals switch by distance (visibility

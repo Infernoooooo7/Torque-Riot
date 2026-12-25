@@ -12,7 +12,9 @@ uniform float tex_gain = 1.6;
 uniform float wetness = 0.0;
 uniform float lamp_gain = 1.0;
 uniform float glow_gain = 1.0;
+global uniform vec4 shade_open;  // x: how much baked shade counts (data/shade.tres)
 const float RELIEF_FAR = 45.0;  // m: beyond, a pixel holds more than the relief shows
+const float FOOT = 0.45;  // of its light a wall loses where it meets the ground
 
 void fragment() {
 	vec2 uv = UV * 0.32;
@@ -50,6 +52,7 @@ void fragment() {
 	NORMAL = uv_normal(NORMAL, lean, VERTEX, uv);
 	vec4 l = light_here(UV.x, UV2.x);
 	float glow = max(UV2.y, 0.0);
+	col *= 1.0 - FOOT * shade_open.x * exp(-3.5 * max(UV.y, 0.0));
 	ALBEDO = col * mix(0.12, 1.0, l.a) * (1.0 - min(glow, 1.0) * 0.8);
 	EMISSION = col * l.rgb * lamp_gain + COLOR.rgb * glow * glow_gain;
 	ROUGHNESS = mix(0.34 + 0.2 * steel, 0.86, COLOR.a) * mix(1.0, 0.6, wetness);
