@@ -13,6 +13,7 @@ const YARD := [[Vector3(0, 3.0, 30), Vector3(-14, 2.0, -20)], [Vector3(-30, 3.0,
 const CARS := ["falcata_v10", "halden_gt", "bellona_v12"]
 const PAINTS := [Color(0.62, 0.02, 0.02), Color(0.85, 0.85, 0.86), Color(0.02, 0.09, 0.35)]
 const SETTLE := 8
+const SWITCHED := 24  ## frames after a switch: until its own pipelines stand, the engine draws leaves without the light through them
 
 var args := {}
 var arena_: GreyboxArena
@@ -71,7 +72,7 @@ func _ready() -> void:
 			await get_tree().process_frame
 		for variant in str(args.get("variants", "now:")).split("|"):
 			_wear(variant.get_slice(":", 1))
-			for _f in 3:
+			for _f in SWITCHED:
 				await get_tree().process_frame
 			await RenderingServer.frame_post_draw
 			var img := get_viewport().get_texture().get_image()

@@ -20,7 +20,7 @@ Engine: Godot 4.7.2, **Mobile renderer** (Vulkan), Android only. Applies to both
 | 6 | Procedural noise | supported | one baked 512 RGBA texture, read at two scales; it also hides the tiling of every ground | **done** |
 | 7 | Bloom | supported, but the picture buffer stops at brightness 2.0 | screen glow on dark maps only; lamps and pickups carry a soft light of their own on every map | **done** |
 | 8 | Fresnel rim | supported | in the paint of every car and on crates, shields and bolts; a short flash on boost, nitro and shield | **done** |
-| 9 | Fog look | volumetric fog not supported (and not wanted) | distance/height fog, cards, light shafts | |
+| 9 | Fog look | volumetric fog not supported (and not wanted) | haze in the sky's colour, mist cards and valley sheets, light shafts over baked patches of sun | **done** |
 | 10 | Subsurface scattering | screen-space SSS not supported (and not wanted) | wrapped diffuse + backlight | |
 | 11 | Water caustics | supported | shader, only where there is water | |
 | 12 | Planar reflection | no built-in one | mirrored camera in a small SubViewport, HIGH only | |
@@ -213,3 +213,19 @@ A pipeline is a shader made ready for one kind of mesh and picture. Building one
 - Setting: "Rim light" (off on LOW), in *Effect costs*.
 - Seen on the way: a picture tool that skips the "Preparing graphics" page froze twice on night maps right after the shaders changed: the engine bug
   above. The page is what keeps it out of the game, so the shader list must be rebuilt after every change.
+
+### 9. Volumetric fog look (2026-12-25)
+- No ray marching: distance fog, soft cards and added light. Values in `data/mist.tres` (inspector), how much mist a map has in its own file (`mist`).
+- **Haze:** by day 45 % of its colour is read from the sky behind it, so far hills fade into the sky they stand against; it lights up a little towards the
+  sun, but only where a map's fog leaves the sky alone (on Volcano that glow washed the whole sky pale). The engine's height fog is not used: on
+  Mobile it ignores the distance, so it would grey the road under your own car. Mist does that job.
+- **Mist** (`src/shaders/mist.gdshader`): cards that turn to the eye, drifting noise, foot and edges soft: the hard line where the harbor's old cards met
+  the ground is gone. RIOT: a ring round every arena but the two without air. REDLINE: banks at the foot of the slopes and over the water,
+  55 m or more from any barrier. In tunnels and galleries a thin sheet every 26 m in the colour of the lamps (8 % at most).
+- **Valleys** (`src/shaders/mist_low.gdshader`): one sheet over the low ground, found from the terrain itself; it thins to nothing before a slope and
+  stays at least 4 m under the road.
+- **Light shafts:** `tools/gfx/find_beams.tscn` looks in the baked sun of every lap for patches of light between two shades and puts a shaft over
+  each, so light always lands where the road is lit. None at night or in a storm. Run it again after `bake_sun.tscn`.
+- **Overdraw:** all banks of a world are one draw (60 cards at most), a card fades out from 46 to 16 m before the eye, nothing covers road or cars.
+- Settings: "Mist", "Haze in the sky's colour", "Light shafts" (all off on LOW, on from MEDIUM); each has its row in *Effect costs*.
+- Debanding was tried on night skies: no difference in the picture, left off.

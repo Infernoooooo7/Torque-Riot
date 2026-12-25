@@ -35,6 +35,9 @@ var _near: Dictionary = {}  ## Vector2i cell -> PackedInt32Array of path samples
 var _halo_xf: Array[Transform3D] = []
 var _halo_col := PackedColorArray()
 var _halos: Array[Node3D] = []
+var mist: Array[Node3D] = []  ## banks, valleys, tunnels (graphics brief, effect 9)
+var beams: Array[Node3D] = []  ## sunlight through gaps
+var _stormy: bool = false
 var coarse: float = 0.0  ## m: smallest square scenery is grouped into (a RIOT yard sees it all at once)
 var _grass: Array[Node] = []  ## not on LOW
 var _scaled: Array = []  ## [MultiMesh, count]: scenery thinned by the preset
@@ -60,7 +63,7 @@ func build() -> void:
 		light.fill(night_glow())
 	_index_path()
 	_materials()
-	for step: Array in [["road", _road], ["barriers", _barriers], ["scenery", dress], ["street lamps", _street_lamps], ["trackside", _trackside], ["gantry", _gantry], ["light", _finish_light]]:
+	for step: Array in [["road", _road], ["barriers", _barriers], ["scenery", dress], ["mist", _mist], ["sunbeams", _sun_beams], ["street lamps", _street_lamps], ["trackside", _trackside], ["gantry", _gantry], ["light", _finish_light]]:
 		if RedlineWorldAhead.given_up():
 			return
 		var t0 := Time.get_ticks_usec()
@@ -129,6 +132,76 @@ func lamp_glow(i: int, side: float, out: float, high: float) -> void:
 func probe_spots() -> PackedFloat32Array:
 	return PackedFloat32Array()
 
+# ------------------------------------------------------------------ mist and sunbeams (Mist, data/mist.tres)
+
+const BANK_CLEAR := 55.0  ## m from any barrier: a bank never stands between you and a rival or the next corner
+const TUNNEL_HIGH := 6.6  ## m
+
+## Banks of mist in the open, by world.
+func _banks() -> void:
+	pass
+
+## Light that hangs in the air of the tunnels.
+func tunnel_air() -> Color:
+	return look.lamp_color * 0.3 if look.night else look.fog_color * 0.5
+
+func _mist() -> void:
+	_banks()
+	var v := Mist.values()
+	var xf: Array[Transform3D] = []
+	for q in def.pieces("tunnel") + def.pieces("gallery"):
+		var s := float(q["from"]) + v.tunnel_every * 0.7
+		while s < float(q["to"]) - 8.0:
+			var i := path.index_at(s)
+			xf.append(Transform3D(facing(i) * Basis.from_scale(Vector3(wall_wide(i), TUNNEL_HIGH, 1.0)), path.positions[i]))
+			s += v.tunnel_every
+	if not xf.is_empty():
+		mist.append_array(spread("MistTunnel", Mist.card(Mist.tunnel_material(look, tunnel_air())), xf, 260.0, 160.0))
+
+func wall_wide(i: int) -> float:
+	return t.wall_line(i) * 2.0
+
+## scatter(), and what it made.
+func spread(node_name: String, mesh: Mesh, xforms: Array[Transform3D], far: float, cell: float = CELL) -> Array[Node3D]:
+	var before := root.get_child_count()
+	scatter(node_name, mesh, xforms, far, [], [], false, false, cell)
+	var out: Array[Node3D] = []
+	for k in range(before, root.get_child_count()):
+		out.append(root.get_child(k) as Node3D)
+	return out
+
+## A shaft of light over every patch of sun between two shades (SunBeams).
+func _sun_beams() -> void:
+	if look.night:
+		return
+	var v := Mist.values()
+	var to_sun := t._moon.basis.z.normalized()
+	var xf: Array[Transform3D] = []
+	for b in SunBeams.of(def.environment, SunShadow.hour_of(def.environment, t.time)):
+		var i := path.index_at(fposmod((b.x + b.y) * 0.5, 1.0) * path.length)
+		var long := (b.y - b.x) * path.length
+		var down := v.beam_top / maxf(to_sun.y, 0.3)
+		var side := path.right_at(i) * v.beam_wide
+		if path.dirs[i].cross(side).dot(-to_sun) < 0.0:
+			side = -side  # never inside out
+		xf.append(Transform3D(Basis(path.dirs[i] * long, side, -to_sun * down), path.positions[i] + to_sun * down))
+	if xf.is_empty():
+		return
+	var quad := shaft_mesh()
+	quad.surface_set_material(0, shader("shaft", {"tint": look.sun_color, "gain": v.beam, "open_top": 0.35, "near_clear": 12.0}))
+	beams = spread("SunBeams", quad, xf, 210.0, 160.0)
+
+## Unit prism of light: x along the road, y up or across, z the way the sun shines (0..1). Three slices.
+static func shaft_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for x: float in [-0.4, 0.0, 0.4]:
+		for q: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
+			st.set_uv(q)
+			st.set_normal(Vector3.RIGHT)
+			st.add_vertex(Vector3(x, q.y - 0.5, q.x))
+	return st.commit()
+
 func on_storm(_on: bool) -> void:
 	pass
 
@@ -167,7 +240,13 @@ static func when_live(node: Node, start: Callable) -> void:
 func set_storm(on: bool, wet: float) -> void:
 	for m in storm_mats:
 		m.set_shader_parameter("wetness", maxf(look.base_wetness, wet) if on else look.base_wetness)
+	_stormy = on
 	on_storm(on)
+	_show_beams(GraphicsSettings.current)
+
+func _show_beams(p: GraphicsPreset) -> void:
+	for b in beams:
+		b.visible = not _stormy and (p == null or p.light_cones)
 
 func _finish_light() -> void:
 	var l := light.light_texture()
@@ -179,6 +258,11 @@ func _finish_light() -> void:
 func apply_graphics(p: GraphicsPreset) -> void:
 	for h in _halos:
 		h.visible = p.light_cones
+	for m in mist:
+		m.visible = p.fog_cards
+	_show_beams(p)
+	if _stormy:
+		on_storm(true)
 	if drift != null:
 		drift.emitting = p.prop_density > 0.5
 		drift.visible = drift.emitting

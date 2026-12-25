@@ -16,6 +16,7 @@ sun_energy = 2.5
 sun_rotation_deg = Vector3(-34, 40, 0)
 fog_color = Color(0.93, 0.84, 0.9, 1)
 fog_density = 0.0011
+mist = 0.8
 fog_height_density = 0.03
 fog_sky_affect = 0.25
 floor_texture = "bicolour_gravel"

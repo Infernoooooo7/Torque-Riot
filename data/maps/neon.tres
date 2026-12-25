@@ -16,6 +16,7 @@ sun_energy = 0.45
 sun_rotation_deg = Vector3(-55, 20, 0)
 fog_color = Color(0.16, 0.12, 0.26, 1)
 fog_density = 0.0024
+mist = 0.6
 fog_height_density = 0.02
 fog_sky_affect = 0.1
 shifts = Array[String](["fog", "rain", "crane", "blackout"])

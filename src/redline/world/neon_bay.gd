@@ -785,3 +785,26 @@ func _sign_mesh(both: bool) -> ArrayMesh:
 	var m := st.commit()
 	m.surface_set_material(0, signs)
 	return m
+
+# ------------------------------------------------------------------ mist (Mist)
+
+const MIST_GRID := 95.0  ## m
+const MIST_NEAR := 420.0  ## m from the road
+
+func tunnel_air() -> Color:
+	return ((paint["rib_a"] as Color) + (paint["rib_b"] as Color)) * (0.2 if look.night and not sunlit else 0.3)
+
+## Low mist on the water, seen from the bridge and the quay.
+func _banks() -> void:
+	var v := Mist.values()
+	var xf: Array[Transform3D] = []
+	for x in range(-14, 15):
+		for z in range(-14, 15):
+			var p := Vector3((x + rng.randf_range(-0.4, 0.4)) * MIST_GRID, WATER_Y, (z + rng.randf_range(-0.4, 0.4)) * MIST_GRID)
+			var near := gap(p, MIST_NEAR)
+			if not is_water(p) or near < BANK_CLEAR * 0.6 or near >= MIST_NEAR:
+				continue
+			var size := v.size_from.lerp(v.size_to, rng.randf())
+			xf.append(Mist.place(p, Vector2(size.x, size.y * 0.6)))
+	if not xf.is_empty():
+		mist.append_array(spread("MistBank", Mist.card(Mist.bank_material(look, look.mist)), xf, 0.0))  # one draw for all of them

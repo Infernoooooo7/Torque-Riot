@@ -22,6 +22,7 @@ extends Resource
 @export var fog_density: float = 0.004
 @export var fog_height_density: float = 0.0
 @export var fog_sky_affect: float = 0.3
+@export_range(0.0, 1.0, 0.05) var mist: float = 0.0  ## banks of mist round the arena, times data/mist.tres (0 = none)
 @export_group("Grade (0.14.1)")
 @export var grade_shadows: Color = Color.WHITE  ## tint in the darks
 @export var grade_highlights: Color = Color.WHITE  ## tint in the lights

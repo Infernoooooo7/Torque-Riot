@@ -21,7 +21,8 @@ extends Resource
 @export var edge_light: bool = true  ## rim light on cars and pickups, the flash of a boost (2.15, EdgeLight)
 @export var lamp_halos: bool = true  ## soft light round lamps and pickups, on every map (2.15, Halo)
 @export var light_cones: bool = true  ## fake volumetric shafts under floodlights
-@export var fog_cards: bool = true
+@export var fog_cards: bool = true  ## banks of mist, mist in valleys and tunnels (Mist)
+@export var sky_haze: bool = true  ## distance takes the colour of the sky behind it (2.16, Mist)
 @export var rain_amount: int = 600
 @export var particle_scale: float = 1.0  ## multiplies VFX particle counts
 @export var grading: bool = true  ## per-map colour grade (3D LUT, 0.14.1)

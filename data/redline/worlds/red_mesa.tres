@@ -21,6 +21,7 @@ sun_energy = 3.3
 sun_rotation_deg = Vector3(-24, -45, 0)
 fog_color = Color(0.93, 0.66, 0.5, 1)
 fog_density = 0.0006
+mist = 0.5
 fog_sky_affect = 0.0
 grade_shadows = Color(0.9, 0.94, 1.14, 1)
 grade_highlights = Color(1.06, 0.99, 0.92, 1)

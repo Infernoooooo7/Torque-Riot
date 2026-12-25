@@ -3,6 +3,7 @@ extends RedlineOpenWorld
 ## the firs, avalanche galleries and an arch bridge at the top, then fast sweepers home.
 
 const LAKE_Y := 11.0
+const RIVER_Y := -76.0  ## in the gorge under the dam
 const HALF := Vector2(1560, 1420)
 const SNOW_LINE := 47.0
 
@@ -104,7 +105,7 @@ func _water() -> void:
 	add_mesh(st.commit(), water, "Lake")
 	var river := PlaneMesh.new()
 	river.size = Vector2(260, 620)
-	add_mesh(river, water, "River").position = from_plan(-50.0, 700.0, -76.0)
+	add_mesh(river, water, "River").position = from_plan(-50.0, 700.0, RIVER_Y)
 
 ## The dam: a curved concrete face falling into the gorge, buttresses, spillways and a walkway.
 func _dam() -> void:
@@ -285,3 +286,7 @@ func _peaks() -> void:
 	mountains(1100.0, 2500.0, 118.0, 162.0, -60.0, 800.0, 8, far, 1.0)
 	mountains(1100.0, 2500.0, 198.0, 242.0, -60.0, 860.0, 15, far, 1.0)
 	mountains(2300.0, 3300.0, 150.0, 210.0, -80.0, 720.0, 21, far, 1.0)
+
+func water_at(x: float, z: float) -> float:
+	var p := plan(Vector3(x, 0.0, z))
+	return RIVER_Y if absf(p.x + 50.0) < 130.0 and absf(p.y - 700.0) < 310.0 else -INF

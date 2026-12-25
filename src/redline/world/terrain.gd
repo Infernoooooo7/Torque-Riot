@@ -139,3 +139,91 @@ func build(world: RedlineWorld, mat: Material, skip_below: float, far: float) ->
 			var m := ArrayMesh.new()
 			m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 			world.add_mesh(m, mat, "Ground_%d_%d" % [cx, cz], far)
+
+const MIST_STEP := 3  ## grid cells from one corner of the mist to the next
+const MIST_REACH := 90.0  ## m: low is what lies under the land this far around
+const ROAD_CLEAR := 30.0  ## m from the road's middle: the mist stays well under it
+const UNDER_ROAD := Vector2(4.0, 11.0)  ## m below: none .. all of it
+
+## A sheet of mist over the low ground (Mist): vertex alpha 0 where the land stops being low. Null: nothing is.
+func low_mist(path: TrackPath, water: Callable, deep: float) -> ArrayMesh:
+	var w := (nx - 1) / MIST_STEP + 1
+	var d := (nz - 1) / MIST_STEP + 1
+	var step := cell * MIST_STEP
+	var low := PackedFloat32Array()
+	low.resize(w * d)
+	for z in d:
+		for x in w:
+			low[z * w + x] = maxf(h[mini(z * MIST_STEP, nz - 1) * nx + mini(x * MIST_STEP, nx - 1)], water.call(origin.x + x * step, origin.y + z * step))
+	var around := low.duplicate()
+	var reach := maxi(1, roundi(MIST_REACH / step * 0.5))
+	for turn in 2:
+		around = _smooth(_smooth(around, w, d, 1, 0, reach), w, d, 0, 1, reach)
+	var road := PackedFloat32Array()  # lowest road near each corner
+	road.resize(w * d)
+	road.fill(INF)
+	var far := int(ceil(ROAD_CLEAR / step)) + 1
+	for i in range(0, path.count(), 4):
+		var p := path.positions[i]
+		var cx := roundi((p.x - origin.x) / step)
+		var cz := roundi((p.z - origin.y) / step)
+		for z in range(maxi(0, cz - far), mini(d, cz + far + 1)):
+			for x in range(maxi(0, cx - far), mini(w, cx + far + 1)):
+				road[z * w + x] = minf(road[z * w + x], p.y)
+	var v := PackedVector3Array()
+	var c := PackedColorArray()
+	for z in d:
+		for x in w:
+			var k := z * w + x
+			var under := around[k] - low[k]
+			var y := low[k] + 1.5 + maxf(0.0, under) * 0.4
+			var a := smoothstep(1.5, deep, under) * smoothstep(UNDER_ROAD.x, UNDER_ROAD.y, road[k] - y)
+			if x == 0 or z == 0 or x == w - 1 or z == d - 1:
+				a = 0.0
+			v.append(Vector3(origin.x + x * step, y, origin.y + z * step))
+			c.append(Color(1, 1, 1, a))
+	var used := {}
+	var idx := PackedInt32Array()
+	for z in d - 1:
+		for x in w - 1:
+			var a := z * w + x
+			if maxf(maxf(c[a].a, c[a + 1].a), maxf(c[a + w].a, c[a + w + 1].a)) < 0.03:
+				continue
+			for k: int in [a, a + 1, a + w, a + 1, a + w + 1, a + w]:
+				if not used.has(k):
+					used[k] = used.size()
+				idx.append(used[k])
+	if idx.is_empty():
+		return null
+	var pv := PackedVector3Array()
+	var pc := PackedColorArray()
+	var pn := PackedVector3Array()
+	for k: int in used:  # in the order they were first used
+		pv.append(v[k])
+		pc.append(c[k])
+		pn.append(Vector3.UP)
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = pv
+	arr[Mesh.ARRAY_NORMAL] = pn
+	arr[Mesh.ARRAY_COLOR] = pc
+	arr[Mesh.ARRAY_INDEX] = idx
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return m
+
+## Running mean over `reach` cells to either side, along x or z.
+static func _smooth(a: PackedFloat32Array, w: int, d: int, dx: int, dz: int, reach: int) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(a.size())
+	var n := w if dx == 1 else d
+	var jump := 1 if dx == 1 else w
+	for line in (d if dx == 1 else w):
+		var from := line * (w if dx == 1 else 1)
+		var sum := a[from] * (reach + 1)
+		for k in range(1, reach + 1):
+			sum += a[from + mini(k, n - 1) * jump]
+		for k in n:
+			out[from + k * jump] = sum / (reach * 2 + 1)
+			sum += a[from + mini(k + reach + 1, n - 1) * jump] - a[from + maxi(k - reach, 0) * jump]
+	return out

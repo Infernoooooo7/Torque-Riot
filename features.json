@@ -2794,6 +2794,16 @@
   "evidence": "2026-12-25: scripts/run_tests.sh test_edge_light: 11 passed, 0 failed; phone-size pictures off/on in both games by day and night, boost, nitro, shield, crates and 4 menu pages (GRAPHICS_PROGRESS.md, 8); whole suite 1206 passed, 4 failed, the 4 fixed and rerun: test_noise, test_look_dev, test_apk pass."
  },
  {
+  "id": "GFX-09",
+  "milestone": "2.16.0",
+  "description": "Fog look without volumes: haze in the sky's colour, drifting mist, light shafts",
+  "acceptance": "Distance fades into the sky behind it; mist only off the road (banks 45 m or more away, valley sheets under it) and thin in tunnels; shafts stand only over baked patches of sun, none at night or in storms; all off on LOW; draw budgets kept",
+  "test": "tests/integration/test_mist.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "tests/integration/test_mist.gd: 10 passed; test_shader_prep 17 passed; test_track_budget 5 passed (worst 218 of 220 draws), test_render_budget 4, test_arena_lighting 2, test_free_ride 11 passed (2026-12-25)"
+ },
+ {
   "id": "HELP-HOLD",
   "milestone": "2.15.0",
   "description": "A new player's first offline match waits behind the \"How to play\" card until they tap \"Let's go\".",

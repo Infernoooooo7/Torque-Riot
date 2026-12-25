@@ -48,6 +48,7 @@ func _ready() -> void:
 		world.go_live()
 	Bloom.live(_env)
 	EdgeLight.live(_env)
+	Mist.live(_env)
 	set_start_lights(0, false)
 	GraphicsSettings.changed.connect(_on_graphics)
 	_on_graphics(GraphicsSettings.current)
@@ -298,8 +299,6 @@ func _build_lighting() -> void:
 	env.fog_light_color = theme.fog_color
 	env.fog_density = theme.fog_density
 	env.fog_sky_affect = theme.fog_sky_affect
-	env.fog_sun_scatter = 0.12 if not theme.night else 0.0
-	env.fog_aerial_perspective = 0.35 if not theme.night else 0.0
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)

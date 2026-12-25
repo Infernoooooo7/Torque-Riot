@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tools/gfx/find_beams.gd" id="1"]
+
+[node name="FindBeams" type="Node"]
+script = ExtResource("1")

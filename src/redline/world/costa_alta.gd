@@ -416,3 +416,6 @@ func _lighthouse(at: Vector3) -> void:
 	house.append([RedlineKit.tube(1.5, 1.5, 2.6, 10), RedlineKit.at(0, 39.6, 0), Color(1.0, 0.85, 0.5, 0.2), 5.0])
 	house.append([RedlineKit.tube(2.0, 0.1, 1.8, 12), RedlineKit.at(0, 41.8, 0), red])
 	add_mesh(RedlineKit.build(house), null, "Lighthouse", 0.0).position = at
+
+func water_at(_x: float, _z: float) -> float:
+	return SEA_Y

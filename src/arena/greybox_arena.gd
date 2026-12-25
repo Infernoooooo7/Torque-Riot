@@ -19,6 +19,7 @@ extends Node3D
 	Vector3(12, 0, 18), Vector3(0, 0, 24), Vector3(-6, 0, 24), Vector3(6, 0, 24)])
 
 const ASPHALT := "res://assets/textures/asphalt_track/asphalt_track_1k_"
+const HARBOR_WISPS := 9  ## banks of thin mist on the quay's own floor
 const METAL := "res://assets/textures/rusty_metal_02/rusty_metal_02_1k_"
 
 const BLACKOUT_DIM := 0.15
@@ -79,8 +80,6 @@ func set_floodlights(on: bool) -> void:
 	for f in _floodlights:
 		f.visible = on
 	floodlights_changed.emit(on)
-	for c in _cones:
-		c.visible = on and _cones_enabled
 	_apply_air()
 
 func set_fog_mult(mult: float) -> void:
@@ -105,6 +104,15 @@ func set_fog_bank(sight: float) -> void:
 
 func is_foggy() -> bool:
 	return _fog_sight > 0.0
+
+## 1: the map's own haze .. 0: weather so thick that nothing far away is left.
+func _clear() -> float:
+	return clampf(_base_fog / maxf(_env.fog_density, 0.00001), 0.0, 1.0)
+
+## Lamps throw their cones in any weather, the sun its shafts only out of a clear sky.
+func _show_cones() -> void:
+	for c in _cones:
+		c.visible = _cones_enabled and floodlights_on() and (theme.night or not (_storm or is_foggy()))
 
 ## The one place that sets sun, ambient light, sky and haze from fog, storm and Blackout together.
 func _apply_air() -> void:
@@ -138,12 +146,15 @@ func _apply_air() -> void:
 	var flash := air.flash if air != null else 0.0
 	_env.fog_density = thick
 	_env.fog_light_color = haze
+	_env.fog_light_energy = 1.0 + flash * (w.strike_ambient - 1.0)
+	Mist.apply(_env, theme, GraphicsSettings.current, _clear())
+	_show_cones()
 	if is_inside_tree():
 		Bloom.live(_env)
 		EdgeLight.live(_env)
+		Mist.live(_env)
 	RenderingServer.global_shader_parameter_set(&"air_thick", (thick - _base_fog) * LIGHT_CARRIES if _fog_sight > 0.0 else 0.0)
 	_env.fog_sky_affect = sky_gone
-	_env.fog_light_energy = 1.0 + flash * (w.strike_ambient - 1.0)
 	_env.ambient_light_energy = _ambient * ambient * (1.0 + flash * (w.strike_ambient - 1.0))
 	_env.background_energy_multiplier = (sky if _sky_dims() else 1.0) * (1.0 + flash * (w.strike_sky - 1.0))
 	if _moon != null:
@@ -193,8 +204,7 @@ func _on_graphics(p: GraphicsPreset) -> void:
 
 func apply_preset(p: GraphicsPreset) -> void:
 	_cones_enabled = p.light_cones
-	for c in _cones:
-		c.visible = p.light_cones and floodlights_on()
+	_show_cones()
 	for f in _floodlights:
 		f.shadow_enabled = p.floodlight_shadows
 	_rain.amount = maxi(50, p.rain_amount)
@@ -204,6 +214,7 @@ func apply_preset(p: GraphicsPreset) -> void:
 		SunShadow.apply(_moon, p, false)
 	FilmTone.apply(_env, p)
 	Bloom.apply(_env, p)
+	Mist.apply(_env, theme, p, _clear())
 	if air != null:
 		air.set_detail(p.fog_cards)
 	if probe != null:
@@ -277,8 +288,6 @@ func _ready() -> void:
 		for c: Node3D in dressed["cones"]:
 			_cones.append(c)
 		_floor_mat = dressed["floor_mat"]
-		for fc: Node3D in dressed["fog_cards"]:
-			_fog_cards.append(fc)
 		probe = dressed.get("probe")
 	else:
 		for p: Vector3 in [Vector3(-34, 12, -34), Vector3(34, 12, -34), Vector3(34, 12, 34), Vector3(-34, 12, 34)]:
@@ -289,8 +298,11 @@ func _ready() -> void:
 	_add_air()
 	if wants_dressing():  # realism stage 1: photo-scanned props (visual only)
 		ScannedProps.place(self)
+		if theme.mist > 0.0:
+			_fog_cards = Mist.ring(self, tiles * tile_size * 0.5, HARBOR_WISPS if theme.id == "harbor" else 0)
 	Bloom.live(_env)
 	EdgeLight.live(_env)
+	Mist.live(_env)
 	GraphicsSettings.changed.connect(_on_graphics)
 	_on_graphics(GraphicsSettings.current)
 

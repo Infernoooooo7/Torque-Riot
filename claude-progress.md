@@ -1247,3 +1247,4 @@ Next: phone report on 2.1.0, then speed or more RIOT content depending on it.
 - 2.15.0 (code 130, effects 5-8): whole suite, scripts/check_shaders.sh, LAN basic/redline/arcade/smash and 28 soak plays pass; both games opened from
   the APK's own files. That run showed the warm-up fireball frozen behind the "How to play" card (its shader ignores scale): now tiny, and the
   warm-up runs on while a match is held. APK 198.1 of 200 MB: effects 9-12 must not add files.
+- Effect 9 (fog look) done: `Mist`, `SunBeams`, tools/gfx/find_beams.tscn. After a switch the engine draws leaves without their backlight for some frames: compare.gd now waits 24.

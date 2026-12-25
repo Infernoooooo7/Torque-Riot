@@ -27,7 +27,9 @@ const EFFECTS := {
 	"Shade in corners": ["occlusion", false, true],
 	"Soft shadow under cars": ["blob_shadows", false, true],
 	"Reflection probes": ["reflection_probes", false, true],
-	"Fog cards": ["fog_cards", false, true],
+	"Mist": ["fog_cards", false, true],
+	"Haze in the sky's colour": ["sky_haze", false, true],
+	"Light shafts": ["light_cones", false, true],
 	"2x edge smoothing": ["msaa", 0, 2],
 }
 

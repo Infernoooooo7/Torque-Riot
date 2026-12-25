@@ -16,6 +16,7 @@ sun_energy = 2.3
 sun_rotation_deg = Vector3(-30, 40, 0)
 fog_color = Color(0.78, 0.84, 0.92, 1)
 fog_density = 0.0012
+mist = 0.9
 fog_height_density = 0.06
 floor_texture = "snow_02"
 floor_uv_scale = 0.35

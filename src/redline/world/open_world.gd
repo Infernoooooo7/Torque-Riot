@@ -47,6 +47,35 @@ func on_storm(on: bool) -> void:
 	for h in _halos:
 		h.visible = (look.night or not on) and (GraphicsSettings.current == null or GraphicsSettings.current.light_cones)
 
+const BANK_STEP := 86.0  ## m along the road from one try to the next
+const BANK_OUT := Vector2(75.0, 260.0)  ## m from the road
+
+## Height of open water at a place (-INF: none).
+func water_at(_x: float, _z: float) -> float:
+	return -INF
+
+## Banks of mist at the foot of the slopes and over water, and a sheet of it on low ground.
+func _banks() -> void:
+	var v := Mist.values()
+	var sheet := ground.low_mist(path, water_at, v.low_deep)
+	if sheet != null:
+		mist.append(add_mesh(sheet, Mist.low_material(look), "MistLow"))
+	var xf: Array[Transform3D] = []
+	var s := 0.0
+	while s < path.length:
+		var i := path.index_at(s)
+		for side: float in [-1.0, 1.0]:
+			var p := edge(i, side, rng.randf_range(BANK_OUT.x, BANK_OUT.y))
+			var g := ground.at(p.x, p.z)
+			var water := water_at(p.x, p.z)
+			if gap(p, 90.0) < BANK_CLEAR or g > water and ground.normal(p.x, p.z).y < 0.86 or g > path.positions[i].y + 14.0:
+				continue
+			var size := v.size_from.lerp(v.size_to, rng.randf())
+			xf.append(Mist.place(Vector3(p.x, maxf(g, water) - 0.5, p.z), size))
+		s += BANK_STEP
+	if not xf.is_empty():
+		mist.append_array(spread("MistBank", Mist.card(Mist.bank_material(look, look.mist)), xf, 0.0))  # one draw for all of them
+
 func plan(p: Vector3) -> Vector2:
 	return Vector2(p.x, p.z) + def.plan_origin
 
@@ -333,7 +362,7 @@ func gallery(q: Dictionary, skin: Color, light_col: Color, lamps: Color) -> void
 	scatter("GalleryLamps", RedlineKit.build([[RedlineKit.box(Vector3(2.4, 0.1, 0.3)), Transform3D(), RedlineKit.rough(lamps, 0.4), 3.0]]), lamp_xf, 300.0)
 	if not shafts.is_empty():
 		var beam := shader("shaft", {"tint": light_col})
-		var quad := _shaft_mesh()
+		var quad := shaft_mesh()
 		quad.surface_set_material(0, beam)
 		var before := root.get_child_count()
 		scatter("SunShafts", quad, shafts, 170.0, [], [], false, false, 120.0)
@@ -376,17 +405,6 @@ static func pier_arrays(open: float, to_road: bool = false) -> Array:
 	arr[Mesh.ARRAY_NORMAL] = n
 	arr[Mesh.ARRAY_INDEX] = idx
 	return arr
-
-## Unit prism of light: x along the road, y up, z the way the sun shines (0..1). Three slices.
-static func _shaft_mesh() -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for x: float in [-0.4, 0.0, 0.4]:
-		for q: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
-			st.set_uv(q)
-			st.set_normal(Vector3.RIGHT)
-			st.add_vertex(Vector3(x, q.y - 0.5, q.x))
-	return st.commit()
 
 ## Ground laid over the vault, from the lintel up to the hillside.
 func _gallery_roof(sp: Vector2i, open: float) -> void:

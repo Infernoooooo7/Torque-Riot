@@ -16,6 +16,7 @@ sun_energy = 0.7
 sun_rotation_deg = Vector3(-50, -35, 0)
 fog_color = Color(0.13, 0.17, 0.24, 1)
 fog_density = 0.0022
+mist = 0.7
 fog_height_density = 0.03
 fog_sky_affect = 0.1
 night = true

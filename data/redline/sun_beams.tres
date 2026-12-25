@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="SunBeams" format=3]
+
+[ext_resource type="Script" path="res://src/gfx/sun_beams.gd" id="1_rf51m"]
+
+[resource]
+script = ExtResource("1_rf51m")
+spots = Dictionary[String, Array]({
+"costa_alta_own": Array[Vector2]([Vector2(0.48339844, 0.49609375), Vector2(0.49951172, 0.50146484), Vector2(0.52246094, 0.53515625), Vector2(0.5385742, 0.5419922), Vector2(0.55322266, 0.55566406), Vector2(0.56689453, 0.56933594), Vector2(0.58154297, 0.5859375), Vector2(0.5991211, 0.60058594)]),
+"costa_alta_sunset": Array[Vector2]([Vector2(0.4790039, 0.48535156), Vector2(0.49267578, 0.49658203), Vector2(0.50683594, 0.5131836), Vector2(0.52783203, 0.53222656), Vector2(0.55371094, 0.5566406), Vector2(0.58496094, 0.5888672), Vector2(0.60302734, 0.6044922)]),
+"crown_city_day": Array[Vector2]([Vector2(0.08203125, 0.08496094), Vector2(0.12792969, 0.1303711), Vector2(0.13964844, 0.14160156), Vector2(0.16064453, 0.16308594), Vector2(0.2265625, 0.22998047), Vector2(0.30371094, 0.3071289), Vector2(0.64746094, 0.64990234), Vector2(0.734375, 0.73583984), Vector2(0.90478516, 0.9067383), Vector2(0.9160156, 0.9267578)]),
+"crown_city_own": Array[Vector2]([Vector2(0.08203125, 0.084472656), Vector2(0.12792969, 0.12988281), Vector2(0.16064453, 0.16259766), Vector2(0.2265625, 0.22998047), Vector2(0.30371094, 0.3071289), Vector2(0.61376953, 0.625), Vector2(0.64746094, 0.64941406), Vector2(0.9165039, 0.9248047)]),
+"crown_city_sunset": Array[Vector2]([Vector2(0.43701172, 0.44091797), Vector2(0.65625, 0.6586914)]),
+"glacier_pass_sunset": Array[Vector2]([Vector2(0.3022461, 0.30419922), Vector2(0.359375, 0.3696289), Vector2(0.8857422, 0.8876953)]),
+"neon_bay_day": Array[Vector2]([Vector2(0.091308594, 0.09277344), Vector2(0.12402344, 0.12646484), Vector2(0.18359375, 0.1875), Vector2(0.24267578, 0.2446289), Vector2(0.29101563, 0.29248047), Vector2(0.30273438, 0.3071289), Vector2(0.3154297, 0.31933594), Vector2(0.32861328, 0.33251953), Vector2(0.33984375, 0.34375), Vector2(0.36376953, 0.3671875), Vector2(0.37548828, 0.3774414), Vector2(0.39501953, 0.39941406), Vector2(0.41210938, 0.41552734), Vector2(0.44140625, 0.44482422), Vector2(0.45507813, 0.4580078), Vector2(0.6958008, 0.7001953), Vector2(0.70654297, 0.70996094), Vector2(0.7182617, 0.7207031), Vector2(0.72802734, 0.7294922), Vector2(0.73876953, 0.74072266), Vector2(0.95410156, 0.95703125), Vector2(0.99902344, 1.0092773)]),
+"neon_bay_sunset": Array[Vector2]([Vector2(0.59765625, 0.60839844), Vector2(0.6665039, 0.66845703)]),
+"red_mesa_own": Array[Vector2]([Vector2(0.1977539, 0.20117188), Vector2(0.5126953, 0.51953125)]),
+"red_mesa_sunset": Array[Vector2]([Vector2(0.06640625, 0.07080078), Vector2(0.19921875, 0.20117188), Vector2(0.34716797, 0.34960938), Vector2(0.4892578, 0.49169922), Vector2(0.5161133, 0.5185547)]),
+"sakura_heights_own": Array[Vector2]([Vector2(0.16894531, 0.17041016), Vector2(0.69384766, 0.6982422)]),
+"sakura_heights_sunset": Array[Vector2]([Vector2(0.66552734, 0.67285156), Vector2(0.9321289, 0.9428711)])
+})

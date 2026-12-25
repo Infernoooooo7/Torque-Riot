@@ -493,3 +493,6 @@ func on_storm(on: bool) -> void:
 	super(on)
 	if _volcano != null:
 		_volcano.visible = not on
+
+func water_at(_x: float, _z: float) -> float:
+	return LAKE_Y

@@ -32,7 +32,10 @@ func test_lighting_rig_present() -> void:
 		assert_true((f as Light3D).light_color.r > (f as Light3D).light_color.b, "sodium orange")
 	assert_eq(a.find_children("*", "ReflectionProbe", true, false).size(), 1, "reflection probe")
 	assert_true(a._floor_mat is ShaderMaterial and (a._floor_mat as ShaderMaterial).shader.resource_path.ends_with("redline/yard.gdshader"))
-	assert_gt(float(a._fog_cards.size()), 5.0, "fog cards")
+	var cards := 0  # drawn together since 2.16 (Mist.ring)
+	for f in a._fog_cards:
+		cards += (f.get_meta("xforms") as Array).size()
+	assert_gt(float(cards), 5.0, "fog cards")
 
 func test_preset_scaling() -> void:
 	var a := _arena()
