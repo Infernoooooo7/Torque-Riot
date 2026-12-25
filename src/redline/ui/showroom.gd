@@ -20,6 +20,7 @@ const MIRROR_LAYER := 2
 const WALL_RADIUS := 13.0
 const WALL_HEIGHT := 7.5
 const NUMBER := 6
+const WHITE := 1.2  ## how bright white paint gets under these lights (Bloom)
 ## Lights: [kind, position, colour, energy, range / angle]
 const LIGHTS: Array = [
 	[Vector3(-3.5, 5.0, -4.0), Color(1.0, 0.96, 0.9), 8.0, 38.0], [Vector3(4.5, 3.6, 3.5), Color(0.65, 0.78, 1.0), 5.0, 40.0],
@@ -208,10 +209,8 @@ func _build_environment(vp: SubViewport) -> void:
 	_env.ambient_light_energy = 0.55
 	_env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	FilmTone.dress(_env, 1.0, 1.08, 1.12)
-	_env.glow_enabled = true
-	_env.glow_intensity = 0.4
-	_env.glow_bloom = 0.0
-	_env.glow_hdr_threshold = 1.4  # lamps and light strips glow, paint never does
+	Bloom.dress(_env, WHITE)
+	Bloom.live(_env)
 	var we := WorldEnvironment.new()
 	we.environment = _env
 	vp.add_child(we)

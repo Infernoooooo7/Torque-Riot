@@ -11,6 +11,7 @@ sky_mode = "underwater"
 sky_energy = 1.0
 ambient_energy = 1.6
 exposure = 1.15
+white = 0.45
 sun_color = Color(0.62, 0.88, 1, 1)
 sun_energy = 1.9
 sun_rotation_deg = Vector3(-72, 15, 0)

@@ -1237,3 +1237,6 @@ Next: phone report on 2.1.0, then speed or more RIOT content depending on it.
 - Seen on the way, for later: the first battle runs on behind the "How to play" card, so a new player can be smashed while reading.
 - Effect 6 done (2026-12-25): one baked noise picture for both games; it also ended the tiling of the grounds. The 165 MB asset budget held by
   halving two pictures of a bench's small parts, not by raising it.
+- Effect 7 done (2026-12-25): the screen glow runs on dark maps only (Mobile cuts light off at 2.0, white in the sun is there too); lamps, crates and
+  shields carry their own soft light (`Halo`), one draw per car. Lamp colours that must stay readable keep their strongest channel near 1.3: ACES
+  turns brighter ones white. Two shaders may not share a file name in one deck listing by eye: `lamp_halo.gdshader` is the cars', `redline/halo.gdshader` the streets'.

@@ -56,9 +56,11 @@ static func _make(kind: String, color: Color) -> StandardMaterial3D:
 			m.roughness = 0.95
 			return m
 		"token":
+			m.albedo_color = color.darkened(0.75)
+			m.metallic_specular = 0.2
 			m.emission_enabled = true
-			m.emission = color
-			m.emission_energy_multiplier = 2.5
+			m.emission = Color(color.r * 0.3, color.g * 0.6, color.b * 0.6)  # deep: ACES turns the brightest lights white
+			m.emission_energy_multiplier = Bloom.values().token
 			return m
 		"telegraph":
 			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

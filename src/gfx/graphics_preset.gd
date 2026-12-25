@@ -16,7 +16,9 @@ extends Resource
 @export var occlusion: bool = true  ## baked shade where light hardly gets (2.15, ShadeValues)
 @export var floodlight_shadows: bool = false
 @export var aces: bool = true  ## ACES film curve; off = AgX, as before 2.14 (dearer)
-@export var glow: bool = true
+@export var glow: bool = true  ## only where the map leaves room for it (2.15, Bloom)
+@export_range(1, 7) var bloom_passes: int = 3  ## blur levels: each reaches twice as far
+@export var lamp_halos: bool = true  ## soft light round lamps and pickups, on every map (2.15, Halo)
 @export var light_cones: bool = true  ## fake volumetric shafts under floodlights
 @export var fog_cards: bool = true
 @export var rain_amount: int = 600

@@ -12,6 +12,7 @@ global uniform vec4 surf_road;  // dry asphalt from .. to, wet film, puddle (dat
 global uniform vec4 surf_detail;  // packed maps on, smudges, smudge scale, roughest clear coat
 global uniform vec4 shade_open;  // how much light_tex.a counts, share that sun and lamps lose too (data/shade.tres)
 #include "res://src/shaders/noise.gdshaderinc"
+#include "res://src/shaders/lit.gdshaderinc"
 uniform sampler2D light_tex : hint_default_black, filter_linear, repeat_disable;  // a = the sky seen from there
 uniform sampler2D mirror_tex : hint_default_black, filter_linear_mipmap, repeat_disable;
 uniform float half_size = 52.0;  // m, centre to wall
@@ -192,7 +193,7 @@ void fragment() {
 	vec4 lit = texture(light_tex, p / half_size * 0.5 + 0.5);
 	float open = mix(1.0, lit.a, shade_open.x);
 	ALBEDO = col;
-	EMISSION = col * lit.rgb * lamp_gain * 3.2 * mix(1.0, open, shade_open.y) + mirrored;
+	EMISSION = lit_by(col, lit.rgb * lamp_gain * 3.2 * mix(1.0, open, shade_open.y)) + mirrored;
 	ROUGHNESS = rough;
 	AO = mix(orm.r, 1.0, puddle) * open;
 	AO_LIGHT_AFFECT = shade_open.y;

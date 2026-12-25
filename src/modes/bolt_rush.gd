@@ -94,6 +94,16 @@ func bot_goal(_kart_id: int, pos: Vector3) -> Variant:
 			goal = bolts[bid]
 	return goal
 
+static func bolt_material() -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(1.0, 0.78, 0.25)
+	mat.metallic = 0.9
+	mat.roughness = 0.3
+	mat.emission_enabled = true
+	mat.emission = Color(1.0, 0.6, 0.15)
+	mat.emission_energy_multiplier = Bloom.values().bolt
+	return mat
+
 func _show(bid: int) -> void:
 	if DisplayServer.get_name() == "headless" and not GreyboxArena.force_dressing:
 		return
@@ -103,14 +113,7 @@ func _show(bid: int) -> void:
 		m.bottom_radius = 0.22
 		m.height = 0.12
 		m.radial_segments = 6  # a hex nut
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Color(1.0, 0.78, 0.25)
-		mat.metallic = 0.9
-		mat.roughness = 0.3
-		mat.emission_enabled = true
-		mat.emission = Color(1.0, 0.6, 0.15)
-		mat.emission_energy_multiplier = 1.5
-		m.material = mat
+		m.material = bolt_material()
 		_bolt_mesh = m
 	var mi := MeshInstance3D.new()
 	mi.mesh = _bolt_mesh

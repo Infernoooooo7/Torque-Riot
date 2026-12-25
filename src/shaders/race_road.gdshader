@@ -23,6 +23,7 @@ uniform float rubber = 0.25;  // how much darker the racing line is
 // 2.1: REDLINE's wet road without its baked maps: pools, and a mirror of the sky, of what stands beside
 // the road (lit windows by night) and of the street lamps, all worked out from where they are known to be.
 #include "res://src/shaders/noise.gdshaderinc"
+#include "res://src/shaders/lit.gdshaderinc"
 uniform vec3 tint : source_color = vec3(1.0);
 uniform float gain = 1.0;
 uniform vec3 sky_low : source_color = vec3(0.0);
@@ -135,7 +136,7 @@ void fragment() {
 		mirrored = m * mix(mix(0.03, 0.75, fres) * damp * broken_up, mix(0.1, 1.0, fres), puddle) * (1.0 - paint * 0.4) * mix(0.7, 1.0, deep);
 	}
 	ALBEDO = col * mix(1.0, 0.5, max(damp * 0.7, puddle) * (1.0 - paint * 0.5));
-	EMISSION = col * (lamps * 6.0 + (sky_low + side_light * 0.35) * city_glow) * lamp_gain + mirrored;
+	EMISSION = lit_by(col, (lamps * 6.0 + (sky_low + side_light * 0.35) * city_glow) * lamp_gain) + mirrored;
 	ROUGHNESS = mix(mix(mix(rough, 0.62, paint), surf_road.z, damp) + surf_noise.y * 0.5 * swing.y, surf_road.w, puddle * mix(0.6, 1.0, deep));
 	SPECULAR = mix(0.2, 0.5, damp);
 	AO = mix(orm.r, 1.0, puddle);

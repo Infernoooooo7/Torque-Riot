@@ -11,6 +11,7 @@ sky_mode = "space"
 sky_energy = 1.0
 ambient_energy = 1.1
 exposure = 1.25
+white = 0.45
 sun_color = Color(1, 0.97, 0.92, 1)
 sun_energy = 2.2
 sun_rotation_deg = Vector3(-35, 60, 0)

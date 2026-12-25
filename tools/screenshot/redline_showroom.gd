@@ -153,9 +153,9 @@ func _light(sky_name: String) -> void:
 	env.background_mode = Environment.BG_SKY
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.glow_enabled = true
-	env.glow_intensity = 0.4
+	FilmTone.dress(env, 1.0)
+	Bloom.dress(env, 2.0)
+	Bloom.live(env)
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)

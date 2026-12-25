@@ -7,6 +7,7 @@ uniform float window_gain = 1.0;
 uniform float accent_gain = 1.0;
 uniform vec3 wall_tint : source_color = vec3(0.2, 0.21, 0.25);
 const float ACROSS = 34.0;  // m to the fronts on the other side
+const float SPILL = 1.1;  // m the light of an LED line reaches over the wall beside it
 varying vec3 local;
 varying vec3 lnormal;
 varying vec3 size;
@@ -130,7 +131,8 @@ void fragment() {
 			float corner = w * 0.5 - abs(u);
 			float led = 1.0 - smoothstep(0.18, 0.18 + fwidth(u) + 0.02, corner);
 			led = max(led, 1.0 - smoothstep(0.3, 0.3 + fwidth(y) + 0.02, size.y - y));
-			emit += ac * led * 2.6 * accent_gain;
+			float spill = exp(-min(corner, size.y - y) / (SPILL + 1.5 * fwidth(u)));  // too thin for the screen's glow
+			emit += ac * (led * 2.6 + spill * 0.45) * accent_gain;
 		}
 		EMISSION = emit;
 		ROUGHNESS = mix(0.65, 0.12, win);

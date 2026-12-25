@@ -35,6 +35,7 @@ var _box: AABB
 var _flip_axis: Vector3 = Vector3.FORWARD
 var _style: Dictionary = {}  ## the look the livery comes from
 var police: bool = false  ## livery and flashing lights of a patrol car
+var ribbons: bool = true  ## light behind the tail lamps at speed (set before show_car; RIOT's cars have none)
 var _flip: float = 0.0  ## rad a trick has turned the car, as shown
 var wear: RedlineWear = RedlineWear.new()  ## dents, scrapes and dirt of this race
 var _skin: Array[MeshInstance3D] = []  ## what shows them: the three bodies and the upgrades
@@ -180,6 +181,7 @@ func set_braking(on: bool) -> void:
 	braking = on
 	for mi in _dressed:
 		mi.set_instance_shader_parameter(&"braking", 1.0 if on else 0.0)
+	_halo.set_braking(on)
 
 ## A patrol car (Blue Lights): squares along the doors, a bar of lamps on the roof.
 func set_police(on: bool) -> void:
@@ -282,6 +284,7 @@ func show_car(s: RedlineCarSpec) -> void:
 	_mount_wheels()
 	_add_casters()
 	_add_headlight()
+	_add_halo()
 	_add_shadow()
 	set_upgrades(levels)
 	_place_exhaust_fx()
@@ -350,6 +353,21 @@ func _add_headlight() -> void:
 	_headlight.light_color = Color(0.93, 0.96, 1.0)
 	_headlight.visible = false
 	_chassis.add_child(_headlight)
+
+## The lamps' light in the air, and the ribbons a fast car draws with it (RedlineCarFx says how long they are).
+func _add_halo() -> void:
+	var at: Array = [headlight_points(), taillight_points()].map(func(marks: Array[Node3D]) -> Array[Vector3]:
+		var out: Array[Vector3] = []
+		for m in marks:
+			out.append(m.position)
+		return out)
+	_halo = Halo.of_car("%s %s" % [spec.id, ribbons], at[0], at[1], 1.0, ribbons)
+	_halo.set_braking(braking)
+	_chassis.add_child(_halo)
+
+## How far the body leans back on its springs (rad).
+func pitch() -> float:
+	return _chassis.rotation.x
 
 ## The sun's shadow of the full-detail car comes from its LOD1 meshes: a third of the triangles in every shadow
 ## pass, and solid panes, so no light falls through the cabin. A rival's comes from the far mesh, a sixth of that.
@@ -540,6 +558,8 @@ func _on_graphics(p: GraphicsPreset) -> void:
 		_headlight.visible = is_local and not _ghost and not preview_only
 	if _shadow != null:
 		_shadow.visible = p.blob_shadows
+	if _halo != null:
+		_halo.out = _ghost
 	_apply_far_distance(p)
 
 ## Your own car and the showroom's are always in full detail; rivals switch by distance (visibility

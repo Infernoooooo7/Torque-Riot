@@ -3,6 +3,7 @@
 shader_type spatial;
 render_mode cull_back;
 #include "light.gdshaderinc"
+#include "res://src/shaders/lit.gdshaderinc"
 #include "res://src/shaders/relief.gdshaderinc"
 #include "res://src/shaders/noise.gdshaderinc"
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -61,7 +62,7 @@ void fragment() {
 	col = mix(col, road_dirt.rgb, splashed * (1.0 - min(glow, 1.0)));
 	col *= 1.0 - FOOT * shade_open.x * exp(-3.5 * max(UV.y, 0.0));
 	ALBEDO = col * mix(0.12, 1.0, l.a) * (1.0 - min(glow, 1.0) * 0.8);
-	EMISSION = col * l.rgb * lamp_gain + COLOR.rgb * glow * glow_gain;
+	EMISSION = lit_by(col, l.rgb * lamp_gain) + COLOR.rgb * glow * glow_gain;
 	ROUGHNESS = clamp(mix(0.34 + 0.2 * steel, 0.86, COLOR.a) + surf_noise.y * (noise.g - 0.5) * 1.5 + splashed * 0.2, 0.2, 1.0) * mix(1.0, 0.6, wetness);
 	METALLIC = (1.0 - COLOR.a) * 0.55;
 	SPECULAR = 0.5 * l.a;

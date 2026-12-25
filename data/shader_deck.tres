@@ -253,8 +253,6 @@ looks = Array[Dictionary]([{
 }, {
 "file": "res://src/redline/fx/shaders/streaks.gdshader"
 }, {
-"file": "res://src/redline/fx/shaders/trail.gdshader"
-}, {
 "file": "res://src/redline/fx/shaders/warp.gdshader"
 }, {
 "file": "res://src/redline/fx/shaders/wind.gdshader"
@@ -278,6 +276,8 @@ looks = Array[Dictionary]([{
 "file": "res://src/shaders/fireball.gdshader"
 }, {
 "file": "res://src/shaders/kelp.gdshader"
+}, {
+"file": "res://src/shaders/lamp_halo.gdshader"
 }, {
 "file": "res://src/shaders/lava.gdshader"
 }, {
@@ -412,7 +412,7 @@ looks = Array[Dictionary]([{
 }, {
 "kind": "StandardMaterial3D"
 }])
-shape_of = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 2, 3, 4, 0, 0, 1, 0, 5, 6, 0, 7, 7, 7, 8, 0, 7, 9, 8, 0, 0, 0, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 10, 0, 0, 0, 0, 11, 0, 0, 7, 12, 12, 12, 0, 0, 7, 7, 13, 0, 0, 12, 0, 12, 0, 12, 9, 5, 14, 15, 15, 0, 0, 5, 16, 8, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 17, 0, 0, 0, 0, 0, 0, 0, 7, 0, 7, 7)
+shape_of = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 2, 3, 4, 0, 0, 1, 0, 5, 6, 0, 7, 7, 7, 8, 0, 7, 9, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 10, 0, 11, 0, 0, 0, 12, 0, 0, 7, 13, 13, 13, 0, 0, 7, 7, 14, 0, 0, 13, 0, 13, 0, 13, 9, 5, 15, 16, 16, 0, 0, 5, 17, 8, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 18, 0, 0, 0, 0, 0, 0, 0, 7, 0, 7, 7)
 shapes = Array[Dictionary]([{
 "aabb": AABB(0, 0, 0, 1, 1, 1e-05),
 "attribute_data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63),
@@ -512,6 +512,14 @@ shapes = Array[Dictionary]([{
 "uv_scale": Vector4(0, 0, 0, 0),
 "vertex_count": 3,
 "vertex_data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0)
+}, {
+"aabb": AABB(0, 0, 0, 1, 1, 1e-05),
+"attribute_data": PackedByteArray(255, 255, 255, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 255, 255, 255, 0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 255, 255, 255, 255, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 128, 63),
+"format": 34359738431,
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 3,
+"vertex_data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 255, 127, 255, 127, 255, 255, 255, 191, 255, 127, 255, 127, 255, 255, 255, 191, 255, 127, 255, 127, 255, 255, 255, 191)
 }, {
 "aabb": AABB(0, 0, 0, 1, 1, 1e-05),
 "attribute_data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 128, 63),

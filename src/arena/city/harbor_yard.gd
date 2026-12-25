@@ -15,7 +15,7 @@ var yard: YardFrame
 
 func raise(frame: YardFrame) -> Dictionary:
 	yard = frame
-	facade = shader("facade", {"window_gain": 0.9, "accent_gain": 0.7})
+	facade = shader("facade", {"window_gain": 0.9, "accent_gain": 0.8})
 	signs = shader("sign", {"atlas": load(ATLAS), "gain": 1.5})
 	for m: ShaderMaterial in [facade, signs]:
 		yard.power(m)

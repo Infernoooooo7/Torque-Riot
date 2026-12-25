@@ -2,9 +2,10 @@ extends Node3D
 ## The same still views of a circuit or arena with graphics effects on and off, side by side, and what each does
 ## to the picture's light (docs: GRAPHICS_PROGRESS.md). Args after --:
 ##   --scene=redline/crown_city/day | race/riot_ring | riot/harbor   --at=0.02,0.4   shares of the lap (RIOT's yards: a view of YARD)
-##   --variants="off:aces=false|on:aces=true"  GraphicsPreset fields; "tone.gain=1.2" sets data/film_tone.tres
+##   --variants="off:aces=false|on:aces=true"  GraphicsPreset fields; "tone.gain=1.2" sets data/film_tone.tres, "bloom.flame=4.0" data/bloom.tres
 ##   --preset=MEDIUM  --out=builds/shots/gfx  --rain  --fog  --near  cars close to the camera  --scale=1
 ##   --high=60  from 60 m up, looking steeply down: does anything repeat?
+##   --brake  the cars stand on their brakes;  a variant "view.glow=true" shows only what the bloom adds, "env.fog_density=0.01" sets the map's Environment
 ## Prints per picture: mean light, the darkest and brightest twentieth, and the share crushed to black or blown to white.
 
 const YARD := [[Vector3(0, 3.0, 30), Vector3(-14, 2.0, -20)], [Vector3(-30, 3.0, 10), Vector3(40, 4.0, -20)], [Vector3(26, 3.0, -26), Vector3(-40, 2.5, 34)]]
@@ -60,6 +61,8 @@ func _ready() -> void:
 			(v as RedlineCarVisual).set_paint(PAINTS[k])
 		else:
 			v.apply_look({"car": k, "paint": k + 1}, k)
+		if args.has("brake"):
+			v.set_braking(true)
 		cars.append(v)
 	for spot in str(args.get("at", "0.02")).split(","):
 		_stand(arena, cam, cars, spot.to_float())
@@ -109,15 +112,26 @@ func _wear(what: String) -> void:
 	GraphicsSettings.overrides.clear()
 	if args.has("scale"):
 		GraphicsSettings.overrides["render_scale"] = str(args["scale"]).to_float()
+	var env := arena_._env
+	var only_glow := false
 	for kv in what.split("+", false):
 		var key := kv.get_slice("=", 0)
 		var value: Variant = str_to_var(kv.get_slice("=", 1))
-		if key.begins_with("tone."):
+		if key == "view.glow":
+			only_glow = true
+		elif key.begins_with("env."):
+			env.set(key.trim_prefix("env."), value)
+		elif key.begins_with("tone."):
 			FilmTone.values().set(key.trim_prefix("tone."), value)
+		elif key.begins_with("bloom."):
+			Bloom.values().set(key.trim_prefix("bloom."), value)
 		else:
 			GraphicsSettings.overrides[key] = value
 	arena_._grade_lut = null
 	GraphicsSettings.apply()
+	Bloom.live(env)
+	if only_glow:
+		env.glow_blend_mode = Environment.GLOW_BLEND_MODE_REPLACE
 	get_viewport().scaling_3d_scale = GraphicsSettings.current.render_scale
 
 func _light(img: Image) -> String:

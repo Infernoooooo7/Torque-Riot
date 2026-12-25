@@ -1,8 +1,8 @@
 class_name RedlineCivilianView
 extends Node3D
 ## Draws the ordinary traffic (RedlineCivilians): per kind of car one MultiMesh near, one far and one that
-## only casts the sun's shadow, and one soft dark patch under them all. A full street costs about a dozen
-## draws. Presentation only.
+## only casts the sun's shadow, and one soft dark patch under them all, and one draw for the light of all their lamps.
+## A full street costs about a dozen draws. Presentation only.
 
 const SHADER := preload("res://src/shaders/redline/civilian.gdshader")
 const DIR := "res://assets/models/redline/traffic/%s.glb"
@@ -25,6 +25,7 @@ var _near: Array[MultiMesh] = []
 var _far: Array[MultiMesh] = []
 var _cast: Array[MultiMesh] = []
 var _patch: MultiMesh
+var _lamps: MultiMesh
 var _mats: Array[ShaderMaterial] = []
 var _drawn: PackedInt32Array = []
 var _layers: Array[MultiMeshInstance3D] = []
@@ -49,6 +50,8 @@ func setup(p_street: RedlineCivilians, p_road: RedlineTrack = null) -> void:
 	var q := PlaneMesh.new()
 	q.size = Vector2.ONE
 	_patch = _layer(q, RedlineCarVisual.shadow_material(), GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	_lamps = _layer(Halo.of_street(r.lamps_head, r.lamps_tail), Halo.material(), GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	_layers.back().name = "Lamps"
 
 ## How often car i was drawn in the last picture (its shadow aside).
 func drawn(i: int) -> int:
@@ -104,7 +107,7 @@ func _process(_delta: float) -> void:
 			m.set_shader_parameter(&"wetness", _wet)
 	_drawn.clear()
 	var n := PackedInt32Array()
-	n.resize(r.kinds.size() * 3 + 1)
+	n.resize(r.kinds.size() * 3 + 2)
 	var kinds := r.kinds.size()
 	var path := street.path
 	var all := street.now()
@@ -132,11 +135,14 @@ func _process(_delta: float) -> void:
 		if not lies:
 			var size := Vector3(r.width[k] + SHADOW_GROW * 2.0, 1.0, r.length[k] + SHADOW_GROW * 2.0)
 			_put(_patch, n, kinds * 3, Transform3D(xf.basis.scaled_local(size), xf.origin + xf.basis.y * 0.03), c)
+			if preset.lamp_halos:
+				_put(_lamps, n, kinds * 3 + 1, xf, Color(k, 0.0, 0.0))
 	for k in kinds:
 		_near[k].visible_instance_count = n[k]
 		_far[k].visible_instance_count = n[kinds + k]
 		_cast[k].visible_instance_count = n[kinds * 2 + k]
 	_patch.visible_instance_count = n[kinds * 3]
+	_lamps.visible_instance_count = n[kinds * 3 + 1]
 	for l in _layers:
 		if l.multimesh.visible_instance_count == 0 and _warm > 0:
 			l.multimesh.set_instance_transform(0, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * WARM_SIZE), eye + ahead))

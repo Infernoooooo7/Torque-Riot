@@ -46,6 +46,7 @@ func _ready() -> void:
 	theme_id = theme.id
 	if world != null:
 		world.go_live()
+	Bloom.live(_env)
 	set_start_lights(0, false)
 	GraphicsSettings.changed.connect(_on_graphics)
 	_on_graphics(GraphicsSettings.current)
@@ -291,10 +292,7 @@ func _build_lighting() -> void:
 	env.ambient_light_energy = theme.ambient_energy
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	FilmTone.dress(env, theme.exposure, 1.08, 1.18)
-	env.glow_enabled = true
-	env.glow_intensity = 0.55
-	env.glow_bloom = 0.02
-	env.glow_hdr_threshold = 1.1
+	Bloom.dress(env, Bloom.white_light(theme))
 	env.fog_enabled = true
 	env.fog_light_color = theme.fog_color
 	env.fog_density = theme.fog_density

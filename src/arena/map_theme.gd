@@ -14,6 +14,7 @@ extends Resource
 @export var ambient_energy: float = 1.0
 @export var ambient_color := Color(0, 0, 0, 0)  ## alpha 1: light the shadows with this, not the sky (a black sky lights nothing)
 @export var exposure: float = 1.0
+@export_range(0.1, 1.0, 0.05) var white: float = 0.85  ## how much light the whitest thing here gives back (walls, snow, paint): it never glows (Bloom)
 @export var sun_color: Color = Color(1, 1, 1)
 @export var sun_energy: float = 1.0
 @export var sun_rotation_deg: Vector3 = Vector3(-50, -35, 0)

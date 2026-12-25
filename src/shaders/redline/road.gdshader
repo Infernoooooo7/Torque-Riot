@@ -5,6 +5,7 @@
 shader_type spatial;
 render_mode cull_back;
 #include "light.gdshaderinc"
+#include "res://src/shaders/lit.gdshaderinc"
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 #include "res://src/shaders/relief.gdshaderinc"
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -208,7 +209,7 @@ void fragment() {
 	float shade = smoothstep(sun_far.x, sun_far.y, -VERTEX.z) * (1.0 - baked.r);
 	float open = min(smoothstep(0.0, 0.5, l.a), mix(1.0, baked.a, shade_open.x));
 	ALBEDO = col * mix(0.1, 1.0, l.a);
-	EMISSION = col * (l.rgb * lamp_gain * lamps * 2.2 + bounce * l.a) + mirrored;
+	EMISSION = lit_by(col, l.rgb * lamp_gain * lamps * 2.2) + col * bounce * l.a + mirrored;
 	ROUGHNESS = rough;
 	SPECULAR = mix(0.4, 0.6, damp) * mix(0.15, 1.0, l.a);
 	sunned = vec2(1.0 - shade, SPECULAR);

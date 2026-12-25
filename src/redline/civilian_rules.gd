@@ -22,6 +22,8 @@ extends Resource
 @export var width: Array[float]
 @export var height: Array[float]
 @export var axles: Array[Vector3]  ## z of the front and rear one, radius of a wheel
+@export var lamps_head: Array[Vector3]  ## the right-hand one of each kind (2.15, Halo)
+@export var lamps_tail: Array[Vector3]
 @export var colors: Array[Color]
 @export_group("Meeting them")
 @export var side_deep: float  ## m of overlap up to which it was only a brush along the side

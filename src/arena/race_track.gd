@@ -50,6 +50,7 @@ const KERB_RED := Color(0.75, 0.08, 0.06)
 const KERB_WHITE := Color(0.92, 0.92, 0.9)
 const LIGHT_OFF := Color(0.15, 0.02, 0.02)
 const LIGHT_RED := Color(1.0, 0.1, 0.05)
+const LIGHT_ENERGY := 3.0
 const LIGHT_GREEN := Color(0.2, 1.0, 0.3)
 
 @export var track_def: TrackDef
@@ -69,6 +70,7 @@ func _ready() -> void:
 	if theme.night:  # a floodlit circuit: you see the cars and walls, not only the lamps
 		_ambient *= NIGHT_FILL
 		FilmTone.expose(_env, NIGHT_EXPOSURE)
+		Bloom.apply(_env, GraphicsSettings.current)
 		_apply_air()
 
 func _build_layout(asphalt: Material, metal: Material, concrete: Material) -> void:
@@ -284,7 +286,7 @@ func set_start_lights(red: int, go: bool) -> void:
 		var c := LIGHT_GREEN if go else (LIGHT_RED if i < red else LIGHT_OFF)
 		_light_mats[i].albedo_color = c
 		_light_mats[i].emission = c
-		_light_mats[i].emission_energy_multiplier = 3.0 if (go or i < red) else 0.2
+		_light_mats[i].emission_energy_multiplier = LIGHT_ENERGY if (go or i < red) else 0.2
 
 # ------------------------------------------------------------------ builders
 

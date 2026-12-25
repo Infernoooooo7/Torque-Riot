@@ -18,7 +18,7 @@ Engine: Godot 4.7.2, **Mobile renderer** (Vulkan), Android only. Applies to both
 | 4 | Sun shadows | supported (PCF; no contact-hardening PCSS) | 2 cascades HIGH, 1 LOW; far shade on the road baked | **done** |
 | 5 | Ambient occlusion | **SSAO not supported on Mobile** | baked into ground, walls, cars and props + a soft shadow under each car; no SSAO at any level | **done** |
 | 6 | Procedural noise | supported | one baked 512 RGBA texture, read at two scales; it also hides the tiling of every ground | **done** |
-| 7 | Bloom | supported, but the picture buffer stops at brightness 2.0 | to decide: lower threshold, or a 16-bit buffer on HIGH | |
+| 7 | Bloom | supported, but the picture buffer stops at brightness 2.0 | screen glow on dark maps only; lamps and pickups carry a soft light of their own on every map | **done** |
 | 8 | Fresnel rim | supported | in the shared paint/pickup shaders | |
 | 9 | Fog look | volumetric fog not supported (and not wanted) | distance/height fog, cards, light shafts | |
 | 10 | Subsurface scattering | screen-space SSS not supported (and not wanted) | wrapped diffuse + backlight | |
@@ -178,3 +178,22 @@ A pipeline is a shader made ready for one kind of mesh and picture. Building one
 - Setting: "Dirt and cracks" (`weathering`): off on LOW (the colour swing stays, it is free), on from MEDIUM; in *Effect costs*.
 - Compared off and on, HIGH: mean light within 1 %, crushed to black within +0.2 %, dry and in rain. The comparing tool itself had let the
   resolution drift between two pictures; it is locked now, and `--high=55` looks down from above to show repeats.
+
+### 7. Emissive bloom (2026-12-25)
+- **The limit:** Mobile's picture stops at brightness 2.0, and in the sun a white wall or snow is there too, so by day no threshold can tell
+  them from a lamp. The engine's glow also averages blocks of 4x4 pixels first: a lamp ten metres away is lost in that.
+- **So there are two parts.** The screen glow (threshold 1.0-1.4 after exposure, always 10 % over the whitest thing in the map's light and
+  5 % over plain white writing) runs on dark maps: night, both neon maps, harbor, volcano, galactic, underwater. By day it is off, which saves
+  its passes. And every lamp, crate and shield has a **soft light of its own** (`src/gfx/halo.gd`, `src/shaders/lamp_halo.gdshader`), on every map
+  and level: a card that faces you, brighter at night, swallowed by fog. One draw per car, the ribbons behind a fast REDLINE car's
+  tail lamps in the same draw; one draw for all the lamps of the traffic.
+- Values: `data/bloom.tres` (inspector): threshold, strength, reach, the halos by day and night, the energy of flames (3), crates and shields (4).
+  Head lamps, brake lamps, start lights and neon were already between 2 and 6. `data/maps/*.tres` > `white`: the whitest thing on that map.
+- **Brake lamps** flare while you brake and **flames** burn with the boost, in both games: RIOT's boost was a few orange dots, it now has
+  REDLINE's flame at each car's own exhaust, in the colour of the drift that earned it.
+- White paint under a street lamp levels off below plain white (`src/shaders/lit.gdshaderinc`), so lane marks never glow. Neon lines on towers are
+  thinner than a pixel from afar; their light spills over the wall beside them instead.
+- Crates and shields had turned almost white in ACES by day: their light is deeper now and stays green and cyan.
+- The HUD is drawn after the glow.
+- Settings: "Glow" (off on LOW; MEDIUM 3 passes, HIGH 4, above 5) and "Light round lamps" (on at every level); both in *Effect costs*.
+- Compared off and on, HIGH: mean light +0.2 to +4 %, most in Neon Bay; also looked at in rain, in fog, on LOW and on the menu pages.

@@ -17,6 +17,7 @@ const FRAME_SHIFT := -1.0  ## m: the car sits right of centre, clear of the opti
 const FRAME_LIFT := -0.42  ## m: and above the row of tiles
 const SPOT_COLORS: Array[Color] = [Color(1.0, 0.45, 0.1), Color(0.2, 0.65, 1.0), Color(1.0, 0.2, 0.5)]
 const SPARKS := 40
+const WHITE := 1.2  ## how bright white paint gets under these lights (Bloom)
 const STILL_DIM := Color(0.45, 0.45, 0.5)  ## the plain picture, under white words
 
 var turntable: Node3D
@@ -62,8 +63,8 @@ func _ready() -> void:
 	env.ambient_light_color = Color(0.62, 0.6, 0.66)
 	env.ambient_light_energy = 0.9
 	FilmTone.dress(env, 1.1)
-	env.glow_enabled = true
-	env.glow_intensity = 0.5
+	Bloom.dress(env, WHITE)
+	Bloom.live(env)
 	var we := WorldEnvironment.new()
 	we.environment = env
 	vp.add_child(we)

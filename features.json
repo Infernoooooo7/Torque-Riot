@@ -2774,6 +2774,16 @@
   "evidence": "2026-12-25: scripts/run_tests.sh test_noise: 7 passed, 0 failed; off/on pictures with tools/gfx/compare.tscn on HIGH: mean light within 1 percent on 4 places dry and 4 in rain (GRAPHICS_PROGRESS.md, 6); 13 related suites passed; import without shader errors."
  },
  {
+  "id": "GFX-07",
+  "milestone": "2.15.0",
+  "description": "Graphics brief, effect 7: things that give light glow in both games; white paint, snow, the sky and the HUD never do.",
+  "acceptance": "The screen glow runs on dark maps only, its threshold near 1 and over the whitest thing in the map's light; every car's lamps, crates and shields carry a soft light of their own on every map and preset, one draw per car and one for all traffic; brake lamps answer the pedal, flames the boost; sources have an energy of 2 to 6; two settings, both in the speed test.",
+  "test": "tests/integration/test_bloom.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-25: scripts/run_tests.sh test_bloom: 15 passed, 0 failed; 26 related suites passed; phone-size pictures of 8 places in both games (night, day, rain, fog, LOW and HIGH), nitro, boost, crates, shields and 5 menu pages: only lamps, neon, signs, lava and flames glow (GRAPHICS_PROGRESS.md, 7); shader list rebuilt by 26 robot tours of both games without a script error."
+ },
+ {
   "id": "GFX-COST",
   "milestone": "2.14.0",
   "description": "The price of each effect on this phone",

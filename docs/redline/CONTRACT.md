@@ -21,6 +21,7 @@ Metres, seconds, forward = -Z at heading 0, +X right, Y up. Cars are full size (
 
 ## Budgets (phone: OnePlus 15R, Adreno 829, Mobile renderer; must hold 60 fps on MEDIUM, 120 aimed at)
 - Car: LOD0 <= 45k triangles, <= 10 draws with every upgrade; LOD1 ~14k, <= 6 draws; LOD2 ~2.5k, 3 draws. .glb <= 2.5 MB.
+  One more draw is effects: `Halo`, the light round its lamps with the tail-light ribbons inside it.
 - Track in view: <= 220 draw calls and <= 450k triangles on MEDIUM; use MultiMesh, merged chunks and
   visibility ranges. No real-time lights per lamp: emissive + baked/fake pools; one shadowed sun/moon.
 - The whole mode adds <= 45 MB to the APK (data/apk_budget.tres is raised only by the integrator).

@@ -137,6 +137,8 @@ func _apply_air() -> void:
 		ambient *= BLACKOUT_DIM
 	var flash := air.flash if air != null else 0.0
 	_env.fog_density = thick
+	if is_inside_tree():
+		Bloom.live(_env)
 	RenderingServer.global_shader_parameter_set(&"air_thick", (thick - _base_fog) * LIGHT_CARRIES if _fog_sight > 0.0 else 0.0)
 	_env.fog_light_color = haze
 	_env.fog_sky_affect = sky_gone
@@ -200,7 +202,7 @@ func apply_preset(p: GraphicsPreset) -> void:
 	if _moon != null:
 		SunShadow.apply(_moon, p, false)
 	FilmTone.apply(_env, p)
-	_env.glow_enabled = p.glow
+	Bloom.apply(_env, p)
 	if air != null:
 		air.set_detail(p.fog_cards)
 	if probe != null:
@@ -211,7 +213,7 @@ func apply_preset(p: GraphicsPreset) -> void:
 		_grade_kind = kind
 		_grade_lut = LookDev.grading_lut(theme if p.grading else null, FilmTone.values().toe if p.aces else 0.0)
 	_env.adjustment_color_correction = _grade_lut
-	_env.glow_map = LookDev.lens_dirt() if p.lens_dirt and p.glow else null
+	_env.glow_map = LookDev.lens_dirt() if p.lens_dirt and _env.glow_enabled else null
 	_env.glow_map_strength = LENS_DIRT_STRENGTH
 	# Cinematic build (0.14.4, Forward+): real reflections, contact shadows, bounce light, lit fog.
 	_env.ssr_enabled = p.ssr
@@ -286,6 +288,7 @@ func _ready() -> void:
 	_add_air()
 	if wants_dressing():  # realism stage 1: photo-scanned props (visual only)
 		ScannedProps.place(self)
+	Bloom.live(_env)
 	GraphicsSettings.changed.connect(_on_graphics)
 	_on_graphics(GraphicsSettings.current)
 
@@ -430,14 +433,9 @@ func _add_map_lighting() -> void:
 	env.ambient_light_energy = theme.ambient_energy
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	FilmTone.dress(env, theme.exposure, 1.1, 1.15)
-	env.glow_enabled = true
-	env.glow_intensity = 0.5
-	env.glow_bloom = 0.04
 	if city != null:  # REDLINE's own grade (2.1)
 		FilmTone.dress(env, theme.exposure, 1.08, 1.18)
-		env.glow_intensity = 0.55
-		env.glow_bloom = 0.02
-		env.glow_hdr_threshold = 1.1
+	Bloom.dress(env, Bloom.white_light(theme))
 	env.fog_enabled = true
 	env.fog_light_color = theme.fog_color
 	env.fog_density = theme.fog_density

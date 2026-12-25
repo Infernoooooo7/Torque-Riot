@@ -21,6 +21,7 @@ const EFFECTS := {
 	"Dirt, cracks and patches": ["weathering", false, true],
 	"Colour grade": ["grading", false, true],
 	"Glow": ["glow", false, true],
+	"Light round lamps": ["lamp_halos", false, true],
 	"Sun shadows": ["moon_shadows", false, true],
 	"Shade in corners": ["occlusion", false, true],
 	"Soft shadow under cars": ["blob_shadows", false, true],
@@ -60,6 +61,7 @@ func _exit_tree() -> void:
 	_restore()
 
 func _build() -> void:
+	Bloom.forced = true  # by day there is none to measure
 	var where: Array = VIEW[game]
 	var arena: GreyboxArena
 	if game == "redline":
@@ -145,6 +147,7 @@ func _run() -> void:
 func _restore() -> void:
 	if _saved.is_empty():
 		return
+	Bloom.forced = false
 	GraphicsSettings.overrides = _saved[0]
 	GraphicsSettings.apply()
 	Engine.max_fps = _saved[1]

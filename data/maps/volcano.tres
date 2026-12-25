@@ -11,6 +11,7 @@ sky_mode = "volcano"
 sky_energy = 0.7
 ambient_energy = 0.75
 exposure = 1.15
+white = 0.7
 sun_color = Color(1, 0.8, 0.66, 1)
 sun_energy = 1.9
 sun_rotation_deg = Vector3(-25, 160, 0)

@@ -45,6 +45,7 @@ var is_local: bool = false:  ## the player's own kart (headlight shadows, always
 		is_local = v
 		_on_graphics(GraphicsSettings.current)
 var blob: MeshInstance3D  ## the soft shadow under a body built for RIOT (a REDLINE shell brings its own)
+var _halo: Halo  ## the light round its lamps (2.15)
 var _ghost: bool = false
 var preview_only: bool = false  ## garage turntable: no particles
 
@@ -178,6 +179,15 @@ func set_body_color(c: Color) -> void:
 	_body_mat.albedo_color = c
 	_far_params()
 
+## Part of the car itself, not its shadow, a stand-in that only casts one, a flame or the light of its lamps.
+func is_solid(mi: MeshInstance3D) -> bool:
+	return mi != ground_shadow() and mi != halo() and not _flames.has(mi) \
+		and mi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+
+## The light round this car's lamps, whoever built its body.
+func halo() -> Halo:
+	return _shell.halo() if _shell != null else _halo
+
 ## Jump straight to the kart (after a teleport) without interpolating across the map.
 func snap_to_kart() -> void:
 	global_transform = Transform3D(Basis(Vector3.UP, _kart.heading), _kart.get_kart_position())
@@ -209,8 +219,8 @@ func _physics_process(delta: float) -> void:
 	global_transform = Transform3D(b, _kart.get_kart_position())
 	_animate_wheels(delta)
 	_fade_shadow(delta)
-	if _boost_flame != null:
-		_update_vfx()
+	if not _flames.is_empty():
+		_update_vfx(delta)
 	_update_lights(delta)
 
 # ---------------------------------------------------------------- 1.0.18: brake lights, backfire flames
@@ -248,6 +258,8 @@ func set_braking(on: bool) -> void:
 	if on == braking:
 		return
 	braking = on
+	if halo() != null:
+		halo().set_braking(on)
 	if _shell != null:
 		_shell.set_braking(on)
 	for t: Array in _tail_surfaces:
@@ -280,15 +292,17 @@ func _place_exhaust_fx() -> void:
 	var tip: Vector3 = cars.exhausts[car_index] if car_index < cars.exhausts.size() else Vector3(0, 0.6, 1.2)
 	var pair: bool = car_index < cars.exhaust_pairs.size() and cars.exhaust_pairs[car_index]
 	_exhaust.position = tip
-	for p: CPUParticles3D in [_boost_flame, _backfire]:
-		if p == null:
-			continue
-		p.position = Vector3(0.0 if pair else tip.x, tip.y, tip.z)
-		if pair:
-			p.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
-			p.emission_points = PackedVector3Array([Vector3(tip.x, 0, 0), Vector3(-tip.x, 0, 0)])
-		else:
-			p.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINT
+	_tips = 2 if pair else 1
+	for i in _flames.size():
+		_flames[i].position = tip * Vector3(1.0 - 2.0 * i, 1.0, 1.0)
+	if _backfire == null:
+		return
+	_backfire.position = Vector3(0.0 if pair else tip.x, tip.y, tip.z)
+	if pair:
+		_backfire.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
+		_backfire.emission_points = PackedVector3Array([Vector3(tip.x, 0, 0), Vector3(-tip.x, 0, 0)])
+	else:
+		_backfire.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINT
 
 # ---------------------------------------------------------------- 2.15: the soft shadow under the car
 
@@ -370,11 +384,19 @@ const WHEEL_NAMES := ["WheelFL", "WheelFR", "WheelRL", "WheelRR"]
 
 var _plates: Array[MeshInstance3D] = []
 var _drift_sparks: Array[CPUParticles3D] = []
-var _boost_flame: CPUParticles3D
+var _flames: Array[MeshInstance3D] = []  ## one at each exhaust tip while boosting (2.15)
+var _burn: float = 0.0
 var _exhaust: CPUParticles3D
 ## Drift charge colours (ART_DIRECTION.md): tier 1 cyan, tier 2 magenta, tier 3 white-hot.
 const DRIFT_TIER_COLORS: Array[Color] = [Color(1.0, 0.75, 0.3), Color(0.2, 0.9, 1.0), Color(1.0, 0.25, 0.75), Color(1.0, 1.0, 0.95)]
+const FLAME_LENGTH := 1.05  ## m at full burn
+const FLAME_COLORS: Array[Color] = [Color(0.02, 0.5, 1.0), Color(1.0, 0.04, 0.5), Color(1.0, 0.72, 0.4)]  ## by tier: cyan, magenta, white-hot
+var _tips: int = 1  ## exhaust pipes of this car
 var _headlight: SpotLight3D
+
+## What burns at the exhaust while the car boosts (none where nothing is dressed).
+func boost_flames() -> Array[MeshInstance3D]:
+	return _flames
 
 func _build_placeholder() -> void:
 	_load_body(int(look.get("car", 0)))
@@ -397,12 +419,18 @@ func _build_placeholder() -> void:
 		sp.initial_velocity_max = 6.0
 		sp.gravity = Vector3(0, -9, 0)
 		_drift_sparks.append(sp)
-	_boost_flame = _particles(24, 0.25, Color(0.3, 0.9, 1.0), 0.12)
-	_boost_flame.position = Vector3(0, 0.62, 1.15)
-	_boost_flame.direction = Vector3(0, 0.2, 1)
-	_boost_flame.spread = 12.0
-	_boost_flame.initial_velocity_min = 4.0
-	_boost_flame.initial_velocity_max = 7.0
+	for side: float in [1.0, -1.0]:
+		var f := MeshInstance3D.new()
+		f.name = "Flame%d" % _flames.size()
+		f.mesh = RedlineFxArt.flame(RedlineCarFx.FLAME_WIDTH)
+		f.material_override = RedlineCarFx.material("flame")
+		f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		f.custom_aabb = RedlineCarFx.FLAME_BOX
+		f.scale = Vector3(Prefs.GARAGE.CARS.spec_scale, Prefs.GARAGE.CARS.spec_scale, FLAME_LENGTH)
+		f.set_instance_shader_parameter(&"seed", side * 1.7)
+		f.visible = false  # no draw call while there's no flame
+		add_child(f)
+		_flames.append(f)
 	_exhaust = _particles(10, 1.0, Color(0.3, 0.3, 0.32, 0.22), 0.07)
 	_exhaust.position = Vector3(0.22, 0.75, 1.25)
 	_exhaust.direction = Vector3(0, 1, 0.6)
@@ -433,6 +461,7 @@ func _load_body(car: int) -> void:
 		return
 	var color := body_color()
 	_shell = null
+	_halo = null
 	for g: GeometryInstance3D in [_exhaust, blob]:
 		if g != null:
 			g.visibility_parent = NodePath()  # they outlive the body: let go of the old far mesh first
@@ -487,6 +516,7 @@ func _load_body(car: int) -> void:
 	_fit_blob()
 	_mount_turret()
 	_add_headlight()
+	_add_halo()
 	_build_far()
 	if _ghost:
 		set_ghost_look(true)
@@ -504,6 +534,7 @@ func _load_shell(car: int, color: Color) -> void:
 	_shell.name = "Shell"
 	_shell.scale = Vector3.ONE * roster.spec_scale
 	_shell.preview_only = preview_only or is_local  # always in full detail
+	_shell.ribbons = false
 	_body.add_child(_shell)
 	_shell.set_physics_process(false)  # it follows this node
 	_shell.show_car(RedlineCars.car(roster.spec(car)))
@@ -547,6 +578,12 @@ func _add_headlight() -> void:
 	_headlight.light_energy = 3.5
 	_headlight.light_color = Color(1.0, 0.93, 0.8)
 	_body.add_child(_headlight)
+
+func _add_halo() -> void:
+	var roster := Prefs.GARAGE.CARS
+	_halo = Halo.of_car(roster.ids[car_index], roster.lamps_of(roster.lamps_head, car_index), roster.lamps_of(roster.lamps_tail, car_index), roster.spec_scale)
+	_halo.set_braking(braking)
+	_body.add_child(_halo)
 
 ## Roof turret: on top of the body (its highest point), a little behind the middle.
 const TURRET_SINK := 0.02  ## m the mount is let into the roof
@@ -720,14 +757,22 @@ func _particles(amount: int, life: float, color: Color, size: float) -> CPUParti
 	add_child(p)  # on the visual root, so swapping the car body keeps the effects
 	return p
 
-## Drift sparks by charge tier, boost flame, exhaust (local presentation).
-func _update_vfx() -> void:
+## Drift sparks by charge tier, boost flames in the colour of the tier, exhaust (local presentation).
+func _update_vfx(delta: float) -> void:
 	var drifting := _kart.is_drifting() and not _kart.ghost
 	for sp in _drift_sparks:
 		sp.emitting = drifting
 		if drifting:
 			sp.color = DRIFT_TIER_COLORS[clampi(_kart.drift_tier, 0, 3)]
-	_boost_flame.emitting = _kart.is_boosting() and not _kart.ghost
+	var want := 1.0 if _kart.is_boosting() and not _kart.ghost and not _kart.disabled else 0.0
+	_burn = move_toward(_burn, want, (RedlineCarFx.LIT_RISE if want > _burn else RedlineCarFx.LIT_FALL) * delta)
+	for i in _flames.size():
+		var f := _flames[i]
+		f.visible = _burn > 0.01 and i < _tips
+		if f.visible:
+			f.set_instance_shader_parameter(&"power", _burn)
+			if want > 0.0:
+				f.set_instance_shader_parameter(&"tint", FLAME_COLORS[clampi(_kart.boost_tier, 1, FLAME_COLORS.size()) - 1])
 	_exhaust.emitting = not _kart.ghost and not _kart.disabled
 
 func _on_graphics(p: GraphicsPreset) -> void:
@@ -745,6 +790,8 @@ func _on_graphics(p: GraphicsPreset) -> void:
 		_shell._on_graphics(p)
 	if p != null and ground_shadow() != null:
 		ground_shadow().visible = p.blob_shadows
+	if halo() != null:
+		halo().out = _ghost
 	_apply_far_distance(p)
 
 ## Show `count` armour plates; plates that come off fly away as cosmetic debris (client-side only).

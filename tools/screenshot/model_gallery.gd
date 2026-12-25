@@ -8,8 +8,9 @@ func _ready() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.35, 0.4, 0.5)
 	env.ambient_light_energy = 0.8
-	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.glow_enabled = true
+	FilmTone.dress(env, 1.0)
+	Bloom.dress(env, 1.0)
+	Bloom.live(env)
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)

@@ -184,8 +184,8 @@ func test_own_bodies_carry_their_shade() -> void:
 		var sum := 0.0
 		var n := 0
 		for mi: MeshInstance3D in v._body.find_children("*", "MeshInstance3D", true, false):
-			if mi.name.begins_with("HullPlate") or mi == v.far_body() or (v.turret != null and v.turret.is_ancestor_of(mi)):
-				continue  # plates come off
+			if mi.name.begins_with("HullPlate") or mi == v.far_body() or mi == v.halo() or (v.turret != null and v.turret.is_ancestor_of(mi)):
+				continue  # plates come off, a halo is light
 			for s in mi.mesh.get_surface_count():
 				var kind := KartVisual.surface_kind(mi.mesh.surface_get_name(s))
 				if kind in ["glass", "headlight", "taillight"]:

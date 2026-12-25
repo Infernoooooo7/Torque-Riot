@@ -217,6 +217,9 @@ func _add_shield_pickup(sid: int, at: Vector3) -> void:
 	token.position.y = CRATE_HOVER + 0.2
 	token.rotation_degrees.x = 90.0
 	root.add_child(token)
+	var halo := Halo.round_light(SHIELD_COLOR, PICKUP_HALO)
+	halo.position.y = token.position.y
+	root.add_child(halo)
 	var beam := MeshInstance3D.new()
 	var bc := CylinderMesh.new()
 	bc.top_radius = CRATE_BEAM_RADIUS
@@ -1147,7 +1150,7 @@ func _make_crate_visual(pos: Vector3, bait: bool) -> Node3D:
 	mi.mesh = _crate_mesh(bait)
 	root.add_child(mi)
 	if bait:
-		return root  # the tell: fake crates have no light beam
+		return root  # the tell: fake crates have no light beam and no halo
 	# Tall green light beam so crates can be found across the yard (hidden with the crate).
 	var beam := MeshInstance3D.new()
 	beam.name = "Beam"
@@ -1174,12 +1177,16 @@ func _make_crate_visual(pos: Vector3, bait: bool) -> Node3D:
 	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	beam.position.y = CRATE_BEAM_HEIGHT * 0.5
 	root.add_child(beam)
+	root.add_child(Halo.round_light(CRATE_GREEN, PICKUP_HALO))
 	return root
 
 ## Scrap Crate look: dark steel box, glowing green edge frame (green = pickup, SPEC §8.3). Built
 ## once and shared: two surfaces, so a crate costs two draw calls.
 const CRATE_SIZE := 0.9
 const CRATE_EDGE := 0.08
+const CRATE_GREEN := Color(0.2, 0.95, 0.35)
+const CRATE_LAMP := Color(0.05, 0.6, 0.18)  ## the frame's own light: deeper, or ACES turns it white (Bloom.crate)
+const PICKUP_HALO := 1.5  ## m of soft light round a crate or a shield
 static var _crate_meshes: Dictionary = {}
 static func _crate_mesh(bait: bool) -> ArrayMesh:
 	if _crate_meshes.has(bait):
@@ -1208,10 +1215,11 @@ static func _crate_mesh(bait: bool) -> ArrayMesh:
 				pos[(axis + 2) % 3] = b * h
 				frame.add(bar, Transform3D(Basis(), pos))
 	var glow := StandardMaterial3D.new()
-	glow.albedo_color = Color(0.2, 0.9, 0.35)
+	glow.albedo_color = CRATE_LAMP.darkened(0.6)
+	glow.metallic_specular = 0.2
 	glow.emission_enabled = true
-	glow.emission = Color(0.2, 0.95, 0.35)
-	glow.emission_energy_multiplier = 2.2 if not bait else 1.6  # bait also lacks the light beam
+	glow.emission = CRATE_LAMP
+	glow.emission_energy_multiplier = Bloom.values().bait_crate if bait else Bloom.values().crate
 	frame.commit(mesh, glow)
 	_crate_meshes[bait] = mesh
 	return mesh

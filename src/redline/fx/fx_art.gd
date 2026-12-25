@@ -64,20 +64,6 @@ static func strip(across: int, along: int) -> ArrayMesh:
 				st.add_vertex(Vector3(uv.x - 0.5, 0.0, -uv.y))
 	return st.commit()
 
-## Two ribbons `half` m either side of the middle, `segments` long; the shader stretches and bends them.
-static func trail(half: float, width: float, segments: int) -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for side: float in [-1.0, 1.0]:
-		var c := side * half
-		for i in segments:
-			var v0 := float(i) / segments
-			var v1 := float(i + 1) / segments
-			for p: Array in [[-0.5, v0], [0.5, v0], [-0.5, v1], [-0.5, v1], [0.5, v0], [0.5, v1]]:
-				st.set_uv(Vector2(float(p[0]) + 0.5, p[1]))
-				st.add_vertex(Vector3(c + float(p[0]) * width, 0.0, 0.0))
-	return st.commit()
-
 static func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
 	for p: Array in [[a, 0, 0], [b, 1, 0], [c, 0, 1], [c, 0, 1], [b, 1, 0], [d, 1, 1]]:
 		st.set_uv(Vector2(p[1], p[2]))

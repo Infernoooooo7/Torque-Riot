@@ -11,6 +11,7 @@ instance uniform vec4 tint : source_color = vec4(0.03, 0.2, 1.0, 1.0); // the sh
 varying float v_face; // cards seen edge-on fade, the glow at the tip (UV2.x = 1) takes over
 varying float v_tip;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
+uniform float energy : hint_range(2.0, 6.0) = 3.0; // data/bloom.tres
 
 void vertex() {
 	float t = UV.y;
@@ -31,7 +32,7 @@ void fragment() {
 	if (v_tip > 0.5) {
 		float r = length(UV - 0.5) * 2.0;
 		float g = smoothstep(1.0, 0.0, r);
-		ALBEDO = mix(tint.rgb * 2.2 + 0.12, vec3(2.0, 0.9, 0.2), fire) * g * g + vec3(1.6) * pow(g, 6.0);
+		ALBEDO = (mix(tint.rgb * 0.73 + 0.04, vec3(0.67, 0.3, 0.07), fire) * g * g + vec3(0.53) * pow(g, 6.0)) * energy;
 		ALPHA = clamp(power * 1.6, 0.0, 1.0);
 	} else {
 		float x = abs(UV.x - 0.5) * 2.0;
@@ -41,10 +42,10 @@ void fragment() {
 		float body = smoothstep(1.0, 0.1, x + t * 0.5 + (n - 0.5) * 0.9 * t);
 		float core = smoothstep(0.55 * (1.0 - t * 0.75), 0.0, x) * smoothstep(0.95, 0.15, t);
 		float diamonds = 0.65 + 0.55 * pow(abs(cos(t * 13.0)), 3.0);
-		vec3 outer = mix(tint.rgb * 1.8 + 0.03, vec3(1.9, 0.62, 0.1), clamp(((t - 0.35) * 1.5 + (n2 - 0.5) * 0.7) * 0.6 + fire, 0.0, 1.0));
-		vec3 inner = mix(tint.rgb * 1.4 + vec3(1.5), vec3(3.0, 1.9, 0.7), fire);
+		vec3 outer = mix(tint.rgb * 0.6 + 0.01, vec3(0.63, 0.21, 0.033), clamp(((t - 0.35) * 1.5 + (n2 - 0.5) * 0.7) * 0.6 + fire, 0.0, 1.0));
+		vec3 inner = mix(tint.rgb * 0.47 + vec3(0.5), vec3(1.0, 0.63, 0.23), fire);
 		float fade = smoothstep(1.0, 0.45, t) * smoothstep(0.0, 0.05, t);
-		ALBEDO = outer * body * fade * 0.9 + inner * core * diamonds;
+		ALBEDO = (outer * body * fade * 0.9 + inner * core * diamonds) * energy;
 		ALPHA = clamp(power * 1.6, 0.0, 1.0) * v_face;
 	}
 }

@@ -83,8 +83,8 @@ func _explode_car(victim: int) -> void:
 		var mi := node as MeshInstance3D
 		if not mi.is_visible_in_tree() and k.visual.visible:
 			continue
-		if mi.name == "ContactShadow" or mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
-			continue  # 2.1: nothing you see on a REDLINE car
+		if not k.visual.is_solid(mi):
+			continue  # shadows and light don't burn out
 		var copy := MeshInstance3D.new()
 		copy.mesh = mi.mesh
 		copy.material_override = charred
