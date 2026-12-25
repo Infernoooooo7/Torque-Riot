@@ -1224,6 +1224,7 @@ Next: phone report on 2.1.0, then speed or more RIOT content depending on it.
   (src/gfx/shader_prep.gd, page src/ui/prep_page.tscn, list data/shader_deck.tres).
 - After adding or changing a material: scripts/build_shader_deck.sh (the robot plays both games on every preset without a picture),
   then scripts/check_shaders.sh (real renderer: nothing new may be compiled after a first start).
+- Never `preload` a model in a script: it is read, and its shaders compiled, when the app starts (found with WORKERS=2, a unit test guards it).
 - Setting the sun shadow's filter throws every pipeline away in 4.7.2, even with the same value: only `GraphicsSettings._filter_shadows`
   may do it, and never in a race. `ShaderKeep` holds one material of every look, so a match's pipelines outlive it.
 - Home-made models (tools/models/build_models.gd) have true normals now; containers are pressed steel; Scrap Kart has a real wheel.

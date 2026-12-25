@@ -5,9 +5,10 @@ extends RefCounted
 ## sodium spotlights and fake light shafts, gantry cranes over the water, a skyline with blinking
 ## aviation lights, a reflection probe. Preset-dependent parts follow GraphicsSettings.
 
-const CONTAINER := preload("res://assets/models/shipping_container.glb")
-const TOWER := preload("res://assets/models/floodlight_tower.glb")
-const CRANE := preload("res://assets/models/gantry_crane.glb")
+## Not preloaded: the game would read all three, and compile their shaders, each time it starts (2.14.0).
+const CONTAINER := "res://assets/models/shipping_container.glb"
+const TOWER := "res://assets/models/floodlight_tower.glb"
+const CRANE := "res://assets/models/gantry_crane.glb"
 const CONTAINER_PAINTS: Array[Color] = [Color(0.62, 0.16, 0.1), Color(0.1, 0.32, 0.55), Color(0.12, 0.42, 0.25),
 	Color(0.75, 0.55, 0.12), Color(0.55, 0.56, 0.58), Color(0.55, 0.1, 0.3)]
 const PAINT_GAIN := 1.7  ## satin paint gives back more light than the old dark mirror did
@@ -36,13 +37,14 @@ static func dress(arena: GreyboxArena) -> Dictionary:
 	var frame := YardFrame.new(arena, arena.theme as RedlineWorldLook, world)
 	var out := {"floodlights": [], "cones": [], "floor_mat": world.raise(frame)["floor_mat"]}
 	var i := 0
+	var container := load(CONTAINER) as PackedScene
 	for body in arena.get_children():
 		if body is StaticBody3D and str(body.name).begins_with("Container"):
 			var mesh := body.find_child("*", false, false) as MeshInstance3D
 			for c in body.get_children():
 				if c is MeshInstance3D:
 					(c as MeshInstance3D).visible = false
-			var model: Node3D = CONTAINER.instantiate()
+			var model: Node3D = container.instantiate()
 			model.position = Vector3(0, -1.3, 0)
 			body.add_child(model)
 			var mat := container_material(CONTAINER_PAINTS[i % CONTAINER_PAINTS.size()])
@@ -60,9 +62,10 @@ static func dress(arena: GreyboxArena) -> Dictionary:
 				if c is MeshInstance3D:
 					(c as MeshInstance3D).visible = false
 	var half := arena.tiles * arena.tile_size * 0.5
+	var tower_model := load(TOWER) as PackedScene
 	for corner: Vector3 in [Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(1, 0, 1), Vector3(-1, 0, 1)]:
 		var base := corner * (half - 6.0)
-		var tower: Node3D = TOWER.instantiate()
+		var tower: Node3D = tower_model.instantiate()
 		tower.position = base
 		tower.look_at_from_position(base, Vector3(0, 0, 0), Vector3.UP)
 		arena.add_child(tower)
@@ -174,8 +177,9 @@ static func _light_cone(spot: SpotLight3D) -> MeshInstance3D:
 static func _add_water_and_cranes(arena: GreyboxArena, half: float) -> void:
 	# Quay edge + cranes standing on it, booms out over the water.
 	ArenaBuilder.box(arena, Vector3(600, 3, 6), Transform3D(Basis(), Vector3(0, -1.5, -half - 4.0)), null, "Quay")
+	var crane_model := load(CRANE) as PackedScene
 	for x in [-55.0, -18.0, 22.0, 60.0]:
-		var crane: Node3D = CRANE.instantiate()
+		var crane: Node3D = crane_model.instantiate()
 		crane.position = Vector3(x, 0, -half - 14.0)
 		crane.rotation_degrees.y = 90.0
 		arena.add_child(crane)

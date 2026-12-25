@@ -49,6 +49,11 @@ workers need for the pipelines queued before it. It takes at least as many waiti
 - `data/shader_deck.tres` lists the shaders: every `.gdshader` in `src/`, and the switches of every engine material the test robot met.
   **After adding or changing a material run `scripts/build_shader_deck.sh`** (a unit test says when), then `scripts/check_shaders.sh`:
   a first start, then the robot plays on and nothing new may be compiled.
+- **No script may `preload` a model** (a unit test says so): it would be read with the autoloads, before the page with the bar, and its
+  shaders compiled in the dangerous order. The harbor's three models did that; with two workers the game stood still at the start.
+- Checked on 2026-12-24 with a real renderer on HIGH: all menu pages, 14 RIOT maps, 5 cups, 20 circuits, 6 REDLINE tracks, the arcade modes
+  and Free Ride compile nothing after a first start; first starts with two and with four workers end (`WORKERS=2`). The longest
+  standstill in the first match fell from 12.5 to 1.7 s in RIOT and from 3.5 to 0.3 s in REDLINE (this machine is slow; a phone is not).
 
 ## Order of giving things up when fps drops below 60
 

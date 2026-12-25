@@ -61,6 +61,13 @@ func test_no_shader_file_is_left_over() -> void:
 			ways.append('"%s"' % file)
 		assert_true(ways.any(func(way: String) -> bool: return text.contains(way)), "%s is used by nothing: delete it" % f)
 
+## A model that a script preloads is read as soon as the game starts, its shaders compiled and used at once: before the page
+## with the bar, and in the order that stands still with few workers (found with two, 2.14.0).
+func test_no_script_brings_a_model_along() -> void:
+	var preloads := RegEx.create_from_string("preload\\(\"[^\"]+\\.(glb|gltf|obj|mesh|material)\"\\)")
+	var found := preloads.search_all(_all_text("res://src")).map(func(m: RegExMatch) -> String: return m.get_string())
+	assert_eq(found, [], "load() them when they are needed")
+
 func _all_text(folder: String) -> String:
 	var out: PackedStringArray = []
 	for d in DirAccess.get_directories_at(folder):
