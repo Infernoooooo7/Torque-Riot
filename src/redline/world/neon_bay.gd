@@ -128,7 +128,9 @@ func _open_water() -> void:
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(3200, 3200)
 	var water := shader("water", {"noise_tex": SurfaceValues.NOISE, "city": 1.0, "ripple": 0.3})
-	add_mesh(plane, water, "Water").position = Vector3(-900, WATER_Y, 0)
+	var sea := add_mesh(plane, water, "Water")
+	sea.position = Vector3(-900, WATER_Y, 0)
+	sea.set_meta(FlatMirror.FLAT, WATER_Y)
 
 static func _plain(v: PackedVector3Array, c: PackedColorArray) -> ArrayMesh:
 	var st := SurfaceTool.new()

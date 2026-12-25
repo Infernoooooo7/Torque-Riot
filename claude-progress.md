@@ -1250,3 +1250,4 @@ Next: phone report on 2.1.0, then speed or more RIOT content depending on it.
 - Effect 9 (fog look) done: `Mist`, `SunBeams`, tools/gfx/find_beams.tscn. After a switch the engine draws leaves without their backlight for some frames: compare.gd now waits 24.
 - Effect 10 (sun through leaves, skin) done: `SoftLight`, leaf.gdshaderinc. The shader deck is rebuilt once after effect 12: until then test_shader_prep fails on purpose.
 - Effect 11 (caustics, Underwater map only) done: `WaterLight`, caustics.gdshader. Next: effect 12, then one deck build, full checks, 2.16.0.
+- Effect 12 (planar reflection) done: `FlatMirror`, flat.gdshaderinc, render layer 12 is its own. All twelve effects are in. Next: one deck build, full checks, 2.16.0.

@@ -102,10 +102,10 @@ func _water() -> void:
 		last = p
 	var water := shader("water", {"noise_tex": SurfaceValues.NOISE, "deep": Color(0.0, 0.1, 0.13), "shallow": Color(0.02, 0.32, 0.34),
 		"ripple": 0.22, "scale": 0.03}.merged(water_light(Color(1.0, 0.95, 0.85), 2.5)))
-	add_mesh(st.commit(), water, "Lake")
+	add_mesh(st.commit(), water, "Lake").set_meta(FlatMirror.FLAT, LAKE_Y)
 	var river := PlaneMesh.new()
 	river.size = Vector2(260, 620)
-	add_mesh(river, water, "River").position = from_plan(-50.0, 700.0, RIVER_Y)
+	add_mesh(river, water.duplicate(), "River").position = from_plan(-50.0, 700.0, RIVER_Y)
 
 ## The dam: a curved concrete face falling into the gorge, buttresses, spillways and a walkway.
 func _dam() -> void:

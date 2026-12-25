@@ -2824,6 +2824,16 @@
   "evidence": "tests/integration/test_water_light.gd: 4 passed; test_maps 22, test_render_budget 4 passed (2026-12-25)"
  },
  {
+  "id": "GFX-12",
+  "milestone": "2.16.0",
+  "description": "Planar reflection: one wet yard, wet circuit or lake at a time mirrors cars and large scenery (HIGH and up)",
+  "acceptance": "Second camera mirrors the first at 1/4-1/2 size, no shadows or film in it, only when wet or in sight, off on LOW and MEDIUM, first thing given up when slow",
+  "test": "tests/integration/test_flat_mirror.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "scripts/run_tests.sh test_flat_mirror: 5 passed (2026-12-25); 0 shadow draws measured in a rendered run"
+ },
+ {
   "id": "HELP-HOLD",
   "milestone": "2.15.0",
   "description": "A new player's first offline match waits behind the \"How to play\" card until they tap \"Let's go\".",
@@ -2838,6 +2848,16 @@
   "milestone": "2.15.0",
   "description": "2.15.0 on the owner's phone: effects 5-8",
   "acceptance": "Cars sit on the ground, no repeating ground, only light sources glow, rim light looks neither plastic nor outlined, 60 fps on MEDIUM",
+  "test": "MANUAL_TESTS.md",
+  "verify": "manual",
+  "passes": "needs_manual_check",
+  "evidence": ""
+ },
+ {
+  "id": "PHONE-2160",
+  "milestone": "2.16.0",
+  "description": "2.16.0 on the owner's phone: effects 9-12",
+  "acceptance": "Corners and rivals stay clear in haze, leaves glow against the sun, Underwater's light moves calmly, wet ground and lakes mirror on HIGH, 60 fps on MEDIUM",
   "test": "MANUAL_TESTS.md",
   "verify": "manual",
   "passes": "needs_manual_check",

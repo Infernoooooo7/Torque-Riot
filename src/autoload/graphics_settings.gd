@@ -76,9 +76,14 @@ static func relief_due(gpu_ms: float, slow_periods: int, scale: float) -> bool:
 	return slow_periods >= RELIEF_AFTER and scale <= RESCUE_SCALE + 0.001 and gpu_ms > RELIEF_GPU_MS
 
 func relieve() -> void:
-	if relief >= PRESETS.relief.size():
-		return
-	relief += 1
+	var now := effective()
+	var helps := false
+	while not helps:  # a step whose settings are off already would only cost time
+		if relief >= PRESETS.relief.size():
+			return
+		var step: Dictionary = PRESETS.relief[relief]
+		helps = step.keys().any(func(key: String) -> bool: return now.get(key) != step[key])
+		relief += 1
 	var soft := adaptive_scale
 	var race := get_tree().current_scene if is_inside_tree() else null
 	apply(race != null)

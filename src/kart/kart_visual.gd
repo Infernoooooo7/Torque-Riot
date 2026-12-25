@@ -15,6 +15,9 @@ var _spin_angle: float = 0.0
 var _body_mat: CarPaint  ## null while the car is one of REDLINE's (then _shell has the paint)
 var _shell: RedlineCarVisual  ## 2.1: the REDLINE model this car wears, or null
 
+func _init() -> void:
+	add_to_group(FlatMirror.CARS)
+
 func setup(kart: Kart) -> void:
 	_kart = kart
 	top_level = true

@@ -23,7 +23,7 @@ Engine: Godot 4.7.2, **Mobile renderer** (Vulkan), Android only. Applies to both
 | 9 | Fog look | volumetric fog not supported (and not wanted) | haze in the sky's colour, mist cards and valley sheets, light shafts over baked patches of sun | **done** |
 | 10 | Subsurface scattering | screen-space SSS not supported (and not wanted) | wrapped diffuse, sun through leaves with a thickness mask, warm shade on skin | **done** |
 | 11 | Water caustics | yes (one additive lit pass, no new picture) | shared noise picture read twice along the sun, min() of both | **done** |
-| 12 | Planar reflection | no built-in one | mirrored camera in a small SubViewport, HIGH only | |
+| 12 | Planar reflection | no built-in one, no oblique clip plane | second camera under the surface in a small SubViewport, seeing a layer of its own, HIGH and up | **done** |
 
 Also not available on Mobile: SSR, SSIL, SDFGI, auto exposure (exposure is fixed per map, as asked), TAA, FSR.
 
@@ -248,3 +248,22 @@ A pipeline is a shader made ready for one kind of mesh and picture. Building one
   sun; fades with depth and distance. Dark asphalt throws back 0.3 of it (`on_road`).
 - Red, green and blue part at the lines on HIGH and up only (three times the reads). The cars don't wear it: that would be a draw per part.
 - Setting: "Light under water" (off on LOW), in *Effect costs*. `compare.gd` can now dress a circuit: `race/reef_run/underwater`.
+
+### 12. Planar reflection (2026-12-25)
+- **What it is**: `FlatMirror` (src/gfx/flat_mirror.gd, values in data/flat_mirror.tres): a second camera below one flat surface, 0.4 of the
+  screen's width and height. Surfaces, one at a time: RIOT's wet yards and wet circuits (always on neon and neon_bay and harbor, others in
+  rain), and REDLINE's lakes and rivers (Glacier Pass, Sakura Heights, Crown City, Neon Bay), only while the water is in sight.
+- **No oblique clip plane in Godot**: the camera only sees render layer 12, and only what stands above the surface is on it: cars, cover,
+  billboards and walls in RIOT; land, peaks and bridges in REDLINE. A lake's bed is flattened to the water line by terrain.gdshader when
+  that camera draws it (`flat_y`).
+- **No shadows, no film**: the sun doesn't cast from that layer (measured: 0 shadow draws), own environment without glow, tone or grade.
+- **In the shader**: flat.gdshaderinc, read by yard, race_road and water. Ripples bend it, rough ground draws it out, Fresnel and wetness
+  blend it over the baked fronts and the sky, which stay where it saw nothing. Water is calmer where it mirrors.
+- **Cost** (HIGH): 27-66 more draws in a frame, in a picture with 1/6 of the pixels. It is the first thing given up when fps drops.
+- **LOW and MEDIUM**: reflection probe and baked fronts, as before. **Left out**: the rough sea of Costa Alta (no flat surface),
+  REDLINE's roads (they climb and bank, so no one plane fits), the garage floor (it has its own mirror already).
+- **Look at it**: `tools/gfx/compare.tscn` with `flat_mirror=false|true`; `--lake=15` looks across the water, `--mirror` saves what the
+  second camera sees and prints its draws.
+
+## What to check on the phone after 9-12
+See MANUAL_TESTS.md, PHONE-2160.

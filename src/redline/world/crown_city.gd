@@ -78,7 +78,9 @@ func _open_water() -> void:
 	plane.subdivide_width = 6
 	var water := shader("water", {"noise_tex": SurfaceValues.NOISE, "deep": Color(0.0, 0.08, 0.12), "shallow": Color(0.03, 0.22, 0.27),
 		"ripple": 0.35, "scale": 0.03, "city": 0.5 * float(look.night)}.merged(water_light(Color(1.0, 0.9, 0.7), 3.0)))
-	add_mesh(plane, water, "River").position = Vector3(-def.plan_origin.x, WATER_Y, -225.0 - def.plan_origin.y)
+	var river := add_mesh(plane, water, "River")
+	river.position = Vector3(-def.plan_origin.x, WATER_Y, -225.0 - def.plan_origin.y)
+	river.set_meta(FlatMirror.FLAT, WATER_Y)
 
 func _free(xf: Transform3D, w: float, d: float) -> bool:
 	return not PARK.has_point(plan(xf.origin)) and super(xf, w, d)

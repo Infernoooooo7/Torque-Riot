@@ -99,7 +99,9 @@ func _lake() -> void:
 	plane.subdivide_depth = 4
 	var water := shader("water", {"noise_tex": SurfaceValues.NOISE, "deep": Color(0.02, 0.06, 0.09), "shallow": Color(0.1, 0.17, 0.2),
 		"ripple": 0.3, "scale": 0.03}.merged(water_light(Color(1.0, 0.66, 0.5), 4.0)))
-	add_mesh(plane, water, "Lake").position = from_plan(0.0, 940.0, LAKE_Y)
+	var lake := add_mesh(plane, water, "Lake")
+	lake.position = from_plan(0.0, 940.0, LAKE_Y)
+	lake.set_meta(FlatMirror.FLAT, lake.position.y)
 	# A great gate standing in the water, and boats by it.
 	var gate := add_mesh(_gate_mesh(9.0, 16.0, 1.15), null, "LakeGate", 0.0, true)
 	gate.position = from_plan(130.0, 540.0, LAKE_Y - 1.0)

@@ -13,6 +13,7 @@ global uniform vec4 surf_detail;  // packed maps on, smudges, smudge scale, roug
 global uniform vec4 shade_open;  // how much light_tex.a counts, share that sun and lamps lose too (data/shade.tres)
 #include "res://src/shaders/noise.gdshaderinc"
 #include "res://src/shaders/lit.gdshaderinc"
+#include "res://src/shaders/flat.gdshaderinc"
 uniform sampler2D light_tex : hint_default_black, filter_linear, repeat_disable;  // a = the sky seen from there
 uniform sampler2D mirror_tex : hint_default_black, filter_linear_mipmap, repeat_disable;
 uniform float half_size = 52.0;  // m, centre to wall
@@ -186,6 +187,10 @@ void fragment() {
 			+ textureLod(mirror_tex, vec2(su, max(hv - spread, 0.02)), sharp) * 0.3;
 		float seen = clamp(beside.a, 0.0, 1.0) * smoothstep(1.0, 0.75, height / mirror_top) * smoothstep(0.0, 0.09, min(u, 1.0 - u)) * step(max(ap.x, ap.y), reach);
 		vec3 m = mix(sky_low, beside.rgb * lamp_gain + sky_low * 0.12, seen);
+		if (flat_on > 0.0) {  // cars and cover before the fronts
+			vec4 f = flat_mirror(SCREEN_UV, wob * 0.2, mix(0.022, 0.004, deep));
+			m = m * (1.0 - f.a) + f.rgb;
+		}
 		float fres = 0.04 + 0.96 * pow(1.0 - clamp(-view.y, 0.0, 1.0), 5.0);
 		float broken_up = mix(0.55 + 0.9 * fine.g * mid.r * 2.0, 1.0, puddle);
 		mirrored = m * mix(mix(0.03, 0.75, fres) * damp * broken_up, mix(0.1, 1.0, fres), puddle) * (1.0 - paint * 0.4) * mix(sheen, 1.0, deep * 0.5);

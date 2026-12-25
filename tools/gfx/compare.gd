@@ -5,6 +5,8 @@ extends Node3D
 ##   --variants="off:aces=false|on:aces=true"  GraphicsPreset fields; "tone.gain=1.2" sets data/film_tone.tres, "bloom.flame=4.0" data/bloom.tres, "edge.power=5" data/edge_light.tres
 ##   --preset=MEDIUM  --out=builds/shots/gfx  --rain  --fog  --near  cars close to the camera  --scale=1
 ##   --high=60  from 60 m up, looking steeply down: does anything repeat?
+##   --mirror  also saves what FlatMirror's camera sees (_under.png) and prints what it draws
+##   --lake=20  looks across the water that mirrors, at a point so many metres over it
 ##   --cars=0,3,8  which of RIOT's cars   --finish=1  their paint
 ##   --brake  the cars stand on their brakes;  a variant "view.glow=true" shows only what the bloom adds, "env.fog_density=0.01" sets the map's Environment
 ## Prints per picture: mean light, the darkest and brightest twentieth, and the share crushed to black or blown to white.
@@ -82,6 +84,12 @@ func _ready() -> void:
 			var out := ProjectSettings.globalize_path("res://%s/%s.png" % [args.get("out", "builds/shots/gfx"), name_])
 			DirAccess.make_dir_recursive_absolute(out.get_base_dir())
 			img.save_png(out)
+			var flat := arena.find_child("FlatMirror", false, false) as FlatMirror
+			if args.has("mirror") and flat != null and flat.view != null:  # what the camera under the ground sees, and its price
+				flat.view.get_texture().get_image().save_png(out.replace(".png", "_under.png"))
+				var info := func(v: Viewport, kind: int) -> int: return v.get_render_info(kind, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME)
+				print("MIRROR %s %s on=%s draws %d (shadows %d), world %d (shadows %d)" % [name_, flat.view.size, flat.active(), info.call(flat.view, Viewport.RENDER_INFO_TYPE_VISIBLE),
+					info.call(flat.view, Viewport.RENDER_INFO_TYPE_SHADOW), info.call(get_viewport(), Viewport.RENDER_INFO_TYPE_VISIBLE), info.call(get_viewport(), Viewport.RENDER_INFO_TYPE_SHADOW)])
 			print("LIGHT %-44s %s" % [name_, _light(img)])
 	get_tree().quit()
 
@@ -107,6 +115,13 @@ func _stand(arena: GreyboxArena, cam: Camera3D, cars: Array[Node3D], spot: float
 		for k in cars.size():
 			cars[k].position = cam.position * Vector3(1, 0, 1) + f.normalized() * (4.5 + 3.5 * k) + cam.global_basis.x * [-1.3, 1.5, -0.4][k]
 			cars[k].rotation.y = cam.rotation.y + 0.6 * (k - 1)
+	if args.has("lake"):  # over the wall, across the water that mirrors
+		for n in arena.find_children("*", "MeshInstance3D", true, false):
+			if n.has_meta(FlatMirror.FLAT):
+				var box := (n as Node3D).global_transform * (n as MeshInstance3D).get_aabb()
+				cam.position.y += 3.0
+				var to := cam.position.clamp(box.position + Vector3(150, 0, 150), box.end - Vector3(150, 0, 150))
+				cam.look_at(to + Vector3.UP * str(args["lake"]).to_float())
 	if args.has("high"):
 		var at := cars[0].position
 		cam.position = at + Vector3(0, str(args["high"]).to_float(), 0.01) + cam.global_basis.z * str(args["high"]).to_float() * 0.6

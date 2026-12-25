@@ -3,6 +3,7 @@
 shader_type spatial;
 render_mode cull_disabled;
 uniform sampler2D noise_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
+#include "res://src/shaders/flat.gdshaderinc"
 uniform vec3 deep : source_color = vec3(0.01, 0.03, 0.05);
 uniform vec3 shallow : source_color = vec3(0.04, 0.2, 0.24);
 uniform float ripple = 0.35;
@@ -11,6 +12,7 @@ uniform vec3 sun_dir = vec3(0.0, 1.0, 0.0);  // towards the sun
 uniform vec3 sun_color : source_color = vec3(1.0, 0.7, 0.4);
 uniform float glitter = 0.0;
 uniform float city = 0.0;
+const float CALM = 0.3;  // of the ripples where the water really mirrors: chop would only shred the picture
 varying vec3 wpos;
 
 void vertex() {
@@ -27,12 +29,17 @@ void fragment() {
 	float e = max(1.2, dist * 0.02);
 	float a = h(wpos.xz);
 	vec2 d = vec2(h(wpos.xz + vec2(e, 0.0)) - a, h(wpos.xz + vec2(0.0, e)) - a) / e * 9.0 * ripple;
+	d *= mix(1.0, CALM, flat_on);
 	vec3 n = normalize(vec3(-d.x, 1.0, -d.y));
 	float fres = 0.02 + 0.98 * pow(1.0 - clamp(dot(-view, n), 0.0, 1.0), 5.0);
 	ALBEDO = mix(shallow, deep, clamp(-view.y * 1.4 + 0.2, 0.0, 1.0));
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	ROUGHNESS = 0.12;
 	SPECULAR = 0.6;
+	if (flat_on > 0.0) {  // the shore and the peaks; the engine mirrors the sky
+		vec4 f = flat_mirror(SCREEN_UV, vec2(n.x, n.z * 2.0) * 0.12, 0.006);
+		RADIANCE = vec4(f.rgb / max(f.a, 0.001), f.a);
+	}
 	vec3 r = reflect(view, n);
 	float spark = pow(max(dot(r, sun_dir), 0.0), 220.0) + 0.12 * pow(max(dot(r, sun_dir), 0.0), 24.0);
 	vec3 emit = sun_color * spark * glitter;

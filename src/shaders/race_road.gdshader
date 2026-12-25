@@ -12,6 +12,7 @@ uniform sampler2D orm_tex : hint_default_white, filter_linear_mipmap, repeat_ena
 global uniform vec4 surf_road;  // dry asphalt from .. to, wet film, puddle (data/surfaces.tres)
 global uniform vec4 surf_detail;  // packed maps on, smudges, smudge scale, roughest clear coat
 uniform float uv_scale = 0.25;
+#include "res://src/shaders/flat.gdshaderinc"
 uniform float wetness : hint_range(0.0, 1.0) = 0.0;
 uniform float road_width = 14.0;  // m, to keep painted lines a fixed width in metres
 uniform float lap_length = 760.0;
@@ -131,6 +132,10 @@ void fragment() {
 		float tl = (lamp_out - side * x) / max(abs(rx), 0.012);
 		vec2 at = vec2(to_lamp(s + dot(ray, wfwd) * tl, side), max(ray.y, 0.0) * tl - lamp_high);
 		m += lamp_color * lamp_gain * 5.0 * exp(-dot(at * vec2(0.9, 0.45), at * vec2(0.9, 0.45)));
+		if (flat_on > 0.0) {
+			vec4 f = flat_mirror(SCREEN_UV, wob * 0.2, mix(0.022, 0.004, deep));
+			m = m * (1.0 - f.a) + f.rgb;
+		}
 		float fres = 0.04 + 0.96 * pow(1.0 - clamp(-view.y, 0.0, 1.0), 5.0);
 		float broken_up = mix(0.55 + 0.9 * base.g * mid.r * 2.0, 1.0, puddle);
 		mirrored = m * mix(mix(0.03, 0.75, fres) * damp * broken_up, mix(0.1, 1.0, fres), puddle) * (1.0 - paint * 0.4) * mix(0.7, 1.0, deep);

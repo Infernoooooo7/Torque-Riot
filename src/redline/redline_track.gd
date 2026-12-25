@@ -53,6 +53,8 @@ func _ready() -> void:
 	set_start_lights(0, false)
 	GraphicsSettings.changed.connect(_on_graphics)
 	_on_graphics(GraphicsSettings.current)
+	if world != null:
+		FlatMirror.lay(self)
 
 ## Everything that takes time, and nothing that needs the scene: Free Ride runs this on another thread
 ## while the player drives somewhere else.

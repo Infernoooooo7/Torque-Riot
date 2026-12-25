@@ -27,6 +27,7 @@ const EFFECTS := {
 	"Shade in corners": ["occlusion", false, true],
 	"Soft shadow under cars": ["blob_shadows", false, true],
 	"Reflection probes": ["reflection_probes", false, true],
+	"Mirrors in water and wet ground": ["flat_mirror", false, true],
 	"Sun through leaves": ["leaf_glow", false, true],
 	"Light under water (Underwater map)": ["caustics", false, true],
 	"Mist": ["fog_cards", false, true],

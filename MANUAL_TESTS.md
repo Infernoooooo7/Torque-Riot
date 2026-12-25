@@ -316,6 +316,17 @@ you are set back rolling. At the end both phones show the same order and times.
 2. Start a battle and a race. Do they start without a hitch?
 3. If anything closes by itself: open the game again, tap the gear on the first screen (not RIOT), then Copy phone report, and send it. It now holds Android's own reason.
 
+## 2.16.0 on the phone (PHONE-2160): graphics effects 9-12
+0. First start after the update: "Preparing graphics" once. Settings > Graphics > Speed test: "REDLINE effect costs", then "RIOT effect
+   costs". Do it on MEDIUM, then on HIGH: the mirror only exists on HIGH and up.
+1. REDLINE, Glacier Pass and Red Mesa: haze in the valleys, light shafts in tunnels. Can you always see the next corner and the rivals?
+2. REDLINE, Sakura Heights, driving towards the sun: do the leaves light up from behind? Does it look natural or too bright?
+3. RIOT, Underwater: thin bands of light drift over the ground and cars, and stop in the shade. Calm, or distracting?
+4. HIGH, RIOT, Neon Bay: the billboards and cars stand upside down in the wet ground. Anything in the wrong place, or flickering?
+5. HIGH, REDLINE, Glacier Pass, the lake beside the start: does it carry the mountains?
+6. HIGH, any match: does it stay at 60 fps? If not, which number does the speed test show for "Mirrors in water and wet ground"?
+7. Settings > Copy phone report, and send it.
+
 ## 2.15.0 on the phone (PHONE-2150): graphics effects 5-8
 0. Use the preset you play on. Settings > Graphics > Speed test: "REDLINE effect costs", then "RIOT effect costs".
 1. RIOT, a day map: does each car sit on the ground with a soft shadow, and does the shadow fade when it jumps?

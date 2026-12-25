@@ -23,7 +23,12 @@ uniform float wetness = 0.0;
 varying vec3 wpos;
 varying vec3 wn;
 
+global uniform float flat_y;  // the water that mirrors (FlatMirror)
+
 void vertex() {
+	if (CAMERA_VISIBLE_LAYERS == 2048u) {  // only FlatMirror's camera, under the water: the bed is laid flat, and from below it is gone
+		VERTEX.y = max(VERTEX.y, flat_y);
+	}
 	wpos = VERTEX;
 	wn = NORMAL;
 }

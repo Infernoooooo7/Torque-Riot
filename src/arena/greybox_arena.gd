@@ -311,6 +311,8 @@ func _ready() -> void:
 	SoftLight.live(_moon)
 	GraphicsSettings.changed.connect(_on_graphics)
 	_on_graphics(GraphicsSettings.current)
+	if wants_dressing():
+		FlatMirror.lay(self)
 
 ## Scrap Crate spots: inner ring between the container stacks and on the lap.
 ## Outer four (2026-12-14) fill the corners and flanks of the bigger yard.

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="FlatMirrorValues" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/gfx/flat_mirror_values.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+share = 0.4
+strength = 1.0
+ground_gain = 3.0
+wet_from = 0.25
+scenery_from = 60.0
+lake_far = 700.0
