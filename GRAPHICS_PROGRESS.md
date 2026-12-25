@@ -19,7 +19,7 @@ Engine: Godot 4.7.2, **Mobile renderer** (Vulkan), Android only. Applies to both
 | 5 | Ambient occlusion | **SSAO not supported on Mobile** | baked into ground, walls, cars and props + a soft shadow under each car; no SSAO at any level | **done** |
 | 6 | Procedural noise | supported | one baked 512 RGBA texture, read at two scales; it also hides the tiling of every ground | **done** |
 | 7 | Bloom | supported, but the picture buffer stops at brightness 2.0 | screen glow on dark maps only; lamps and pickups carry a soft light of their own on every map | **done** |
-| 8 | Fresnel rim | supported | in the shared paint/pickup shaders | |
+| 8 | Fresnel rim | supported | in the paint of every car and on crates, shields and bolts; a short flash on boost, nitro and shield | **done** |
 | 9 | Fog look | volumetric fog not supported (and not wanted) | distance/height fog, cards, light shafts | |
 | 10 | Subsurface scattering | screen-space SSS not supported (and not wanted) | wrapped diffuse + backlight | |
 | 11 | Water caustics | supported | shader, only where there is water | |
@@ -197,3 +197,19 @@ A pipeline is a shader made ready for one kind of mesh and picture. Building one
 - The HUD is drawn after the glow.
 - Settings: "Glow" (off on LOW; MEDIUM 3 passes, HIGH 4, above 5) and "Light round lamps" (on at every level); both in *Effect costs*.
 - Compared off and on, HIGH: mean light +0.2 to +4 %, most in Neon Bay; also looked at in rain, in fog, on LOW and on the menu pages.
+
+### 8. Rim light (2026-12-25)
+- `pow(1 - N.V, power) * colour * intensity` in one shared include (`src/shaders/edge.gdshaderinc`; a "rim" is part of a wheel in this code, so it
+  is called *edge* there). Values in `data/edge_light.tres` (inspector): **power 4, intensity 0.3** by day, 0.26 by night, 70 % the sky's own colour.
+  Every map sends its sky's haze colour, and in fog or a storm the colour of that.
+- On every car: RIOT's nine own bodies, all REDLINE cars (also as RIOT cars) and the paint of ordinary traffic. Not on glass, tyres and black parts.
+- **So that it never looks plastic or outlined:** none in the car's own baked shade, under the sills or on the black roof; a white car gets 15 % of it,
+  because its edges are as bright as the sky already. Twice the strength was tried: red paint turned milky.
+- **Pickups** (crates, shields, bolts): their own colour, strength 1, power 2, so they gleam as they spin. REDLINE has nothing to pick up.
+- **Flash:** 0.45 s along the edges in the colour of the flame when a drift pays off (RIOT) or the nitro starts or steps up (REDLINE), and cyan when a
+  shield is raised or picked up (`EdgeFlash`). Seen on every player's car, over Wi-Fi too: it follows the state each phone has anyway.
+- RIOT's own bodies got a shader of their own for this (`src/kart/car_paint.gdshader`): one for all finishes and for the scrap kart's rusty panels, where the
+  engine's material needed four, and one picture read per metal flake instead of three. Before/after pictures match.
+- Setting: "Rim light" (off on LOW), in *Effect costs*.
+- Seen on the way: a picture tool that skips the "Preparing graphics" page froze twice on night maps right after the shaders changed: the engine bug
+  above. The page is what keeps it out of the game, so the shader list must be rebuilt after every change.

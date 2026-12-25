@@ -32,7 +32,7 @@ func test_arena_environment_gets_grade_and_lens_dirt_by_preset() -> void:
 	GreyboxArena.force_dressing = true
 	GraphicsSettings.set_preset("HIGH")
 	var a: GreyboxArena = load("res://src/arena/greybox_arena.tscn").instantiate()
-	a.theme_id = "desert"
+	a.theme_id = "harbor"  # the glow, and the dirt in it, is for dark maps (graphics brief, effect 7)
 	add_child(a)
 	await physics_frames(1)
 	assert_true(a._env.adjustment_color_correction is Texture3D, "HIGH: colour grade")

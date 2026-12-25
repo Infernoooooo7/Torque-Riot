@@ -12,7 +12,6 @@ const DISC_ROUGHNESS := 0.36
 const GLASS_TINT := Color(0.04, 0.06, 0.08, 0.6)  ## alpha: how much of the cockpit shows through
 const GLASS_ROUGHNESS := 0.03
 const GLASS_METALLIC := 0.25
-const FLAKE_TILE := 5.0  ## flake tiles per metre (projected triplanar: car bodies have no unwrapped UVs)
 
 static var _rubber: StandardMaterial3D
 static var _disc: StandardMaterial3D
@@ -64,11 +63,3 @@ static func glass() -> StandardMaterial3D:
 		_glass.roughness = GLASS_ROUGHNESS
 		_glass.specular_mode = BaseMaterial3D.SPECULAR_SCHLICK_GGX
 	return _glass
-
-## Metallic flake under the clear coat; `strength` 0 (matte, chrome) turns it off.
-static func set_flake(m: StandardMaterial3D, strength: float) -> void:
-	m.normal_enabled = strength > 0.0
-	m.normal_texture = load(TEX + "flake_normal.png") if strength > 0.0 else null
-	m.normal_scale = strength
-	m.uv1_triplanar = true
-	m.uv1_scale = Vector3.ONE * FLAKE_TILE

@@ -6,7 +6,8 @@ func test_themed_materials_read_one_packed_map() -> void:
 	var m := ThemeKit.pbr("snow_02", 0.3)
 	assert_true((m.get_shader_parameter(&"orm_tex") as Texture2D).resource_path.ends_with("snow_02_1k_orm.jpg"))
 	assert_eq(m.shader.get_shader_uniform_list().filter(func(u: Dictionary) -> bool:
-		return u.hint_string == "Texture2D").size(), 3, "colour, relief, packed map: no fourth read")
+		return u.hint_string == "Texture2D" and u.name != "noise_tex").size(), 3, "colour, relief, packed map: no fourth read of its own")
+	assert_true(m.get_shader_parameter(&"noise_tex") == SurfaceValues.NOISE, "and the one noise picture all grounds share (graphics brief, effect 6)")
 
 func test_android_export_leaves_the_separate_maps_out() -> void:
 	var cfg := ConfigFile.new()

@@ -22,13 +22,15 @@ func test_finish_changes_the_paint_material() -> void:
 	add_child(v)
 	v.setup_preview()
 	v.apply_look({"paint": 1, "decal": 0, "horn": 0, "car": 0, "finish": 3}, 0)
-	var chrome: StandardMaterial3D = v._body_mat
+	var chrome: CarPaint = v._body_mat
 	assert_gt(chrome.metallic, 0.9, "chrome: fully metallic")
 	assert_lt(chrome.roughness, 0.15, "chrome: mirror-like")
 	v.apply_look({"paint": 1, "decal": 0, "horn": 0, "car": 0, "finish": 2}, 0)
-	var matte: StandardMaterial3D = v._body_mat
+	var matte: CarPaint = v._body_mat
 	assert_gt(matte.roughness, 0.6, "matte: rough")
-	assert_false(matte.clearcoat_enabled, "matte: no clear coat")
+	assert_eq(matte.clearcoat, 0.0, "matte: no clear coat")
+	assert_eq(float(matte.get_shader_parameter(&"coat")), 0.0, "and the shader knows")
+	assert_near(float(matte.get_shader_parameter(&"roughness")), matte.roughness, 0.001)
 	v.queue_free()
 
 func test_garage_has_a_finish_picker() -> void:

@@ -103,8 +103,8 @@ func test_passes_follow_the_preset() -> void:
 func test_sources_give_two_to_six() -> void:
 	var b := Bloom.values()
 	var gives := {"head lamps": RedlineMaterials.RULES.head_energy, "day lamps": RedlineMaterials.RULES.drl_energy, "brake lamps": RedlineMaterials.RULES.brake_energy,
-		"RIOT's brake lamps": KartVisual.brake_material().emission_energy_multiplier, "shield token": FxLooks.material("token", Color.CYAN).emission_energy_multiplier,
-		"bolt": BoltRush.bolt_material().emission_energy_multiplier, "crate": (CombatSystem._crate_mesh(false).surface_get_material(1) as StandardMaterial3D).emission_energy_multiplier,
+		"RIOT's brake lamps": KartVisual.brake_material().emission_energy_multiplier, "shield token": FxLooks.token(Color.CYAN).get_shader_parameter(&"energy"),
+		"bolt": BoltRush.bolt_material().get_shader_parameter(&"energy"), "crate": (CombatSystem._crate_mesh(false).surface_get_material(1) as ShaderMaterial).get_shader_parameter(&"energy"),
 		"start lights": RaceTrack.LIGHT_ENERGY, "flame": b.flame}
 	for what: String in gives:
 		assert_true(float(gives[what]) >= LEAST and float(gives[what]) <= MOST, "%s: %.1f" % [what, gives[what]])
@@ -290,12 +290,12 @@ func test_pickups_glow_and_a_bait_crate_does_not() -> void:
 
 ## ACES turns the brightest lights white: right for a headlight, wrong for a crate you know by its green.
 func test_pickups_keep_their_colour() -> void:
-	for m: StandardMaterial3D in [CombatSystem._crate_mesh(false).surface_get_material(1), FxLooks.material("token", CombatSystem.SHIELD_COLOR)]:
-		var light := m.emission.srgb_to_linear() * m.emission_energy_multiplier
+	for m: ShaderMaterial in [CombatSystem._crate_mesh(false).surface_get_material(1), FxLooks.token(CombatSystem.SHIELD_COLOR)]:
+		var light := (m.get_shader_parameter(&"lamp") as Color).srgb_to_linear() * float(m.get_shader_parameter(&"energy"))
 		var most := maxf(light.r, maxf(light.g, light.b))
 		assert_true(most > 1.1 and most < 1.5, "over plain white, far from the limit: %s" % light)
 		assert_lt(light.r, most * 0.1, "no red in it")
-		var own := m.albedo_color.srgb_to_linear()
+		var own := (m.get_shader_parameter(&"body") as Color).srgb_to_linear()
 		assert_lt(maxf(own.r, maxf(own.g, own.b)), 0.1, "and the sun doesn't wash it out")
 
 func test_a_halo_stands_clear_of_the_crate() -> void:

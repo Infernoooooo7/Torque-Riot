@@ -212,7 +212,7 @@ func _add_shield_pickup(sid: int, at: Vector3) -> void:
 	cyl.bottom_radius = 0.45
 	cyl.height = 0.12
 	cyl.radial_segments = 6
-	cyl.material = FxLooks.material("token", SHIELD_COLOR)
+	cyl.material = FxLooks.token(SHIELD_COLOR)
 	token.mesh = cyl
 	token.position.y = CRATE_HOVER + 0.2
 	token.rotation_degrees.x = 90.0
@@ -1196,11 +1196,7 @@ static func _crate_mesh(bait: bool) -> ArrayMesh:
 	core.size = Vector3.ONE * (CRATE_SIZE - CRATE_EDGE)
 	var box := MeshJoin.new()
 	box.add(core)
-	var steel := StandardMaterial3D.new()
-	steel.albedo_color = Color(0.16, 0.18, 0.17)
-	steel.metallic = 0.7
-	steel.roughness = 0.45
-	box.commit(mesh, steel)
+	box.commit(mesh, PickupLook.metal(PickupLook.make(Color(0.16, 0.18, 0.17), CRATE_GREEN), 0.7, 0.45))
 	var frame := MeshJoin.new()
 	var h := CRATE_SIZE * 0.5
 	for axis in 3:
@@ -1214,13 +1210,7 @@ static func _crate_mesh(bait: bool) -> ArrayMesh:
 				pos[(axis + 1) % 3] = a * h
 				pos[(axis + 2) % 3] = b * h
 				frame.add(bar, Transform3D(Basis(), pos))
-	var glow := StandardMaterial3D.new()
-	glow.albedo_color = CRATE_LAMP.darkened(0.6)
-	glow.metallic_specular = 0.2
-	glow.emission_enabled = true
-	glow.emission = CRATE_LAMP
-	glow.emission_energy_multiplier = Bloom.values().bait_crate if bait else Bloom.values().crate
-	frame.commit(mesh, glow)
+	frame.commit(mesh, PickupLook.make(CRATE_LAMP.darkened(0.6), CRATE_GREEN, CRATE_LAMP, Bloom.values().bait_crate if bait else Bloom.values().crate))
 	_crate_meshes[bait] = mesh
 	return mesh
 

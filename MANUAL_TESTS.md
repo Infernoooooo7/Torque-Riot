@@ -316,6 +316,17 @@ you are set back rolling. At the end both phones show the same order and times.
 2. Start a battle and a race. Do they start without a hitch?
 3. If anything closes by itself: open the game again, tap the gear on the first screen (not RIOT), then Copy phone report, and send it. It now holds Android's own reason.
 
+## 2.15.0 on the phone (PHONE-2150): graphics effects 5-8
+0. Use the preset you play on. Settings > Graphics > Speed test: "REDLINE effect costs", then "RIOT effect costs".
+1. RIOT, a day map: does each car sit on the ground with a soft shadow, and does the shadow fade when it jumps?
+2. RIOT, Desert or Volcano, looking across the ground: do you see the same patch repeated anywhere?
+3. REDLINE, Neon Bay: do only lamps, neon and flames glow? Anything white that glows but gives no light?
+4. REDLINE by day (Crown City): do white cars, walls or clouds glow? They shouldn't.
+5. Brake hard, in both games: do the brake lamps flare?
+6. RIOT: a long drift, then let go: a flame at the exhaust and a short flash along the car. Pick up a shield: a blue flash.
+7. Any car, near its edges against a dark road: a thin line of light, or does it look like plastic or like a drawn outline?
+8. Settings > Copy phone report, and send it.
+
 ## 2.14.0 on the phone (PHONE-2140): graphics effects 1-4
 0. First start after the update: a page "Preparing graphics" with a bar (the phone report says how long it took). Close the game and
    start it again: the page must not come back. Then tap RIOT: it opens.

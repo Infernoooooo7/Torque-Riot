@@ -49,7 +49,7 @@ func test_palette_changes_crew_colours() -> void:
 	var sess := CombatHarness.session(self, {"mode": "crew_brawl", "teams": 2})
 	var k := CombatHarness.kart(sess, Vector3(0, 0, LANE_Z), FACE_WEST)
 	var m := sess.mode as CrewBrawl
-	var body: Color = (sess.karts[k] as Kart).visual._body_mat.albedo_color
+	var body: Color = (sess.karts[k] as Kart).visual._body_mat.color
 	assert_true(body.is_equal_approx(Prefs.team_colors()[m.teams[k]]), "kart painted from the chosen palette")
 	var pal := Prefs.team_colors()
 	for i in pal.size():

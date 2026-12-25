@@ -199,7 +199,9 @@ func test_own_bodies_carry_their_shade() -> void:
 					brightest = maxf(brightest, one.r)
 					sum += one.r
 					n += 1
-				assert_true((mi.get_active_material(s) as BaseMaterial3D).vertex_color_use_as_albedo, "%s: %s shows it" % [cars.ids[car], kind])
+				var m := mi.get_active_material(s)
+				var shows := CarPaint.SHADER.code.contains("ao = min(COLOR.r") if m is CarPaint else (m as BaseMaterial3D).vertex_color_use_as_albedo
+				assert_true(shows, "%s: %s shows it" % [cars.ids[car], kind])
 		assert_lt(darkest, 0.6, "%s: dark somewhere" % cars.ids[car])
 		assert_gt(darkest, 0.25, "%s: never black" % cars.ids[car])
 		assert_gt(brightest, 0.97, "%s: open somewhere" % cars.ids[car])

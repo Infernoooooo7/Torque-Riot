@@ -53,6 +53,6 @@ func test_effects_share_their_materials() -> void:
 	assert_true(a != FxLooks.material("tracer", Color.BLUE), "each gun its colour")
 	assert_true(FxLooks.own("ring") != FxLooks.material("ring"), "a fading ring fades alone")
 	var all := FxLooks.samples()
-	assert_eq(all.size(), FxLooks.KINDS.size() + 2, "every kind, the shield bubble and the fireball")
+	assert_eq(all.size(), FxLooks.KINDS.size() + 3, "every kind, the shield bubble, a pickup and the fireball")
 	for g in all:
 		g.free()

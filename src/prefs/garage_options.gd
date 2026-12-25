@@ -46,12 +46,12 @@ func sanitize(look: Variant) -> Dictionary:
 	return out
 
 ## Set a car paint material to finish `i` (metallic, roughness, clear coat).
-func apply_finish(m: StandardMaterial3D, i: int) -> void:
+func apply_finish(m: CarPaint, i: int) -> void:
 	var f := posmod(i, finish_names.size())
 	m.metallic = finish_metallic[f]
 	m.roughness = finish_roughness[f]
-	m.clearcoat_enabled = finish_clearcoat[f] > 0.0
 	m.clearcoat = finish_clearcoat[f]
+	m.flake = flake(f)
 
 ## The same finish on a REDLINE car's paint (2.1).
 func apply_lacquer(m: ShaderMaterial, i: int) -> void:

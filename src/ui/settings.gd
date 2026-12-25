@@ -16,7 +16,7 @@ const REPORT_BOX_MIN := Vector2(0, 360)  ## Show phone report: room for every li
 const ADVANCED := {
 	"moon_shadows": "Sun and moon shadows", "headlight_shadows": "Own headlight shadows",
 	"rival_headlights": "Rival headlights", "floodlight_shadows": "Floodlight shadows",
-	"glow": "Glow", "lamp_halos": "Light round lamps", "light_cones": "Light shafts", "fog_cards": "Ground mist",
+	"glow": "Glow", "lamp_halos": "Light round lamps", "edge_light": "Rim light", "light_cones": "Light shafts", "fog_cards": "Ground mist",
 	"reflection_probes": "Reflections", "blob_shadows": "Soft shadow under cars", "occlusion": "Shade in corners",
 	"weathering": "Dirt and cracks",
 	"camera_rain": "Rain on the lens", "speed_lines": "Speed lines"}

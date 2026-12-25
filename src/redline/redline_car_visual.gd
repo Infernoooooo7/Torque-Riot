@@ -200,6 +200,13 @@ func measure_roof() -> Vector3:
 func paint_material() -> Material:
 	return _paint
 
+func boost_step() -> int:
+	var car := _kart as RedlineCar
+	return maxi(car.nitro_level, RedlineCar.BURN) if car != null and car.nitro_active else 0
+
+func boost_color(step: int) -> Color:
+	return RedlineCarFx.LEVEL_COLORS[clampi(step, 0, RedlineCarFx.LEVEL_COLORS.size() - 1)]
+
 func travel() -> float:
 	return _travel
 

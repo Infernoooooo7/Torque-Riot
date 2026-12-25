@@ -1240,3 +1240,7 @@ Next: phone report on 2.1.0, then speed or more RIOT content depending on it.
 - Effect 7 done (2026-12-25): the screen glow runs on dark maps only (Mobile cuts light off at 2.0, white in the sun is there too); lamps, crates and
   shields carry their own soft light (`Halo`), one draw per car. Lamp colours that must stay readable keep their strongest channel near 1.3: ACES
   turns brighter ones white. Two shaders may not share a file name in one deck listing by eye: `lamp_halo.gdshader` is the cars', `redline/halo.gdshader` the streets'.
+- Effect 8 done (2026-12-25): rim light (`EdgeLight`, "edge" in the code), pickups in one shader (`PickupLook`), RIOT's own car paint in one shader
+  (`CarPaint`). The first battle waits for "Let's go" (`Hud.holds_match`).
+- tools/fix_texture_imports.py had squeezed the noise picture after its tests had passed: run the suite after that tool, not before.
+- Seen for effect 9: the harbor's fog cards end in a hard line where they meet the ground; no other map has any.

@@ -35,7 +35,7 @@ func test_choices_persist_and_show_in_a_match() -> void:
 	_pick(g, "Decal", 3)
 	_pick(g, "Horn", 1)
 	var preview: KartVisual = g.get("preview")
-	assert_true(preview._body_mat.albedo_color.is_equal_approx(Prefs.GARAGE.paint(2)), "preview shows the paint")
+	assert_true(preview._body_mat.color.is_equal_approx(Prefs.GARAGE.paint(2)), "preview shows the paint")
 	assert_true(preview.decal != null, "preview shows the decal")
 	g.queue_free()
 	# Persisted to disk.
@@ -54,7 +54,7 @@ func test_choices_persist_and_show_in_a_match() -> void:
 	s.setup(true, {"mode": "scrap_brawl", "bots": 1, "seed": 3}, {1: {"name": Net.local_name, "look": Prefs.look()}})
 	var me: Kart = s.karts[s.local_kart_id]
 	assert_eq(s.names[s.local_kart_id], "Rustbucket")
-	assert_true(me.visual._body_mat.albedo_color.is_equal_approx(Prefs.GARAGE.paint(2)), "kart painted")
+	assert_true(me.visual._body_mat.color.is_equal_approx(Prefs.GARAGE.paint(2)), "kart painted")
 	assert_true(me.visual.decal != null and me.visual.decal.find_children("*", "Label3D", true, false).size() == 1,
 		"race-number decal on the hood")
 	assert_eq(int(s.looks[s.local_kart_id]["horn"]), 1)

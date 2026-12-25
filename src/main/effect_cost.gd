@@ -22,6 +22,7 @@ const EFFECTS := {
 	"Colour grade": ["grading", false, true],
 	"Glow": ["glow", false, true],
 	"Light round lamps": ["lamp_halos", false, true],
+	"Rim light": ["edge_light", false, true],
 	"Sun shadows": ["moon_shadows", false, true],
 	"Shade in corners": ["occlusion", false, true],
 	"Soft shadow under cars": ["blob_shadows", false, true],

@@ -54,6 +54,10 @@ func setup(p_session: MatchSession, p_camera: KartCamera) -> void:
 	session.event_applied.connect(func(kind: String, a: Array) -> void:
 		if kind == "drum_blow":
 			_drums_blow(int(a[0]))
+		if kind in ["shield", "shield_take"]:  # raised, or a token picked up: it runs along the car's edges
+			var ks := session.karts.get(int(a[0 if kind == "shield" else 1])) as Kart
+			if ks != null and ks.visual != null:
+				ks.visual.flash(SHIELD_COLOR)
 		if kind == "race_finish" and int(a[1]) == 1 and session.arena is RaceTrack:  # 1.0.17: the winner
 			(session.arena as RaceTrack).celebrate()
 		if kind == "race_finish" and int(a[0]) == session.local_kart_id and camera != null and session.arena is RaceTrack:

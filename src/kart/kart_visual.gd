@@ -12,7 +12,7 @@ var _wheels: Array[Node3D] = []
 var _front_pivots: Array[Node3D] = []
 var _body: Node3D
 var _spin_angle: float = 0.0
-var _body_mat: StandardMaterial3D  ## null while the car is one of REDLINE's (then _shell has the paint)
+var _body_mat: CarPaint  ## null while the car is one of REDLINE's (then _shell has the paint)
 var _shell: RedlineCarVisual  ## 2.1: the REDLINE model this car wears, or null
 
 func setup(kart: Kart) -> void:
@@ -145,7 +145,7 @@ static func _decal_texture(kind: int) -> ImageTexture:
 func body_color() -> Color:
 	if _shell != null:
 		return _shell.body_color()
-	return _body_mat.albedo_color if _body_mat != null else BODY_COLOR
+	return _body_mat.color if _body_mat != null else BODY_COLOR
 
 ## The REDLINE model this car wears (null on the cars built for RIOT).
 func shell() -> RedlineCarVisual:
@@ -176,13 +176,17 @@ func set_body_color(c: Color) -> void:
 	if _shell != null:
 		_shell.set_paint(c)
 		return
-	_body_mat.albedo_color = c
+	_body_mat.color = c
 	_far_params()
 
 ## Part of the car itself, not its shadow, a stand-in that only casts one, a flame or the light of its lamps.
 func is_solid(mi: MeshInstance3D) -> bool:
 	return mi != ground_shadow() and mi != halo() and not _flames.has(mi) \
 		and mi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+
+## This car's own paint, whoever built its body.
+func paint_material() -> Material:
+	return _shell.paint_material() if _shell != null else _body_mat
 
 ## The light round this car's lamps, whoever built its body.
 func halo() -> Halo:
@@ -221,7 +225,31 @@ func _physics_process(delta: float) -> void:
 	_fade_shadow(delta)
 	if not _flames.is_empty():
 		_update_vfx(delta)
+	_update_flash(delta)
 	_update_lights(delta)
+
+# ---------------------------------------------------------------- 2.15: a flash along the edges on boost and shield
+
+var _flash := EdgeFlash.new()
+var _boost_seen: int = 0
+
+## Which step of boost burns now, 0 = none.
+func boost_step() -> int:
+	return clampi(_kart.boost_tier, 1, FLAME_COLORS.size()) if _kart.is_boosting() else 0
+
+func boost_color(step: int) -> Color:
+	return FLAME_COLORS[step - 1]
+
+func flash(color: Color) -> void:
+	if not _ghost:
+		_flash.start(color)
+
+func _update_flash(delta: float) -> void:
+	var step := 0 if _kart.ghost or _kart.disabled else boost_step()
+	if step > _boost_seen:
+		flash(boost_color(step))
+	_boost_seen = step
+	_flash.step(delta, paint_material() as ShaderMaterial)
 
 # ---------------------------------------------------------------- 1.0.18: brake lights, backfire flames
 
@@ -378,7 +406,6 @@ func _animate_wheels(delta: float) -> void:
 	for p in _front_pivots:
 		p.rotation.y = -steer
 
-const PAINT_DETAIL := "res://assets/textures/rusty_metal_02/rusty_metal_02_1k_"
 const PLATE_DEBRIS_LIFE := 2.5  ## s
 const WHEEL_NAMES := ["WheelFL", "WheelFR", "WheelRL", "WheelRR"]
 
@@ -481,9 +508,9 @@ func _load_body(car: int) -> void:
 	_body = (load(roster.models[car]) as PackedScene).instantiate()
 	_body.name = "Body"
 	add_child(_body)
-	_body_mat = _kart_paint() if roster.ids[car] == "scrap_kart" else _car_paint()
-	_body_mat.albedo_color = color
-	_finish_paint()  # before anything wears it: each half-finished state would be a shader of its own
+	_body_mat = CarPaint.new(roster.ids[car] == "scrap_kart")
+	_body_mat.color = color
+	_finish_paint()
 	for mi: MeshInstance3D in _body.find_children("*", "MeshInstance3D", true, false):
 		for i in mi.mesh.get_surface_count():
 			var n := surface_kind(mi.mesh.surface_get_name(i))
@@ -698,41 +725,13 @@ func _apply_far_distance(p: GraphicsPreset) -> void:
 ## scrap kart paints over rusty panels, road cars are clean.
 static func paint_tint(car: int) -> Color:
 	if Prefs.GARAGE.CARS.ids[posmod(car, Prefs.GARAGE.CARS.count())] == "scrap_kart":
-		return CarLod.texture_mean(load(PAINT_DETAIL + "albedo.jpg"))
+		return CarLod.texture_mean(load(CarPaint.PANELS + "albedo.jpg"))
 	return Color.WHITE
-
-## Scrap kart: painted, slightly rusty panels (team/paint colour over the rusty-metal maps).
-func _kart_paint() -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = load(PAINT_DETAIL + "albedo.jpg")
-	m.normal_enabled = true
-	m.normal_texture = load(PAINT_DETAIL + "normal.jpg")
-	m.roughness_texture = load(PAINT_DETAIL + "orm.jpg")
-	m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
-	m.metallic = 0.45
-	m.uv1_triplanar = true
-	m.uv1_scale = Vector3.ONE * 1.5
-	m.vertex_color_use_as_albedo = true  # the model's own shade (tools/models/bake_shade.gd)
-	return m
 
 func _finish_paint() -> void:
 	if _body_mat == null:
 		return
-	var finish := int(look.get("finish", 0))
-	Prefs.GARAGE.apply_finish(_body_mat, finish)
-	if Prefs.GARAGE.CARS.ids[car_index] != "scrap_kart":  # the kart keeps its rusty-panel maps
-		CarMaterials.set_flake(_body_mat, Prefs.GARAGE.flake(finish))
-
-## Road cars: glossy clear-coated paint that catches the floodlights and wet reflections.
-func _car_paint() -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.metallic = 0.55
-	m.roughness = 0.28
-	m.clearcoat_enabled = true
-	m.clearcoat = 0.8
-	m.clearcoat_roughness = 0.15
-	m.vertex_color_use_as_albedo = true  # the model's own shade (tools/models/bake_shade.gd)
-	return m
+	Prefs.GARAGE.apply_finish(_body_mat, int(look.get("finish", 0)))
 
 func _particles(amount: int, life: float, color: Color, size: float) -> CPUParticles3D:
 	var p := CPUParticles3D.new()

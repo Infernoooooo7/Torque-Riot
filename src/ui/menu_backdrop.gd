@@ -65,6 +65,7 @@ func _ready() -> void:
 	FilmTone.dress(env, 1.1)
 	Bloom.dress(env, WHITE)
 	Bloom.live(env)
+	EdgeLight.live(env)
 	var we := WorldEnvironment.new()
 	we.environment = env
 	vp.add_child(we)

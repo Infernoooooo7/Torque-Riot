@@ -4,7 +4,7 @@ extends RefCounted
 ## one gone the engine threw its shader away and built it again at the next shot, a jerk every time. Here each
 ## is made once and kept, and WarmUp draws them all while the match opens.
 
-const KINDS: PackedStringArray = ["tracer", "ring", "fire", "charred", "tyre_smoke", "dust", "token", "beam", "telegraph", "scorch"]
+const KINDS: PackedStringArray = ["tracer", "ring", "fire", "charred", "tyre_smoke", "dust", "beam", "telegraph", "scorch"]
 
 static var _made: Dictionary = {}
 static var _shield: ShaderMaterial
@@ -19,6 +19,14 @@ static func material(kind: String, color: Color = Color.WHITE) -> StandardMateri
 ## One to change over its life (a fading ring). The shared one stays, and with it the shader.
 static func own(kind: String, color: Color = Color.WHITE) -> StandardMaterial3D:
 	return material(kind, color).duplicate() as StandardMaterial3D
+
+## A shield to pick up.
+static func token(color: Color = Color.WHITE) -> ShaderMaterial:
+	var key := ["token", color]
+	if not _made.has(key):
+		var deep := Color(color.r * 0.3, color.g * 0.6, color.b * 0.6)  # ACES turns the brightest lights white
+		_made[key] = PickupLook.make(color.darkened(0.75), color, deep, Bloom.values().token)
+	return _made[key]
 
 static func shield() -> ShaderMaterial:
 	if _shield == null:
@@ -42,6 +50,12 @@ static func samples() -> Array[GeometryInstance3D]:
 	bubble.mesh = ball
 	bubble.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	out.append(bubble)
+	var tok := MeshInstance3D.new()
+	var nut := CylinderMesh.new()
+	nut.material = token()
+	tok.mesh = nut
+	tok.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	out.append(tok)
 	var ball_of_fire := MeshInstance3D.new()
 	ball_of_fire.mesh = Fireball.mesh()
 	ball_of_fire.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -54,13 +68,6 @@ static func _make(kind: String, color: Color) -> StandardMaterial3D:
 	match kind:
 		"charred":
 			m.roughness = 0.95
-			return m
-		"token":
-			m.albedo_color = color.darkened(0.75)
-			m.metallic_specular = 0.2
-			m.emission_enabled = true
-			m.emission = Color(color.r * 0.3, color.g * 0.6, color.b * 0.6)  # deep: ACES turns the brightest lights white
-			m.emission_energy_multiplier = Bloom.values().token
 			return m
 		"telegraph":
 			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

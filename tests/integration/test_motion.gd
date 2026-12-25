@@ -107,6 +107,25 @@ func test_finding_drivers() -> void:
 		_left.queue_free()
 		await tree.process_frame
 
+## 2.15: a new player's first battle ran on behind the "How to play" card; they could be smashed while reading it.
+func test_the_first_battle_waits_for_lets_go() -> void:
+	var tree := get_tree()
+	Prefs.set_value("profile", "howto_seen", 0, false)
+	Prefs.set_value("profile", "practice_mode", "scrap_brawl", false)
+	var from := Node.new()
+	tree.root.add_child(from)
+	tree.current_scene = from
+	Transition.go(MATCH)
+	assert_true(await _wait(func() -> bool: return Transition.finding != null, 3.0))
+	assert_true(await _wait(func() -> bool: return Transition.finding == null, 50.0), "the show is over")
+	_left = tree.current_scene
+	var hud: Hud = (_left.get("session") as MatchSession).hud
+	assert_true(is_instance_valid(hud.how_to), "the card is up")
+	assert_true(tree.paused, "and the battle waits for it")
+	(hud.how_to.find_child("Go", true, false) as Button).pressed.emit()
+	await tree.process_frame
+	assert_false(tree.paused, "until Let's go")
+
 func test_a_match_starts_plainly_with_reduced_motion() -> void:
 	Prefs.set_value("access", "reduced_motion", true, false)
 	await get_tree().process_frame

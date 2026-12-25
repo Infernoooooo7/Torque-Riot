@@ -94,15 +94,9 @@ func bot_goal(_kart_id: int, pos: Vector3) -> Variant:
 			goal = bolts[bid]
 	return goal
 
-static func bolt_material() -> StandardMaterial3D:
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(1.0, 0.78, 0.25)
-	mat.metallic = 0.9
-	mat.roughness = 0.3
-	mat.emission_enabled = true
-	mat.emission = Color(1.0, 0.6, 0.15)
-	mat.emission_energy_multiplier = Bloom.values().bolt
-	return mat
+static func bolt_material() -> ShaderMaterial:
+	var gold := Color(1.0, 0.6, 0.15)
+	return PickupLook.metal(PickupLook.make(Color(1.0, 0.78, 0.25), gold, gold, Bloom.values().bolt), 0.9, 0.3)
 
 func _show(bid: int) -> void:
 	if DisplayServer.get_name() == "headless" and not GreyboxArena.force_dressing:

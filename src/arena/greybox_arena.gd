@@ -137,10 +137,11 @@ func _apply_air() -> void:
 		ambient *= BLACKOUT_DIM
 	var flash := air.flash if air != null else 0.0
 	_env.fog_density = thick
+	_env.fog_light_color = haze
 	if is_inside_tree():
 		Bloom.live(_env)
+		EdgeLight.live(_env)
 	RenderingServer.global_shader_parameter_set(&"air_thick", (thick - _base_fog) * LIGHT_CARRIES if _fog_sight > 0.0 else 0.0)
-	_env.fog_light_color = haze
 	_env.fog_sky_affect = sky_gone
 	_env.fog_light_energy = 1.0 + flash * (w.strike_ambient - 1.0)
 	_env.ambient_light_energy = _ambient * ambient * (1.0 + flash * (w.strike_ambient - 1.0))
@@ -289,6 +290,7 @@ func _ready() -> void:
 	if wants_dressing():  # realism stage 1: photo-scanned props (visual only)
 		ScannedProps.place(self)
 	Bloom.live(_env)
+	EdgeLight.live(_env)
 	GraphicsSettings.changed.connect(_on_graphics)
 	_on_graphics(GraphicsSettings.current)
 

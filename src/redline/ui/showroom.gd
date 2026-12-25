@@ -211,6 +211,7 @@ func _build_environment(vp: SubViewport) -> void:
 	FilmTone.dress(_env, 1.0, 1.08, 1.12)
 	Bloom.dress(_env, WHITE)
 	Bloom.live(_env)
+	EdgeLight.live(_env)
 	var we := WorldEnvironment.new()
 	we.environment = _env
 	vp.add_child(we)

@@ -103,6 +103,14 @@ surf_detail={
 "type": "vec4",
 "value": Vector4(1, 0.6, 0.45, 0.15)
 }
+edge_sky={
+"type": "vec4",
+"value": Vector4(0.2, 0.22, 0.25, 4)
+}
+edge_lamp={
+"type": "vec4",
+"value": Vector4(1, 2, 2, 0)
+}
 halo={
 "type": "vec4",
 "value": Vector4(0.6, 1, 0.006, 0)

@@ -2784,6 +2784,36 @@
   "evidence": "2026-12-25: scripts/run_tests.sh test_bloom: 15 passed, 0 failed; 26 related suites passed; phone-size pictures of 8 places in both games (night, day, rain, fog, LOW and HIGH), nitro, boost, crates, shields and 5 menu pages: only lamps, neon, signs, lava and flames glow (GRAPHICS_PROGRESS.md, 7); shader list rebuilt by 26 robot tours of both games without a script error."
  },
  {
+  "id": "GFX-08",
+  "milestone": "2.15.0",
+  "description": "Graphics brief, effect 8: rim light in the sky's colour on every car of both games, a brighter one in their own colour on crates, shields and bolts, and a short flash along a car's edges on boost, nitro and shield.",
+  "acceptance": "Power 4 and intensity 0.3 by day, tinted by each map's own sky; none in a car's own shade, on its underside or roof, and little on white paint; all finishes of RIOT's own cars share one shader; the flash starts with the boost, nitro step or shield and is gone within 0.45 s; the setting is off on LOW, on from MEDIUM, and in the speed test.",
+  "test": "tests/integration/test_edge_light.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-25: scripts/run_tests.sh test_edge_light: 11 passed, 0 failed; phone-size pictures off/on in both games by day and night, boost, nitro, shield, crates and 4 menu pages (GRAPHICS_PROGRESS.md, 8); whole suite 1206 passed, 4 failed, the 4 fixed and rerun: test_noise, test_look_dev, test_apk pass."
+ },
+ {
+  "id": "HELP-HOLD",
+  "milestone": "2.15.0",
+  "description": "A new player's first offline match waits behind the \"How to play\" card until they tap \"Let's go\".",
+  "acceptance": "Opened from the menu with the opening show, the match stands still while the card is up and runs after \"Let's go\".",
+  "test": "tests/integration/test_motion.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-25: test_the_first_battle_waits_for_lets_go failed before the fix; scripts/run_tests.sh test_motion: 7 passed, 0 failed."
+ },
+ {
+  "id": "PHONE-2150",
+  "milestone": "2.15.0",
+  "description": "2.15.0 on the owner's phone: effects 5-8",
+  "acceptance": "Cars sit on the ground, no repeating ground, only light sources glow, rim light looks neither plastic nor outlined, 60 fps on MEDIUM",
+  "test": "MANUAL_TESTS.md",
+  "verify": "manual",
+  "passes": "needs_manual_check",
+  "evidence": ""
+ },
+ {
   "id": "GFX-COST",
   "milestone": "2.14.0",
   "description": "The price of each effect on this phone",

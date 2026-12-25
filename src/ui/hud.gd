@@ -438,6 +438,10 @@ func open_how_to_play() -> void:
 	how_to = h
 	add_child.call_deferred(h)
 
+## An offline match stands still for an open card.
+func holds_match() -> bool:
+	return Net.state == Net.State.OFFLINE and (is_instance_valid(how_to) or is_instance_valid(pause_menu))
+
 ## Pause overlay (Esc / Start / the II button). Practice pauses; LAN keeps running.
 func open_pause() -> void:
 	if pause_menu != null and is_instance_valid(pause_menu) or results != null or photo != null:

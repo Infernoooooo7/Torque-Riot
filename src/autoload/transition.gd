@@ -92,7 +92,7 @@ func _into_match() -> void:
 		while not finding.grid_shown():
 			await tree.process_frame
 		if held:
-			tree.paused = false
+			tree.paused = s.hud != null and s.hud.holds_match()  # the first-run help opened meanwhile
 	finding.open_up()
 	while not finding.gone():
 		await tree.process_frame

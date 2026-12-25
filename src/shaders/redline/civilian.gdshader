@@ -4,6 +4,7 @@ shader_type spatial;
 // COLOR.b = wheel (1-4, front pair first). INSTANCE_CUSTOM = paint (rgb, linear), turns of the wheels.
 render_mode cull_back, depth_draw_opaque, diffuse_burley, specular_schlick_ggx;
 #include "res://src/redline/cars/horizon.gdshaderinc"
+#include "res://src/shaders/edge.gdshaderinc"
 
 const int MAX_KINDS = 18;
 const int KIND_PAINT = 15;
@@ -16,6 +17,7 @@ uniform float wetness = 0.0;
 varying flat vec3 v_color;
 varying flat vec3 v_glow;
 varying flat vec4 v_surface;
+varying flat float v_paint;
 varying vec3 v_belly;  // place on the underside (x, z), 1 = it is that
 
 void vertex() {
@@ -23,6 +25,7 @@ void vertex() {
 	int wheel = int(COLOR.b * 255.0 + 0.5);
 	v_color = k == KIND_PAINT ? INSTANCE_CUSTOM.rgb : look_color[k];
 	v_glow = look_glow[k];
+	v_paint = k == KIND_PAINT ? 1.0 : 0.0;
 	v_surface = look_surface[k];
 	v_belly = vec3(VERTEX.xz, k == KIND_BELLY ? 1.0 : 0.0);
 	if (wheel > 0) {
@@ -57,6 +60,10 @@ void fragment() {
 	SPECULAR = v_surface.z * ao;
 	RADIANCE = road_in_mirror(NORMAL, VIEW, INV_VIEW_MATRIX, v_surface.y * 0.6);
 	EMISSION = v_glow;
+	if (v_paint > 0.5) {
+		float facing = dot(NORMAL, VIEW);
+		EMISSION += edge_of_sky(facing, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y, ALBEDO) * smoothstep(-0.2, 0.0, facing) * ao;
+	}
 	AO = ao * ao;
 	AO_LIGHT_AFFECT = 0.5;
 }

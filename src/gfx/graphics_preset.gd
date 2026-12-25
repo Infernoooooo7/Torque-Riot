@@ -18,6 +18,7 @@ extends Resource
 @export var aces: bool = true  ## ACES film curve; off = AgX, as before 2.14 (dearer)
 @export var glow: bool = true  ## only where the map leaves room for it (2.15, Bloom)
 @export_range(1, 7) var bloom_passes: int = 3  ## blur levels: each reaches twice as far
+@export var edge_light: bool = true  ## rim light on cars and pickups, the flash of a boost (2.15, EdgeLight)
 @export var lamp_halos: bool = true  ## soft light round lamps and pickups, on every map (2.15, Halo)
 @export var light_cones: bool = true  ## fake volumetric shafts under floodlights
 @export var fog_cards: bool = true

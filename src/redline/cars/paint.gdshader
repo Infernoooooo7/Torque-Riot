@@ -7,6 +7,7 @@ render_mode cull_back, depth_draw_opaque, diffuse_burley, specular_schlick_ggx;
 #include "res://src/redline/cars/horizon.gdshaderinc"
 #include "res://src/redline/cars/wear.gdshaderinc"
 #include "res://src/shaders/relief.gdshaderinc"
+#include "res://src/shaders/edge.gdshaderinc"
 global uniform vec4 road_dirt;  // colour of the dirt here (rgb), how much of it there is
 global uniform vec4 surf_detail;  // packed maps on, smudges, smudge scale, roughest clear coat
 uniform sampler2D wear_noise : hint_default_white, filter_linear_mipmap, repeat_enable;
@@ -26,6 +27,7 @@ uniform float matte : hint_range(0.0, 1.0) = 0.0;  // no sharp mirror image of t
 uniform vec3 livery_a : source_color = vec3(0.93, 0.93, 0.9);
 uniform vec3 livery_b : source_color = vec3(0.02);
 uniform float ground_shade : hint_range(0.0, 1.0) = 0.6;  // panels that face the road get that much less sky
+uniform vec3 flash = vec3(0.0);  // light of a boost or a shield, fading (EdgeFlash)
 uniform float flake_far = 3.5;  // m: flakes fade out here (they would only shimmer)
 
 instance uniform float travel : instance_index(6) = 0.0;  // m driven: what stands by the road slides through the lacquer
@@ -169,12 +171,13 @@ void fragment() {
 	car_mirror(NORMAL, VIEW, INV_VIEW_MATRIX, MODEL_MATRIX, v_pos, travel, 0.10, radiance, light);
 	light *= (1.0 - matte) * (1.0 - 0.35 * smudge);
 	RADIANCE = radiance;
-	EMISSION = (light * seen * (1.0 - dull) + base * lamps_overhead(NORMAL, INV_VIEW_MATRIX, v_pos, travel)) * ao;
+	float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
+	EMISSION = (light * seen * (1.0 - dull) + base * lamps_overhead(NORMAL, INV_VIEW_MATRIX, v_pos, travel)
+		+ (edge_of_sky(facing, up, skin) * (1.0 - roof) + edge_of_flash(facing, flash)) * seen) * ao;
 	METALLIC = mix(metal * (1.0 - dirty), 0.9, metal_bare * (1.0 - dirty));
 	float coat = max(gloss_rough, mix(gloss_rough, surf_detail.w, smudge));
 	ROUGHNESS = mix(coat, mix(0.75, 0.38, metal_bare), dull);
 	SPECULAR = mix(lacquer, 0.35, dull) * mix(0.4, 1.0, ao) * seen;
-	float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
 	AO = ao * seen * (1.0 - ground_shade * (1.0 - smoothstep(-0.4, 0.9, up)) * mix(1.0, 0.6, smoothstep(0.25, 0.95, v_pos.y))) * (1.0 - ROOF_SHADE * roof);
 	AO_LIGHT_AFFECT = 0.4;
 }

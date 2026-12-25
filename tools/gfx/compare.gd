@@ -2,9 +2,10 @@ extends Node3D
 ## The same still views of a circuit or arena with graphics effects on and off, side by side, and what each does
 ## to the picture's light (docs: GRAPHICS_PROGRESS.md). Args after --:
 ##   --scene=redline/crown_city/day | race/riot_ring | riot/harbor   --at=0.02,0.4   shares of the lap (RIOT's yards: a view of YARD)
-##   --variants="off:aces=false|on:aces=true"  GraphicsPreset fields; "tone.gain=1.2" sets data/film_tone.tres, "bloom.flame=4.0" data/bloom.tres
+##   --variants="off:aces=false|on:aces=true"  GraphicsPreset fields; "tone.gain=1.2" sets data/film_tone.tres, "bloom.flame=4.0" data/bloom.tres, "edge.power=5" data/edge_light.tres
 ##   --preset=MEDIUM  --out=builds/shots/gfx  --rain  --fog  --near  cars close to the camera  --scale=1
 ##   --high=60  from 60 m up, looking steeply down: does anything repeat?
+##   --cars=0,3,8  which of RIOT's cars   --finish=1  their paint
 ##   --brake  the cars stand on their brakes;  a variant "view.glow=true" shows only what the bloom adds, "env.fog_density=0.01" sets the map's Environment
 ## Prints per picture: mean light, the darkest and brightest twentieth, and the share crushed to black or blown to white.
 
@@ -60,7 +61,7 @@ func _ready() -> void:
 			(v as RedlineCarVisual).show_car(RedlineCars.car(CARS[k]))
 			(v as RedlineCarVisual).set_paint(PAINTS[k])
 		else:
-			v.apply_look({"car": k, "paint": k + 1}, k)
+			v.apply_look({"car": int(str(args.get("cars", "0,1,2")).get_slice(",", k)), "paint": k + 1, "finish": int(str(args.get("finish", "0")))}, k)
 		if args.has("brake"):
 			v.set_braking(true)
 		cars.append(v)
@@ -125,11 +126,14 @@ func _wear(what: String) -> void:
 			FilmTone.values().set(key.trim_prefix("tone."), value)
 		elif key.begins_with("bloom."):
 			Bloom.values().set(key.trim_prefix("bloom."), value)
+		elif key.begins_with("edge."):
+			EdgeLight.values().set(key.trim_prefix("edge."), value)
 		else:
 			GraphicsSettings.overrides[key] = value
 	arena_._grade_lut = null
 	GraphicsSettings.apply()
 	Bloom.live(env)
+	EdgeLight.live(env)
 	if only_glow:
 		env.glow_blend_mode = Environment.GLOW_BLEND_MODE_REPLACE
 	get_viewport().scaling_3d_scale = GraphicsSettings.current.render_scale

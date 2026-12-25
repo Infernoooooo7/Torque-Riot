@@ -47,6 +47,7 @@ func _ready() -> void:
 	if world != null:
 		world.go_live()
 	Bloom.live(_env)
+	EdgeLight.live(_env)
 	set_start_lights(0, false)
 	GraphicsSettings.changed.connect(_on_graphics)
 	_on_graphics(GraphicsSettings.current)

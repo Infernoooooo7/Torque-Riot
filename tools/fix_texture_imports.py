@@ -24,6 +24,8 @@ SMALL_PROPS = ["tool_cart", "plastic_crate_01", "barrel_03", "old_tyre", "rusted
 # Whole pictures for parts no bigger than a hand: a bench's armrests and brackets (2.15).
 SMALL_PARTS = ["assets/models/modular_street_seating/textures/*_armrests_*",
                "assets/models/modular_street_seating/textures/*_connectors_*"]
+# Four unrelated channels: block compression would smear one into the next (2.15, tests/integration/test_noise.gd).
+DATA = ["assets/textures/noise/*"]
 
 
 def _limit(rel: str) -> int:
@@ -54,7 +56,7 @@ imports = sorted((ROOT / "assets" / "textures").glob("*/*.import")) + \
 for imp in imports:
     s = imp.read_text()
     rel = imp.relative_to(ROOT).as_posix()[:-len(".import")]
-    new = _set(s, "compress/mode", "2")
+    new = _set(s, "compress/mode", "0" if any(fnmatch.fnmatch(rel, g) for g in DATA) else "2")
     new = _set(new, "mipmaps/generate", "true")
     new = _set(new, "process/size_limit", str(_limit(rel)))
     if "_normal." in imp.name or "_nor_gl_" in imp.name:
