@@ -53,7 +53,7 @@ void fragment() {
 	vec3 white = snow_tint * mix(0.86, 1.0, mid.b);
 	col = mix(col, white, snow);
 	col = mix(col, col * vec3(0.55, 0.5, 0.45), smoothstep(beach + 1.5, beach - 0.5, wpos.y));
-	ALBEDO = col * mix(1.0, 0.6, wetness * (1.0 - snow));
+	ALBEDO = col * COLOR.r * mix(1.0, 0.6, wetness * (1.0 - snow));  // COLOR: the light a carved tower's gullies get
 	ROUGHNESS = mix(mix(0.95, 0.85, steep), 0.6, max(snow, wetness * 0.7));
 	SPECULAR = 0.3;
 	vec3 t = abs(n.x) > abs(n.z) ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);

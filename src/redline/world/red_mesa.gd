@@ -189,26 +189,57 @@ func _lowest(p: Vector3, r: float) -> float:
 const FOOT_WIDE := 2.4  ## of a butte's radius, the widest its foot gets
 const FOOT_DEEP := 3.0  ## m it is sunk into the lowest ground under it
 
+const SEG := 46  ## points round a tower
+const TALUS := 0.27  ## of its height: rubble leaning on the cliff
+const TALUS_ROWS := 6
+const LAYERS := 5  ## beds of rock, each set back from the one under it
+const GULLY := 0.17  ## of its radius: how deep the weather has cut
+
 ## One tower of rock added to `st` (whose next free vertex is `base`); returns the next free vertex. `lowest`: the
-## ground's height at the lowest point under it (INF: flat ground).
+## ground's height at the lowest point under it (INF: flat ground). The vertex colour is how much light reaches it (2.17).
 static func butte(st: SurfaceTool, base: int, p: Vector3, r: float, high: float, turn: float, relief: FastNoiseLite, lowest: float = INF) -> int:
-	const SEG := 30
-	const PROFILE: Array[Vector2] = [Vector2(1.85, -0.12), Vector2(1.5, 0.06), Vector2(1.18, 0.2), Vector2(1.02, 0.26), Vector2(1.0, 0.44), Vector2(0.96, 0.6), Vector2(0.84, 0.63), Vector2(0.82, 0.8), Vector2(0.8, 0.96), Vector2(0.7, 1.0), Vector2(0.0, 1.01)]
-	for row in PROFILE.size():
-		var q := PROFILE[row]
+	var rows: Array[Vector3] = []  # radius, height (both shares), how much of the cliff's gullies show
+	for k in TALUS_ROWS:
+		var f := float(k) / (TALUS_ROWS - 1)
+		rows.append(Vector3(lerpf(1.85, 1.04, 1.0 - pow(1.0 - f, 1.45)), lerpf(-0.12, TALUS, f), f * f * 0.75))
+	var wide := 1.0
+	var low := TALUS
+	for k in LAYERS:
+		var tall := (1.0 - TALUS) * (0.2 + 0.075 * relief.get_noise_2d(turn * 9.0, k * 31.0))
+		var top := low + tall if k < LAYERS - 1 else 0.985
+		rows.append(Vector3(wide, low + 0.004, 1.0))
+		rows.append(Vector3(wide * 0.975, lerpf(low, top, 0.55), 1.0))
+		rows.append(Vector3(wide * 0.985, top - 0.004, 0.9))  # the hard edge of the bed juts out
+		wide *= 0.945 - 0.16 * absf(relief.get_noise_2d(k * 57.0, turn * 13.0))
+		low = top
+	rows.append(Vector3(wide * 0.9, 1.0, 0.5))
+	rows.append(Vector3(0.0, 1.01, 0.0))
+	for row in rows.size():
+		var q := rows[row]
 		for k in SEG:
 			var a := TAU * k / SEG
-			var rough := 1.0 + 0.34 * relief.get_noise_3d(cos(a) * 26.0 + turn * 40.0, sin(a) * 26.0, row * 1.5) + 0.2 * sin(a * 2.0 + turn)
-			var rr := r * q.x * rough
-			var foot := minf(p.y + high * q.y, lowest - FOOT_DEEP) if row == 0 else p.y + high * q.y
-			st.add_vertex(Vector3(p.x + cos(a) * rr, foot + (relief.get_noise_2d(a * 20.0 + turn, row) * 2.5 if row > 1 else 0.0), p.z + sin(a) * rr * 0.78))
-	for row in PROFILE.size() - 1:
+			var rough := 1.0 + 0.3 * relief.get_noise_3d(cos(a) * 26.0 + turn * 40.0, sin(a) * 26.0, q.y * 8.0) + 0.2 * sin(a * 2.0 + turn)
+			# ridged noise: sharp buttresses with gullies between, nearly the same from top to foot
+			var cut := 1.0 - absf(relief.get_noise_3d(cos(a) * 62.0 - turn * 17.0, sin(a) * 62.0, q.y * 9.0)) * 2.6
+			cut = smoothstep(0.35, 1.0, cut)
+			var rr := r * q.x * rough * (1.0 - GULLY * cut * q.z)
+			var y := p.y + high * q.y
+			if row == 0:
+				y = minf(y, lowest - FOOT_DEEP)
+			elif row < rows.size() - 1:
+				y += relief.get_noise_2d(a * 20.0 + turn, q.y * 11.0) * 2.5
+			var light := 1.0 - 0.5 * cut * q.z
+			if row >= TALUS_ROWS and row < TALUS_ROWS + LAYERS * 3:
+				light *= [0.72, 0.95, 1.0][(row - TALUS_ROWS) % 3]  # the corner of the ledge it stands on is dim
+			st.set_color(Color(light, light, light))
+			st.add_vertex(Vector3(p.x + cos(a) * rr, y, p.z + sin(a) * rr * 0.78))
+	for row in rows.size() - 1:
 		for k in SEG:
 			var a := base + row * SEG + k
 			var b := base + row * SEG + (k + 1) % SEG
 			for e: int in [a, b, a + SEG, b, b + SEG, a + SEG]:
 				st.add_index(e)
-	return base + PROFILE.size() * SEG
+	return base + rows.size() * SEG
 
 func _clash(p: Vector3, r: float) -> bool:
 	for q in _taken:

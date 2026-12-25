@@ -1,6 +1,8 @@
 extends TestCase
 ## 2.14: every tower of rock stands on the ground all the way round (one hung over a canyon, sky under its edge).
 
+const RED_MESA := preload("res://src/redline/world/red_mesa.gd")
+
 func after_each() -> void:
 	GreyboxArena.force_dressing = false
 
@@ -43,3 +45,35 @@ func test_no_butte_hangs_in_the_air() -> void:
 	assert_gt(float(feet), 500.0, "found the feet")
 	assert_eq(hung, 0, "of %d points round the feet" % feet)
 	t.free()
+
+## 2.17: a tower is rock the weather has cut: ledges, gullies from top to foot with less light in them, rubble leaning on it.
+func test_a_tower_is_carved_rock() -> void:
+	var relief := FastNoiseLite.new()
+	relief.frequency = 0.034
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var high := 60.0
+	var made := RED_MESA.butte(st, 0, Vector3.ZERO, 20.0, high, 3.0, relief)
+	assert_eq(made, (st.commit_to_arrays()[Mesh.ARRAY_VERTEX] as PackedVector3Array).size(), "the next tower starts where this one ends")
+	st.generate_normals()
+	var arr := st.commit().surface_get_arrays(0)
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var shade: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+	assert_eq(shade.size(), v.size(), "every point says how much light reaches it")
+	var least := 1.0
+	var most := 0.0
+	for c in shade:
+		least = minf(least, c.r)
+		most = maxf(most, c.r)
+	assert_lt(least, 0.6, "gullies are darker")
+	assert_gt(most, 0.95, "edges are not")
+	var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var ledges := {}
+	var widest := 0.0
+	for i in v.size():
+		widest = maxf(widest, Vector2(v[i].x, v[i].z).length())
+		if v[i].y > high * 0.3 and v[i].y < high * 0.92 and n[i].y > 0.6:
+			ledges[int(v[i].y / 6.0)] = true
+	assert_gt(float(ledges.size()), 2.0, "it goes up in steps")
+	assert_lt(widest, 20.0 * RED_MESA.FOOT_WIDE, "its foot stays inside what its place was checked for")
+	assert_lt(RenderBudget.mesh_tris(st.commit()), 3000, "cheap enough for 34 of them")
