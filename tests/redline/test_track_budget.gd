@@ -28,6 +28,8 @@ func _make(d: RedlineTrackDef, dressed: bool, time: String = RedlineTime.OWN) ->
 ## Is any of this node in front of the camera? (Its bounding sphere against the horizontal field.)
 static func in_view(g: GeometryInstance3D, eye: Vector3, dir: Vector3) -> bool:
 	var box := g.global_transform * (g as MeshInstance3D).mesh.get_aabb() if g is MeshInstance3D else AABB(g.global_position, Vector3.ZERO).grow(RedlineWorld.CELL * 0.6)
+	if g.custom_aabb.has_volume():
+		box = g.global_transform * g.custom_aabb  # it says itself how big it is
 	var r := box.size.length() * 0.5
 	var to := box.get_center() - eye
 	var flat := Vector2(to.x, to.z)

@@ -138,9 +138,10 @@ func verges(width: Callable) -> void:
 # ------------------------------------------------------------------ grass
 
 ## The ground `out` m from the barrier: the verge's own slope, then the terrain.
-func beside(i: int, side: float, out: float) -> Vector3:
+func beside(i: int, side: float, out: float, wide: float = -1.0) -> Vector3:
 	var p := edge(i, side, out)
-	var wide: float = _verge.call(posmod(i, path.count()), side)
+	if wide < 0.0:
+		wide = _verge.call(posmod(i, path.count()), side)
 	if out >= wide:
 		p.y = ground.at(p.x, p.z)
 		return p
@@ -155,6 +156,36 @@ func beside(i: int, side: float, out: float) -> Vector3:
 			p.y = maxf(lerpf(a, b, inverse_lerp(VERGE[k - 1].x, VERGE[k].x, x)), ground.at(p.x, p.z) if x > 0.9 else -INF)
 			break
 	return p
+
+func finished() -> void:
+	_verge = Callable()  # it holds on to this world, which then would never go
+
+var water_line: float = -INF  ## m: a lake or the sea stands this high
+
+var _shoulder: PackedFloat32Array = []  ## by sample and side: m of verge, 0 = nothing can stand there, -1 = not looked yet
+
+func stand_on(s: float, side: float, out: float) -> Vector3:
+	var i := path.index_at(s)
+	if _shoulder.is_empty():
+		_shoulder.resize(path.count() * 2)
+		_shoulder.fill(-1.0)
+	var k := i * 2 + (1 if side > 0.0 else 0)
+	if _shoulder[k] < 0.0:
+		_shoulder[k] = _verge_there(i, side)
+	var wide := _shoulder[k]
+	if wide <= 0.0:
+		return Vector3.INF
+	var p := (edge(i, side, out) if out >= wide else beside(i, side, out, wide)) + path.dirs[i] * (s - path.dists[i])
+	p.y = ground.at(p.x, p.z) if out >= wide else maxf(p.y, ground.at(p.x, p.z))
+	return p if p.y > water_line else Vector3.INF
+
+## 0 on a bridge, under a rock face or a roof, and close to one.
+func _verge_there(i: int, side: float) -> float:
+	if not _verge.is_valid() or under_roof(i):
+		return 0.0
+	var n := path.count()
+	var wide: float = _verge.call(i, side)
+	return wide if float(_verge.call(posmod(i + MOUTH, n), side)) == wide and float(_verge.call(posmod(i - MOUTH, n), side)) == wide else 0.0
 
 ## Real blades on both sides of the road, `high` m tall. `thick` = share of the places that have some,
 ## `ok`: Callable(place) -> bool, `tip`: colour of the tips against the ground's.
@@ -191,7 +222,6 @@ func grass(high: float, thick: float, tip: Color, ok: Callable = Callable()) -> 
 	scatter("Grass", mesh, xf, GRASS_FAR, [], [], true, false, GRASS_CELL)
 	for n in root.find_children("Grass_*", "MultiMeshInstance3D", true, false):
 		_grass.append(n)
-	_verge = Callable()  # it holds on to this world, which then would never go
 
 ## A patch of blades, 1 m tall; each is one triangle.
 static func clump(rng: RandomNumberGenerator) -> ArrayMesh:
@@ -282,24 +312,56 @@ static func card_mesh(card: String, quads: int) -> ArrayMesh:
 	st.generate_normals()
 	return st.commit()
 
+## One tree for every card of trees.png: a 1 x 1 x 1 m cross. The tree's transform makes it as big as its card, its
+## custom data says where on the picture that card is, so a whole wood of all kinds is one draw (`joined` in the shader).
+static func any_tree(quads: int) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in quads:
+		var d := Vector3.RIGHT.rotated(Vector3.UP, PI * k / quads)
+		var flip := k % 2 == 1
+		for q: Vector2 in [Vector2(-1, 0), Vector2(1, 0), Vector2(1, 1), Vector2(-1, 0), Vector2(1, 1), Vector2(-1, 1)]:
+			st.set_uv(Vector2(clampf((q.x if not flip else -q.x) * 0.5 + 0.5, 0.01, 0.99), 1.0 - q.y))
+			st.set_normal(Vector3.UP)
+			st.add_vertex(d * q.x * 0.5 + Vector3.UP * (q.y - UNIT_FOOT))
+	return st.commit()
+
+const UNIT_FOOT := 0.01  ## of its height below the origin: the shader takes what is under the origin for the trunk's foot
+
 ## `own`: card -> shader settings that differ from the other trees'.
 func flush_trees(far: float, quads: int = 3, own: Dictionary = {}) -> void:
+	var xf: Array[Transform3D] = []
+	var col := PackedColorArray()
+	var at := PackedColorArray()
+	var names := PackedStringArray()
 	for card: String in _tree_xf:
-		var m := card_mesh(card, quads)
-		var mat := tree_mat
 		if own.has(card):
-			mat = tree_mat.duplicate()
+			var m := card_mesh(card, quads)
+			var mat: ShaderMaterial = tree_mat.duplicate()
 			for k: String in own[card]:
 				mat.set_shader_parameter(k, own[card][k])
 			storm_mats.append(mat)
-		m.surface_set_material(0, mat)
-		var order := range(_tree_xf[card].size())
-		var xf: Array[Transform3D] = []
-		var col := PackedColorArray()
-		for i: int in order:
-			xf.append(_tree_xf[card][i])
-			col.append(_tree_col[card][i])
-		scatter("Trees_" + card, m, xf, far, col, [], true)
+			m.surface_set_material(0, mat)
+			var mine: Array[Transform3D] = _tree_xf[card]
+			scatter("Trees_" + card, m, mine, far, _tree_col[card], [], true)
+			continue
+		names.append(card)
+		var c: Array = CARDS[card]
+		var size := Vector3(float(c[6]), float(c[4]) * float(c[5]), float(c[6]))
+		var part := Color(float(c[0]), float(c[1]) + 0.002, float(c[2]), float(c[3]) * float(c[5]))
+		for one: Transform3D in _tree_xf[card]:
+			xf.append(Transform3D(one.basis * Basis.from_scale(size), one.origin + one.basis.y * (UNIT_FOOT * size.y - 0.15)))
+			at.append(part)
+		col.append_array(_tree_col[card])
+	if xf.is_empty():
+		return
+	names.sort()
+	var wood := any_tree(quads)
+	var joined: ShaderMaterial = tree_mat.duplicate()
+	joined.set_shader_parameter("joined", true)
+	storm_mats.append(joined)
+	wood.surface_set_material(0, joined)
+	scatter("Trees_" + "_".join(names), wood, xf, far, col, at, true)
 
 # ------------------------------------------------------------------ galleries
 

@@ -85,6 +85,17 @@ func _open_water() -> void:
 func _free(xf: Transform3D, w: float, d: float) -> bool:
 	return not PARK.has_point(plan(xf.origin)) and super(xf, w, d)
 
+func stand_on(s: float, side: float, out: float) -> Vector3:
+	var p := super(s, side, out)
+	if p != Vector3.INF and not paved_at(p):
+		p.y = LAWN_Y
+		if to_walk(plan(p)) < WALK_HALF + 0.8:
+			return Vector3.INF
+	return p
+
+func paved_at(p: Vector3) -> bool:
+	return not PARK.has_point(plan(p))
+
 func _unbuilt(i: int, _side: float) -> bool:
 	return t.in_piece(i, "bridge", 40.0) or t.in_piece(i, "low_bridge", 24.0) or t.in_piece(i, "park", 12.0)
 

@@ -2972,5 +2972,15 @@
   "verify": "manual",
   "passes": "needs_manual_check",
   "evidence": ""
+ },
+ {
+  "id": "GFX2-1",
+  "milestone": "2.18.0",
+  "description": "Roadsides filled by GPU instancing in both games: plants, rocks, logs, cones, barriers, tyres and rubble from one seed per place",
+  "acceptance": "Same layout on every phone and level; nothing on the road, in tunnels, water or buildings; stretches culled and ended with distance, LODs; LOW under half of HIGH; within the draw and triangle budgets",
+  "test": "tests/redline/test_roadside.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-26: test_roadside 7 passed, test_race_roadside 3 passed, test_track_budget 5 passed, test_render_budget 4 passed"
  }
 ]

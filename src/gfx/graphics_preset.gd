@@ -33,7 +33,8 @@ extends Resource
 @export var grading: bool = true  ## per-map colour grade (3D LUT, 0.14.1)
 @export var lens_dirt: bool = false  ## dirt in the bloom (0.14.1)
 @export var soft_shadows: int = 0  ## sun shadow filter: 0 hard, 1 soft low, 2 soft medium, 3 soft high
-@export var prop_density: float = 1.0  ## share of the scanned props placed (0.14.0; applies from the next match)
+@export var prop_density: float = 1.0  ## share of grass, crowds and things beside the road that is drawn; of the scanned props from the next match (0.14.0)
+@export_range(0.0, 2.0, 0.05) var prop_reach: float = 1.0  ## how far things beside the road are seen, against data/roadside; 0 = none (Roadside)
 @export var reflection_probes: bool = true
 @export_range(0, 2) var normal_detail: int = 2  ## 0 none, 1 normal maps, 2 + fine asphalt and lacquer near the eye (2.14)
 @export var surface_maps: bool = true  ## packed AO / roughness / metal maps, smudged lacquer (2.14)

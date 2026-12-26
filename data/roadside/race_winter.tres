@@ -1,0 +1,94 @@
+[gd_resource type="Resource" script_class="RoadsideSet" format=3]
+
+[ext_resource type="Script" path="res://src/gfx/roadside_set.gd" id="1"]
+[ext_resource type="Script" path="res://src/gfx/roadside_kind.gd" id="2"]
+
+[sub_resource type="Resource" id="twigs_0"]
+script = ExtResource("2")
+what = &"twigs"
+per_100m = 31.2
+band = Vector2(0.6, 18.7)
+size = Vector2(1.08, 2.56)
+tint_a = Color(0.8, 0.8, 0.85, 1)
+tint_b = Color(1, 1, 1, 1)
+patch = 38.0
+cover = 0.55
+reach = 110.0
+max_slope = 40.0
+
+[sub_resource type="Resource" id="scrub_1"]
+script = ExtResource("2")
+what = &"scrub"
+per_100m = 31.2
+band = Vector2(0.9, 20.4)
+size = Vector2(0.94, 2.4)
+tint_a = Color(0.6, 0.75, 0.6, 1)
+tint_b = Color(0.8, 0.9, 0.8, 1)
+patch = 38.0
+cover = 0.55
+reach = 110.0
+max_slope = 40.0
+
+[sub_resource type="Resource" id="tuft_2"]
+script = ExtResource("2")
+what = &"tuft"
+per_100m = 31.2
+band = Vector2(0.5, 12)
+size = Vector2(0.65, 1.44)
+tint_a = Color(0.95, 0.9, 0.75, 1)
+tint_b = Color(1, 1, 1, 1)
+reach = 85.0
+patch = 38.0
+cover = 0.55
+max_slope = 40.0
+
+[sub_resource type="Resource" id="rocks_3"]
+script = ExtResource("2")
+what = &"rocks"
+per_100m = 8.0
+band = Vector2(1.4, 21.6)
+size = Vector2(0.6, 2.85)
+tint_a = Color(0.86, 0.92, 1, 1)
+tint_b = Color(1.15, 1.18, 1.22, 1)
+patch = 55.0
+cover = 0.6
+lean = 0.7
+sink = 0.1
+max_slope = 42.0
+reach = 165.0
+
+[sub_resource type="Resource" id="stones_4"]
+script = ExtResource("2")
+what = &"stones"
+per_100m = 10.0
+band = Vector2(0.7, 14.4)
+size = Vector2(0.84, 2.66)
+tint_a = Color(0.86, 0.92, 1, 1)
+tint_b = Color(1.15, 1.18, 1.22, 1)
+patch = 55.0
+cover = 0.6
+lean = 0.7
+sink = 0.05
+max_slope = 42.0
+reach = 115.0
+
+[sub_resource type="Resource" id="log_5"]
+script = ExtResource("2")
+what = &"log"
+per_100m = 1.3
+band = Vector2(2.4, 15)
+size = Vector2(0.8, 1.1)
+tint_a = Color(0.8, 0.8, 0.8, 1)
+tint_b = Color(1, 1, 1, 1)
+patch = 55.0
+cover = 0.6
+lean = 0.7
+sink = 0.05
+max_slope = 42.0
+reach = 110.0
+
+[resource]
+script = ExtResource("1")
+layout_seed = 33
+kinds = Array[ExtResource("2")]([SubResource("twigs_0"), SubResource("scrub_1"), SubResource("tuft_2"), SubResource("rocks_3"), SubResource("stones_4"), SubResource("log_5")])
+snow = 0.85

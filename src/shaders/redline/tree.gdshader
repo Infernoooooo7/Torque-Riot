@@ -10,6 +10,7 @@ uniform float snow = 0.0;
 uniform float glow_through = 0.35;
 uniform float clumps = 0.7;  // how much tufts of leaves catch the light one by one
 uniform float dye = 0.0;  // 1: the instance colour replaces the leaf's own (blossom)
+uniform bool joined = false;  // all kinds in one draw: a unit card, stretched; INSTANCE_CUSTOM = its part of the picture
 const float WRAP = 0.45;
 varying vec3 wpos;
 varying vec3 trunk;  // the trunk's axis beside this point, as the camera sees it
@@ -19,7 +20,12 @@ varying float broad;  // how much of its face a card turns to the eye
 void vertex() {
 	vec3 lp = VERTEX;
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	VERTEX.xz += vec2(sin(TIME * 1.3 + wpos.x * 0.2), cos(TIME * 1.1 + wpos.z * 0.2)) * 0.018 * max(lp.y, 0.0) * step(0.2, lp.y);
+	float tall = joined ? length(MODEL_MATRIX[1].xyz) : 1.0;
+	float wide = joined ? length(MODEL_MATRIX[0].xyz) : 1.0;
+	VERTEX.xz += vec2(sin(TIME * 1.3 + wpos.x * 0.2), cos(TIME * 1.1 + wpos.z * 0.2)) * 0.018 * max(lp.y, 0.0) * step(0.2, lp.y * tall) * tall / wide;
+	if (joined) {
+		UV = INSTANCE_CUSTOM.xy + UV * INSTANCE_CUSTOM.zw;
+	}
 	// Seen from its edge a card is a pale streak hanging in the tree: the other cards stand for it then.
 	vec3 across = mat3(MODEL_MATRIX) * vec3(-lp.z, 0.0, lp.x);
 	vec3 mid = (MODEL_MATRIX * vec4(0.0, lp.y, 0.0, 1.0)).xyz;

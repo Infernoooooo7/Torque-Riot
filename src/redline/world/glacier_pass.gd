@@ -67,6 +67,7 @@ func dress() -> void:
 		"rock_tex": load("res://assets/textures/dark_rock_02/dark_rock_02_albedo.jpg"), "rock_normal": load("res://assets/textures/dark_rock_02/dark_rock_02_normal.jpg"),
 		"noise_tex": SurfaceValues.NOISE, "ground_a": Color(0.66, 0.8, 0.45), "ground_b": Color(0.42, 0.58, 0.34), "ground_gain": 1.5,
 		"rock_tint": Color(0.86, 0.92, 1.0), "rock_gain": 1.9, "snow_line": SNOW_LINE, "snow_soft": 22.0, "bands": 0.4})
+	water_line = LAKE_Y + 0.4
 	open_country(HALF, 7.8, shape, rule)
 	ground.build(self, ground_mat, -200.0, 0.0)
 	verges(func(i: int, side: float) -> float:

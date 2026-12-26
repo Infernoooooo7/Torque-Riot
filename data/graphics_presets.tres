@@ -23,6 +23,7 @@ fog_cards = false
 rain_amount = 200
 particle_scale = 0.5
 prop_density = 0.35
+prop_reach = 0.5
 grading = false
 lens_dirt = false
 soft_shadows = 1
@@ -59,6 +60,7 @@ fog_cards = true
 rain_amount = 600
 particle_scale = 1.0
 prop_density = 0.6
+prop_reach = 0.75
 grading = true
 lens_dirt = false
 soft_shadows = 1
@@ -92,6 +94,7 @@ fog_cards = true
 rain_amount = 900
 particle_scale = 1.0
 prop_density = 1.0
+prop_reach = 1.0
 grading = true
 lens_dirt = true
 soft_shadows = 2
@@ -125,6 +128,7 @@ fog_cards = true
 rain_amount = 1200
 particle_scale = 1.25
 prop_density = 1.0
+prop_reach = 1.25
 grading = true
 lens_dirt = true
 soft_shadows = 3
@@ -158,6 +162,7 @@ fog_cards = true
 rain_amount = 1200
 particle_scale = 1.5
 prop_density = 1.0
+prop_reach = 1.5
 grading = true
 lens_dirt = true
 soft_shadows = 3
@@ -192,6 +197,7 @@ fog_cards = true
 rain_amount = 1200
 particle_scale = 1.25
 prop_density = 1.0
+prop_reach = 1.5
 grading = true
 lens_dirt = true
 soft_shadows = 3
@@ -224,6 +230,9 @@ relief = Array[Dictionary]([{
 "msaa": 0,
 "particle_scale": 0.5,
 "rival_headlights": false
+}, {
+"prop_density": 0.35,
+"prop_reach": 0.5
 }, {
 "glow": false
 }, {

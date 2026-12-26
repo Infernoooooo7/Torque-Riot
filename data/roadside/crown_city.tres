@@ -1,0 +1,123 @@
+[gd_resource type="Resource" script_class="RoadsideSet" format=3]
+
+[ext_resource type="Script" path="res://src/gfx/roadside_set.gd" id="1"]
+[ext_resource type="Script" path="res://src/gfx/roadside_kind.gd" id="2"]
+
+[sub_resource type="Resource" id="barrier_0"]
+script = ExtResource("2")
+what = &"barrier"
+per_100m = 5.0
+band = Vector2(2.4, 4.5)
+size = Vector2(1, 1)
+tint_a = Color(0.94, 0.94, 0.94, 1)
+tint_b = Color(1, 1, 1, 1)
+group = Vector2i(2, 4)
+spread = 1.32
+in_line = true
+patch = 60.0
+cover = 0.35
+sink = 0.0
+max_slope = 12.0
+reach = 110.0
+on = 2
+
+[sub_resource type="Resource" id="cone_1"]
+script = ExtResource("2")
+what = &"cone"
+per_100m = 6.0
+band = Vector2(2.4, 4.5)
+size = Vector2(1, 1)
+tint_a = Color(0.94, 0.94, 0.94, 1)
+tint_b = Color(1, 1, 1, 1)
+group = Vector2i(3, 6)
+spread = 1.9
+in_line = true
+patch = 60.0
+cover = 0.35
+sink = 0.0
+max_slope = 12.0
+reach = 110.0
+on = 2
+
+[sub_resource type="Resource" id="bag_2"]
+script = ExtResource("2")
+what = &"bag"
+per_100m = 3.0
+band = Vector2(2.4, 4.5)
+size = Vector2(0.9, 1.08)
+tint_a = Color(0.82, 0.82, 0.82, 1)
+tint_b = Color(1.05, 1.05, 1.05, 1)
+group = Vector2i(1, 3)
+spread = 0.8
+patch = 50.0
+cover = 0.5
+sink = 0.01
+max_slope = 14.0
+reach = 110.0
+on = 2
+
+[sub_resource type="Resource" id="flowers_3"]
+script = ExtResource("2")
+what = &"flowers"
+per_100m = 150.0
+band = Vector2(0.6, 9)
+size = Vector2(0.8, 1.25)
+tint_a = Color(0.95, 0.9, 0.85, 1)
+tint_b = Color(1, 1, 1, 1)
+group = Vector2i(3, 5)
+spread = 1.6
+cover = 0.5
+patch = 24.0
+on = 1
+reach = 85.0
+max_slope = 40.0
+
+[sub_resource type="Resource" id="leafy_4"]
+script = ExtResource("2")
+what = &"leafy"
+per_100m = 60.0
+band = Vector2(1, 12)
+size = Vector2(0.7, 1.2)
+tint_a = Color(0.7, 0.95, 0.5, 1)
+tint_b = Color(0.9, 1.05, 0.7, 1)
+on = 1
+patch = 38.0
+cover = 0.55
+reach = 85.0
+max_slope = 40.0
+
+[sub_resource type="Resource" id="fern_5"]
+script = ExtResource("2")
+what = &"fern"
+per_100m = 30.0
+band = Vector2(1, 12)
+size = Vector2(0.7, 1.2)
+tint_a = Color(0.72, 0.95, 0.6, 1)
+tint_b = Color(1, 1.1, 0.8, 1)
+on = 1
+patch = 38.0
+cover = 0.55
+reach = 85.0
+max_slope = 40.0
+
+[sub_resource type="Resource" id="rocks_6"]
+script = ExtResource("2")
+what = &"rocks"
+per_100m = 8.0
+band = Vector2(1.6, 12)
+size = Vector2(0.4, 0.9)
+tint_a = Color(0.86, 0.92, 1, 1)
+tint_b = Color(1.15, 1.18, 1.22, 1)
+on = 1
+patch = 55.0
+cover = 0.6
+lean = 0.7
+sink = 0.1
+max_slope = 42.0
+reach = 140.0
+
+[resource]
+script = ExtResource("1")
+layout_seed = 16
+kinds = Array[ExtResource("2")]([SubResource("barrier_0"), SubResource("cone_1"), SubResource("bag_2"), SubResource("flowers_3"), SubResource("leafy_4"), SubResource("fern_5"), SubResource("rocks_6")])
+plant_gain = 1.3

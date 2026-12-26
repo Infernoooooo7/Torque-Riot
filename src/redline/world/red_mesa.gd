@@ -242,6 +242,9 @@ static func butte(st: SurfaceTool, base: int, p: Vector3, r: float, high: float,
 				st.add_index(e)
 	return base + rows.size() * points
 
+func built_on(p: Vector3, r: float) -> bool:
+	return _clash(p, r)
+
 func _clash(p: Vector3, r: float) -> bool:
 	for q in _taken:
 		if Vector2(q.x - p.x, q.y - p.z).length() < q.z + r:

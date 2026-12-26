@@ -41,6 +41,7 @@ var _stormy: bool = false
 var coarse: float = 0.0  ## m: smallest square scenery is grouped into (a RIOT yard sees it all at once)
 var _grass: Array[Node] = []  ## not on LOW
 var _scaled: Array = []  ## [MultiMesh, count]: scenery thinned by the preset
+var roadside: Roadside  ## plants, stones and clutter behind the barriers (null: none, or a RIOT yard)
 var drift: CPUParticles3D  ## petals, dust: always in the air ahead of the camera (null = clear air)
 
 static func create(track: RedlineTrack) -> RedlineWorld:
@@ -63,12 +64,42 @@ func build() -> void:
 		light.fill(night_glow())
 	_index_path()
 	_materials()
-	for step: Array in [["road", _road], ["barriers", _barriers], ["scenery", dress], ["mist", _mist], ["sunbeams", _sun_beams], ["street lamps", _street_lamps], ["trackside", _trackside], ["gantry", _gantry], ["light", _finish_light]]:
+	for step: Array in [["road", _road], ["barriers", _barriers], ["scenery", dress], ["roadside", _roadside], ["mist", _mist], ["sunbeams", _sun_beams], ["street lamps", _street_lamps], ["trackside", _trackside], ["gantry", _gantry], ["light", _finish_light]]:
 		if RedlineWorldAhead.given_up():
-			return
+			break
 		var t0 := Time.get_ticks_usec()
 		(step[1] as Callable).call()
 		timings[step[0]] = (Time.get_ticks_usec() - t0) / 1000.0
+	finished()
+
+## Built, or given up: nothing may hold on to this world any more, or it would never go.
+func finished() -> void:
+	pass
+
+# ------------------------------------------------------------------ beside the road (Roadside)
+
+func _roadside() -> void:
+	var place := RedlineRoadside.new(self)
+	var what := place.look()
+	if what != null:
+		roadside = Roadside.new(place, what, root)
+		roadside.wet(look.base_wetness)
+
+## Where something stands `out` m beyond the barrier at `s` m round the lap; INF where nothing can.
+func stand_on(_s: float, _side: float, _out: float) -> Vector3:
+	return Vector3.INF
+
+func paved_at(_p: Vector3) -> bool:
+	return false
+
+const MOUTH := 6  ## samples of road kept clear before and after a roof
+
+func under_roof(i: int) -> bool:
+	return t.covered_at(i) or t.covered_at(posmod(i - MOUTH, path.count())) or t.covered_at(posmod(i + MOUTH, path.count()))
+
+## A building (or whatever a world has put up) within `r` m.
+func built_on(_p: Vector3, _r: float) -> bool:
+	return false
 
 # ------------------------------------------------------------------ for the world scripts to override
 
@@ -240,6 +271,8 @@ static func when_live(node: Node, start: Callable) -> void:
 func set_storm(on: bool, wet: float) -> void:
 	for m in storm_mats:
 		m.set_shader_parameter("wetness", maxf(look.base_wetness, wet) if on else look.base_wetness)
+	if roadside != null:
+		roadside.wet(maxf(look.base_wetness, wet) if on else look.base_wetness)
 	_stormy = on
 	on_storm(on)
 	_show_beams(GraphicsSettings.current)
@@ -261,6 +294,8 @@ func apply_graphics(p: GraphicsPreset) -> void:
 	for m in mist:
 		m.visible = p.fog_cards
 	_show_beams(p)
+	if roadside != null:
+		roadside.apply(p)
 	if _stormy:
 		on_storm(true)
 	if drift != null:

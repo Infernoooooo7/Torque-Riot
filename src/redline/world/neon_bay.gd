@@ -352,6 +352,21 @@ func _free(xf: Transform3D, w: float, d: float) -> bool:
 				return false
 	return true
 
+## Clutter keeps to the pavement; past it, only where no building has its ground.
+func built_on(p: Vector3, r: float) -> bool:
+	return gap(p, 20.0) + r > SIDEWALK - 0.4 and _occ.has(Vector2i(floori(p.x / OCC), floori(p.z / OCC)))
+
+func stand_on(s: float, side: float, out: float) -> Vector3:
+	var i := path.index_at(s)
+	if under_roof(i) or path.positions[i].y > 1.2:
+		return Vector3.INF
+	var p := edge(i, side, out) + path.dirs[i] * (s - path.dists[i])
+	p.y = GROUND_Y
+	return Vector3.INF if is_water(p) else p
+
+func paved_at(_p: Vector3) -> bool:
+	return true
+
 func _claim(xf: Transform3D, w: float, d: float) -> void:
 	for x in range(int(ceil(w / OCC)) + 1):
 		for z in range(int(ceil(d / OCC)) + 1):

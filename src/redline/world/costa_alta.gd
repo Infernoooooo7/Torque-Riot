@@ -88,6 +88,7 @@ func dress() -> void:
 		"rock_tex": load("res://assets/textures/sandstone_cracks/sandstone_cracks_albedo.jpg"), "rock_normal": load("res://assets/textures/sandstone_cracks/sandstone_cracks_normal.jpg"),
 		"noise_tex": SurfaceValues.NOISE, "ground_a": Color(0.95, 0.86, 0.55), "ground_b": Color(0.62, 0.72, 0.42), "ground_gain": 1.9,
 		"rock_tint": Color(1.0, 0.84, 0.7), "rock_gain": 0.95, "beach": SEA_Y + 1.5})
+	water_line = SEA_Y + 1.6
 	open_country(HALF, 7.5, shape, rule)
 	ground.build(self, ground_mat, SEA_Y - 6.0, 0.0)
 	verges(func(i: int, side: float) -> float:
@@ -133,6 +134,9 @@ func _water_at(level: float) -> void:
 	add_mesh(plane, water, "Sea").position.y = level
 
 # ------------------------------------------------------------------ the village
+
+func built_on(p: Vector3, r: float) -> bool:
+	return _clash(p, r)
 
 func _clash(p: Vector3, r: float) -> bool:
 	for q in _taken:

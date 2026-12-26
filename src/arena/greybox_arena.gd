@@ -303,6 +303,7 @@ func _ready() -> void:
 	_add_air()
 	if wants_dressing():  # realism stage 1: photo-scanned props (visual only)
 		ScannedProps.place(self)
+		_lay_roadside()
 		if theme.mist > 0.0:
 			_fog_cards = Mist.ring(self, tiles * tile_size * 0.5, HARBOR_WISPS if theme.id == "harbor" else 0)
 	Bloom.live(_env)
@@ -313,6 +314,10 @@ func _ready() -> void:
 	_on_graphics(GraphicsSettings.current)
 	if wants_dressing():
 		FlatMirror.lay(self)
+
+## Plants and clutter beside a road: a circuit has one, the yard has not.
+func _lay_roadside() -> void:
+	pass
 
 ## Scrap Crate spots: inner ring between the container stacks and on the lap.
 ## Outer four (2026-12-14) fill the corners and flanks of the bigger yard.

@@ -59,6 +59,10 @@ theme/custom_font="res://assets/fonts/barlowsemicondensed/BarlowSemiCondensed-Me
 
 [shader_globals]
 
+prop_reach={
+"type": "float",
+"value": 1.0
+}
 air_thick={
 "type": "float",
 "value": 0.0

@@ -9,9 +9,9 @@ extends SceneTree
 const BUDGET := {  ## slug -> target triangles (the scans' normal maps keep the surface detail)
 	"old_tyre": 500, "barrel_03": 900, "wooden_crate_02": 1200, "industrial_pastic_container": 1500,
 	"concrete_road_barrier_02": 1600, "old_military_crate": 2000, "plastic_crate_01": 1500,
-	"rock_moss_set_01": 5000, "dead_tree_trunk": 3500, "tree_stump_01": 2500, "quiver_tree_01": 7000,
-	"namaqualand_rocks_01": 4000, "moon_rock_01": 2000, "moon_rock_03": 1500, "rock_face_01": 5000,
-	"rusted_wheel_rim_01": 1500, "covered_car": 4000, "tool_cart": 3500, "painted_wooden_bench": 630,
+	"rock_moss_set_01": 3000, "dead_tree_trunk": 3500, "tree_stump_01": 2500, "quiver_tree_01": 4600,
+	"namaqualand_rocks_01": 2200, "moon_rock_01": 2000, "moon_rock_03": 1500, "rock_face_01": 3000,
+	"rusted_wheel_rim_01": 1500, "covered_car": 2800, "tool_cart": 3500, "painted_wooden_bench": 630,
 "modular_street_seating": 3500, "street_lamp_02": 3000,
 	"service_pistol": 2500, "bolt_action_rifle_7_62": 1500, "ammo_box": 800}  ## 0.14.3: turret guns
 

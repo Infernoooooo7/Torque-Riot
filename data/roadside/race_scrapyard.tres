@@ -1,0 +1,83 @@
+[gd_resource type="Resource" script_class="RoadsideSet" format=3]
+
+[ext_resource type="Script" path="res://src/gfx/roadside_set.gd" id="1"]
+[ext_resource type="Script" path="res://src/gfx/roadside_kind.gd" id="2"]
+
+[sub_resource type="Resource" id="weeds_0"]
+script = ExtResource("2")
+what = &"weeds"
+per_100m = 46.8
+band = Vector2(0.2, 12)
+size = Vector2(0.78, 1.92)
+tint_a = Color(0.85, 0.85, 0.6, 1)
+tint_b = Color(1.05, 1, 0.75, 1)
+cover = 0.6
+patch = 38.0
+reach = 110.0
+max_slope = 40.0
+
+[sub_resource type="Resource" id="tuft_1"]
+script = ExtResource("2")
+what = &"tuft"
+per_100m = 52.0
+band = Vector2(0.3, 13.5)
+size = Vector2(0.78, 1.92)
+tint_a = Color(1.05, 0.9, 0.56, 1)
+tint_b = Color(1.25, 1.12, 0.78, 1)
+cover = 0.65
+patch = 38.0
+reach = 110.0
+max_slope = 40.0
+
+[sub_resource type="Resource" id="tyre_2"]
+script = ExtResource("2")
+what = &"tyre"
+per_100m = 5.1
+band = Vector2(2.4, 15)
+size = Vector2(0.9, 1.08)
+tint_a = Color(0.82, 0.82, 0.82, 1)
+tint_b = Color(1.05, 1.05, 1.05, 1)
+group = Vector2i(2, 5)
+spread = 0.9
+patch = 50.0
+cover = 0.5
+sink = 0.01
+max_slope = 14.0
+reach = 110.0
+
+[sub_resource type="Resource" id="barrel_3"]
+script = ExtResource("2")
+what = &"barrel"
+per_100m = 3.2
+band = Vector2(2.4, 15)
+size = Vector2(0.9, 1.08)
+tint_a = Color(0.9, 0.6, 0.4, 1)
+tint_b = Color(1.3, 1.1, 1, 1)
+group = Vector2i(1, 3)
+spread = 1.1
+patch = 50.0
+cover = 0.5
+sink = 0.01
+max_slope = 14.0
+reach = 110.0
+
+[sub_resource type="Resource" id="rubble_4"]
+script = ExtResource("2")
+what = &"rubble"
+per_100m = 3.8
+band = Vector2(2.4, 15)
+size = Vector2(0.8, 1.4)
+tint_a = Color(0.8, 0.8, 0.8, 1)
+tint_b = Color(1.05, 1, 0.95, 1)
+patch = 55.0
+cover = 0.6
+lean = 0.7
+sink = 0.05
+max_slope = 42.0
+reach = 110.0
+
+[resource]
+script = ExtResource("1")
+layout_seed = 40
+kinds = Array[ExtResource("2")]([SubResource("weeds_0"), SubResource("tuft_1"), SubResource("tyre_2"), SubResource("barrel_3"), SubResource("rubble_4")])
+plant_gain = 1.2

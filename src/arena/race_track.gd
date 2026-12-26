@@ -199,6 +199,14 @@ func keeps_clear(p: Vector3, radius: float) -> bool:
 const PROBE_EVERY := 150.0
 const PROBE_SIZE := Vector3(150, 30, 150)
 var _road_probes: Array[ReflectionProbe] = []
+var roadside: Roadside  ## plants, stones and clutter behind the walls (graphics brief 2, effect 1)
+
+func _lay_roadside() -> void:
+	var frame := get_meta(&"city", null) as YardFrame  # a map with buildings knows where they stand
+	var place := RaceRoadside.new(self, frame.world.built_on if frame != null else Callable())
+	var what := place.look()
+	if what != null:
+		roadside = Roadside.new(place, what, self)
 
 func _build_road_probes() -> void:
 	var n := maxi(1, int(round(path.length / PROBE_EVERY)))
@@ -217,6 +225,8 @@ func _on_graphics(p: GraphicsPreset) -> void:
 	super._on_graphics(p)
 	if p == null:
 		return
+	if roadside != null:
+		roadside.apply(p)
 	if p.reflection_probes and _road_probes.is_empty() and GreyboxArena.wants_dressing():
 		_build_road_probes()
 	for rp in _road_probes:
@@ -230,6 +240,8 @@ func set_rain(on: bool, p_wetness: float) -> void:
 	var look := theme as RedlineWorldLook
 	if _road_mat != null:
 		_road_mat.set_shader_parameter("wetness", maxf(look.base_wetness if look != null else 0.0, p_wetness if on else 0.0))
+	if roadside != null:
+		roadside.wet(p_wetness if on else 0.0)
 
 # ------------------------------------------------------------------ layout getters
 

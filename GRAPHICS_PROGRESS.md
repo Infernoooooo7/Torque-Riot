@@ -60,6 +60,7 @@ workers need for the pipelines queued before it. It takes at least as many waiti
 ## Order of giving things up when fps drops below 60
 
 Planar reflection, SSAO (none), fog cards, bloom passes, shadow distance.
+Since brief 2: planar reflection, light beams (with the fog cards), things beside the road (density and distance), bloom, then shadows and texture size.
 In the game: `relief` in `data/graphics_presets.tres`, one step at a time when a race stays slow. The lamps' own shadows go with
 the fog cards; no sun shadows at all is the very last step. Edge smoothing (MSAA to FXAA) and the shadows' filter are given up
 too, but only when the race is over: they need new pipelines, and the picture would stand still meanwhile.
@@ -267,3 +268,35 @@ A pipeline is a shader made ready for one kind of mesh and picture. Building one
 
 ## What to check on the phone after 9-12
 See MANUAL_TESTS.md, PHONE-2160.
+
+# Brief 2: six more effects
+
+The owner's second brief (2026-12-26), for both games: improve what is there, never a second copy; Low/Medium/High; one at a time, in order;
+no change to gameplay, physics or networking. **Stop after 2, 4 and 6: say what to check on the phone and wait for the go-ahead.**
+
+| # | Effect | On Android's Mobile renderer | How | State |
+|---|---|---|---|---|
+| 1 | Instanced roadsides | MultiMesh, mesh LODs and visibility ranges supported; range fades would need dithering or blending | things shrink away in the vertex shader instead | **done** |
+| 2 | PBR texture sets | supported (ASTC/ETC2, mipmaps, packed AO/roughness/metal) | - | next |
+| 3 | Planar light and reflections | no built-in planar reflection, no SSR | improve `FlatMirror` (HIGH), probes below, baked light pools | waits for the owner |
+| 4 | Emissive bloom | supported, picture buffer stops at brightness 2.0 | improve the glow and the lamps' own halos | waits |
+| 5 | Light beams | volumetric fog not supported | improve the additive cones and shafts | waits |
+| 6 | Colour grading | supported (LUT after the tone mapper) | improve `grading` | waits |
+
+### B2-1. Roadsides by GPU instancing (2026-12-26)
+
+- `src/gfx/roadside.gd` sows `data/roadside/<place>.tres` along a circuit (6 REDLINE worlds, `race_<map>` for the 14 RIOT maps). Each
+  `RoadsideKind` has its number per 100 m, band behind the barrier, size, tints, slope limit, patch size and cover (density mask), group,
+  sink, lean, sway and reach: all in the inspector.
+- The layout follows from `layout_seed` alone: never from the phone, the quality level or what else was built (a test compares two).
+- What: 8 plants from CC0 scans in one 1024 atlas, 11 solid things (rocks, stones, log, blocks, tyres, barrels, crates, bags, cones, plastic
+  barriers, rubble) of 28-326 triangles sharing one 1024 set. Two materials for everything.
+- One MultiMesh per kind and 80 m of road (150 m in RIOT); all plants of a stretch are one draw. Stretches are culled whole, solids have
+  LODs in the mesh, and every thing shrinks to nothing over the last quarter of its reach. No shadow pass.
+- **No colliders, on purpose:** all of it is behind the barriers, where no car can go (tests measure it), so hits cannot differ between phones.
+- Clear of every stretch of road, tunnels, bridges, water, buildings, stands, grid and crates.
+- Trees were instanced already; all kinds of trees.png are now one draw per square instead of one per kind.
+- Levels: `prop_density` LOW 0.35 / MEDIUM 0.6 / HIGH 1, `prop_reach` 0.5 / 0.75 / 1. Effect costs: "Things beside the road".
+- Worst view on MEDIUM at night, before -> after: Costa Alta 170 -> 151 draws, Glacier Pass 156 -> 152, Red Mesa 187 -> 196, Sakura 218 -> 204
+  (limit 220); triangles +0 to +13,000 (limit 450,000). RIOT circuits stay within 230 draws and 280,000 triangles after slimming five heavy scans.
+- Streets in Neon Bay and Crown City gain least: three quarters of Neon Bay's road is raised, with nothing beside it to stand on.

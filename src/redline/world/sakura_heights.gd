@@ -64,6 +64,7 @@ func dress() -> void:
 		"rock_tex": load("res://assets/textures/dark_rock_02/dark_rock_02_albedo.jpg"), "rock_normal": load("res://assets/textures/dark_rock_02/dark_rock_02_normal.jpg"),
 		"noise_tex": SurfaceValues.NOISE, "ground_a": Color(0.6, 0.82, 0.36), "ground_b": Color(0.42, 0.62, 0.28), "ground_gain": 1.5,
 		"rock_tint": Color(1.0, 0.95, 0.88), "rock_gain": 2.5, "bands": 0.2, "moss": 0.9})
+	water_line = LAKE_Y + 0.5
 	open_country(HALF, 8.0, shape, rule)
 	ground.build(self, ground_mat, -200.0, 0.0)
 	verges(func(i: int, _side: float) -> float:
@@ -84,6 +85,9 @@ func dress() -> void:
 	g.set_color(0, Color(1.0, 0.68, 0.8, 0.95))
 	g.set_color(1, Color(1.0, 0.86, 0.9, 0.95))
 	drifting(170, Vector2(0.13, 0.09), g, Vector3(2.2, -0.9, 1.2), 260.0, 5.0)
+
+func built_on(p: Vector3, r: float) -> bool:
+	return _taken.any(func(q: Vector3) -> bool: return Vector2(q.x - p.x, q.y - p.z).length() < q.z + r)
 
 func _claim(p: Vector3, r: float) -> bool:
 	for q in _taken:

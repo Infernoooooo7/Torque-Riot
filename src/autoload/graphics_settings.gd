@@ -210,6 +210,7 @@ func apply(racing: bool = false) -> void:
 	ShadeValues.apply(current)
 	EdgeLight.apply(current)
 	SoftLight.apply(current)
+	Roadside.live(current)
 	get_tree().set_group(BakedAO.GROUP, &"visible", current.occlusion)
 	_applied_cap = -1
 	refresh_frame_cap()
