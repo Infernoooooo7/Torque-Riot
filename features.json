@@ -2982,5 +2982,25 @@
   "verify": "auto",
   "passes": true,
   "evidence": "2026-12-26: test_roadside 7 passed, test_race_roadside 3 passed, test_track_budget 5 passed, test_render_budget 4 passed"
+ },
+ {
+  "id": "GFX2-2",
+  "milestone": "2.18.0",
+  "description": "Full PBR texture sets for asphalt, concrete, metal, rubber, car paint, grass and rock in both games: ASTC, 2K road and cars, 1K props, no light in the colours",
+  "acceptance": "Colour, normal and packed AO/roughness/metal per material; only colours in sRGB; mipmaps; every large surface shader reads its set; colours don't follow the occlusion map; sources listed",
+  "test": "tests/unit/test_texture_sets.gd",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-26: test_texture_sets 8 passed, test_surfaces 7, test_relief 7, test_apk_budget 5, test_license 12, all 0 failed; pictures of 6 places compared"
+ },
+ {
+  "id": "PHONE-2180",
+  "milestone": "2.18.0",
+  "description": "On the phone: roadsides and texture sets look right and keep 60 fps",
+  "acceptance": "Steps in MANUAL_TESTS.md, PHONE-2180",
+  "test": "MANUAL_TESTS.md",
+  "verify": "manual",
+  "passes": "needs_manual_check",
+  "evidence": ""
  }
 ]

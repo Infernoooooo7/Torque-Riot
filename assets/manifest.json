@@ -6,8 +6,8 @@
       "kind": "material",
       "res": "2k",
       "maps": {
-        "ao": "1k",
-        "roughness": "1k"
+        "ao": "2k",
+        "roughness": "2k"
       }
     },
     {
@@ -152,8 +152,8 @@
       "kind": "material",
       "res": "2k",
       "maps": {
-        "ao": "1k",
-        "roughness": "1k"
+        "ao": "2k",
+        "roughness": "2k"
       }
     },
     {

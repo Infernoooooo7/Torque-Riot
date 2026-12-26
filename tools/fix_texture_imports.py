@@ -11,8 +11,11 @@ import pathlib
 import re
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-MODEL_TEX_LIMIT = 2048  # px, longest side of scanned-model textures on the phone (2.17: the owner lifted the size limit)
+MODEL_TEX_LIMIT = 1024  # px, longest side of what stands about (graphics brief 2: 1K for props, 2K for the road and the cars)
+CAR_PARTS = ["assets/models/rusted_wheel_rim_01/*", "assets/models/service_pistol/*", "assets/models/bolt_action_rifle_7_62/*"]  # and the guns on them
+CAR_TEX_LIMIT = 2048
 ORM_TEX_LIMIT = 1024  # px: AO/roughness/metal maps (low-frequency data)
+ROADS = ["asphalt_02", "asphalt_track"]  # their packed maps are 2K: the road fills half the screen
 LEFT_OUT_LIMIT = 512  # px: the separate AO and roughness pictures, not in the APK
 # Whole pictures for parts no bigger than a hand: a bench's armrests and brackets (2.15).
 SMALL_PARTS = ["assets/models/modular_street_seating/textures/*_armrests_*",
@@ -26,10 +29,12 @@ def _limit(rel: str) -> int:
     if rel.startswith("assets/textures/"):
         if rel.endswith("_ao.jpg") or rel.endswith("_roughness.jpg"):
             return LEFT_OUT_LIMIT
-        return ORM_TEX_LIMIT if rel.endswith("_orm.jpg") else 0  # packed at that size (tools/textures/pack_orm.py)
+        if rel.endswith("_orm.jpg") and rel.split("/")[2] not in ROADS:
+            return ORM_TEX_LIMIT  # packed at that size (tools/textures/pack_orm.py)
+        return 0
     if any(fnmatch.fnmatch(rel, g) for g in SMALL_PARTS) or "_arm_" in rel or "_rough_" in rel:
         return ORM_TEX_LIMIT
-    return MODEL_TEX_LIMIT
+    return CAR_TEX_LIMIT if any(fnmatch.fnmatch(rel, g) for g in CAR_PARTS) else MODEL_TEX_LIMIT
 
 
 def _set(s: str, key: str, value: str) -> str:
@@ -45,8 +50,13 @@ for imp in imports:
     new = _set(s, "compress/mode", "0" if any(fnmatch.fnmatch(rel, g) for g in DATA) else "2")
     new = _set(new, "mipmaps/generate", "true")
     new = _set(new, "process/size_limit", str(_limit(rel)))
-    if "_normal." in imp.name or "_nor_gl_" in imp.name:
+    normal = "_normal." in imp.name or "_nor_gl_" in imp.name
+    if normal:
         new = _set(new, "compress/normal_map", "1")
+    # ASTC 4x4 for colours and packed maps; bumps stay ETC2 RG11 (each channel by itself, the same size)
+    new = _set(new, "compress/high_quality", "false" if normal or any(fnmatch.fnmatch(rel, g) for g in DATA) else "true")
+    if imp.name.endswith("_orm.png.import"):
+        new = _set(new, "compress/normal_map", "2")
     if imp.name.endswith("_orm.jpg.import"):  # data, not a colour; bumps too fine to see become roughness in the mipmaps
         new = _set(new, "compress/normal_map", "2")
         new = _set(new, "roughness/mode", "3")

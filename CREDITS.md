@@ -64,7 +64,7 @@ Torque Riot uses the following assets. Generated from assets/licenses.json — d
 - **Bicolour Gravel** by Dimitrios Savva — CC0-1.0 — Poly Haven (https://polyhaven.com/a/bicolour_gravel)
 - **Brown Mud Rocks 01** by Rob Tuytel — CC0-1.0 — Poly Haven (https://polyhaven.com/a/brown_mud_rocks_01)
 - **Burned Ground 01** by Rob Tuytel — CC0-1.0 — Poly Haven (https://polyhaven.com/a/burned_ground_01)
-- **Car detail maps (tyre tread, brake disc, paint flake)** by Torque Riot (generated) — original — Torque Riot project (tools/models/build_car_textures.gd)
+- **Car picture sets (tyre and tread, brake disc, lacquer, paint flake)** by Torque Riot (generated) — original — Torque Riot project (tools/models/build_car_textures.gd)
 - **Castle Wall Slates** by Rob Tuytel — CC0-1.0 — Poly Haven (https://polyhaven.com/a/castle_wall_slates)
 - **Concrete Block Wall** by Charlotte Baglioni — CC0-1.0 — Poly Haven (https://polyhaven.com/a/concrete_block_wall)
 - **Coral Gravel** by Rob Tuytel — CC0-1.0 — Poly Haven (https://polyhaven.com/a/coral_gravel)

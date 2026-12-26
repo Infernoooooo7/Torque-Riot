@@ -3,8 +3,8 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dpx4d8f06hu7g"
-path.s3tc="res://.godot/imported/rusted_wheel_rim_01_arm_2k.jpg-5ebbe1e594c75aa640b1df059ff73eb1.s3tc.ctex"
-path.etc2="res://.godot/imported/rusted_wheel_rim_01_arm_2k.jpg-5ebbe1e594c75aa640b1df059ff73eb1.etc2.ctex"
+path.bptc="res://.godot/imported/rusted_wheel_rim_01_arm_2k.jpg-5ebbe1e594c75aa640b1df059ff73eb1.bptc.ctex"
+path.astc="res://.godot/imported/rusted_wheel_rim_01_arm_2k.jpg-5ebbe1e594c75aa640b1df059ff73eb1.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -13,12 +13,12 @@ metadata={
 [deps]
 
 source_file="res://assets/models/rusted_wheel_rim_01/textures/rusted_wheel_rim_01_arm_2k.jpg"
-dest_files=["res://.godot/imported/rusted_wheel_rim_01_arm_2k.jpg-5ebbe1e594c75aa640b1df059ff73eb1.s3tc.ctex", "res://.godot/imported/rusted_wheel_rim_01_arm_2k.jpg-5ebbe1e594c75aa640b1df059ff73eb1.etc2.ctex"]
+dest_files=["res://.godot/imported/rusted_wheel_rim_01_arm_2k.jpg-5ebbe1e594c75aa640b1df059ff73eb1.bptc.ctex", "res://.godot/imported/rusted_wheel_rim_01_arm_2k.jpg-5ebbe1e594c75aa640b1df059ff73eb1.astc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

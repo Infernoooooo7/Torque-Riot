@@ -3,8 +3,8 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://drwy3nm58yaxv"
-path.s3tc="res://.godot/imported/covered_car_diff_2k.jpg-d47db04ba53a54d42b4c797136d28a5b.s3tc.ctex"
-path.etc2="res://.godot/imported/covered_car_diff_2k.jpg-d47db04ba53a54d42b4c797136d28a5b.etc2.ctex"
+path.bptc="res://.godot/imported/covered_car_diff_2k.jpg-d47db04ba53a54d42b4c797136d28a5b.bptc.ctex"
+path.astc="res://.godot/imported/covered_car_diff_2k.jpg-d47db04ba53a54d42b4c797136d28a5b.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -13,12 +13,12 @@ metadata={
 [deps]
 
 source_file="res://assets/models/covered_car/textures/covered_car_diff_2k.jpg"
-dest_files=["res://.godot/imported/covered_car_diff_2k.jpg-d47db04ba53a54d42b4c797136d28a5b.s3tc.ctex", "res://.godot/imported/covered_car_diff_2k.jpg-d47db04ba53a54d42b4c797136d28a5b.etc2.ctex"]
+dest_files=["res://.godot/imported/covered_car_diff_2k.jpg-d47db04ba53a54d42b4c797136d28a5b.bptc.ctex", "res://.godot/imported/covered_car_diff_2k.jpg-d47db04ba53a54d42b4c797136d28a5b.astc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
@@ -38,5 +38,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=2048
+process/size_limit=1024
 detect_3d/compress_to=1

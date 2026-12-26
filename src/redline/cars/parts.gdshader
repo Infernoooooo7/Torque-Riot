@@ -21,8 +21,11 @@ const int KIND_CALIPER = 13;
 const int HONEYCOMB = 1;
 const int TWILL = 2;
 const int DRILLED = 3;
-const float RIB = 0.05;  // m from groove to groove round a tyre
+const float TREAD = 0.1;  // m one picture of tread covers (tools/textures/car_sets.py)
+const float TREADS = 22.0;  // pictures round a tyre: whole, so they meet
 
+uniform sampler2D tread_normal : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform sampler2D tread_orm : hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform vec3 look_color[MAX_KINDS] : source_color;
 uniform vec3 look_dark[MAX_KINDS] : source_color;  // a pattern's second colour
 uniform vec3 look_glow[MAX_KINDS];  // light it gives off (linear, with its energy)
@@ -127,18 +130,28 @@ void fragment() {
 		float amount = mix(pattern(look, v_pos, abs(v_nor)), look.z, smoothstep(0.35, 0.9, px / cell));
 		color = mix(look_dark[v_kind], color, amount);
 	}
-	if (v_kind == KIND_TYRE) {  // grooves round the tread, moulded: their walls catch the light
-		float at = (fract(v_pos.x / RIB) - 0.5) * RIB;
-		float shows = smoothstep(0.75, 0.9, sqrt(max(1.0 - v_nor.x * v_nor.x, 0.0))) * (1.0 - smoothstep(0.004, 0.012, px));
-		float groove = 1.0 - smoothstep(0.0035, 0.0055, abs(at));
-		float wall = groove * smoothstep(0.0015, 0.0035, abs(at));
-		color *= 1.0 - 0.6 * groove * shows;
-		NORMAL = normalize(NORMAL - v_axle * sign(at) * wall * shows * surf_relief.x);
+	float rough = v_surface.y;
+	vec3 dx = dFdx(v_pos);
+	vec3 dy = dFdy(v_pos);
+	if (v_kind == KIND_TYRE) {  // the tread is laid round the tyre: across by the axle, along by the angle
+		float shows = smoothstep(0.75, 0.9, sqrt(max(1.0 - v_nor.x * v_nor.x, 0.0)));
+		float r = max(length(v_pos.yz), 0.05);
+		vec2 round_ = vec2(-v_pos.z, v_pos.y) / r;
+		vec2 uv = vec2(v_pos.x / TREAD, atan(v_pos.z, v_pos.y) / TAU * TREADS);
+		float per_m = TREADS / (TAU * r);
+		vec2 ux = vec2(dx.x / TREAD, dot(dx.yz, round_) * per_m);
+		vec2 uy = vec2(dy.x / TREAD, dot(dy.yz, round_) * per_m);
+		vec3 set = textureGrad(tread_orm, uv, ux, uy).rgb;
+		vec2 lean = (textureGrad(tread_normal, uv, ux, uy).rg * 2.0 - 1.0) * shows * surf_relief.x;
+		color *= mix(1.0, set.r, shows);
+		rough = mix(rough, set.g, shows);
+		vec3 along = normalize(cross(v_axle, NORMAL) + vec3(0.0, 1e-5, 0.0));
+		NORMAL = normalize(NORMAL + v_axle * lean.x - along * lean.y);
 	}
 	ALBEDO = color * ao;
-	RADIANCE = road_in_mirror(NORMAL, VIEW, INV_VIEW_MATRIX, v_surface.y * 0.6);
+	RADIANCE = road_in_mirror(NORMAL, VIEW, INV_VIEW_MATRIX, rough * 0.6);
 	METALLIC = v_surface.x;
-	ROUGHNESS = v_surface.y;
+	ROUGHNESS = rough;
 	SPECULAR = v_surface.z * ao;
 	EMISSION = v_glow;
 	AO = ao * ao * (1.0 - ROOF_SHADE * roof);

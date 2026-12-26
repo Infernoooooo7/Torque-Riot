@@ -49,7 +49,7 @@ func gap(p: Vector3, reach: float = 80.0, _over: float = INF) -> float:
 func _country() -> void:
 	var land := ThemeKit.TEX % [r["land"], r["land"]]
 	var rock := ThemeKit.TEX % [r["rock"], r["rock"]]
-	ground_mat = shader("terrain", {"ground_tex": load(land + "albedo.jpg"), "rock_tex": load(rock + "albedo.jpg"),
+	ground_mat = shader("terrain", {"ground_tex": load(land + "albedo.jpg"), "ground_normal": load(land + "normal.jpg"), "ground_orm": load(land + "orm.jpg"), "rock_orm": load(rock + "orm.jpg"), "rock_tex": load(rock + "albedo.jpg"),
 		"rock_normal": load(rock + "normal.jpg"), "noise_tex": SurfaceValues.NOISE})
 	_set_all(ground_mat, r.get("land_set", {}))
 	ground = RedlineTerrain.new(Vector2.ONE * -LAND, Vector2.ONE * LAND * 2.0, CELL_M if yard.track == null else TRACK_CELL, _land)

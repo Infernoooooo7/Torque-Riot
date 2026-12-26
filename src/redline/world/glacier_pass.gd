@@ -63,8 +63,8 @@ func dress() -> void:
 	_noise2.seed = 77
 	_noise2.frequency = 0.0055
 	_noise2.fractal_octaves = 5
-	ground_mat = shader("terrain", {"ground_tex": load("res://assets/textures/aerial_grass_rock/aerial_grass_rock_albedo.jpg"),
-		"rock_tex": load("res://assets/textures/dark_rock_02/dark_rock_02_albedo.jpg"), "rock_normal": load("res://assets/textures/dark_rock_02/dark_rock_02_normal.jpg"),
+	ground_mat = shader("terrain", {"ground_tex": load("res://assets/textures/aerial_grass_rock/aerial_grass_rock_albedo.jpg"), "ground_normal": load("res://assets/textures/aerial_grass_rock/aerial_grass_rock_normal.jpg"), "ground_orm": load("res://assets/textures/aerial_grass_rock/aerial_grass_rock_orm.jpg"),
+		"rock_tex": load("res://assets/textures/dark_rock_02/dark_rock_02_albedo.jpg"), "rock_normal": load("res://assets/textures/dark_rock_02/dark_rock_02_normal.jpg"), "rock_orm": load("res://assets/textures/dark_rock_02/dark_rock_02_orm.jpg"),
 		"noise_tex": SurfaceValues.NOISE, "ground_a": Color(0.66, 0.8, 0.45), "ground_b": Color(0.42, 0.58, 0.34), "ground_gain": 1.5,
 		"rock_tint": Color(0.86, 0.92, 1.0), "rock_gain": 1.9, "snow_line": SNOW_LINE, "snow_soft": 22.0, "bands": 0.4})
 	water_line = LAKE_Y + 0.4

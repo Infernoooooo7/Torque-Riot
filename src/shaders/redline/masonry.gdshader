@@ -4,6 +4,8 @@
 shader_type spatial;
 uniform sampler2D noise_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform sampler2D chip_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D chip_orm : hint_default_white, filter_linear_mipmap, repeat_enable;
+global uniform vec4 surf_detail;  // x: packed maps on
 uniform vec2 block = vec2(1.25, 0.56);  // m
 uniform float joint = 0.022;  // m
 uniform vec3 mortar : source_color = vec3(0.42, 0.38, 0.33);
@@ -44,7 +46,13 @@ void fragment() {
 	float big = texture(noise_tex, p * 0.045).r;
 	float fine = texture(noise_tex, p * 0.5 + hash(id)).r;
 	float streak = texture(noise_tex, vec2(p.x * 0.48, p.y * 0.038)).g;
-	vec3 chip = texture(chip_tex, p * 0.4 + hash(id) * 0.7).xyz * 2.0 - 1.0;
+	vec2 px = dFdx(p) * 0.4;
+	vec2 py = dFdy(p) * 0.4;
+	vec3 chip = textureGrad(chip_tex, p * 0.4 + hash(id) * 0.7, px, py).xyz * 2.0 - 1.0;  // by hand: at a joint the picture jumps
+	vec3 set = vec3(1.0, 0.93, 0.0);
+	if (surf_detail.x > 0.0) {
+		set = textureGrad(chip_orm, p * 0.4 + hash(id) * 0.7, px, py).rgb;
+	}
 	float tone = mix(1.0, 0.6 + 0.5 * hash(id), 0.35 + 0.65 * close);
 	vec3 col = COLOR.rgb * tone * mix(0.6, 1.06, big) * mix(0.8, 1.08, fine);
 	col = mix(col, col * vec3(1.06, 0.96, 0.84), hash(id + 5.0) * 0.8);  // some stones are warmer
@@ -54,7 +62,7 @@ void fragment() {
 	ALBEDO = col;
 	vec3 bent = n + (across * lean.x + up * lean.y) * round_off * 0.55 * close + (across * chip.x + up * chip.y) * 0.45 * close;
 	NORMAL = normalize((VIEW_MATRIX * vec4(bent, 0.0)).xyz);
-	ROUGHNESS = mix(0.93, 0.5, wetness);
+	ROUGHNESS = mix(set.g, 0.5, wetness);
 	SPECULAR = mix(0.25, 0.5, wetness);
-	AO = 1.0 - 0.5 * gap * close;
+	AO = (1.0 - 0.5 * gap * close) * set.r;
 }

@@ -3,8 +3,8 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bsupi05l2g0i1"
-path.s3tc="res://.godot/imported/concrete_road_barrier_02_arm_2k.jpg-c06fe7adaaeb043fe55ec00efdb3bf73.s3tc.ctex"
-path.etc2="res://.godot/imported/concrete_road_barrier_02_arm_2k.jpg-c06fe7adaaeb043fe55ec00efdb3bf73.etc2.ctex"
+path.bptc="res://.godot/imported/concrete_road_barrier_02_arm_2k.jpg-c06fe7adaaeb043fe55ec00efdb3bf73.bptc.ctex"
+path.astc="res://.godot/imported/concrete_road_barrier_02_arm_2k.jpg-c06fe7adaaeb043fe55ec00efdb3bf73.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -13,12 +13,12 @@ metadata={
 [deps]
 
 source_file="res://assets/models/concrete_road_barrier_02/textures/concrete_road_barrier_02_arm_2k.jpg"
-dest_files=["res://.godot/imported/concrete_road_barrier_02_arm_2k.jpg-c06fe7adaaeb043fe55ec00efdb3bf73.s3tc.ctex", "res://.godot/imported/concrete_road_barrier_02_arm_2k.jpg-c06fe7adaaeb043fe55ec00efdb3bf73.etc2.ctex"]
+dest_files=["res://.godot/imported/concrete_road_barrier_02_arm_2k.jpg-c06fe7adaaeb043fe55ec00efdb3bf73.bptc.ctex", "res://.godot/imported/concrete_road_barrier_02_arm_2k.jpg-c06fe7adaaeb043fe55ec00efdb3bf73.astc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

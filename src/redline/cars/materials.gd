@@ -61,6 +61,8 @@ static func paint(color: Color) -> ShaderMaterial:
 	m.resource_name = "paint"
 	m.shader = PAINT
 	m.set_shader_parameter(&"wear_noise", SurfaceValues.NOISE)
+	m.set_shader_parameter(&"paint_normal", load(CarPaint.COAT + "normal.png"))
+	m.set_shader_parameter(&"paint_orm", load(CarPaint.COAT + "orm.png"))
 	set_paint(m, color)
 	return m
 
@@ -103,6 +105,8 @@ static func parts() -> ShaderMaterial:
 	_parts = ShaderMaterial.new()
 	_parts.resource_name = "parts"
 	_parts.shader = PARTS
+	_parts.set_shader_parameter(&"tread_normal", load(CarMaterials.TEX + "tread_normal.png"))
+	_parts.set_shader_parameter(&"tread_orm", load(CarMaterials.TEX + "tread_orm.png"))
 	var color := PackedColorArray()
 	var dark := PackedColorArray()
 	var glow := PackedVector3Array()

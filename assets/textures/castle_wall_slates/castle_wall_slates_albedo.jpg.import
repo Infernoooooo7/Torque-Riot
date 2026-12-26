@@ -3,8 +3,8 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dhqptg4jv1y43"
-path.s3tc="res://.godot/imported/castle_wall_slates_albedo.jpg-9d56768020b14493c07381ff3eb30615.s3tc.ctex"
-path.etc2="res://.godot/imported/castle_wall_slates_albedo.jpg-9d56768020b14493c07381ff3eb30615.etc2.ctex"
+path.bptc="res://.godot/imported/castle_wall_slates_albedo.jpg-9d56768020b14493c07381ff3eb30615.bptc.ctex"
+path.astc="res://.godot/imported/castle_wall_slates_albedo.jpg-9d56768020b14493c07381ff3eb30615.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -13,12 +13,12 @@ metadata={
 [deps]
 
 source_file="res://assets/textures/castle_wall_slates/castle_wall_slates_albedo.jpg"
-dest_files=["res://.godot/imported/castle_wall_slates_albedo.jpg-9d56768020b14493c07381ff3eb30615.s3tc.ctex", "res://.godot/imported/castle_wall_slates_albedo.jpg-9d56768020b14493c07381ff3eb30615.etc2.ctex"]
+dest_files=["res://.godot/imported/castle_wall_slates_albedo.jpg-9d56768020b14493c07381ff3eb30615.bptc.ctex", "res://.godot/imported/castle_wall_slates_albedo.jpg-9d56768020b14493c07381ff3eb30615.astc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

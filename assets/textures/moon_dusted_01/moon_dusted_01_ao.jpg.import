@@ -3,8 +3,8 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bqfb47eilcq5q"
-path.s3tc="res://.godot/imported/moon_dusted_01_ao.jpg-1fb40ffbc60b934fe7d32bcf59348acf.s3tc.ctex"
-path.etc2="res://.godot/imported/moon_dusted_01_ao.jpg-1fb40ffbc60b934fe7d32bcf59348acf.etc2.ctex"
+path.bptc="res://.godot/imported/moon_dusted_01_ao.jpg-1fb40ffbc60b934fe7d32bcf59348acf.bptc.ctex"
+path.astc="res://.godot/imported/moon_dusted_01_ao.jpg-1fb40ffbc60b934fe7d32bcf59348acf.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -13,12 +13,12 @@ metadata={
 [deps]
 
 source_file="res://assets/textures/moon_dusted_01/moon_dusted_01_ao.jpg"
-dest_files=["res://.godot/imported/moon_dusted_01_ao.jpg-1fb40ffbc60b934fe7d32bcf59348acf.s3tc.ctex", "res://.godot/imported/moon_dusted_01_ao.jpg-1fb40ffbc60b934fe7d32bcf59348acf.etc2.ctex"]
+dest_files=["res://.godot/imported/moon_dusted_01_ao.jpg-1fb40ffbc60b934fe7d32bcf59348acf.bptc.ctex", "res://.godot/imported/moon_dusted_01_ao.jpg-1fb40ffbc60b934fe7d32bcf59348acf.astc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

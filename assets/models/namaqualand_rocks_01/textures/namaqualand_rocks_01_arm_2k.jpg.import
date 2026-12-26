@@ -3,8 +3,8 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://caqid1mtpbwbp"
-path.s3tc="res://.godot/imported/namaqualand_rocks_01_arm_2k.jpg-560d919226686b165ea32bfd5788a529.s3tc.ctex"
-path.etc2="res://.godot/imported/namaqualand_rocks_01_arm_2k.jpg-560d919226686b165ea32bfd5788a529.etc2.ctex"
+path.bptc="res://.godot/imported/namaqualand_rocks_01_arm_2k.jpg-560d919226686b165ea32bfd5788a529.bptc.ctex"
+path.astc="res://.godot/imported/namaqualand_rocks_01_arm_2k.jpg-560d919226686b165ea32bfd5788a529.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -13,12 +13,12 @@ metadata={
 [deps]
 
 source_file="res://assets/models/namaqualand_rocks_01/textures/namaqualand_rocks_01_arm_2k.jpg"
-dest_files=["res://.godot/imported/namaqualand_rocks_01_arm_2k.jpg-560d919226686b165ea32bfd5788a529.s3tc.ctex", "res://.godot/imported/namaqualand_rocks_01_arm_2k.jpg-560d919226686b165ea32bfd5788a529.etc2.ctex"]
+dest_files=["res://.godot/imported/namaqualand_rocks_01_arm_2k.jpg-560d919226686b165ea32bfd5788a529.bptc.ctex", "res://.godot/imported/namaqualand_rocks_01_arm_2k.jpg-560d919226686b165ea32bfd5788a529.astc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

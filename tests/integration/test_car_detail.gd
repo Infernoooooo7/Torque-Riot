@@ -64,9 +64,9 @@ func test_shared_car_materials_are_applied() -> void:
 	var glass := _override(v, "glass") as StandardMaterial3D
 	assert_true(glass != null and glass.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED, "tinted see-through glass")
 	assert_lt(glass.albedo_color.a, 0.7, "you can see the cockpit")
-	var rubber := _override(v, "rubber") as StandardMaterial3D
+	var rubber := _override(v, "rubber") as BaseMaterial3D
 	assert_true(rubber != null and rubber.normal_enabled and rubber.normal_texture != null, "tyre tread normal map")
-	var disc := _override(v, "disc") as StandardMaterial3D
+	var disc := _override(v, "disc") as BaseMaterial3D
 	assert_true(disc != null and disc.albedo_texture != null, "drilled brake disc texture")
 	assert_true(_override(v, "rubber") == CarMaterials.rubber(), "one shared tyre material for every car (batching)")
 	v.queue_free()

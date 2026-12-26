@@ -4,19 +4,20 @@ extends SceneTree
 ##     sidewalls with a rim-protector ring, shoulders, a directional tread with two circumferential
 ##     grooves (tools/models/build_cars.gd sets v per profile point to match TYRE_* below)
 ##   disc_albedo/disc_normal  planar: a cross-drilled, slotted ventilated disc with a dark hat
+##   tyre_orm, disc_orm       red = occlusion, green = roughness, blue = metal (graphics brief 2)
 ##   flake_normal             metallic flake under the clear coat (tiles; projected triplanar)
 ## Run: godot --headless --path . --script res://tools/models/build_car_textures.gd, then
 ## python3 tools/fix_texture_imports.py and $GODOT --headless --path . --import
 
 const OUT := "res://assets/textures/cars/"
-const TYRE_W := 1024
-const TYRE_H := 256
+const TYRE_W := 2048
+const TYRE_H := 512
 const TYRE_BLOCKS := 40  ## tread blocks around the tyre
 const TREAD := Vector2(0.36, 0.64)  ## v range of the tread face
 const SHOULDER := 0.07  ## v width of each shoulder outside the tread
 const GROOVES := [0.44, 0.56]  ## circumferential grooves
 const GROOVE_HALF := 0.018
-const DISC := 512
+const DISC := 1024
 const DISC_HAT := 0.6  ## radius (of the texture's half size) where the braking surface starts
 const FLAKE := 256
 
@@ -56,6 +57,7 @@ func _tyre_height(u: float, v: float) -> float:
 func _tyre() -> void:
 	var h := Image.create(TYRE_W, TYRE_H, false, Image.FORMAT_RGB8)
 	var a := Image.create(TYRE_W, TYRE_H, false, Image.FORMAT_RGB8)
+	var o := Image.create(TYRE_W, TYRE_H, false, Image.FORMAT_RGB8)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1402
 	for y in TYRE_H:
@@ -69,8 +71,12 @@ func _tyre() -> void:
 			var base := 0.235 if on_tread else 0.28  # the satin wall lies at 0.55 of the height: about 0.19, a touch darker than the tread
 			var g := lerpf(0.07, base, clampf(t, 0.0, 1.0)) + rng.randf_range(-0.012, 0.012)
 			a.set_pixel(x, y, Color(g, g, g * 1.04))
+			# worn tread and dusty grooves are the roughest, the moulded wall a little smoother
+			var rough := (0.93 if on_tread else 0.86) + (0.05 if t < 0.2 else 0.0) + rng.randf_range(-0.02, 0.02)
+			o.set_pixel(x, y, Color(lerpf(0.4, 1.0, smoothstep(0.0, 0.5, t)), rough, 0.0))
 	_save(a, "tyre_albedo.png")
-	h.bump_map_to_normal_map(6.0)
+	_save(o, "tyre_orm.png")
+	h.bump_map_to_normal_map(12.0)
 	_save(h, "tyre_normal.png")
 
 func _disc_height(px: float, py: float) -> float:
@@ -95,6 +101,7 @@ func _disc_height(px: float, py: float) -> float:
 func _disc() -> void:
 	var h := Image.create(DISC, DISC, false, Image.FORMAT_RGB8)
 	var a := Image.create(DISC, DISC, false, Image.FORMAT_RGB8)
+	var o := Image.create(DISC, DISC, false, Image.FORMAT_RGB8)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	var streak: Array[float] = []  # concentric polish marks
@@ -117,8 +124,13 @@ func _disc() -> void:
 			if t < 0.1:
 				c = Color(0.03, 0.03, 0.03)
 			a.set_pixel(x, y, c)
+			# the swept ring is ground steel, the hat zinc with dust on it, the holes dark
+			var swept := r >= DISC_HAT and t > 0.5
+			var rough := 0.36 + streak[int(r * (DISC - 1)) % DISC] if swept else 0.6
+			o.set_pixel(x, y, Color(0.35 if t < 0.1 else (0.75 if t < 0.5 else 1.0), rough, 0.9 if swept else 0.6))
 	_save(a, "disc_albedo.png")
-	h.bump_map_to_normal_map(4.0)
+	_save(o, "disc_orm.png")
+	h.bump_map_to_normal_map(8.0)
 	_save(h, "disc_normal.png")
 
 func _flake() -> void:

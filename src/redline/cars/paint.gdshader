@@ -11,6 +11,8 @@ render_mode cull_back, depth_draw_opaque, diffuse_burley, specular_schlick_ggx;
 global uniform vec4 road_dirt;  // colour of the dirt here (rgb), how much of it there is
 global uniform vec4 surf_detail;  // packed maps on, smudges, smudge scale, roughest clear coat
 uniform sampler2D wear_noise : hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform sampler2D paint_normal : hint_normal, filter_linear_mipmap, repeat_enable;  // peel and wave of the lacquer (tools/textures/car_sets.py)
+uniform sampler2D paint_orm : hint_default_black, filter_linear_mipmap, repeat_enable;  // g: the film on it, r: shade in the dust
 
 uniform vec3 paint : source_color = vec3(0.7, 0.05, 0.04);
 uniform float metal : hint_range(0.0, 1.0) = 0.2;
@@ -32,8 +34,7 @@ uniform float flake_far = 3.5;  // m: flakes fade out here (they would only shim
 
 instance uniform float travel : instance_index(6) = 0.0;  // m driven: what stands by the road slides through the lacquer
 
-const float PEEL_TILE = 5.0;  // pictures of noise per metre
-const float WAVE_TILE = 0.35;
+const float PEEL_STORED = 0.4;  // the picture holds the lean this much too strong, for precision
 
 varying vec3 v_pos;
 varying vec3 v_up;  // the panel's own normal, car space
@@ -81,21 +82,21 @@ void fragment() {
 		NORMAL = normalize(NORMAL + (VIEW_MATRIX * MODEL_MATRIX * vec4(fold, 0.0)).xyz);
 		dirty = dirt_at(v_pos, blotch.g) * road_dirt.a;
 	}
-	// Nobody's car is spotless: a film of dust and wiped-over patches, seen only where something shines.
+	// Nobody's car is spotless: a film of dust and wiped-over patches, hairlines and specks, seen only where something shines.
+	bool on_side = abs(v_up.x) > 0.5;
+	bool on_top = !on_side && abs(v_up.y) > 0.6;
+	vec2 coat_uv = (on_side ? v_pos.zy : (on_top ? v_pos.xz : v_pos.xy)) * max(surf_detail.z, 0.1);
+	vec2 ux = dFdx(coat_uv);
+	vec2 uy = dFdy(coat_uv);
 	float smudge = 0.0;
 	if (surf_detail.y > 0.0) {
-		vec2 uv = (abs(v_up.x) > 0.5 ? v_pos.zy : (abs(v_up.y) > 0.6 ? v_pos.xz : v_pos.xy)) * surf_detail.z;
-		vec4 film = texture(wear_noise, uv);
-		float wiped = texture(wear_noise, vec2(uv.x * 0.7 + uv.y * 2.6, uv.y * 0.5) + 0.23).g;
-		smudge = smoothstep(0.42, 0.72, film.r * 0.6 + wiped * 0.4) * surf_detail.y;
+		smudge = textureGrad(paint_orm, coat_uv, ux, uy).g * surf_detail.y;
 	}
 	// Real panels are never glass-flat: a fine peel in the lacquer and a slow wave in the metal bend what they mirror.
-	float peel = surf_relief.w * (1.0 - smoothstep(surf_relief.z * 0.4, surf_relief.z, length(VERTEX)));
-	if (peel > 0.0) {
-		vec2 uv = abs(v_up.x) > 0.5 ? v_pos.zy : (abs(v_up.y) > 0.6 ? v_pos.xz : v_pos.xy);
-		vec3 lean = (textureLod(wear_noise, uv * PEEL_TILE, 0.0).rgb - 0.5) * (1.0 - smoothstep(0.0015, 0.004, fwidth(uv.x) + fwidth(uv.y)))
-			+ (textureLod(wear_noise, uv * WAVE_TILE, 0.0).gbr - 0.5) * 0.5;
-		NORMAL = normalize(NORMAL + (VIEW_MATRIX * MODEL_MATRIX * vec4(lean, 0.0)).xyz * peel);
+	if (surf_relief.w > 0.0) {
+		vec2 l = (textureGrad(paint_normal, coat_uv, ux, uy).rg * 2.0 - 1.0) * PEEL_STORED * surf_relief.w;
+		vec3 lean = on_side ? vec3(0.0, l.y, l.x) : (on_top ? vec3(l.x, 0.0, -l.y) : vec3(l, 0.0));
+		NORMAL = normalize(NORMAL + (VIEW_MATRIX * MODEL_MATRIX * vec4(lean, 0.0)).xyz);
 	}
 	float facing = dot(NORMAL, VIEW);
 	float ndv = clamp(facing, 0.0, 1.0);

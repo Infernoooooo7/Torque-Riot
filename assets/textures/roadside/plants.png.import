@@ -3,8 +3,8 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d3q1nmogi1wy1"
-path.s3tc="res://.godot/imported/plants.png-4e5496fd2bac360b119411dd829c0fc6.s3tc.ctex"
-path.etc2="res://.godot/imported/plants.png-4e5496fd2bac360b119411dd829c0fc6.etc2.ctex"
+path.bptc="res://.godot/imported/plants.png-4e5496fd2bac360b119411dd829c0fc6.bptc.ctex"
+path.astc="res://.godot/imported/plants.png-4e5496fd2bac360b119411dd829c0fc6.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -13,12 +13,12 @@ metadata={
 [deps]
 
 source_file="res://assets/textures/roadside/plants.png"
-dest_files=["res://.godot/imported/plants.png-4e5496fd2bac360b119411dd829c0fc6.s3tc.ctex", "res://.godot/imported/plants.png-4e5496fd2bac360b119411dd829c0fc6.etc2.ctex"]
+dest_files=["res://.godot/imported/plants.png-4e5496fd2bac360b119411dd829c0fc6.bptc.ctex", "res://.godot/imported/plants.png-4e5496fd2bac360b119411dd829c0fc6.astc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

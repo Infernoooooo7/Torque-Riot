@@ -1,9 +1,12 @@
 extends TestCase
 ## 2.17: the owner lifted the size limit, so what fills the screen ships sharp: grounds and walls at 2K, hillsides (one picture over
-## 12-18 m) at 4K, scanned props at 2K, skies at 8K wherever the phone has the format and the graphics level asks for it.
+## 12-18 m) at 4K, skies at 8K wherever the phone has the format and the graphics level asks for it. Since the second graphics brief (2.18) the road's packed map is 2K too, and
+## props are 1K, but for what rides on the cars.
 
 const TEX := "res://assets/textures/%s/%s_%s.jpg"
 const WIDE := {"aerial_grass_rock": ["albedo"], "aerial_sand": ["albedo"], "dark_rock_02": ["albedo", "normal"], "sandstone_cracks": ["albedo", "normal"]}
+const ROADS := ["asphalt_02", "asphalt_track"]
+const ON_CARS := ["rusted_wheel_rim_01", "service_pistol", "bolt_action_rifle_7_62"]
 const SKY := "res://assets/hdri/goegap_2k.hdr"
 
 func after_each() -> void:
@@ -19,7 +22,7 @@ func test_grounds_walls_and_hillsides() -> void:
 		for map: String in ["albedo", "normal"]:
 			var want := 4096 if map in WIDE.get(slug, []) else 2048
 			assert_eq((load(TEX % [slug, slug, map]) as Texture2D).get_width(), want, "%s %s" % [slug, map])
-		assert_eq((load(TEX % [slug, slug, "orm"]) as Texture2D).get_width(), 1024, slug + " orm")
+		assert_eq((load(TEX % [slug, slug, "orm"]) as Texture2D).get_width(), 2048 if slug in ROADS else 1024, slug + " orm")
 	assert_gt(float(n), 15.0)
 
 func test_scanned_props() -> void:
@@ -29,7 +32,7 @@ func test_scanned_props() -> void:
 		for f in ResourceLoader.list_directory(dir):
 			if f.contains("_diff_") or f.contains("_nor_gl_"):
 				n += 1
-				assert_eq((load(dir.path_join(f)) as Texture2D).get_width(), 1024 if f.contains("_armrests_") or f.contains("_connectors_") else 2048, f)
+				assert_eq((load(dir.path_join(f)) as Texture2D).get_width(), 2048 if slug in ON_CARS else 1024, f)
 	assert_gt(float(n), 40.0)
 
 func test_the_fine_sky_is_taken_only_where_it_can_be_shown() -> void:

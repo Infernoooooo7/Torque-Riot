@@ -5,6 +5,7 @@ extends ShaderMaterial
 
 const SHADER: Shader = preload("res://src/kart/car_paint.gdshader")
 const FLAKES := "res://assets/textures/cars/flake_normal.png"
+const COAT := "res://assets/textures/cars/paint_"  ## what every lacquer has, in both games
 const PANELS := "res://assets/textures/rusty_metal_02/rusty_metal_02_"  ## the scrap kart is painted over these
 
 var color: Color:
@@ -33,6 +34,8 @@ func _init(p_rusty: bool = false) -> void:
 	resource_name = "paint"
 	shader = SHADER
 	rusty = p_rusty
+	set_shader_parameter(&"paint_normal", load(COAT + "normal.png"))
+	set_shader_parameter(&"paint_orm", load(COAT + "orm.png"))
 	if rusty:
 		set_shader_parameter(&"panels", true)
 		set_shader_parameter(&"panel_color", load(PANELS + "albedo.jpg"))

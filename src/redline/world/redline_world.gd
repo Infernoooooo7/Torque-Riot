@@ -250,9 +250,10 @@ func _materials() -> void:
 		"orm_tex": load(ASPHALT + "orm.jpg"), "noise_tex": SurfaceValues.NOISE, "lap": path.length,
 		"mirror_top": RoadLight.MIRROR_TOP, "wetness": look.base_wetness, "asphalt": look.asphalt, "lamps": look.road_lamps, "bounce": look.road_bounce,
 		"kerb_a": look.kerb_a, "kerb_b": look.kerb_b, "lamp_gain": look.lamp_gain, "snow": look.road_snow, "sky_low": look.sky_low * (1.0 if look.night else 0.3)})
-	strip_mat = shader("strip", {"noise_tex": SurfaceValues.NOISE, "albedo_tex": load(CONCRETE), "normal_tex": load(CONCRETE.replace("albedo", "normal")), "stone_tex": load(LAID), "tex_gain": CONCRETE_NIGHT if look.night else CONCRETE_DAY, "stone_gain": STONE_NIGHT if look.night else STONE_DAY, "lap": path.length, "lamp_gain": look.lamp_gain,
+	strip_mat = shader("strip", {"noise_tex": SurfaceValues.NOISE, "albedo_tex": load(CONCRETE), "normal_tex": load(CONCRETE.replace("albedo", "normal")), "orm_tex": load(CONCRETE.replace("albedo", "orm")),
+		"stone_tex": load(LAID), "stone_normal": load(LAID.replace("albedo", "normal")), "stone_orm": load(LAID.replace("albedo", "orm")), "tex_gain": CONCRETE_NIGHT if look.night else CONCRETE_DAY, "stone_gain": STONE_NIGHT if look.night else STONE_DAY, "lap": path.length, "lamp_gain": look.lamp_gain,
 		"glow_gain": look.glow_gain, "wetness": look.base_wetness})
-	stone_mat = shader("masonry", {"noise_tex": SurfaceValues.NOISE, "chip_tex": load(CHIPS), "mortar": look.mortar, "wetness": look.base_wetness})
+	stone_mat = shader("masonry", {"noise_tex": SurfaceValues.NOISE, "chip_tex": load(CHIPS), "chip_orm": load(CHIPS.replace("normal", "orm")), "mortar": look.mortar, "wetness": look.base_wetness})
 	storm_mats = [road_mat, strip_mat, stone_mat]
 
 ## What all worlds share now belongs to this one (it may have been built while another was driven).

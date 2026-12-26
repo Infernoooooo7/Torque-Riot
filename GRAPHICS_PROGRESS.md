@@ -277,7 +277,7 @@ no change to gameplay, physics or networking. **Stop after 2, 4 and 6: say what 
 | # | Effect | On Android's Mobile renderer | How | State |
 |---|---|---|---|---|
 | 1 | Instanced roadsides | MultiMesh, mesh LODs and visibility ranges supported; range fades would need dithering or blending | things shrink away in the vertex shader instead | **done** |
-| 2 | PBR texture sets | supported (ASTC/ETC2, mipmaps, packed AO/roughness/metal) | - | next |
+| 2 | PBR texture sets | supported: ASTC 4x4 for colour and packed maps; bumps in ETC2 RG11 (same size, cleaner channels) | full sets for road, concrete, stone, metal, rubber, paint, grass, rock in both games | **done** |
 | 3 | Planar light and reflections | no built-in planar reflection, no SSR | improve `FlatMirror` (HIGH), probes below, baked light pools | waits for the owner |
 | 4 | Emissive bloom | supported, picture buffer stops at brightness 2.0 | improve the glow and the lamps' own halos | waits |
 | 5 | Light beams | volumetric fog not supported | improve the additive cones and shafts | waits |
@@ -300,3 +300,20 @@ no change to gameplay, physics or networking. **Stop after 2, 4 and 6: say what 
 - Worst view on MEDIUM at night, before -> after: Costa Alta 170 -> 151 draws, Glacier Pass 156 -> 152, Red Mesa 187 -> 196, Sakura 218 -> 204
   (limit 220); triangles +0 to +13,000 (limit 450,000). RIOT circuits stay within 230 draws and 280,000 triangles after slimming five heavy scans.
 - Streets in Neon Bay and Crown City gain least: three quarters of Neon Bay's road is raised, with nothing beside it to stand on.
+
+### B2-2. PBR texture sets (2026-12-26)
+
+- Sets (colour, bumps, packed AO / roughness / metal). Poly Haven, CC0: asphalt `asphalt_track` (REDLINE), `asphalt_02` (RIOT); concrete
+  `concrete_block_wall`; stone `castle_wall_slates`, `sandstone_cracks`; metal `rusty_metal_02`; grass `aerial_grass_rock`; rock `dark_rock_02`,
+  and nine more grounds. Drawn here: tyre and brake disc (`build_car_textures.gd`), tread and lacquer (`tools/textures/car_sets.py`).
+  Every source with its author: CREDITS.md, `assets/licenses.json`.
+- New use: REDLINE's concrete and stone walls, arches and hillsides had one fixed roughness; they read their packed maps now, and grass its bumps
+  (to 90 m). REDLINE's tyres have a moulded tread instead of drawn lines. Paint of both games: peel, wave, wiped film, hairlines and dust from one
+  set, two reads where REDLINE's paint took four of the noise picture.
+- **No light in the colours:** `tools/textures/unlight.py` measures how far a colour follows its occlusion map and divides that out; seven pictures
+  needed it (coral, leaves, moon, sandstone, slates, burned ground, asphalt_02). A test measures all of them.
+- Colour in sRGB, all else linear: a test reads every shader. Mipmaps everywhere; bumps too fine to see become roughness.
+- Sizes: road and cars 2K, now with the road's packed map; props 1K (they were 2K). Hillsides stay 4K: one picture covers 12-18 m, less sharp
+  per metre than the road. Road and walls: 510-1230 picture points per metre.
+- Levels: packed maps, tufts and film from MEDIUM up (`surface_maps`), bumps on all. Effect costs: .
+- Light compared with the maps off and on: Costa Alta 153.9 -> 153.3, Sakura circuit 116.3 -> 114.8. Nothing got brighter to look better.

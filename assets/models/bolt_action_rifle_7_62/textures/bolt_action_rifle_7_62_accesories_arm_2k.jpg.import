@@ -3,8 +3,8 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cr5j3nakppn6l"
-path.s3tc="res://.godot/imported/bolt_action_rifle_7_62_accesories_arm_2k.jpg-e3298490311ef09d0234191e20f9b880.s3tc.ctex"
-path.etc2="res://.godot/imported/bolt_action_rifle_7_62_accesories_arm_2k.jpg-e3298490311ef09d0234191e20f9b880.etc2.ctex"
+path.bptc="res://.godot/imported/bolt_action_rifle_7_62_accesories_arm_2k.jpg-e3298490311ef09d0234191e20f9b880.bptc.ctex"
+path.astc="res://.godot/imported/bolt_action_rifle_7_62_accesories_arm_2k.jpg-e3298490311ef09d0234191e20f9b880.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -13,12 +13,12 @@ metadata={
 [deps]
 
 source_file="res://assets/models/bolt_action_rifle_7_62/textures/bolt_action_rifle_7_62_accesories_arm_2k.jpg"
-dest_files=["res://.godot/imported/bolt_action_rifle_7_62_accesories_arm_2k.jpg-e3298490311ef09d0234191e20f9b880.s3tc.ctex", "res://.godot/imported/bolt_action_rifle_7_62_accesories_arm_2k.jpg-e3298490311ef09d0234191e20f9b880.etc2.ctex"]
+dest_files=["res://.godot/imported/bolt_action_rifle_7_62_accesories_arm_2k.jpg-e3298490311ef09d0234191e20f9b880.bptc.ctex", "res://.godot/imported/bolt_action_rifle_7_62_accesories_arm_2k.jpg-e3298490311ef09d0234191e20f9b880.astc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

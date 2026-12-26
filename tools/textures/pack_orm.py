@@ -8,11 +8,13 @@ from PIL import Image
 
 ROOT = pathlib.Path(__file__).resolve().parents[2] / "assets" / "textures"
 SIZE = 1024
+ROAD_SIZE = 2048
+ROADS = {"asphalt_02", "asphalt_track"}  # as in tools/fix_texture_imports.py
 METAL = {"rusty_metal_02"}  # bare where it isn't rusty; everything else is stone, earth or snow
 
 
-def grey(path: pathlib.Path) -> Image.Image:
-    return Image.open(path).convert("L").resize((SIZE, SIZE), Image.LANCZOS)
+def grey(path: pathlib.Path, size: int) -> Image.Image:
+    return Image.open(path).convert("L").resize((size, size), Image.LANCZOS)
 
 
 def metal_mask(albedo: pathlib.Path) -> Image.Image:
@@ -23,7 +25,8 @@ def metal_mask(albedo: pathlib.Path) -> Image.Image:
 
 for d in sorted(p for p in ROOT.iterdir() if (p / f"{p.name}_roughness.jpg").exists()):
     base = d / f"{d.name}_"
-    blue = metal_mask(pathlib.Path(f"{base}albedo.jpg")) if d.name in METAL else Image.new("L", (SIZE, SIZE))
-    Image.merge("RGB", (grey(pathlib.Path(f"{base}ao.jpg")), grey(pathlib.Path(f"{base}roughness.jpg")), blue)).save(
+    size = ROAD_SIZE if d.name in ROADS else SIZE
+    blue = metal_mask(pathlib.Path(f"{base}albedo.jpg")) if d.name in METAL else Image.new("L", (size, size))
+    Image.merge("RGB", (grey(pathlib.Path(f"{base}ao.jpg"), size), grey(pathlib.Path(f"{base}roughness.jpg"), size), blue)).save(
         f"{base}orm.jpg", quality=93, subsampling=0)  # full colour resolution: the channels are not a colour
     print(d.name)

@@ -3,8 +3,8 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cmic73bfspuhb"
-path.s3tc="res://.godot/imported/tool_cart_arm_2k.jpg-92f66db434842521f57a3e5d5094e1f4.s3tc.ctex"
-path.etc2="res://.godot/imported/tool_cart_arm_2k.jpg-92f66db434842521f57a3e5d5094e1f4.etc2.ctex"
+path.bptc="res://.godot/imported/tool_cart_arm_2k.jpg-92f66db434842521f57a3e5d5094e1f4.bptc.ctex"
+path.astc="res://.godot/imported/tool_cart_arm_2k.jpg-92f66db434842521f57a3e5d5094e1f4.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -13,12 +13,12 @@ metadata={
 [deps]
 
 source_file="res://assets/models/tool_cart/textures/tool_cart_arm_2k.jpg"
-dest_files=["res://.godot/imported/tool_cart_arm_2k.jpg-92f66db434842521f57a3e5d5094e1f4.s3tc.ctex", "res://.godot/imported/tool_cart_arm_2k.jpg-92f66db434842521f57a3e5d5094e1f4.etc2.ctex"]
+dest_files=["res://.godot/imported/tool_cart_arm_2k.jpg-92f66db434842521f57a3e5d5094e1f4.bptc.ctex", "res://.godot/imported/tool_cart_arm_2k.jpg-92f66db434842521f57a3e5d5094e1f4.astc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

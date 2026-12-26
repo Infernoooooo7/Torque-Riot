@@ -577,8 +577,8 @@
       "url": "https://polyhaven.com/a/asphalt_02",
       "author": "Rob Tuytel",
       "license": "CC0-1.0",
-      "date_fetched": "2026-12-25",
-      "modifications": "maps renamed (Diffuse->albedo, nor_gl->normal, Rough->roughness, AO->ao)"
+      "date_fetched": "2026-12-26",
+      "modifications": "maps renamed (Diffuse->albedo, nor_gl->normal, Rough->roughness, AO->ao); painted-in shade divided out of the colours by tools/textures/unlight.py"
     },
     {
       "path": "assets/textures/asphalt_track/",
@@ -587,7 +587,7 @@
       "url": "https://polyhaven.com/a/asphalt_track",
       "author": "Dimitrios Savva",
       "license": "CC0-1.0",
-      "date_fetched": "2026-12-25",
+      "date_fetched": "2026-12-26",
       "modifications": "maps renamed (Diffuse->albedo, nor_gl->normal, Rough->roughness, AO->ao)"
     },
     {
@@ -618,17 +618,17 @@
       "author": "Rob Tuytel",
       "license": "CC0-1.0",
       "date_fetched": "2026-12-25",
-      "modifications": "maps renamed (Diffuse->albedo, nor_gl->normal, Rough->roughness, AO->ao)"
+      "modifications": "maps renamed (Diffuse->albedo, nor_gl->normal, Rough->roughness, AO->ao); painted-in shade divided out of the colours by tools/textures/unlight.py"
     },
     {
       "path": "assets/textures/cars/",
-      "name": "Car detail maps (tyre tread, brake disc, paint flake)",
+      "name": "Car picture sets (tyre and tread, brake disc, lacquer, paint flake)",
       "source": "Torque Riot project",
       "url": "tools/models/build_car_textures.gd",
       "author": "Torque Riot (generated)",
       "license": "original",
       "date_fetched": "2026-12-15",
-      "modifications": "drawn procedurally by tools/models/build_car_textures.gd"
+      "modifications": "drawn procedurally by tools/models/build_car_textures.gd and tools/textures/car_sets.py"
     },
     {
       "path": "assets/textures/castle_wall_slates/",
@@ -638,7 +638,7 @@
       "author": "Rob Tuytel",
       "license": "CC0-1.0",
       "date_fetched": "2026-12-25",
-      "modifications": "maps renamed (Diffuse->albedo, nor_gl->normal, Rough->roughness, AO->ao)"
+      "modifications": "maps renamed (Diffuse->albedo, nor_gl->normal, Rough->roughness, AO->ao); painted-in shade divided out of the colours by tools/textures/unlight.py"
     },
     {
       "path": "assets/textures/concrete_block_wall/",
@@ -658,7 +658,7 @@
       "author": "Rob Tuytel",
       "license": "CC0-1.0",
       "date_fetched": "2026-12-25",
-      "modifications": "maps renamed (Diffuse->albedo, nor_gl->normal, Rough->roughness, AO->ao)"
+      "modifications": "maps renamed (Diffuse->albedo, nor_gl->normal, Rough->roughness, AO->ao); painted-in shade divided out of the colours by tools/textures/unlight.py"
     },
     {
       "path": "assets/textures/dark_rock_02/",
@@ -678,7 +678,7 @@
       "author": "Rob Tuytel",
       "license": "CC0-1.0",
       "date_fetched": "2026-12-25",
-      "modifications": "maps renamed (Diffuse->albedo, nor_gl->normal, Rough->roughness, AO->ao)"
+      "modifications": "maps renamed (Diffuse->albedo, nor_gl->normal, Rough->roughness, AO->ao); painted-in shade divided out of the colours by tools/textures/unlight.py"
     },
     {
       "path": "assets/textures/moon_dusted_01/",
@@ -688,7 +688,7 @@
       "author": "Greg Zaal, Rico Cilliers, Jenelle van Heerden, Dario Barresi",
       "license": "CC0-1.0",
       "date_fetched": "2026-12-25",
-      "modifications": "maps renamed (Diffuse->albedo, nor_gl->normal, Rough->roughness, AO->ao)"
+      "modifications": "maps renamed (Diffuse->albedo, nor_gl->normal, Rough->roughness, AO->ao); painted-in shade divided out of the colours by tools/textures/unlight.py"
     },
     {
       "path": "assets/textures/mossy_rock/",
@@ -818,7 +818,7 @@
       "author": "Rob Tuytel",
       "license": "CC0-1.0",
       "date_fetched": "2026-12-25",
-      "modifications": "maps renamed (Diffuse->albedo, nor_gl->normal, Rough->roughness, AO->ao)"
+      "modifications": "maps renamed (Diffuse->albedo, nor_gl->normal, Rough->roughness, AO->ao); painted-in shade divided out of the colours by tools/textures/unlight.py"
     },
     {
       "path": "assets/textures/snow_02/",
