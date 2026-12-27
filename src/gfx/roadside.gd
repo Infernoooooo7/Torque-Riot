@@ -38,9 +38,9 @@ static func mesh_of(what: StringName) -> Mesh:
 ## Lays it out beside `place`'s road; the pieces become children of `parent`.
 func _init(place: RoadsidePlace, look: RoadsideSet, parent: Node3D) -> void:
 	var t0 := Time.get_ticks_usec()
-	kit_mat = _material("roadside", {"albedo_tex": load(KIT + "albedo.png"), "normal_tex": load(KIT + "normal.png"), "orm_tex": load(KIT + "orm.png"),
+	kit_mat = _material("res://src/shaders/roadside.gdshader", {"albedo_tex": load(KIT + "albedo.png"), "normal_tex": load(KIT + "normal.png"), "orm_tex": load(KIT + "orm.png"),
 		"snow": look.snow, "snow_line": look.snow_line, "shine": look.shine})
-	plant_mat = _material("roadside_plant", {"atlas": load(PLANT_ATLAS), "snow": look.snow, "snow_line": look.snow_line, "gain": look.plant_gain, "glow_through": look.glow_through, "shine": look.shine})
+	plant_mat = _material("res://src/shaders/roadside_plant.gdshader", {"atlas": load(PLANT_ATLAS), "snow": look.snow, "snow_line": look.snow_line, "gain": look.plant_gain, "glow_through": look.glow_through, "shine": look.shine})
 	_dry = look.wetness
 	wet(0.0)
 	var pieces := maxi(1, roundi(place.length() / place.chunk()))
@@ -58,7 +58,7 @@ func _init(place: RoadsidePlace, look: RoadsideSet, parent: Node3D) -> void:
 
 func _material(file: String, params: Dictionary) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = load("res://src/shaders/%s.gdshader" % file)
+	m.shader = load(file)
 	for k: String in params:
 		m.set_shader_parameter(k, params[k])
 	return m

@@ -89,12 +89,14 @@ func open_country(size: Vector2, cell: float, shape: Callable, rule: Callable) -
 	storm_mats.append(ground_mat)
 	tree_mat = shader("tree", {"atlas": load(TREES), "noise_tex": SurfaceValues.NOISE})
 
+const VERGE_STEP := 3  ## samples from one row of the verge's mesh to the next
+
 ## Strips of ground from the barrier down to the terrain, so the road's edge is never a knife.
 ## `kind`: Callable(sample, side) -> metres wide (0 = none: bridges, open galleries).
 func verges(width: Callable) -> void:
 	_verge = width
 	var n := path.count()
-	const STEP := 3
+	const STEP := VERGE_STEP
 	for from in range(0, n, CHUNK):
 		var v := PackedVector3Array()
 		var nn := PackedVector3Array()
@@ -157,6 +159,16 @@ func beside(i: int, side: float, out: float, wide: float = -1.0) -> Vector3:
 			break
 	return p
 
+## The same, as the verge's mesh draws it: straight from row to row, so under a crest it lies lower.
+func drawn(i: int, side: float, out: float, wide: float) -> Vector3:
+	var p := beside(i, side, out)
+	var part := i % CHUNK % VERGE_STEP
+	if part == 0 or out >= wide:
+		return p
+	var straight := lerpf(beside(i - part, side, out).y, beside(i - part + VERGE_STEP, side, out).y, float(part) / VERGE_STEP)
+	p.y = maxf(minf(p.y, straight), ground.at(p.x, p.z))
+	return p
+
 func finished() -> void:
 	_verge = Callable()  # it holds on to this world, which then would never go
 
@@ -216,6 +228,7 @@ func grass(high: float, thick: float, tip: Color, ok: Callable = Callable()) -> 
 				up *= signf(up.y)
 				if up.y < 0.78 or gap(p, 20.0) < GRASS_CLEAR + CLUMP.x * 0.5 - 0.1 or (ok.is_valid() and not ok.call(p)):
 					continue
+				p = drawn(i, side, out, wide)
 				var x := across.normalized()
 				xf.append(Transform3D(Basis(x, up, x.cross(up)) * Basis(Vector3.UP, PI * rng.randi_range(0, 1))
 					* Basis.from_scale(Vector3(1.0, high * rng.randf_range(0.7, 1.25), 1.0)), p - Vector3.UP * 0.05))
