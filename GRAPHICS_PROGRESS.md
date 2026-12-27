@@ -317,3 +317,22 @@ no change to gameplay, physics or networking. **Stop after 2, 4 and 6: say what 
   per metre than the road. Road and walls: 510-1230 picture points per metre.
 - Levels: packed maps, tufts and film from MEDIUM up (`surface_maps`), bumps on all. Effect costs: "Roughness maps and smudges".
 - Light compared with the maps off and on: Costa Alta 153.9 -> 153.3, Sakura circuit 116.3 -> 114.8. Nothing got brighter to look better.
+
+## Brief 3 (five effects), and how the two lists run together
+Nothing of it is built yet. Both lists keep their own stops; the owner says when to go on.
+
+| Order | Step | Android's Mobile renderer |
+|---|---|---|
+| 1 | Brief 2, effects 3-4: flat light and reflections, bloom; stop | second camera on High, probes below; bloom is supported, the picture stops at brightness 2 |
+| 2 | Brief 2, effect 5: light beams | faked with cone and shaft meshes |
+| 3 | Brief 3, effect 1: spline road tool, on a new test track only; stop | supported (made in the editor, saved as meshes) |
+| 4 | Brief 3, effects 2-3: scattering sky, clouds; stop | baked small textures; clouds as layers on the sky dome |
+| 5 | Brief 3, effect 4: GPU particles | supported; soft edges near surfaces to be checked on the phone |
+| 6 | Motion blur, and the one colour grade both lists ask for; stop | blur as a screen pass; one LUT per map, matched to the new sky |
+
+Colour grading is last in both lists, so it is done once, after the new sky. That moves brief 2's last stop to the end.
+
+### Free 3D tools
+- Hunyuan3D-2: not used. Its licence leaves out the EU, the UK and South Korea, and this game is a public download.
+- TRELLIS / TRELLIS.2: MIT licence, fits. No graphics card here; only its public demo could make models. Not used yet.
+- Blender 5.3 with Poly Haven (CC0): made everything in effects 1 and 2 of brief 2.

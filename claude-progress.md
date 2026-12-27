@@ -1285,3 +1285,11 @@ Next: phone report on 2.1.0, then speed or more RIOT content depending on it.
   even without notes (`CLOSES_ON`: take it out once the cause is proven). "Try the usual page" = one full try (`BlackBox.trying`, `held`).
 - `CrashCard` on the next start shows Android's record; `BlackBox.deaths` keeps it. On a careful phone the fonts don't look letters up in the system's.
 - Next: the owner's copied report names the crashing library. Fix the real page from that, then raise RECIPES.
+
+## 2026-12-27: 2.18.0 (graphics brief 2, effects 1 and 2)
+- Instanced roadsides and full PBR texture sets in both games. Details: GRAPHICS_PROGRESS.md.
+- Checks: suite 1275 passed, 0 failed; LAN basic 18, smash 17, redline 41 ok; check_shaders: nothing new to compile;
+  both games started from the APK's own files.
+- Found by the suite: one clump of grass hung over a crest, because the verge's mesh is straight between rows (`drawn()`).
+- Not known: frame times on the phone (PHONE-2180), and the cause of RIOT's crash (the phone's report is still missing).
+- Next: STOP. Brief 2's effect 3 only after the owner's word. Order of both briefs: GRAPHICS_PROGRESS.md.
