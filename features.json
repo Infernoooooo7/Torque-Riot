@@ -3002,5 +3002,25 @@
   "verify": "manual",
   "passes": "needs_manual_check",
   "evidence": ""
+ },
+ {
+  "id": "RIOT-PACKED",
+  "milestone": "2.18",
+  "description": "The finished APK, on the release engine, opens RIOT with every mode remembered and plays its matches",
+  "acceptance": "With battle, race, trial, daily or wifi remembered the home page opens; no list of cups or circuits is empty in the APK; no res:// folder is listed with DirAccess",
+  "test": "tests/unit/test_packed_folders.gd, scripts/check_release.sh",
+  "verify": "auto",
+  "passes": true,
+  "evidence": "2026-12-27: test_packed_folders 3/3; check_release on 2.18.0: home_daily fails with signal 11 (the owner's crash); on 2.18.1: RELEASE CHECK: OK, all RIOT maps, cups and circuits played to their end"
+ },
+ {
+  "id": "PHONE-2181",
+  "milestone": "2.18",
+  "description": "On the owner's phone RIOT opens on its usual page, in every mode",
+  "acceptance": "RIOT opens with the 3D car; Race shows a cup; Daily opens and starts; still so after closing and opening the game",
+  "test": "MANUAL_TESTS.md PHONE-2181",
+  "verify": "manual",
+  "passes": "needs_manual_check",
+  "evidence": ""
  }
 ]

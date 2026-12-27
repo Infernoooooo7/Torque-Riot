@@ -31,10 +31,23 @@ static var practice_next: Dictionary = {}
 ## Every Cup in data/cups, in menu order.
 static func cups() -> Array[CupDef]:
 	var out: Array[CupDef] = []
-	for f: String in DirAccess.get_files_at("res://data/cups"):
-		if f.ends_with(".tres"):
-			out.append(load("res://data/cups/" + f) as CupDef)
+	for id in _ids("res://data/cups"):
+		out.append(load("res://data/cups/%s.tres" % id) as CupDef)
 	out.sort_custom(func(a: CupDef, b: CupDef) -> bool: return a.order < b.order)
+	return out
+
+## Every circuit in data/tracks, by name.
+static func track_ids() -> PackedStringArray:
+	return _ids("res://data/tracks")
+
+## Not DirAccess: in the APK that finds `x.tres.remap`, so on a phone there were no cups at all, and Daily closed the
+## game (until 2.18.1; tests/unit/test_packed_folders.gd).
+static func _ids(folder: String) -> PackedStringArray:
+	var out: PackedStringArray = []
+	for f in ResourceLoader.list_directory(folder):
+		if f.ends_with(".tres"):
+			out.append(f.get_basename())
+	out.sort()
 	return out
 
 static func load_cup(settings: Dictionary) -> CupDef:

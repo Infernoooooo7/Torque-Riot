@@ -168,12 +168,7 @@ func _race() -> void:
 func _trial() -> void:
 	_heading("Time Trial", "Alone on the track against your own best lap.")
 	_map_picker("Scenery")
-	var ids: Array = []
-	var files := Array(DirAccess.get_files_at("res://data/tracks"))
-	files.sort()
-	for f: String in files:
-		if f.trim_suffix(".remap").ends_with(".tres"):
-			ids.append(f.trim_suffix(".remap").get_basename())
+	var ids := Array(RaceMode.track_ids())
 	Picker.make(panel, "PracticeTrack", "Track", ids.map(func(id: String) -> String:
 			return (load("res://data/tracks/%s.tres" % id) as TrackDef).display_name),
 		_index(ids, "practice_track"), func(i: int) -> void: Prefs.set_value("profile", "practice_track", ids[i]))

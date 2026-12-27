@@ -318,13 +318,9 @@ func _race_event(v: VBoxContainer) -> OptionButton:
 	for c: CupDef in RaceMode.cups():
 		events.append([str(c.id), ""])
 		names.append("%s (%d races)" % [c.display_name, c.race_count()])
-	var files := Array(DirAccess.get_files_at("res://data/tracks"))
-	files.sort()
-	for f: String in files:
-		if f.ends_with(".tres"):
-			var def: TrackDef = load("res://data/tracks/" + f)
-			events.append(["", str(def.id)])
-			names.append("Single race: " + def.display_name)
+	for id in RaceMode.track_ids():
+		events.append(["", id])
+		names.append("Single race: " + (load("res://data/tracks/%s.tres" % id) as TrackDef).display_name)
 	var cur_cup := str(Net.settings.get("cup", ""))
 	var cur := 0
 	for i in events.size():

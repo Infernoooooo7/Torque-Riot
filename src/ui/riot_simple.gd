@@ -96,11 +96,7 @@ func _trial() -> void:
 	var card := UiKit.group(content, "Time Trial")
 	UiKit.note(card, "Alone on the track against your own best lap.")
 	_maps(card, "Scenery")
-	var ids: Array = []
-	for f in ResourceLoader.list_directory("res://data/tracks"):
-		if f.ends_with(".tres"):
-			ids.append(f.get_basename())
-	ids.sort()
+	var ids := Array(RaceMode.track_ids())
 	_pick(card, "Track", ids, ids.map(func(id: String) -> String:
 		return (load("res://data/tracks/%s.tres" % id) as TrackDef).display_name), "practice_track")
 	UiKit.button(card, "Start time trial", play.bind("time_trial"), "Start", "PrimaryButton")

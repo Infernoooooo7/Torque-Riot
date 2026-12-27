@@ -14,11 +14,9 @@ const SETTLE := 3.0  ## s of a match that don't count: the light still opens ont
 const FULL := 0
 const PLAIN := 1
 const BARE := 2
-const RECIPES := {"main_menu": 1}
+const RECIPES := {"main_menu": 2}  ## 2: Daily no longer draws its race from an empty list (2.18.1), which was the crash
 ## A page that closed the game opens as another one from then on (2.17.1).
 const STAND_INS := {"main_menu": "res://src/ui/riot_simple.tscn"}
-## Where a page is known to close the game (the owner's phone, 2.13 to 2.17), even if this file is lost. Out again once the cause is found.
-const CLOSES_ON := {"main_menu": ["Adreno (TM) 829"]}
 const FONTS: PackedStringArray = ["res://assets/fonts/barlowsemicondensed/BarlowSemiCondensed-Medium.ttf",
 	"res://assets/fonts/barlowsemicondensed/BarlowSemiCondensed-SemiBold.ttf", "res://assets/fonts/sairastencilone/SairaStencilOne-Regular.ttf"]
 const SAMPLE_EVERY := 15  ## frames between looks at the engine's own clocks
@@ -95,17 +93,12 @@ static func page_of(place: String) -> String:
 func care(page: String) -> int:
 	if page == trying:
 		return FULL
-	if closes_on(page, RenderingServer.get_video_adapter_name()):
-		return PLAIN
 	var c: Array = cares.get(page, [FULL, 0])
 	return int(c[0]) if int(c[1]) == int(RECIPES.get(page, 1)) else FULL
 
 ## True when the game once stopped by itself on this page, as it is drawn now.
 func died_on(page: String) -> bool:
 	return care(page) > FULL
-
-func closes_on(page: String, gpu: String) -> bool:
-	return not cares.has(page) and (CLOSES_ON.get(page, []) as Array).has(gpu)
 
 ## The page to open for `scene_path`: itself, unless the game closed on it.
 func stand_in(scene_path: String) -> String:

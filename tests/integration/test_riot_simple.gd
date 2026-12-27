@@ -34,10 +34,11 @@ func test_riot_leads_to_the_simple_page_only_where_it_closed() -> void:
 	assert_eq(BlackBox.stand_in(RedlineHub.SCENE), RedlineHub.SCENE, "REDLINE as ever")
 	assert_true(ResourceLoader.exists(BlackBox.STAND_INS["main_menu"]))
 
-func test_the_phone_it_is_known_to_close_on_never_opens_it_first() -> void:
-	assert_true(BlackBox.closes_on("main_menu", "Adreno (TM) 829"), "even with its notes lost")
-	assert_false(BlackBox.closes_on("main_menu", "Adreno (TM) 740"))
-	assert_false(BlackBox.closes_on("hub", "Adreno (TM) 829"))
+## The owner's phone, as 2.18.0 left it: careful since the crash whose cause 2.18.1 took away.
+func test_the_phone_it_closed_on_gets_the_usual_page_back() -> void:
+	BlackBox.cares = {"main_menu": [BlackBox.PLAIN, 1], "riot_simple": [BlackBox.PLAIN, 1]}
+	assert_eq(BlackBox.stand_in(Screen.MENU), Screen.MENU)
+	assert_eq(BlackBox.care("main_menu"), BlackBox.FULL)
 
 func test_every_mode_starts_from_the_simple_page() -> void:
 	_careful()
@@ -91,7 +92,6 @@ func test_the_usual_page_can_be_tried_and_is_back_once_it_held() -> void:
 	BlackBox.held("main_menu")
 	assert_eq(BlackBox.trying, "")
 	assert_eq(BlackBox.stand_in(Screen.MENU), Screen.MENU, "from now on")
-	assert_false(BlackBox.closes_on("main_menu", "Adreno (TM) 829"), "on that phone too")
 	BlackBox.at(was)
 
 func test_androids_words_are_kept() -> void:

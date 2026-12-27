@@ -19,6 +19,7 @@ Spec: SPEC.md. Features + acceptance: features.json. Decisions: DECISIONS.md.
 - After adding or changing a material or shader: `scripts/build_shader_deck.sh`, then `scripts/check_shaders.sh` (why: GRAPHICS_PROGRESS.md)
 - Android APK: `scripts/setup_android.sh` once (JDK + apksigner via apt, debug keystore), then
   `scripts/export.sh android-debug|android-release` → builds/android/; `linux-server` → builds/linux/ (LAN test `--binary`)
+- `scripts/check_release.sh`: plays the exported APK on the release engine (the editor engine hides faults; list `res://` folders with ResourceLoader, never DirAccess)
 - Publish every build: notes in docs/release_notes/<version>.md, then `scripts/publish_release.sh` (GitHub Release; in-app updater; key pinned, docs/UPDATES.md)
 - Assets: `python3 tools/fetch_assets.py --manifest assets/manifest.json` then `python3 tools/fix_texture_imports.py` (mobile: compressed + mipmaps); `$GODOT --headless --path . --script res://tools/license_check_cli.gd -- [--credits]`
 

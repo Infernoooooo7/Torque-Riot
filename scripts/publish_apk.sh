@@ -14,6 +14,7 @@ V="$(sed -n 's/^config\/version="\(.*\)"/\1/p' "$ROOT/project.godot")"
 SDK="${ANDROID_SDK_ROOT:-$HOME/android-sdk}"; SIGNER="$(ls "$SDK"/build-tools/*/apksigner | sort -V | tail -1)"
 CERT="$("$SIGNER" verify --print-certs "$APK" | sed -n 's/^.*certificate SHA-256 digest: //p' | sort -u)"
 [ "$CERT" = "$(tr -d ' \n' < "$ROOT/scripts/release_key.sha256")" ] || { echo "REFUSING: signed by $CERT, not the pinned key"; exit 1; }
+"$ROOT/scripts/check_release.sh" "$APK"  # on the release engine, as a phone runs it (2.18.1)
 SRC="$(git -C "$ROOT" rev-parse HEAD)"; HERE="$(git -C "$ROOT" branch --show-current)"
 git -C "$ROOT" fetch -q origin "$HERE"
 git -C "$ROOT" merge-base --is-ancestor "$SRC" FETCH_HEAD || { echo "push this commit first"; exit 1; }

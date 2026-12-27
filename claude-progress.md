@@ -1293,3 +1293,14 @@ Next: phone report on 2.1.0, then speed or more RIOT content depending on it.
 - Found by the suite: one clump of grass hung over a crest, because the verge's mesh is straight between rows (`drawn()`).
 - Not known: frame times on the phone (PHONE-2180), and the cause of RIOT's crash (the phone's report is still missing).
 - Next: STOP. Brief 2's effect 3 only after the owner's word. Order of both briefs: GRAPHICS_PROGRESS.md.
+
+## 2026-12-27: 2.18.1, RIOT's crash solved (2.13 to 2.18.0)
+- The owner's report had Android's stack. Godot publishes debug symbols per version (Godot_native_debug_symbols…template_release.android.zip, same
+  build ID); llvm-symbolizer gave: script -> script -> Array.get(int) on an array that isn't there. "VkThread" = the thread scripts run on, not graphics.
+- Cause: `RaceMode.cups()` listed data/cups with DirAccess; in the APK the files are `x.tres.remap`, so no cups. DailyChallenge.pick() then took
+  `pair[0]` of nothing. Debug engine: an error message. Release engine: the process ends. Only with "Daily" remembered, so clean starts never showed it.
+- Same fault: Race's cup list and the lobby's event list were empty on phones. Now `RaceMode.track_ids()/cups()` use ResourceLoader.list_directory.
+- `scripts/check_release.sh` (now part of publish_apk.sh) plays the APK on the release template. All earlier APK checks used the editor engine.
+- `RECIPES.main_menu` = 2 and CLOSES_ON is gone: the owner's phone gets the usual page back. riot_simple stays for phones that close there again.
+- The three repairs before (still picture, bare page, simple page) treated the wrong cause.
+- Open: REDLINE Neon Bay in a storm on RTX UNLOCKED: 53 FPS, slowest 1% 23, 17 stutters (first match after the update); clear: 60, 37, 1 stutter.

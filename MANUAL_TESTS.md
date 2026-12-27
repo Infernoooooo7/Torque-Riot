@@ -371,3 +371,8 @@ B. Settings > Copy phone report, and send it: the line "Android says" has the re
 4. Garage or a slow drive past a stone wall: stone and concrete have depth, dry road is matte, paint shows a faint film only in reflections.
 5. Settings > Graphics > Speed test > Effect costs: note "Things beside the road" and "Roughness maps and smudges". Then Benchmark on MEDIUM and HIGH:
    60 fps or more is a pass (16.7 ms). Copy phone report and paste it in the chat.
+
+## PHONE-2181: RIOT opens again (2.18.1)
+1. Tap RIOT. Expected: the usual page with the 3D car, on the mode used last (Daily).
+2. Race: a cup's name and picture stand between the arrows. Daily: today's track, car and gold time.
+3. Start the daily race, leave it, close the game, open it again and tap RIOT: it opens.
