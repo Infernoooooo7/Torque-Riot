@@ -369,5 +369,5 @@ B. Settings > Copy phone report, and send it: the line "Android says" has the re
 2. The same start twice, or on two phones: the same bushes in the same places.
 3. RIOT race on Dune Sprint (desert) and on the underwater map: the same check.
 4. Garage or a slow drive past a stone wall: stone and concrete have depth, dry road is matte, paint shows a faint film only in reflections.
-5. Settings > Graphics > Speed test > Effect costs: note "Things beside the road" and the surface maps row. Then Benchmark on MEDIUM and HIGH:
+5. Settings > Graphics > Speed test > Effect costs: note "Things beside the road" and "Roughness maps and smudges". Then Benchmark on MEDIUM and HIGH:
    60 fps or more is a pass (16.7 ms). Copy phone report and paste it in the chat.

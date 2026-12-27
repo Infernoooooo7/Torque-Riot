@@ -315,5 +315,5 @@ no change to gameplay, physics or networking. **Stop after 2, 4 and 6: say what 
 - Colour in sRGB, all else linear: a test reads every shader. Mipmaps everywhere; bumps too fine to see become roughness.
 - Sizes: road and cars 2K, now with the road's packed map; props 1K (they were 2K). Hillsides stay 4K: one picture covers 12-18 m, less sharp
   per metre than the road. Road and walls: 510-1230 picture points per metre.
-- Levels: packed maps, tufts and film from MEDIUM up (`surface_maps`), bumps on all. Effect costs: .
+- Levels: packed maps, tufts and film from MEDIUM up (`surface_maps`), bumps on all. Effect costs: "Roughness maps and smudges".
 - Light compared with the maps off and on: Costa Alta 153.9 -> 153.3, Sakura circuit 116.3 -> 114.8. Nothing got brighter to look better.
